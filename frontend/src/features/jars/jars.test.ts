@@ -3,6 +3,7 @@ import { account } from '../accounts/accountsTestData';
 import {
   accountsFor,
   freeOf,
+  glassFill,
   holdingAccounts,
   monthsLeft,
   perMonth,
@@ -50,6 +51,18 @@ describe('a jar’s goal', () => {
     expect(progress({ goal: null }, 5_000)).toBe(0);
     expect(reached({ goal: 32_000 }, 32_000)).toBe(true);
     expect(reached({ goal: null }, 32_000)).toBe(false);
+  });
+});
+
+describe('the jar drawn on the shelf', () => {
+  it('is empty with nothing in it, full only once the goal is reached, short of it at most 90 %', () => {
+    expect(glassFill({ goal: 1_000, saved: 0 })).toBe(0);
+    expect(glassFill({ goal: null, saved: 0 })).toBe(0);
+    expect(glassFill({ goal: 1_000, saved: 989 })).toBeCloseTo(0.89, 2);
+    expect(glassFill({ goal: 1_000, saved: 999 })).toBeLessThan(0.9);
+    expect(glassFill({ goal: 1_000, saved: 1_000 })).toBe(1);
+    expect(glassFill({ goal: 1_000, saved: 1 })).toBeGreaterThan(0.04);
+    expect(glassFill({ goal: null, saved: 500 })).toBe(0.25);
   });
 });
 

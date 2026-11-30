@@ -9,7 +9,7 @@ import { accountsQuery, accountsTotalQueryOf } from '../accounts/accountsApi';
 import tx from '../transactions/TransactionsPage.module.css';
 import { JarMoney } from './JarMoney';
 import { useGoalText } from './jarTexts';
-import { JAR_ICONS, jarStyle, progress, reached } from './jars';
+import { glassFill, JAR_ICONS, jarStyle, reached } from './jars';
 import { jarsQuery, type Jar } from './jarsApi';
 import classes from './Jars.module.css';
 import { useJarDialogs } from './useJarDialogs';
@@ -135,9 +135,7 @@ export function JarsPage() {
 function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (jar: Jar) => void }) {
   const goalText = useGoalText();
   const Glyph = JAR_ICONS[jar.icon];
-  // Nothing in it: drawn empty (owner's review of PR #116); a little in it still shows a sliver; without a goal a quarter
-  const fill =
-    jar.saved <= 0 ? 0 : jar.goal === null ? 0.25 : Math.max(progress(jar, jar.saved), 0.04);
+  const fill = glassFill(jar);
   const done = reached(jar, jar.saved);
   return (
     <UnstyledButton

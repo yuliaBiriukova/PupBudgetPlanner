@@ -5,8 +5,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 ## 2026-11-30 (F-034: the owner's review of PR #116)
 
 **Done**
-- Four points from the owner's test, on the PR's branch: the jar form's Note centred in its 52 px field; an empty jar
-  drawn empty; the Jars card on Budget after every group; a saved amount below zero can't be picked for the split, and
+- Five points from the owner's test, on the PR's branch: the jar form's Note centred in its 52 px field; an empty jar
+  drawn empty, and one short of its goal never drawn full (up to 90 % of the glass until reached); the Jars card on Budget after every group; a saved amount below zero can't be picked for the split, and
   with nothing saved the card says so. Details in the F-034 description.
 - Checks: typecheck, ESLint, Prettier, all frontend unit tests (new cases in `BudgetPage.test.tsx` and
   `JarsPage.test.tsx`, run with repeats), production build; `jars.spec.ts` and `budget.spec.ts` 3 runs in a row;

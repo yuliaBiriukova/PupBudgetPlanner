@@ -74,6 +74,18 @@ export function reached(jar: Pick<Jar, 'goal'>, saved: number): boolean {
   return jar.goal !== null && saved >= jar.goal;
 }
 
+/**
+ * How full a jar is drawn on the shelf (owner's reviews of PR #116): empty with nothing in it; full only once the goal
+ * is reached; short of it, from a sliver up to 90 % of the glass, so the waterline stays clearly under the rounded top
+ * and 98 % doesn't read as full. Without a goal a quarter.
+ */
+export function glassFill(jar: Pick<Jar, 'goal' | 'saved'>): number {
+  if (jar.saved <= 0) return 0;
+  if (jar.goal === null) return 0.25;
+  if (reached(jar, jar.saved)) return 1;
+  return 0.04 + 0.86 * progress(jar, jar.saved);
+}
+
 /** An account with what of it is free: its balance less its jar money; below zero when spending ate into it. */
 export interface FreeAccount {
   account: Account;

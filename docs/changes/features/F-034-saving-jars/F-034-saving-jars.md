@@ -372,6 +372,9 @@ Decided while building (nothing the screens show differently from the prototype,
    A way with nothing to give can't be picked now (greyed), the split opens on the way that has money, and when
    neither has any the card says so instead of offering *Put into jars*. Amounts typed per jar or into a jar were
    already refused below one (the page and the API).
+5. **A jar short of its goal looked full** (989 of 1 000 drew its waterline right under the rounded top). The glass
+   is full only once the goal is reached; short of it the liquid rises from a sliver up to 90 % of the glass, so even
+   98 % keeps air and a waterline under the top.
 
 ## Notes
 - Built after F-033: it adds jars to the month's plan and the "saved money" choice to F-033's Budget page and
