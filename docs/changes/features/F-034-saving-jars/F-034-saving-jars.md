@@ -360,6 +360,19 @@ Decided while building (nothing the screens show differently from the prototype,
    its saved money, as the prototype has it.
 10. People without jars see no Jars card on Budget; the Jars page says what a jar is under the dashed *New jar*.
 
+### Owner's review of PR #116 (2026-11-30)
+
+1. **The note's cursor** sat above the middle of its field: Mantine gives a textarea less padding than the field's
+   52 px leave. Now its one line is centred, the field 52 px as the others.
+2. **An empty jar** showed a sliver of liquid (a 4 % minimum meant for a jar with a little in it). A jar with nothing
+   in it, with a goal or without, is drawn empty; a little money still shows a sliver.
+3. **The Jars card on Budget** came after the groups with something planned or spent (the prototype's place), before
+   the empty ones. It is now at the bottom, after every group.
+4. **Saved money below zero** (income minus expenses when more was spent than came in) could be picked in the split.
+   A way with nothing to give can't be picked now (greyed), the split opens on the way that has money, and when
+   neither has any the card says so instead of offering *Put into jars*. Amounts typed per jar or into a jar were
+   already refused below one (the page and the API).
+
 ## Notes
 - Built after F-033: it adds jars to the month's plan and the "saved money" choice to F-033's Budget page and
   reminder.

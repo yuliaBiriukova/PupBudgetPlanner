@@ -132,4 +132,27 @@ describe('the Jars page', () => {
       expect(sent).toEqual([{ url: '/api/jars/laptop/close', body: null }]);
     });
   });
+
+  it('draws a jar with nothing in it empty, with or without a goal (owner’s review of PR #116)', async () => {
+    jarsServer();
+    const empty = (id: string, goal: number | null) => ({
+      ...JARS[0],
+      id,
+      name: id,
+      goal,
+      saved: 0,
+      places: [],
+      history: [],
+    });
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json([empty('Oil change', 25_000), empty('Rainy day', null), JARS[0]]),
+      ),
+    );
+    renderApp('/jars');
+
+    expect((await tileOf('Oil change')).querySelector('[data-empty]')).not.toBeNull();
+    expect((await tileOf('Rainy day')).querySelector('[data-empty]')).not.toBeNull();
+    expect((await tileOf('Car')).querySelector('[data-empty]')).toBeNull();
+  });
 });

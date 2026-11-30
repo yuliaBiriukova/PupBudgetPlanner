@@ -1279,7 +1279,8 @@
       "leftOfBudgets": "left of the budgets",
       "net": "income minus expenses",
       "already": "{{amount}} of it is in jars already.",
-      "put": "Put into jars"
+      "put": "Put into jars",
+      "nothing": "Nothing to put into jars: more was spent than is left or came in."
     },
     "split": {
       "title": "{{month}}’s saved money into jars",

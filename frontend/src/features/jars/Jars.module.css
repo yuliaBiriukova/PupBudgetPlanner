@@ -749,3 +749,21 @@
 .splitFooter {
   gap: 12px;
 }
+
+/* An empty jar: no liquid and no line at its bottom (owner's review of PR #116) */
+.glass[data-empty] .body {
+  background: var(--pup-color-surface);
+}
+
+/* The note's one line centred in the field's 52 px, as the other fields' text (owner's review of PR #116): Mantine
+   gives a textarea a smaller padding than a field's height leaves */
+.noteInput.noteInput {
+  padding-block: 13px;
+  line-height: 24px;
+}
+
+/* A way that saved nothing can't be picked: dimmed (owner's review of PR #116) */
+.wayPill:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

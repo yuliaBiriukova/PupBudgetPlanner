@@ -721,6 +721,7 @@ export function JarFormDialog({
         </div>
         <Textarea
           label={t('jars.form.note')}
+          classNames={{ input: classes.noteInput }}
           autosize
           minRows={1}
           maxLength={200}

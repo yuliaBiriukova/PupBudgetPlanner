@@ -2,6 +2,18 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-11-30 (F-034: the owner's review of PR #116)
+
+**Done**
+- Four points from the owner's test, on the PR's branch: the jar form's Note centred in its 52 px field; an empty jar
+  drawn empty; the Jars card on Budget after every group; a saved amount below zero can't be picked for the split, and
+  with nothing saved the card says so. Details in the F-034 description.
+- Checks: typecheck, ESLint, Prettier, all frontend unit tests (new cases in `BudgetPage.test.tsx` and
+  `JarsPage.test.tsx`, run with repeats), production build; `jars.spec.ts` and `budget.spec.ts` 3 runs in a row;
+  the four places looked at at 375 and 1440 px, light and dark.
+- Test data: the E2E and screenshot people (`e2e-jars…`, `e2e-review-shots…@example.com`) on `dev` were removed by the
+  E2E clean-up after each run.
+
 ## 2026-11-27 (F-034: saving jars, built)
 
 **Done**

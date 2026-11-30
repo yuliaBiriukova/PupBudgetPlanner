@@ -334,6 +334,7 @@ function SavedCard({ data, jars }: { data: MonthBudgetData; jars: Jar[] }) {
   const name = monthName(data.month);
   const over = data.month < thisMonth();
   const jarsIn = jars.filter((jar) => jar.currency === data.currency);
+  const savedSomething = Math.max(data.saved.leftOfBudgets, data.saved.net) > data.saved.intoJars;
   return (
     <section className={classes.saved} aria-label={t('jars.saved.label')}>
       <h2 className={classes.savedTitle}>
@@ -355,7 +356,10 @@ function SavedCard({ data, jars }: { data: MonthBudgetData; jars: Jar[] }) {
           {t('jars.saved.already', { amount: money(data.saved.intoJars) })}
         </p>
       )}
-      {jarsIn.length > 0 && (
+      {jarsIn.length > 0 && !savedSomething && (
+        <p className={classes.savedText}>{t('jars.saved.nothing')}</p>
+      )}
+      {jarsIn.length > 0 && savedSomething && (
         <Button
           className={classes.savedButton}
           leftSection={<IconPigMoney size={20} stroke={1.7} />}
@@ -397,7 +401,13 @@ function SplitDialog({
   const { t } = useTranslation();
   const accounts = useQuery(accountsQuery);
   const put = usePutSavedMoney();
-  const [way, setWay] = useState<SavedMoneyWay>('LeftOfBudgets');
+  // A way that saved nothing (spent more than came in) can't be picked: no negative money goes into jars (owner's
+  // review of PR #116)
+  const [way, setWay] = useState<SavedMoneyWay>(
+    data.saved.leftOfBudgets > data.saved.intoJars || data.saved.net <= data.saved.intoJars
+      ? 'LeftOfBudgets'
+      : 'Net',
+  );
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [from, setFrom] = useState<Record<string, string>>({});
   const [tried, setTried] = useState(false);
@@ -513,6 +523,8 @@ function SplitDialog({
                 key={value}
                 role="radio"
                 aria-checked={way === value}
+                aria-disabled={amount <= data.saved.intoJars || undefined}
+                disabled={amount <= data.saved.intoJars}
                 className={cx(pills.pill, classes.wayPill)}
                 onClick={() => {
                   setWay(value);

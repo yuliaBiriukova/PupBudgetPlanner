@@ -135,7 +135,9 @@ export function JarsPage() {
 function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (jar: Jar) => void }) {
   const goalText = useGoalText();
   const Glyph = JAR_ICONS[jar.icon];
-  const fill = jar.goal === null ? 0.25 : progress(jar, jar.saved);
+  // Nothing in it: drawn empty (owner's review of PR #116); a little in it still shows a sliver; without a goal a quarter
+  const fill =
+    jar.saved <= 0 ? 0 : jar.goal === null ? 0.25 : Math.max(progress(jar, jar.saved), 0.04);
   const done = reached(jar, jar.saved);
   return (
     <UnstyledButton
@@ -148,10 +150,11 @@ function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (ja
       <span
         className={classes.glass}
         data-fresh={fresh ? true : undefined}
+        data-empty={fill === 0 ? true : undefined}
         style={
           {
             ...jarStyle(jar.color),
-            '--fill': `${String(Math.max(fill, 0.04) * 100)}%`,
+            '--fill': `${String(fill * 100)}%`,
           } as CSSProperties
         }
         aria-hidden

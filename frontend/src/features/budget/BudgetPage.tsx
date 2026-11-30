@@ -218,16 +218,11 @@ function PlannedMonth({
           </FitColumn>
         )}
         <div className={classes.groups}>
-          {groups
-            .filter((g) => !quiet(g))
-            .map((group) => (
-              <Group key={group.id} group={group} currency={data.currency} onOpen={setOpen} />
-            ))}
-          {/* The month's jars (F-034): after the groups with something planned or spent */}
-          <JarsPlan data={data} lines={lines} plan={plan} />
-          {groups.filter(quiet).map((group) => (
+          {groups.map((group) => (
             <Group key={group.id} group={group} currency={data.currency} onOpen={setOpen} />
           ))}
+          {/* The month's jars (F-034), after every group (owner's review of PR #116) */}
+          <JarsPlan data={data} lines={lines} plan={plan} />
           {/* The phone and tablet: after the groups, so it doesn't push them down */}
           {/* The two panels after the groups on the phone and tablet too (owner's review of PR #115) */}
           {!wide && (
