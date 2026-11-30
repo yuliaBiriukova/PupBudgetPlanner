@@ -7,6 +7,7 @@ import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
 import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 
 const month = thisMonth();
 const last = shiftMonth(month, -1);
@@ -206,5 +207,42 @@ describe('the reminder banner', () => {
       expect(queryClient.getQueryState(['budget', month])?.status).toBe('success');
     });
     expect(screen.queryByText(/has no budget yet\./)).toBeNull();
+  });
+
+  it('puts the Jars card after every group, and lets no saved money below zero go into jars (F-034)', async () => {
+    // More was spent than came in: income minus expenses is below zero, what's left of the budgets isn't
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { leftOfBudgets: 2_381, net: -68_992, intoJars: 0 },
+    }));
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_WITH_JARS)),
+    );
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    const cards = screen
+      .getAllByRole('region')
+      .filter((region) => region.closest('section') === region && region.id.startsWith('budget-'));
+    expect(cards.at(-1)).toBe(jars);
+
+    await userEvent.click(within(jars).getByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    expect(within(dialog).getByRole('radio', { name: /left of the budgets/ })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
+  });
+
+  it('offers nothing to put into jars when no way saved anything (F-034)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { leftOfBudgets: 0, net: -500, intoJars: 0 },
+    }));
+    server.use(http.get('/api/jars', () => HttpResponse.json(JARS)));
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    expect(jars).toHaveTextContent('Nothing to put into jars');
+    expect(within(jars).queryByRole('button', { name: 'Put into jars' })).toBeNull();
   });
 });
