@@ -14,6 +14,18 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - Test data: the E2E and screenshot people (`e2e-jars…`, `e2e-review-shots…@example.com`) on `dev` were removed by the
   E2E clean-up after each run.
 
+## 2026-11-30 (Plan: I-036, the calendar's next month days)
+
+**Done**
+- Planned I-036 at the owner's request: the closed Transactions calendar shows only this month's days, so on
+  30 November the week is Mon 30 and six empty cells. The week will show the next month's days, and a tap on one opens
+  that month on that day. Folder, description file and backlog row (Medium, 🎨); nothing built. I-035 is planned on
+  the F-034 branch, so I-036 is the next free number.
+
+**Next**
+- The owner confirms the priority; I-036 is built later on `improvement/I-036-calendar-next-month-days`, starting with
+  the design round, after approval.
+
 ## 2026-11-27 (F-034: saving jars, built)
 
 **Done**
