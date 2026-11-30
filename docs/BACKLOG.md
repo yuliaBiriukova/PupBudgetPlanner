@@ -132,6 +132,7 @@ owner asks for one.
 | [I-032](changes/improvements/I-032-invite-links-without-empty-groups/I-032-invite-links-without-empty-groups.md) | 🎨 Invite links: no empty groups on the Family page; one list with each link's status on the People page (added 2026-11-12) | Medium | Done |
 | [I-033](changes/improvements/I-033-steady-test-checks/I-033-steady-test-checks.md) | Tests that can't pass by luck: rules for "nothing there" checks in the working agreement, and an audit of the existing ones (after B-019 and B-024 turned two releases red; added 2026-11-13) | High | Done |
 | [I-034](changes/improvements/I-034-no-committed-screenshots/I-034-no-committed-screenshots.md) | Screenshots are looked at and sent in chat, never committed; the ones committed before are deleted (owner, 2026-11-14) | Medium | Done |
+| [I-036](changes/improvements/I-036-calendar-next-month-days/I-036-calendar-next-month-days.md) | 🎨 The Transactions calendar shows the next month's days in the week (no empty cells at a month's end); a tap on one opens that month on that day (owner, added 2026-11-30) | Medium | Todo |
 
 ## Bugfixes
 
