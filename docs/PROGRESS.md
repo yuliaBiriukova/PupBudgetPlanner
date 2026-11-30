@@ -2,6 +2,18 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-11-30 (Plan: I-036, the calendar's next month days)
+
+**Done**
+- Planned I-036 at the owner's request: the closed Transactions calendar shows only this month's days, so on
+  30 November the week is Mon 30 and six empty cells. The week will show the next month's days, and a tap on one opens
+  that month on that day. Folder, description file and backlog row (Medium, 🎨); nothing built. I-035 is planned on
+  the F-034 branch, so I-036 is the next free number.
+
+**Next**
+- The owner confirms the priority; I-036 is built later on `improvement/I-036-calendar-next-month-days`, starting with
+  the design round, after approval.
+
 ## 2026-11-17 (F-033: the owner's comments on the slip)
 
 **Done**
