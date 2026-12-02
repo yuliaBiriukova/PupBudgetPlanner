@@ -32,6 +32,13 @@ function only(elements: HTMLElement[], at = 0): HTMLElement {
   return element;
 }
 
+/**
+ * The tests' today (B-030): the clock is set to it before each test, and the data below is built from it. A fixed day
+ * in 2026, after October 2026's data (`MONTH`) and after 1 November: in another year the receipts' titles would carry
+ * their year.
+ */
+const TODAY = '2026-11-20';
+
 const NONE: TransactionSuggestions = { lastAccounts: [], lastCategories: [], mostUsed: [] };
 
 /** The prototype's latest transactions, today's first. */
@@ -40,7 +47,7 @@ const LATEST: Transaction[] = [
     id: 't1',
     ownerId: OLENA_ID,
     type: 'Expense',
-    date: today(),
+    date: TODAY,
     accountId: 'mono',
     accountName: 'Mono black',
     currency: 'UAH',
@@ -53,7 +60,7 @@ const LATEST: Transaction[] = [
     id: 't2',
     ownerId: OLENA_ID,
     type: 'Income',
-    date: addDays(today(), -1),
+    date: addDays(TODAY, -1),
     accountId: 'privat',
     accountName: 'Privat card',
     currency: 'UAH',
@@ -79,7 +86,7 @@ const LATEST: Transaction[] = [
 
 /** The NBU's rates of the day the form asks for (F-019). */
 const RATES = {
-  date: today(),
+  date: TODAY,
   status: 'Current',
   rates: [
     { currency: 'EUR', rate: 48.71 },
@@ -165,9 +172,13 @@ function transactionsServer({
 beforeEach(() => {
   setScreenWidth(1440);
   document.cookie = 'XSRF-TOKEN=token-from-the-api; path=/';
+  // The tests' fixed day (TODAY, B-030); only Date is faked, so the page's timers run as usual
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${TODAY}T12:00:00`));
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 });
 

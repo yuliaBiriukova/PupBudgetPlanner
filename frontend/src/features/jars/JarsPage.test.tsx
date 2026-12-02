@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
@@ -74,13 +74,21 @@ describe('the Jars page', () => {
   });
 
   it('opens a jar with its pace, this month’s plan and its history, folded', async () => {
+    // The pace counts the months from today's to the goal's (Dec 2027): on a fixed day, so it doesn't change with the
+    // month the tests run in (B-030). Only Date is faked: the page's timers run as usual.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-15T12:00:00'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     jarsServer();
     renderApp('/jars');
 
     await userEvent.click(await tileOf('Car'));
     const dialog = await screen.findByRole('dialog', { name: 'Car' });
     expect(dialog).toHaveTextContent('262 000 ₴ to go');
-    expect(dialog).toHaveTextContent(/Save 1\d 7\d\d ₴ a month to make it by Dec 2027/);
+    // 262 000 ₴ to go over 14 months, November 2026 to December 2027 both counted
+    expect(dialog).toHaveTextContent('Save 18 715 ₴ a month to make it by Dec 2027');
     expect(dialog).toHaveTextContent('plan: 0 ₴ of 15 000 ₴ set aside');
     expect(dialog).toHaveTextContent('A used Škoda Octavia, about 2019');
     const history = within(dialog).getByRole('button', { name: /^History/ });

@@ -111,7 +111,10 @@ describe('the Accounts page', () => {
     expect(privat).toHaveTextContent('784 ₴ free');
     expect(screen.getByRole('button', { name: /^Mono credit/ })).not.toHaveTextContent('free');
     const totals = screen.getByRole('group', { name: 'Totals' });
-    expect(totals).toHaveTextContent('In jars 62 000 ₴');
+    // In total comes with its own request: the cards can be there before it (B-030)
+    await waitFor(() => {
+      expect(totals).toHaveTextContent('In jars 62 000 ₴');
+    });
     expect(totals).toHaveTextContent(/Free \d/);
   });
 

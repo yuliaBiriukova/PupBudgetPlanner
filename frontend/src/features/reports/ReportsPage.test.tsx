@@ -81,14 +81,16 @@ describe('Reports on the phone', () => {
   });
 
   it('opens a category’s transactions from the month', async () => {
-    const lastMonth = dayjs(today()).subtract(1, 'month').format('YYYY-MM');
-    renderApp(`/reports?month=${lastMonth}`);
+    // October of last year: always a past month of the test data, with Rent in it. Last month wasn't: Rent is 0 in
+    // July and November, so the test failed every August and December (B-030)
+    const october = `${String(thisYear - 1)}-10`;
+    renderApp(`/reports?month=${october}`);
 
     const home = await screen.findByRole('region', { name: 'Home expenses' }, LOADED);
     const rent = within(home).getByRole('link', { name: /^Rent/ });
     expect(rent).toHaveAttribute(
       'href',
-      `/transactions?month=${lastMonth}&category=${reportCategoryId(1, 0)}`,
+      `/transactions?month=${october}&category=${reportCategoryId(1, 0)}`,
     );
   });
 
@@ -203,7 +205,8 @@ describe('Reports on the desktop', () => {
     renderApp('/reports');
 
     const table = await screen.findByRole('table', {}, LOADED);
-    await user.click(within(table).getByRole('button', { name: /^Jan, open the month/ }));
+    // In January it is this month, and its heading says so: "Jan now" (B-030)
+    await user.click(within(table).getByRole('button', { name: /^Jan(now)?, open the month/ }));
 
     expect(await screen.findByText(`January ${String(thisYear)}`)).toBeInTheDocument();
     expect(asked).toContain(`month month=${String(thisYear)}-01`);
