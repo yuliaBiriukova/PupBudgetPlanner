@@ -2,6 +2,378 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-02 (I-036: the calendar's neighbour days, built)
+
+**Done**
+- The owner approved the final prototype ("Approved, build it"): Variant 2 "Dates only" with a hover, which the owner
+  added to it. The date is in the description and DESIGN_RULES "Screen decisions".
+- The Transactions calendar shows whole weeks, closed and open: `monthGrid` runs from the Monday before the 1st to
+  the Sunday after the last day, and the closed week is `weekFrom` (`weekGrid` is gone). The neighbour months' days
+  are only their dimmed dates. A past one opens its month with the day picked, and with a mouse it gets the days'
+  hover ring. A future one does nothing. Screen readers hear "…, opens <month>". The prototype stories are deleted.
+- Checks: typecheck, ESLint, Prettier; unit tests (`calendar.test.ts`, `TransactionsPage.test.tsx`, run with
+  repeats); E2E `transactions.spec.ts`'s calendar tests (a new one for I-036) 3 runs in a row, and the full suite once;
+  the design check on the real Transactions stories; the week, the open month, the hover and a tap looked at at 375
+  and 1440 px, light and dark.
+- Found while checking, not caused by this change: two unit tests failed on `develop` since December came, because
+  they depended on today's date. Fixed in B-030, merged into this branch with `develop`.
+- Test data: the E2E tests' people (`e2e-neighbour-day…`, `e2e-picked-day…`, `e2e-ring…@example.com` and the rest of the
+  suite's) were made on the `dev` database through `newPerson` and removed by the E2E clean-up after each run.
+
+## 2026-12-02 (B-030: unit tests that depend on today's date)
+
+**Done**
+- Two unit tests failed on `develop` since December came (found while checking I-036): the Jars window's monthly pace
+  counted months from the real today to a fixed goal month, and the Reports test opened last month, which has no Rent
+  in July and November. The owner approved the root cause and fix ("Approved, fix it").
+- Running the whole unit suite with the clock moved to five dates (January 2027 to February 2028) found more: the
+  Reports January heading ("Jan now"), six Transactions tests from 2027 (receipt titles gain their year), a
+  `report.test.ts` test from 2028, and a racy "In jars" check on Accounts. The owner widened B-030 to all of them
+  ("Fix all in B-030").
+- Tests only, no app code: fixed clocks (`vi.useFakeTimers({ toFake: ['Date'] })`) for the Jars test and the
+  Transactions file (with its data built from the same day), a fixed month or first month for the Reports tests, the
+  heading with or without "now", and a `waitFor` on the Accounts line.
+- Checks: the changed files pass today and with the clock on 10 Jan 2027, 31 Mar 2027, 5 Aug 2027, 20 Dec 2027 and
+  1 Feb 2028; 3 runs in a row; the full unit suite; typecheck, ESLint, Prettier. No E2E or UI change; no test data.
+
+## 2026-12-01 (I-036: the calendar's neighbour days, design round 1)
+
+**Done**
+- I-036 started on `improvement/I-036-calendar-next-month-days` (In progress). The owner decided two open points:
+  the page still never opens a future month, so a neighbour month's future day is drawn like today's future days and
+  does nothing; the previous month's days fill the first week too.
+- Mobbin's search needs a paid plan, so the references are open ones (Mantine's DatePicker, the app's own month
+  switcher).
+- Three prototype stories (*Prototypes / I-036 Calendar next month days*): Faded, Dates only, Month seam. Each fills
+  whole weeks, and a tap on a past neighbour day opens its month with the day picked.
+- Checks: the design check on all three (0 issues; it found the bars' bleed at the window's edge until the prototype
+  got the shell's padding); a script clicked the week, the open month and a tap on 30 November at 375 and 1440 px,
+  light and dark, and the screenshots were looked at. Typecheck, ESLint and Prettier pass. No test data was made.
+
+**Next**
+- The owner picks a variant; then a final prototype and approval before any code.
+
+## 2026-11-30 (F-034: the owner's review of PR #116)
+
+**Done**
+- Five points from the owner's test, on the PR's branch: the jar form's Note centred in its 52 px field; an empty jar
+  drawn empty, and one short of its goal never drawn full (up to 90 % of the glass until reached); the Jars card on Budget after every group; a saved amount below zero can't be picked for the split, and
+  with nothing saved the card says so. Details in the F-034 description.
+- Checks: typecheck, ESLint, Prettier, all frontend unit tests (new cases in `BudgetPage.test.tsx` and
+  `JarsPage.test.tsx`, run with repeats), production build; `jars.spec.ts` and `budget.spec.ts` 3 runs in a row;
+  the four places looked at at 375 and 1440 px, light and dark.
+- Test data: the E2E and screenshot people (`e2e-jars…`, `e2e-review-shots…@example.com`) on `dev` were removed by the
+  E2E clean-up after each run.
+
+## 2026-11-30 (Plan: I-036, the calendar's next month days)
+
+**Done**
+- Planned I-036 at the owner's request: the closed Transactions calendar shows only this month's days, so on
+  30 November the week is Mon 30 and six empty cells. The week will show the next month's days, and a tap on one opens
+  that month on that day. Folder, description file and backlog row (Medium, 🎨); nothing built. I-035 is planned on
+  the F-034 branch, so I-036 is the next free number.
+
+**Next**
+- The owner confirms the priority; I-036 is built later on `improvement/I-036-calendar-next-month-days`, starting with
+  the design round, after approval.
+
+## 2026-11-27 (F-034: saving jars, built)
+
+**Done**
+- The owner approved the final prototype ("final prototype for F-034 is approved, build it"); the date is in the
+  description and DESIGN_RULES "Screen decisions".
+- API ([ADR 0038](decisions/0038-saving-jars.md)): `jars`, `jar_moves` and `jar_budgets` (migration `AddJars`);
+  what is in a jar, where it lies and what of an account is free worked out on each read; `GET/POST/PUT /api/jars`,
+  `POST /api/jars/{id}/close`, `POST /api/jars/{id}/moves`, `POST /api/jars/saved-money`, `PUT /api/budget/jars/{id}`;
+  the month's budget has its income, its jars and its saved money two ways; accounts and In total say what is in jars.
+- App: *Jars* after Budget (under More on the phone), the Jars page (the shelf, *Where the jar money lies*), a jar's
+  window, Put in / Take out / To a jar, New jar / Edit / Close jar; on Budget the Jars card with the plan per jar and
+  the saved money split, *Jars* in *Where the … goes*; on Accounts "X free" or "X overspent" on the cards and the split
+  under In total; at most five cards a row, three on tablets. Stories *Jars / Jars page*, *With jars* on Budget and
+  Accounts; the prototype stories deleted.
+- Decided while building (in the description): only jars in the month's currency are planned; saved money is given
+  out once; taking out gives back the account amount's share; an account with jar money can't be deleted; someone
+  else's card says what is free only when shared in full.
+- Found by the E2E test and fixed before the PR: the move dialog opened behind the jar's window when the shelf's *Put
+  in* had been used first; the split did nothing when saved before the accounts had loaded.
+- Checks: backend build and all tests; frontend typecheck, ESLint, Prettier, unit tests, production and Storybook
+  builds; E2E `jars.spec.ts` (new), `budget.spec.ts`, `accounts.spec.ts` and `shell.spec.ts` (the rail now has nine icons) 3 runs in a row, the full suite once (`pwa.spec.ts` on the production build);
+  screens at 375 and 1440 px, light and dark, looked at.
+- Test data: the E2E tests' and the screenshot script's people (`e2e-jars…`, `e2e-f034-shots…@example.com`) were made on
+  the `dev` database through `newPerson` and removed by the E2E clean-up after each run; nothing of the owner's touched.
+
+**Next**
+- The owner reviews the PR. I-035 (calm error placeholders) is the change left from F-034's review.
+
+## 2026-11-17 (F-034: saving jars, design round 1)
+
+**Done**
+- F-034 started on `feature/F-034-saving-jars` (In progress). References (monobank Banka, YNAB targets, Monzo goals,
+  Actual Budget, Goodbudget), the brief and the plan in the F-034 description.
+- Three prototype stories in `frontend/src/prototypes/F-034-saving-jars/`, in the app's shell: *On Accounts* (a row of
+  jar cards; In total and the account cards say what is free and what is in jars), *Drawn jars* (a page of glass jars
+  filled to their progress), *Ledger* (a table with the last months, a row opening in place). In each, a jar's goal,
+  pace, where its money lies and history; Put in / Take out with the account as pills; New jar.
+- Checks: typecheck, ESLint, Prettier; the design check (360–1440 px, light and dark, axe) clean on all three; the
+  dialogs, put in, take out, a reached goal, New jar and the ledger's open row clicked through in Playwright at 375 and
+  1440 px, light and dark, screenshots looked at. No test data: nothing touches the API.
+
+- Round 2 from the owner's comments (variants 2 and 3 with a switch, Jars in the menu, how money gets into jars, jars
+  in the budget): the *Final prototype* story, in a copy of the shell with Jars after Budget: the Jars page with the
+  *Jars* / *Table* switch and *Put in* under each jar; *To a jar* in the move dialog; a copy of the Budget page with
+  the month's jars and the saved money split across jars; Accounts with the free / in jars split. Design check clean;
+  the switch, put in, to a jar, the plan over the total, the split, More and Accounts clicked through at 375 and
+  1440 px, light and dark, screenshots looked at.
+
+- The owner's review of the final prototype, built into it: the move dialog with the quick-add form's amount display
+  and account field (a jar field the same way), the jar's history folded, accounts in another currency into a jar at
+  the NBU rate, account cards one height per row with the balances lined up, the saved money at the end of the Jars
+  card instead of the month's column. Design check clean; the new states clicked through and looked at.
+
+- The owner's second review: the jar's pencil opens its edit form (Close jar at its end); three account-card stories
+  for the free / in-jars money in one line at most (*One line*, *Jars by the bank* (later *Free only*), *Free first*); at most five cards
+  in a row, each at least 224 px wide; *New jar* level with the jars. Design check clean; cards looked at at 375, 800,
+  1024, 1440 and 1920 px, light and dark.
+- Account cards 2 became *Free only* at the owner's word: "X free" under the balance stays, the jars' amount on the
+  bank line is gone, so the card keeps a bank card's shape. Design check clean; looked at at 375 and 1920 px.
+- The owner's third review: the jars table pages through the months with arrows and an *Earlier* column (fake data
+  now has a jar since January 2025); "X free" above the card's balance; "Jars short by …" instead of "−X free"; the
+  Budget page's *Saved* block no longer lets its button cover the amounts. Design check clean; looked at the table at
+  1440 and 1920 px, the Budget Jars card at 800 px, the cards at 1440 px, light and dark.
+
+- Claude's UX review of the prototypes, at the owner's word (seven fixes, listed in the F-034 description): the
+  shared currency list and a month picker in the jar form, *Close jar* asking first, whole jar names on the shelf, a
+  chevron on the table's rows, no error text under a missing amount, *Free first* without a false debt, small
+  alignments. Typecheck, ESLint, Prettier clean; the changed states looked at in Playwright at 375 and 1440 px, light
+  and dark. No test data: nothing touches the API.
+
+- 2026-11-19, the owner's word: no table view for jars. The final prototype's Jars page is the shelf only (the switch
+  and the ledger are out of it; *Variant 3: Ledger* stays as round 1's story). Typecheck, ESLint, Prettier and the
+  design check on the final prototype clean; the page looked at at 375 and 1440 px, light and dark.
+
+- 2026-11-19, the owner picked the account cards "Free only" and asked for the final prototype alone: one story,
+  *Final prototype* (Jars, Budget, Accounts); the stories *Variant 1–3* and *Account cards 1–3*, their code and the
+  styles only they used are deleted. Typecheck, ESLint, Prettier and the design check clean; Jars, a jar's window, the
+  move, edit and close dialogs, the Budget split and Accounts looked at at 375 and 1440 px, light and dark.
+
+- 2026-11-27, the work moved from `develop`'s working tree onto `feature/F-034-saving-jars` and committed. The
+  owner's answers on the points left from the UX review: *New jar* stays twice; the move is "To a jar" on the switch
+  and "Move to jar" in its title and button; the red placeholder becomes its own change, I-035 (Low, Todo). Then two
+  more, built into the final prototype: the Budget's split picks each jar's account with the move dialog's field and
+  a *From* label before it; money put into jars isn't an expense (the month's spent and left stay), and *Where the …
+  goes* shows *Jars* as a part beside the groups, the slip's "… isn't in any group" leaving them out. Typecheck,
+  ESLint, Prettier and the design check clean; Budget, its split, the From list and the move dialog looked at at 375
+  and 1440 px, light and dark. No test data: nothing touches the API.
+
+- 2026-11-27, the owner's next review: the split's *From* field only once an amount is typed; how *Set aside* and
+  *Free to spend* are counted, explained and recorded ("Keep subtracting" a short account). *Where the jar money lies*
+  set as an h2 like the app's section headings, and three stories for the block: *Jar money 1: Only when short*,
+  *2: Bars* (a piece per jar in its colour), *3: How Free adds up* (a table ending in Free to spend). Typecheck,
+  ESLint, Prettier and the design check on the four stories clean; each looked at at 375 and 1440 px, light and dark,
+  *Take out* in variant 1 clicked through. No test data.
+- The owner picked *Bars* without the jars' colours: in the final prototype, the pieces in shades of the text colour as
+  the Budget's split; the three variant stories deleted. Typecheck, ESLint, Prettier, design check clean; looked at at
+  375 and 1440 px, light and dark.
+- No red ring on a short account's bar; "Jars short by …" became "1 789 ₴ of jar money spent" everywhere. It doesn't fit a
+  five-in-a-row card at 1920 px: three stories for it (*Card fit 1: Two lines*, *2: Short on the card*, *3: Four a
+  row*). Typecheck, ESLint, Prettier and the design check clean; each looked at at 1920, 1440 and 375 px, light and
+  dark.
+- Card fit 2 says "1 789 ₴ overspent" (owner); tablets show three cards a row (from 180 px) instead of two big ones.
+  Design check clean; counts checked at 768, 1024, 1440 and 1920 px.
+- The owner picked Card fit 2: in the final prototype; the card-fit stories deleted. Design check clean.
+
+**Next**
+- The owner approves the final prototype in so many words; then the build (ADR for the jar model first).
+
+## 2026-11-17 (F-033: the owner's comments on the slip)
+
+**Done**
+- Only *Spent outside the plan* scrolls in the month's column (as Transactions); the slim bar switches months and shows
+  the year; every state of the page (not planned, loading, error) has the slip; the two panels show on the phone and
+  tablet after the groups. No more space opening under *Delete …'s plan* at the page's end (the page's end pulled in
+  32 px on the desktop).
+- Transactions, at the owner's word in the same review: no space under "Where it went" at the page's end, and the slim
+  bar (with ‹ the period and year › and ˄) on the desktop too, the left column sticking under it.
+  `transactions.spec.ts` 3 runs and the full E2E suite run.
+- The two panels' titles are `h2` headings set as "Where it went"; the list no longer reaches past the phone's edge.
+- Checks: lint, formatting, typecheck, all unit tests (the budget ones 3 runs), the build, `budget.spec.ts` 3 runs on
+  both viewports; screenshots on phone and desktop (top, scrolled, next month not planned) looked at. Test data: the
+  `e2e-slip-shots-…` people and the E2E runs' people, removed by the clean-up.
+
+## 2026-11-16 (F-033: the header on the slip, built)
+
+**Done**
+- The owner approved the slip header with its slim bar ("Approved, build it"; recorded in the F-033 description and
+  DESIGN_RULES): a planned month's header is Transactions' dark slip (‹ month ›, *Change total*, what's left and spent,
+  the bar, the days to go); once it scrolls away a slim bar at the top on every width; on the desktop the month's
+  column sticks under it and scrolls as one, never moving. `FitColumn` fits at the column's own CSS top. The
+  prototypes are deleted.
+- Checks: lint, formatting, typecheck, all unit tests (the budget ones 3 runs), the production and Storybook builds,
+  `budget.spec.ts` 3 runs on both viewports and `transactions.spec.ts` (its column's fitting changed); screenshots of
+  the Budget page on phone and desktop, light and dark, at the top and scrolled to the end, looked at. Test data: the
+  `e2e-slip-shots-…` people of a hand-run spec and the E2E runs' people, removed by the clean-up.
+
+## 2026-11-16 (F-033: the column under the month, built)
+
+**Done**
+- The owner approved the final prototype ("Approved, build it", recorded in the F-033 description and DESIGN_RULES):
+  *Where the … goes* and *Spent outside the plan* under the month on the desktop, built in
+  `features/budget/MonthColumn.tsx`; a row of the second opens *New budget* with its category picked. Prototype folder
+  deleted.
+- From the owner's comments: the month's column fits and sticks as Transactions' (`FitColumn` moved to `shared/ui`),
+  only the *Spent outside the plan* list scrolls (`FadingScrollArea`), its rows styled as "Where it went".
+  `transactions.spec.ts` run too, as its column moved.
+- The month's switcher in the column was reverted at the owner's word; a prototype instead (*Prototypes / F-033 Month
+  head*): the switcher a band over the page that stays in place, the column under it as wide as it, at least 320 px.
+  Design check clean. Then from the owner's comments: nothing moves as the page scrolls, and the cards fade under the
+  switcher once scrolled; the column no longer moves at the page's end on shorter windows. A second story puts the
+  month on Transactions' dark slip (owner: "make the header for budget as for transactions"). The owner picked it, with
+  the phone's slim bar once the slip scrolls away, on every width. Waiting for the owner's approval.
+- Checks: lint, formatting, typecheck, all unit tests (the budget ones 3 runs), the production and Storybook builds,
+  `budget.spec.ts` 3 runs on both viewports; screenshots of the Budget page at 1440 px light and dark looked at. Test
+  data: the E2E runs' people, removed by the clean-up.
+
+## 2026-11-16 (F-033: the owner's third review of PR #115)
+
+**Done**
+- No accordion left on the Budget page: the groups with nothing planned or spent are open too, after the others.
+- Three prototype stories for point 6 (the desktop column under the month) in `frontend/src/prototypes/F-033-left-column/`:
+  *Not in the plan*, *Running out*, *Where the total goes*; design check clean (0 issues), screenshots looked at.
+  The owner asked for variants 1 and 3 together: the final prototype has both under the month (the split first), the
+  column scrolling on its own when taller than the window; design check clean, screenshots at 1440 × 900 and
+  1280 × 640 looked at. Then, from the owner's comments: no sideways scroll in that column, and in the app hovering a
+  group's head lights its whole card, and the month's column really stays in place (it was stretched to the groups'
+  height). Waiting for the owner's approval of the final prototype.
+- Checks: lint, formatting, typecheck, the budget unit tests and `budget.spec.ts` 3 runs. Test data: the E2E runs'
+  people, removed by the clean-up.
+
+## 2026-11-16 (F-033: the owner's second review of PR #115)
+
+**Done**
+- Pages centred again, up to 1280 px (DESIGN_RULES §4); groups don't fold any more; a group is a card standing out
+  from its categories (bigger name, thick bar); *Delete …'s plan* asks first and leaves the month not planned
+  (`DELETE /api/budget?month=`). Recorded in the
+  [F-033 description](changes/features/F-033-category-budgets/F-033-category-budgets.md#owners-second-review-of-pr-115-2026-11-16).
+- Point 6 of the first review (the space under the month) still waits for the owner's choice.
+- Checks: backend build and tests, lint, formatting, typecheck, the budget and shell unit tests 3 runs, the production
+  and Storybook builds, the full E2E suite and `budget.spec.ts` 3 runs on both viewports; screenshots of the Budget
+  page and the delete dialog at 375, 1280 and 1920 px, light and dark, and Accounts at 1920 px, looked at.
+- Test data: the `e2e-r2-shots-…@example.com` person of a hand-run screenshot spec and the E2E runs' people, removed
+  by the E2E clean-up.
+
+## 2026-11-16 (F-033: the owner's review of PR #115)
+
+**Done**
+- Every page starts at the left after the sidebar and grows to 1280 px (DESIGN_RULES §4); the Budget page uses the
+  whole column. A group lists only its categories with a budget (*Remove budget* takes one out, *+* brings it back), its
+  head is a line like a category's (bar, "… of …"), and a chevron folds it (remembered on the device). Recorded in the
+  [F-033 description](changes/features/F-033-category-budgets/F-033-category-budgets.md#owners-review-of-pr-115-2026-11-16).
+- Point 6 (the empty space under the month on the desktop) proposed to the owner, not built.
+- Checks: lint, formatting, typecheck, the budget and shell unit tests 3 runs, the production and Storybook builds,
+  the full E2E suite (`budget.spec.ts` updated for the new link's words, then 3 runs on both viewports); screenshots of
+  the Budget page (planned, folded, an empty start with spending) at 375, 1440 and 1920 px, light and dark, and every
+  other page at 1920 px, looked at.
+- Test data: the `e2e-f033-review-…@example.com` people of a hand-run screenshot spec and the E2E runs' people,
+  removed by the E2E clean-up.
+
+## 2026-11-16 (F-033: monthly budget, built; B-029 fixed with it)
+
+**Done**
+- Design round for [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md): references, three
+  prototype stories, the owner picked variant 2, dropped its even pace and asked for the reminder's states; the final
+  prototype was approved 2026-11-16 ("the final prototype for f-033 is approved, build it"). Built on
+  `feature/F-033-category-budgets`; F-033 Done in the backlog and the roadmap (M7 continues with F-034).
+  - API ([ADR 0037](decisions/0037-monthly-budget-and-web-push.md)): `budget_months`, `group_budgets`,
+    `category_budgets`; spent worked out on each read at each day's NBU rate; each level within the one above it,
+    refused only where a change makes it worse; a month starts as a copy of the last planned one or empty.
+    `GET /api/budget?month=`, `POST /api/budget/start`, `PUT /api/budget/total|groups/{id}|categories/{id}`.
+  - The reminder on the 1st: web push encrypted and signed with .NET's own crypto (RFC 8291 / 8292, no new package),
+    `push_subscriptions` per device, `POST /api/reminders/budget` for a cron-job.org job with `X-Reminders-Secret`,
+    once a month a device, only to the browsers' push services. The service worker loads `push-sw.js`.
+  - The app: the Budget page (after Transactions in the sidebar, first under More on the phone) with its dialogs, the
+    banner over the other pages, the *Remind me on the 1st* card, the line under the amount in the quick-add form, the
+    *Budget* block on Transactions, *Budget reminder* in Settings. Prototype stories deleted; *Budget / Budget page*
+    stories.
+  - Decided while building (in the description): the banner only for someone who has planned a month before; the
+    form's line only for expenses; the card and the switch only where the browser has push and the service worker.
+- [B-029](changes/bugfixes/B-029-settings-switch-height/B-029-settings-switch-height.md) fixed here (its one line was
+  part of the approved final prototype): Theme and Budget reminder measure 52 px, as Report currency.
+- Checks: backend build and all 687 tests (RFC 8291's example byte for byte); frontend lint, formatting, typecheck,
+  all 448 unit tests (the changed ones 3 times), the production build, the Storybook build; `budget.spec.ts` on the
+  phone and the desktop 3 times in a row, and the full E2E suite (shell.spec's rail now counts the Budget icon; auth.spec
+  failed once on the sign-in rate limit after the hand-run sign-ins and passed on its rerun); screenshots of every
+  changed screen and state at 375 and 1440 px, light and dark, looked at; the reminder card and switch in the
+  production build with its service worker; the server's push path once against FCM with a made-up device. Not
+  run: the design check (no prototype left) and a real notification on a phone (owner, after the release set-up).
+- Test data: `e2e-…@example.com` people made in `dev` by the E2E runs and the hand-run screenshot specs
+  (`e2e-f033-shots-…`, `e2e-f033-push-…`), their accounts, budgets and one made-up push subscription; removed by the
+  E2E clean-up teardown at the end of the full run. Local VAPID keys and a reminders secret were added to the API's
+  user-secrets (local only).
+
+**Next**
+- Owner: review and merge the F-033 PR. At the release: the VAPID keys and the secret on Render and the cron-job.org
+  job (README, "Budget reminder"), then turn the reminder on on a phone and check the notification. Then F-034's design
+  round.
+
+## 2026-11-16 (M7 Budgets planned: F-033 monthly budgets, F-034 saving jars)
+
+**Done**
+- The owner replaced M7 "Quality" with "Budgets" and asked for a feature to plan the budget by category and see
+  what's left in each this month. Planned on `plan/m7-budgets-and-jars` (to be built on its own branch):
+  [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md):
+  priority Medium; budgets set month by month, a new month prefilled from the last; no carry-over; "left" on a new
+  Budget page, in the quick-add form and on Transactions; a reminder on the 1st as an in-app banner and a phone push.
+- Roadmap: M7 is Budgets; "budgets per category" taken out of M11. The integration tests (Testcontainers) stay an
+  idea without a milestone (PRODUCT.md, ADR 0005, ARCHITECTURE.md, CLAUDE.md).
+- Q-013 (groups, family, income, past and skipped months, push time): the owner accepted Claude's proposals as they
+  were; moved to Answered. Personal only, no income budgets, past months editable, a skipped month offered to plan,
+  push at 09:00 Kyiv.
+- Then the owner asked for group budgets too: a group (Daily living) and the categories in it can both have
+  budgets; the categories may not add up to more than the group's (saving blocked); the quick-add form shows a
+  category's own "left", or its group's when it has none.
+- And a total for the month: the groups' budgets (a group without one counts with its categories' sum) may not be
+  bigger than it; saving blocked. Q-015 opened: what the quick-add form shows when neither the category nor its
+  group has a budget, and whether F-034's planned jar amounts count within the total.
+- Then the owner asked for saving jars in the same milestone and PR:
+  [F-034](changes/features/F-034-saving-jars/F-034-saving-jars.md), priority Medium, built after F-033. A jar is
+  symbolic: it sets money aside inside real accounts, whose balances don't change (each shows in jars / free). Name,
+  icon or colour, optional goal and target date, a note; personal for now. Linked to F-033 two ways: jars are planned
+  in the month's budget, and the month's saved money (budget left over or income minus expenses, the person picks)
+  can go into a jar or stay free, offered when the month closes and any time on the Budget page.
+- Q-014 (jars' smaller points) and Q-015 (quick-add falls back to the month's total "left"; planned jar amounts
+  count within the month's total): the owner accepted Claude's proposals as they were; both moved to Answered.
+- The month's saved money can be split across several jars in one go, typed per jar or filled by this month's plan
+  (each jar gets what is still to go of its planned amount until the money runs out); the rest stays free.
+- No code; no test data created.
+
+**Next**
+- Owner: review and merge the planning PR. Then the design rounds, F-033 first: references, then 3 prototype stories in Storybook.
+
+## 2026-11-16 (F-032: generic default categories, built; M9 done)
+
+**Done**
+- Planned [F-032](changes/features/F-032-generic-default-categories/F-032-generic-default-categories.md) on
+  `feature/F-032-generic-default-categories` (2026-11-15) and settled the set with the owner over six review rounds;
+  Q-011 moved to Answered. The owner approved it 2026-11-16 ("Approved, build it"). F-032 Done in the backlog; M9 done
+  in the roadmap.
+- Everyone who signs up from now on, family included, gets 7 groups and 41 categories: Income, Home expenses, Daily
+  living, Car (new), Health, Entertainment, Subscriptions, each ending with "Other"; the personal categories renamed or
+  dropped, the Education group removed (`DefaultCategories`, PRODUCT.md "Default categories"). Existing accounts keep
+  their categories; no data migration.
+- Tests: `DefaultCategoriesTests` and `CategoriesOverviewTests` check the new set; the tests that used the old default
+  as data (`CategorySetTests`, `SpreadsheetYearTests`) get it from a test copy, `SpreadsheetCategories` (Domain tests,
+  linked into the Application tests; ADR 0015 notes it). E2E: Groceries → Food and the new groups and counts in the
+  categories, transactions, reports, family views and family privacy specs.
+- Checks: backend build and all 636 tests; frontend lint, formatting, typecheck, all 429 unit tests, the production
+  build; the changed E2E specs (phone and desktop), 3 times in a row, and the full E2E suite; a new person's
+  Categories page in screenshots at 375 px and 1440 px, light and dark, looked at, and walked through in the Browser
+  pane. Not run: the design check (no story or screen changed).
+- Test data: `e2e-…` people and their invite links made in `dev` by the E2E runs and two throwaway specs
+  (`e2e-f032-shots-…`, `e2e-f032-manual-…@example.com`); removed by the clean-up teardown. None left.
+
+**Next**
+- Owner: review and merge the F-032 PR. Then agree the order of the next milestones (M7, M8, M10 – M13).
+
 ## 2026-11-15 (F-027: delete my account, built)
 
 **Done**

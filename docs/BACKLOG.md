@@ -86,6 +86,14 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-027](changes/features/F-027-delete-account/F-027-delete-account.md) | 🎨 Delete my account | Low | Done |
 | [F-031](changes/features/F-031-privacy-policy/F-031-privacy-policy.md) | 🎨 Privacy policy page (`/privacy`), so the Google app can be published for people outside the family (added 2026-11-14) | Medium | Done |
+| [F-032](changes/features/F-032-generic-default-categories/F-032-generic-default-categories.md) | Generic default categories for new people instead of the owner's own (Q-011; added 2026-11-15) | Medium | Done |
+
+### M7 — Budgets
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md) | 🎨 Monthly budget: a total for the month, budgets per group and category, each within the one above; plan each month (prefilled from the last), see what's left on a Budget page, when adding an expense and on Transactions; a reminder on the 1st, banner and push (Q-013; added 2026-11-16) | Medium | Done |
+| [F-034](changes/features/F-034-saving-jars/F-034-saving-jars.md) | 🎨 Saving jars: symbolic jars for goals (car, apartment) that set money aside inside real accounts; planned in the month's budget; the month's saved money can go into a jar (Q-014; added 2026-11-16; after F-033) | Medium | Done |
 
 ## Improvements
 
@@ -124,6 +132,8 @@ owner asks for one.
 | [I-032](changes/improvements/I-032-invite-links-without-empty-groups/I-032-invite-links-without-empty-groups.md) | 🎨 Invite links: no empty groups on the Family page; one list with each link's status on the People page (added 2026-11-12) | Medium | Done |
 | [I-033](changes/improvements/I-033-steady-test-checks/I-033-steady-test-checks.md) | Tests that can't pass by luck: rules for "nothing there" checks in the working agreement, and an audit of the existing ones (after B-019 and B-024 turned two releases red; added 2026-11-13) | High | Done |
 | [I-034](changes/improvements/I-034-no-committed-screenshots/I-034-no-committed-screenshots.md) | Screenshots are looked at and sent in chat, never committed; the ones committed before are deleted (owner, 2026-11-14) | Medium | Done |
+| [I-035](changes/improvements/I-035-calm-error-placeholders/I-035-calm-error-placeholders.md) | A field's placeholder stays grey when the field has an error, instead of turning red and reading as a typed value; app-wide, in the theme (from F-034's UX review; added 2026-11-27) | Low | Todo |
+| [I-036](changes/improvements/I-036-calendar-next-month-days/I-036-calendar-next-month-days.md) | 🎨 The Transactions calendar shows the next month's days in the week (no empty cells at a month's end); a tap on one opens that month on that day (owner, added 2026-11-30) | Medium | Done |
 
 ## Bugfixes
 
@@ -157,3 +167,5 @@ owner asks for one.
 | [B-026](changes/bugfixes/B-026-family-privacy-test-fold-leftover/B-026-family-privacy-test-fold-leftover.md) | One more Family privacy unit test looks inside a fold that is still opening, missed by B-019 (found by I-033) | High | Done |
 | [B-027](changes/bugfixes/B-027-invite-link-groups-on-people/B-027-invite-link-groups-on-people.md) | The People page's invite links lost their groups: only the Family page was meant to drop them (I-032) | Medium | Done |
 | [B-028](changes/bugfixes/B-028-smoke-test-signed-out/B-028-smoke-test-signed-out.md) | The smoke test "the app opens on Transactions" can't pass on production: it runs signed out there (found by F-026) | Low | Done |
+| [B-029](changes/bugfixes/B-029-settings-switch-height/B-029-settings-switch-height.md) | Settings: the Theme switch is taller than the app's pill switch (71 px, not 52): it stretches to its title's height (found in F-033's prototype, 2026-11-16) | Low | Done (in F-033) |
+| [B-030](changes/bugfixes/B-030-date-dependent-unit-tests/B-030-date-dependent-unit-tests.md) | Unit tests that fail on some dates because they depend on today's date: two since December 2026 (the Jars page's monthly pace, the Reports link to Rent), more in January 2027 and later (Reports, Transactions, report), and a racy Accounts check (found in I-036's checks, 2026-12-02) | High | Done |

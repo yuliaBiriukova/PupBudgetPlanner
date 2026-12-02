@@ -52,13 +52,16 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 
 ### After MVP (candidates, in no fixed order)
 
-- Integration tests (Testcontainers, in CI).
+- Integration tests (Testcontainers, in CI) — an idea without a milestone since M7 "Quality" became "Budgets"
+  (2026-11-16).
 - Email via Resend: email confirmation, password reset, invitations by email.
 - Ukrainian localization.
 - Import history from the Google Sheets spreadsheet (2024–2026).
 - Import from Monefy CSV export.
 - Dashboard with charts.
-- Budgets / limits per category.
+- A monthly budget (a total, groups and categories): what's left this month, a reminder on the 1st (M7, F-033, done
+  2026-11-16).
+- Saving jars: symbolic jars for goals that set money aside inside real accounts (M7, F-034, done 2026-11-27).
 - Export of reports to Excel.
 - Automatic import of card transactions from the Monobank personal API.
 - Transfer fees as part of a transfer.
@@ -77,6 +80,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 | Category | A row in the report, e.g. Groceries. Belongs to a group. Owned by one person. |
 | Report currency | Currency in which reports are shown (default UAH). |
 | Family | A group of people who see each other's finances. |
+| Jar | A saving goal (a car, an apartment) that sets money aside inside real accounts; one currency, a goal and a month, both optional (F-034). |
+| Free money | What of an account is not in jars: its balance less its jar money. |
 
 ## Business rules
 
@@ -97,24 +102,25 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 7. **Average** in the yearly report = total ÷ number of months that already passed in that year
    (the spreadsheet always divided by 12), this month included, counted from the person's first month with data
    (F-021).
+8. **Jars are not accounts and not spending** (F-034). Money put into a jar stays on its account: the balance,
+   reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
+   aside for jars within its total, but money put into jars doesn't count as spent.
 
 ## Default categories
 
-Based on the 2026 spreadsheet (Yulia's and Vlad's sheets merged; "Therapist" and "Therapy" are the
-same category; meter categories such as electricity and water are dropped — they are part of "Bills").
+A generic set every person gets when they sign up, family included (F-032, agreed with the owner 2026-11-16).
+Every group ends with "Other". People add, rename and remove their own in Categories (F-029).
 
 | Group | Categories |
 |-------|-----------|
-| Income | Salary, Gifts, Other |
-| Home expenses | Rent, Bills, Home supplies, Electronics, Bank commission, Gifts, Tax, Delivery, Other |
-| Daily living | Groceries, Clothing, Eating out, Transportation, Salon/Barber, Sport |
-| Health | Doctor/Dentist, Medicine/Drugs/Skincare, Emergency, Therapy |
-| Education | English lessons, Piano lessons, Driving |
-| Entertainment | Activities, Books, Games, Hobbies, Vacation |
-| Subscriptions | Spotify, Phone, Subscriptions |
+| Income | Salary, Side income, Gifts, Other |
+| Home expenses | Rent, Bills, Home supplies, Electronics, Bank fees, Tax, Delivery, Services, Other |
+| Daily living | Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Gifts, Other |
+| Car | Fuel, Parking, Service & repairs, Insurance, Other |
+| Health | Doctor/Dentist, Medicine, Therapy, Other |
+| Entertainment | Activities, Books, Games, Hobbies, Vacation, Other |
+| Subscriptions | Music & streaming, Phone, Software, Other |
 
-> "Emergency" was under Home expenses in Vlad's sheet; the default puts it under Health (agreed 2026-10-27).
-
-> Some of these are the owner's own rather than generic: Bank commission, English / Piano lessons, Driving,
-> Spotify, Emergency. They stay the default while only the family uses the app (owner's choice, 2026-10-28).
-> A generic default set for other people is planned after the MVP (Q-011).
+> Until F-032 the default was the 2026 spreadsheet's set (Yulia's and Vlad's sheets merged), with some personal
+> categories (Bank commission, English / Piano lessons, Driving, Spotify, Emergency). Accounts made before F-032
+> keep the set they got; nothing in them was changed.
