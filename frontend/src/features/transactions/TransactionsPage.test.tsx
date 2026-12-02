@@ -290,6 +290,34 @@ describe('the Transactions page', () => {
     });
   });
 
+  it('shows the neighbour months’ days as dates, and a tap on one opens its month on that day (I-036)', async () => {
+    transactionsServer({ latest: MONTH, overview: USED });
+    renderApp('/transactions?month=2026-10');
+
+    const days = await screen.findByRole('region', { name: 'Days of October' }, LOADED);
+    // Whole weeks: Monday 28 September before the 1st, Sunday 1 November after the 31st; only their dates
+    expect(
+      await within(days).findByRole(
+        'button',
+        { name: 'Sunday 1 November, opens November' },
+        LOADED,
+      ),
+    ).toBeEnabled();
+    await userEvent.click(
+      within(days).getByRole('button', { name: 'Monday 28 September, opens September' }),
+    );
+
+    expect(await screen.findByText('Only Monday, 28 Sep')).toBeInTheDocument();
+    const totals = screen.getByRole('region', { name: 'Totals' });
+    expect(
+      within(totals).getByRole('button', { name: /^Period:\s*September 2026$/ }),
+    ).toBeInTheDocument();
+    const september = await screen.findByRole('region', { name: 'Days of September' });
+    expect(
+      within(september).getByRole('button', { name: /^Monday 28 September: / }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('opens on the phone with the Filters button; the sheet’s picks show as chips', async () => {
     setScreenWidth(375);
     transactionsServer({ latest: MONTH, overview: USED });

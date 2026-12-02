@@ -16,28 +16,22 @@ export function heatOf(spentByDay: ReadonlyMap<string, number>): (spent: number)
       : 0;
 }
 
-/** The days of a month (`2026-10`), and how many empty places come before the first so weeks start on Monday. */
-export function monthGrid(month: string): { lead: number; days: string[] } {
+/**
+ * The open calendar's days for a month (`2026-10`): whole weeks, from the Monday before its 1st to the Sunday after
+ * its last day, the neighbour months' days included (I-036).
+ */
+export function monthGrid(month: string): string[] {
   const first = `${month}-01`;
-  const length = dayjs(first).daysInMonth();
-  return {
-    lead: dayjs(first).diff(dayjs(mondayOf(first)), 'day'),
-    days: Array.from({ length }, (_, i) => addDays(first, i)),
-  };
+  const start = mondayOf(first);
+  const end = addDays(mondayOf(dayjs(first).endOf('month').format('YYYY-MM-DD')), 6);
+  return Array.from({ length: dayjs(end).diff(dayjs(start), 'day') + 1 }, (_, i) =>
+    addDays(start, i),
+  );
 }
 
-/**
- * One week of the month (from its Monday): its days in the month, with the empty places before and after them for
- * the days of another month.
- */
-export function weekGrid(
-  month: string,
-  monday: string,
-): { lead: number; days: string[]; tail: number } {
-  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const days = week.filter((day) => day.startsWith(month));
-  const lead = days.length ? week.indexOf(days[0] ?? '') : 0;
-  return { lead, days, tail: 7 - lead - days.length };
+/** A day of another month than the one on show: drawn as its date only, a tap opens its month (I-036). */
+export function isOutside(month: string, day: string): boolean {
+  return !day.startsWith(month);
 }
 
 /**

@@ -235,7 +235,10 @@ test('a person exchanges $100 for hryvnias at the bank’s rate; both balances c
   await expect(page.getByRole('button', { name: /^Mono black/ })).toContainText('1 000 ₴');
 });
 
-/** Adds a transaction of today through the API, as the form would; `currency` tells same-named accounts apart. */
+/**
+ * Adds a transaction through the API, as the form would: of today unless `date` says another; `currency` tells
+ * same-named accounts apart.
+ */
 async function addExpense(
   page: Page,
   accountName: string,
@@ -243,6 +246,7 @@ async function addExpense(
   amount: number,
   note: string,
   currency?: string,
+  date?: string,
 ) {
   const accounts = (await (await page.request.get('/api/accounts')).json()) as {
     accounts: { id: string; name: string; currency: string }[];
@@ -254,7 +258,7 @@ async function addExpense(
     headers: await antiforgery(page.request),
     data: {
       type: 'Expense',
-      date: new Date().toLocaleDateString('sv', { timeZone: 'Europe/Kyiv' }),
+      date: date ?? new Date().toLocaleDateString('sv', { timeZone: 'Europe/Kyiv' }),
       accountId: accounts.accounts.find(
         (item) => item.name === accountName && (!currency || item.currency === currency),
       )?.id,
@@ -542,6 +546,54 @@ test('the picked day in the calendar has its black ring inside it, right after t
   }));
   expect(ring.hovered).toBe(true);
   expect(ring.shadow).toBe(`${ring.text} 0px 0px 0px 2px inset`);
+});
+
+test('the calendar’s weeks are whole: a tap on the month before’s day opens that month on it (I-036)', async ({
+  page,
+}) => {
+  const response = await signUpThroughApi(page.request, newPerson('neighbour-day'));
+  expect(response.ok()).toBe(true);
+  await addAccount(page, 'Mono black', 1000, 'Bank');
+  // A past month whose 1st isn't a Monday, so its first week starts in the month before
+  let month = dayjs().subtract(1, 'month').startOf('month');
+  while (month.day() === 1) month = month.subtract(1, 'month');
+  const before = month.subtract(1, 'day');
+  await addExpense(
+    page,
+    'Mono black',
+    'Food',
+    275,
+    'Silpo',
+    undefined,
+    before.format('YYYY-MM-DD'),
+  );
+
+  await page.goto(`/transactions?month=${month.format('YYYY-MM')}`);
+  const calendar = page.getByRole('region', { name: en.transactions.calendar.title });
+  await expect(calendar).toBeVisible();
+  const unfold = calendar.getByRole('button', { name: /show the whole month$/ });
+  if (await unfold.isVisible()) await unfold.click();
+  // Only its date: no amount, though 275 ₴ was spent that day
+  const name = `${before.format('dddd D MMMM')}, opens ${before.format('MMMM')}`;
+  const neighbour = calendar.getByRole('button', { name });
+  // Its label (for screen readers) and the date: nothing else
+  await expect(neighbour).toHaveText(`${name}${String(before.date())}`);
+  await neighbour.click();
+
+  await expect(page.getByText(`Only ${before.format('dddd, D MMM')}`)).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: en.transactions.totals.label }).getByRole('button', {
+      name: new RegExp(`^Period:\\s*${before.format('MMMM YYYY')}$`),
+    }),
+  ).toBeVisible();
+  await expect(
+    calendar.getByRole('button', { name: new RegExp(`^${before.format('dddd D MMMM')}: `) }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('region', { name: new RegExp(`, ${before.format('D MMM')}$`) })
+      .getByRole('button', { name: /Food/ }),
+  ).toContainText('−275 ₴');
 });
 
 test('on the desktop, a month with many categories: Where it went scrolls in its column and the last one can be picked', async ({

@@ -6,8 +6,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DESKTOP_QUERY } from '../../app/shell/sections';
 import { formatMoney } from '../../shared/format/money';
-import { foldDayOf, heatOf, monthGrid, shortAmount, weekGrid } from './calendar';
-import { mondayOf, today, weekTitle } from './days';
+import { foldDayOf, heatOf, isOutside, monthGrid, shortAmount } from './calendar';
+import { mondayOf, today, weekFrom, weekTitle } from './days';
 import classes from './TransactionsPage.module.css';
 import type { DayTotal } from './transactionsApi';
 
@@ -32,6 +32,8 @@ interface SpendingCalendarProps {
   /** The day tapped: only its receipt shows. */
   picked?: string;
   onPick: (day: string | undefined) => void;
+  /** A past day of the month before or after tapped: the page opens its month with the day picked (I-036). */
+  onOpen: (day: string) => void;
   /** At first open on the desktop (its own column), closed on the phone. */
   openAtFirst: boolean;
 }
@@ -40,7 +42,8 @@ interface SpendingCalendarProps {
  * The month as a calendar that folds (F-020, variant 8): each day as deep a red as what it cost, the amount in it,
  * a green dot on a day with income. Closed it shows one week (this week, or the picked day's); open, the whole month.
  * A tap on a day shows only that day's receipt, a tap on it again shows the month. The device remembers open or
- * closed.
+ * closed. The weeks are whole: the neighbour months' days are only their dimmed dates, and a past one opens its
+ * month on that day (I-036).
  */
 export function SpendingCalendar({
   month,
@@ -48,6 +51,7 @@ export function SpendingCalendar({
   currency,
   picked,
   onPick,
+  onOpen,
   openAtFirst,
 }: SpendingCalendarProps) {
   const { t } = useTranslation();
@@ -68,7 +72,7 @@ export function SpendingCalendar({
       now,
     ),
   );
-  const grid = open ? { ...monthGrid(month), tail: 0 } : weekGrid(month, monday);
+  const cells = open ? monthGrid(month) : weekFrom(monday);
   const sub = open ? null : (weekTitle(monday, now) ?? t('transactions.calendar.thisWeek'));
   const monthName = dayjs(`${month}-01`).format('MMMM');
 
@@ -84,6 +88,8 @@ export function SpendingCalendar({
   const label = (day: string, total?: DayTotal) => {
     const name = dayjs(day).format('dddd D MMMM');
     if (day > now) return name;
+    if (isOutside(month, day))
+      return t('transactions.calendar.opensMonth', { day: name, month: dayjs(day).format('MMMM') });
     const parts = [
       total?.spent
         ? t('transactions.calendar.spentOn', { amount: formatMoney(total.spent, currency) })
@@ -140,11 +146,10 @@ export function SpendingCalendar({
             ))}
           </div>
           <div className={classes.grid}>
-            {Array.from({ length: grid.lead }, (_, i) => (
-              <span key={`lead${String(i)}`} aria-hidden="true" />
-            ))}
-            {grid.days.map((day) => {
-              const total = byDay.get(day);
+            {cells.map((day) => {
+              const outside = isOutside(month, day);
+              // A neighbour month's day is its date only: no red, amount or dots
+              const total = outside ? undefined : byDay.get(day);
               const after = day > now;
               return (
                 <UnstyledButton
@@ -152,10 +157,12 @@ export function SpendingCalendar({
                   className={classes.cell}
                   data-heat={heat(total?.spent ?? 0)}
                   data-today={day === now || undefined}
+                  data-outside={outside || undefined}
                   disabled={after}
-                  aria-pressed={day === picked}
+                  aria-pressed={outside ? undefined : day === picked}
                   onClick={() => {
-                    onPick(day === picked ? undefined : day);
+                    if (outside) onOpen(day);
+                    else onPick(day === picked ? undefined : day);
                   }}
                 >
                   <VisuallyHidden>{label(day, total)}</VisuallyHidden>
@@ -174,9 +181,6 @@ export function SpendingCalendar({
                 </UnstyledButton>
               );
             })}
-            {Array.from({ length: grid.tail }, (_, i) => (
-              <span key={`tail${String(i)}`} aria-hidden="true" />
-            ))}
           </div>
           {open && (
             <div className={classes.legend} aria-hidden="true">
