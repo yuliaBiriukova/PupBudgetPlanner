@@ -16,6 +16,8 @@ import { toReport } from './reportsApi';
 import { fakeYearReport } from './reportsTestData';
 
 const NOW = '2026-11-04';
+/** The test data's first month as of NOW: given, or it would follow today's year (B-030). */
+const FIRST = '2025-01-01';
 
 describe('the address', () => {
   it('opens on this year in the report currency', () => {
@@ -117,14 +119,14 @@ describe('a category opens its transactions', () => {
 
 describe('the report on screen', () => {
   it('leaves out the categories with nothing in the year, and a group left with none', () => {
-    const report = usedOnly(toReport(fakeYearReport(2026, NOW)));
+    const report = usedOnly(toReport(fakeYearReport(2026, NOW, 1, FIRST)));
     const names = report.groups.flatMap((group) => group.categories.map((c) => c.name));
 
     expect(names).toContain('Groceries');
     expect(names).not.toContain('Sport');
     expect(names).not.toContain('Spotify');
     expect(report.groups.map((group) => group.name)).toContain('Subscriptions');
-    const empty = toReport(fakeYearReport(2026, NOW));
+    const empty = toReport(fakeYearReport(2026, NOW, 1, FIRST));
     const onlySpotify = {
       ...empty,
       groups: empty.groups
@@ -163,6 +165,8 @@ describe('the months before the first entry', () => {
   });
 
   it('are none without any data', () => {
-    expect(monthsBefore({ ...toReport(fakeYearReport(2026, NOW)), firstMonth: null })).toBe(0);
+    expect(
+      monthsBefore({ ...toReport(fakeYearReport(2026, NOW, 1, FIRST)), firstMonth: null }),
+    ).toBe(0);
   });
 });
