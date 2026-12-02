@@ -2,6 +2,22 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-02 (B-030: unit tests that depend on today's date)
+
+**Done**
+- Two unit tests failed on `develop` since December came (found while checking I-036): the Jars window's monthly pace
+  counted months from the real today to a fixed goal month, and the Reports test opened last month, which has no Rent
+  in July and November. The owner approved the root cause and fix ("Approved, fix it").
+- Running the whole unit suite with the clock moved to five dates (January 2027 to February 2028) found more: the
+  Reports January heading ("Jan now"), six Transactions tests from 2027 (receipt titles gain their year), a
+  `report.test.ts` test from 2028, and a racy "In jars" check on Accounts. The owner widened B-030 to all of them
+  ("Fix all in B-030").
+- Tests only, no app code: fixed clocks (`vi.useFakeTimers({ toFake: ['Date'] })`) for the Jars test and the
+  Transactions file (with its data built from the same day), a fixed month or first month for the Reports tests, the
+  heading with or without "now", and a `waitFor` on the Accounts line.
+- Checks: the changed files pass today and with the clock on 10 Jan 2027, 31 Mar 2027, 5 Aug 2027, 20 Dec 2027 and
+  1 Feb 2028; 3 runs in a row; the full unit suite; typecheck, ESLint, Prettier. No E2E or UI change; no test data.
+
 ## 2026-11-30 (F-034: the owner's review of PR #116)
 
 **Done**
