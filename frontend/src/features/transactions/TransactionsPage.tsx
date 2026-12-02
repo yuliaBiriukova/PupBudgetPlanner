@@ -296,6 +296,10 @@ export function TransactionsPage() {
       onPick={(day) => {
         set({ ...filters, day });
       }}
+      onOpen={(day) => {
+        // A neighbour month's day: its month, as the switcher opens it, with the day picked (I-036)
+        set({ ...withPeriod(filters, { kind: 'month', month: day.slice(0, 7) }), day });
+      }}
       openAtFirst={wide}
     />
   );

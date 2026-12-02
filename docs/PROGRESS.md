@@ -2,6 +2,24 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-02 (I-036: the calendar's neighbour days, built)
+
+**Done**
+- The owner approved the final prototype ("Approved, build it"): Variant 2 "Dates only" with a hover, which the owner
+  added to it. The date is in the description and DESIGN_RULES "Screen decisions".
+- The Transactions calendar shows whole weeks, closed and open: `monthGrid` runs from the Monday before the 1st to
+  the Sunday after the last day, and the closed week is `weekFrom` (`weekGrid` is gone). The neighbour months' days
+  are only their dimmed dates. A past one opens its month with the day picked, and with a mouse it gets the days'
+  hover ring. A future one does nothing. Screen readers hear "…, opens <month>". The prototype stories are deleted.
+- Checks: typecheck, ESLint, Prettier; unit tests (`calendar.test.ts`, `TransactionsPage.test.tsx`, run with
+  repeats); E2E `transactions.spec.ts`'s calendar tests (a new one for I-036) 3 runs in a row, and the full suite once;
+  the design check on the real Transactions stories; the week, the open month, the hover and a tap looked at at 375
+  and 1440 px, light and dark.
+- Found while checking, not caused by this change: two unit tests failed on `develop` since December came, because
+  they depended on today's date. Fixed in B-030, merged into this branch with `develop`.
+- Test data: the E2E tests' people (`e2e-neighbour-day…`, `e2e-picked-day…`, `e2e-ring…@example.com` and the rest of the
+  suite's) were made on the `dev` database through `newPerson` and removed by the E2E clean-up after each run.
+
 ## 2026-12-02 (B-030: unit tests that depend on today's date)
 
 **Done**
@@ -17,6 +35,23 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   heading with or without "now", and a `waitFor` on the Accounts line.
 - Checks: the changed files pass today and with the clock on 10 Jan 2027, 31 Mar 2027, 5 Aug 2027, 20 Dec 2027 and
   1 Feb 2028; 3 runs in a row; the full unit suite; typecheck, ESLint, Prettier. No E2E or UI change; no test data.
+
+## 2026-12-01 (I-036: the calendar's neighbour days, design round 1)
+
+**Done**
+- I-036 started on `improvement/I-036-calendar-next-month-days` (In progress). The owner decided two open points:
+  the page still never opens a future month, so a neighbour month's future day is drawn like today's future days and
+  does nothing; the previous month's days fill the first week too.
+- Mobbin's search needs a paid plan, so the references are open ones (Mantine's DatePicker, the app's own month
+  switcher).
+- Three prototype stories (*Prototypes / I-036 Calendar next month days*): Faded, Dates only, Month seam. Each fills
+  whole weeks, and a tap on a past neighbour day opens its month with the day picked.
+- Checks: the design check on all three (0 issues; it found the bars' bleed at the window's edge until the prototype
+  got the shell's padding); a script clicked the week, the open month and a tap on 30 November at 375 and 1440 px,
+  light and dark, and the screenshots were looked at. Typecheck, ESLint and Prettier pass. No test data was made.
+
+**Next**
+- The owner picks a variant; then a final prototype and approval before any code.
 
 ## 2026-11-30 (F-034: the owner's review of PR #116)
 

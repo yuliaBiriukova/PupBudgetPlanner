@@ -961,6 +961,7 @@
       "showWeek": ", show one week",
       "daysOfMonth": "Days of {{month}}",
       "daysOfWeek": "Days of the week",
+      "opensMonth": "{{day}}, opens {{month}}",
       "spentOn": "spent {{amount}}",
       "receivedOn": "received {{amount}}",
       "nothingSpent": "nothing spent",
