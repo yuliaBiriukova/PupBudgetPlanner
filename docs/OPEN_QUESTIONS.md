@@ -6,6 +6,9 @@ When a question is answered, move it to "Answered" with the answer and date, and
 
 | ID | Question | Proposal | Blocks |
 |----|----------|----------|--------|
+| Q-016 | Family categories: who changes them; which existing ones become Family; hiding one only for yourself; removing one others have transactions in | Anyone in the family; those every member has with the same group and name, the rest stay Mine; "Hide for me" allowed; hidden for everyone as F-029 does. Details in [F-035](changes/features/F-035-family-categories/F-035-family-categories.md#open-points-q-016) | F-035 |
+| Q-017 | Family budget: who plans it; its currency; Hidden accounts and "only totals" members; a category in both plans; joining or leaving mid-month | Anyone, reminder to all; a family currency the owner picks; Hidden left out, totals-only counted; one place per category; counted from joining / until leaving. Details in [F-036](changes/features/F-036-family-budget/F-036-family-budget.md#open-points-q-017) | F-036 |
+| Q-018 | Family jars: who manages them; turning a personal jar into one; Hidden accounts; leaving the family; planning; the month's saved money | Anyone; allowed with its history; amount and person shown, not the account; the leaver's part stays theirs; in a person's plan now, the family's after F-036; offered next to personal jars. Details in [F-037](changes/features/F-037-family-jars/F-037-family-jars.md#open-points-q-018) | F-037 |
 
 ## Answered
 

@@ -62,6 +62,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 - A monthly budget (a total, groups and categories): what's left this month, a reminder on the 1st (M7, F-033, done
   2026-11-16).
 - Saving jars: symbolic jars for goals that set money aside inside real accounts (M7, F-034, done 2026-11-27).
+- Family planning (M14): categories the family shares (F-035), a family budget (F-036), family jars (F-037).
 - Export of reports to Excel.
 - Automatic import of card transactions from the Monobank personal API.
 - Transfer fees as part of a transfer.
