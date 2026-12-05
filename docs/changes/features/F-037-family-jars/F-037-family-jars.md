@@ -20,7 +20,7 @@ Jars are personal (F-034): a jar sets money aside inside the person's own accoun
 account shows how much is free), has one currency, an optional goal and target month, and can be planned in the
 person's month (F-033).
 
-## Proposal (Claude, 2026-12-03, Q-018)
+## Agreed (Claude's proposal of 2026-12-03, accepted by the owner 2026-12-05, Q-018)
 - A jar is either **mine** or **the family's**. A family jar works like a personal one (F-034: money set aside inside
   real accounts, one currency, goal, target month, progress, history) but every member sees it and puts money into it
   **from their own accounts**.
@@ -29,9 +29,9 @@ person's month (F-033).
 - **Taking out:** each person takes out only what is on their own accounts (the money stays where it really is, so
   only its owner can free it).
 
-### Open points (Q-018)
+### Q-018 (owner accepted Claude's proposals, 2026-12-05)
 
-| # | Question | Proposal |
+| # | Question | Answer |
 |---|----------|----------|
 | 1 | Who creates, edits and closes a family jar | Anyone in the family |
 | 2 | A personal jar turned into a family one | Allowed ("Share with family"), with its money and history; back only while no one else has put money in |
@@ -50,7 +50,7 @@ person's month (F-033).
 - [ ] People without a family see no change.
 
 ## Tasks
-- [ ] Answers to Q-018.
+- [x] Answers to Q-018 (owner, 2026-12-05).
 - [ ] References and 3 prototype stories (`frontend/src/prototypes/F-037-family-jars/`); final prototype approved by
       the owner (I-003).
 - [ ] Data: a jar owned by a family; each move keeps its person (by the account); leaving and the last member.

@@ -18,7 +18,7 @@ it. Asked by the owner on 2026-12-03; F-033 kept budgets personal "for now, a fa
 Each person plans their own month (F-033): a total, groups and categories, "left" on the Budget page, in the quick-add
 form and on Transactions, a reminder on the 1st. The family views (F-024) show the family's money but no plan.
 
-## Proposal (Claude, 2026-12-03, Q-017)
+## Agreed (Claude's proposal of 2026-12-03, accepted by the owner 2026-12-05, Q-017)
 - The Budget page gets **Me / Family**, as Reports and Transactions have.
 - **The family's plan** has a total, groups and categories like a personal one, made of **Family categories**
   (F-035). Its *Spent* is every member's expenses in them; it is prefilled from last month, as F-033's is.
@@ -28,9 +28,9 @@ form and on Transactions, a reminder on the 1st. The family views (F-024) show t
 - The person's own plan keeps their Mine categories, any Family ones they want their own limit on, and their jars
   (F-034).
 
-### Open points (Q-017)
+### Q-017 (owner accepted Claude's proposals, 2026-12-05)
 
-| # | Question | Proposal |
+| # | Question | Answer |
 |---|----------|----------|
 | 1 | Who plans the family's month | Anyone in the family; the reminder on the 1st goes to everyone, and whoever plans first plans it for all |
 | 2 | Its currency (members can have different report currencies) | A family currency the owner picks, by default the owner's report currency; expenses converted at the NBU rate of their day (business rule 1) |
@@ -52,7 +52,7 @@ form and on Transactions, a reminder on the 1st. The family views (F-024) show t
 - [ ] People without a family see no change.
 
 ## Tasks
-- [ ] Answers to Q-017.
+- [x] Answers to Q-017 (owner, 2026-12-05).
 - [ ] References and 3 prototype stories (`frontend/src/prototypes/F-036-family-budget/`); final prototype approved
       by the owner (I-003).
 - [ ] Data: a family's budget month (owned by the family), its group and category budgets; the family currency.

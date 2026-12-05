@@ -21,7 +21,7 @@ the same categories and the family's reports and budget (F-036) line up. Asked b
   only one person has shows only their money; one the other spells differently ("Pet" / "Pets") is two rows; a rename
   by one person splits a merged row in two.
 
-## Proposal (Claude, 2026-12-03, Q-016)
+## Agreed (Claude's proposal of 2026-12-03, accepted by the owner 2026-12-05, Q-016)
 - A group or category is either **Family** or **Mine**.
   - **Family:** every member has it. Adding, renaming, moving to another group or hiding it is done for everyone.
   - **Mine:** only the person has it, as today (Piano lessons).
@@ -35,9 +35,9 @@ the same categories and the family's reports and budget (F-036) line up. Asked b
 - "Share with family" on a Mine category or group makes it Family (added for the others, or linked to theirs of the
   same name); "Make it mine" takes it back (the others keep their copies as Mine).
 
-### Open points (Q-016)
+### Q-016 (owner accepted Claude's proposals, 2026-12-05)
 
-| # | Question | Proposal |
+| # | Question | Answer |
 |---|----------|----------|
 | 1 | Who changes Family categories | Anyone in the family (a couple), not only its owner |
 | 2 | The categories people have when F-035 is released | Those every member has with the same group and name become Family, linked; everything else stays Mine until someone shares it |
@@ -54,7 +54,7 @@ the same categories and the family's reports and budget (F-036) line up. Asked b
 - [ ] People without a family see no change.
 
 ## Tasks
-- [ ] Answers to Q-016.
+- [x] Answers to Q-016 (owner, 2026-12-05).
 - [ ] References and 3 prototype stories (`frontend/src/prototypes/F-035-family-categories/`); final prototype
       approved by the owner (I-003).
 - [ ] Data: a family link on groups and categories; the rules in `CategorySet` / the `Family` aggregate; migration
