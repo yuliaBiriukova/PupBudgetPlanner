@@ -17,6 +17,9 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
     own accounts and takes out only theirs; each one's part shown.
 - Open: Q-016, Q-017, Q-018 with Claude's proposals (who changes what, the family currency, Hidden accounts, leaving
   the family).
+- 2026-12-05: the owner disagreed with Q-017 point 5. A Family category can have a budget in the family's plan and in
+  a person's own (the family's counts everyone's expenses, the person's only theirs). New points 7 (quick-add shows
+  both "left"s) and 8 (no check between the two) proposed.
 
 **Next**
 - The owner answers Q-016 – Q-018; then F-035 starts with references and 3 prototype stories.
