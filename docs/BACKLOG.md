@@ -95,6 +95,14 @@ owner asks for one.
 | [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md) | 🎨 Monthly budget: a total for the month, budgets per group and category, each within the one above; plan each month (prefilled from the last), see what's left on a Budget page, when adding an expense and on Transactions; a reminder on the 1st, banner and push (Q-013; added 2026-11-16) | Medium | Done |
 | [F-034](changes/features/F-034-saving-jars/F-034-saving-jars.md) | 🎨 Saving jars: symbolic jars for goals (car, apartment) that set money aside inside real accounts; planned in the month's budget; the month's saved money can go into a jar (Q-014; added 2026-11-16; after F-033) | Medium | Done |
 
+### M14 — Family planning
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-035](changes/features/F-035-family-categories/F-035-family-categories.md) | 🎨 Family categories: a group or category is Family (every member has it, changes apply to all) or Mine; linked copies, joining adds the family's (Q-016; added 2026-12-03) | Medium | Todo |
+| [F-036](changes/features/F-036-family-budget/F-036-family-budget.md) | 🎨 Family budget: Me / Family on the Budget page; the family plans its month in Family categories and sees everyone's spending against it (Q-017; added 2026-12-03; after F-035) | Medium | Todo |
+| [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) | 🎨 Family jars: a shared goal every member puts money into from their own accounts, with each one's part (Q-018; added 2026-12-03; planned in the family's month after F-036) | Medium | Todo |
+
 ## Improvements
 
 | ID | Improvement | Priority | Status |

@@ -2,6 +2,31 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
+
+**Done**
+- The owner asked how the family can plan its budget together and keep the same categories (one adds a category, the
+  others get it too), then for family jars. Planned on `plan/family-categories-budget-jars` as a new milestone M14
+  "Family planning", each priority Medium (Claude's proposal), to be built on its own branch after the owner's approval:
+  - [F-035](changes/features/F-035-family-categories/F-035-family-categories.md) Family categories: Family or Mine;
+    linked copies, so leaving keeps a person's categories and transactions as they are; the family views merge by the
+    link.
+  - [F-036](changes/features/F-036-family-budget/F-036-family-budget.md) Family budget (after F-035): Me / Family on
+    the Budget page; Family categories planned in the family's month, Mine ones in the person's own.
+  - [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) Family jars: every member puts money in from their
+    own accounts and takes out only theirs; each one's part shown.
+- Open: Q-016, Q-017, Q-018 with Claude's proposals (who changes what, the family currency, Hidden accounts, leaving
+  the family).
+- 2026-12-05: the owner disagreed with Q-017 point 5. A Family category can have a budget in the family's plan and in
+  a person's own (the family's counts everyone's expenses, the person's only theirs). New points 7 (quick-add shows
+  both "left"s) and 8 (no check between the two) proposed.
+- 2026-12-05: the owner accepted all the other proposals of Q-016 – Q-018 (and Q-017's 7 and 8); moved to Answered.
+  The description files say what was agreed. Not yet approval to build: each feature still needs its references,
+  3 prototype stories and the owner's approval of the final prototype.
+
+**Next**
+- F-035 starts with references and 3 prototype stories, on its own branch.
+
 ## 2026-12-02 (I-036: the calendar's neighbour days, built)
 
 **Done**
