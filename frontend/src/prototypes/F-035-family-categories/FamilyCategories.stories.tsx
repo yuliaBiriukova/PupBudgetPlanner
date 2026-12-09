@@ -61,3 +61,9 @@ export const FamilyMineSwitch: Story = {
   name: 'Variant 3: Family | Mine switch',
   args: { variant: 'switch' },
 };
+
+/**
+ * The final prototype (owner, 2026-12-09: Variant 2 as it is): each family group's tags in two runs, the family's and
+ * only yours, each with its own + Add; Share with family / Make it mine a row of its own in the sheets.
+ */
+export const Final: Story = { name: 'Final prototype', args: { variant: 'runs' } };

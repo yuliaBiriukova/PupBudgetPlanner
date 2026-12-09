@@ -16,8 +16,11 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   375 and 1440 px, light and dark, and the screenshots looked at. Typecheck, ESLint and Prettier pass. No test data was
   made.
 
+- The owner picked Variant 2 "Two runs" as it is. The final prototype story is Variant 2, with 8 px more room above
+  the two runs (they sat against the group's title on the desktop); the design check passes on it.
+
 **Next**
-- The owner picks a variant; then a final prototype and approval before any code.
+- The owner approves the final prototype; then the build (backend included).
 
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 

@@ -97,7 +97,18 @@ you"; sharing a private category warns that it stops being private.
 | 2: Two runs | Each family group's tags in two runs: "The family's: Andriy has them too" with the couple's initials, then "Only yours", each with its own + Add, so where you tap decides. The sheet has a row *Only you have it* → *Share with family* (or *Make it mine*), asked again. | [open](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--two-runs&nav=false&panel=false&globals=viewport.value:!undefined) |
 | 3: Family | Mine switch | A switch at the top, *The family's 29* / *Only mine 5*, shows one set at a time with whose it is; + Add adds to the set shown. The sheet as in Variant 2. The risk: in *Only mine* most groups say "No categories". | [open](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--family-mine-switch&nav=false&panel=false&globals=viewport.value:!undefined) |
 
-Chosen variant: — · Final prototype approved: —
+Chosen variant: **Variant 2 "Two runs"**, as it is (owner, 2026-12-09).
+
+### Final prototype (waiting for approval)
+[Final prototype](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--final&nav=false&panel=false&globals=viewport.value:!undefined): Variant 2. In a family, each family group's tags come in two runs: "The family's: Andriy has
+them too" with the couple's initials, then "Only yours" after a dashed rule; each run ends with its own + Add, so a new
+category is the family's or only yours by where it was added, and its sheet says which ("Andriy gets it too" / "Only
+you have it"). A group only yours has a person mark after its name and one run. The summary counts the ones only
+yours. A category's or group's sheet has a row *You and Andriy have it* → *Make it mine*, or *Only you have it* →
+*Share with family*, asked again with what it does (a same-named one of Andriy's is linked; a private one stops being
+private). A Family one has *Hide for me* and *Hide for everyone* (*Delete for everyone* when neither has used it); a
+tag hidden only for you says "for you". After joining a family, a note says what came with it (marked new) and how many
+of yours are now kept in step. Without a family the page is as today.
 
 ## Tests
 - Unit (backend): adding, renaming, hiding a Family category for all; sharing and linking same-named ones; joining

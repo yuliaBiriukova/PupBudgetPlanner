@@ -26,6 +26,7 @@
 /* Variant 2: a group's tags in two runs, the family's, then only yours */
 .runs {
   display: flex;
+  margin-top: 8px;
   flex-direction: column;
   gap: 12px;
 }
