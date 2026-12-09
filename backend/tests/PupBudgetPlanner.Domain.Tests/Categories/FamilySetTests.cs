@@ -132,7 +132,7 @@ public sealed class FamilySetTests
         SetOf(Olena).IsFamily(Category(Olena, "Daily living", "Piano")).Should().BeFalse();
         // At Olena's place for her, at the end for Andriy
         Category(Olena, "Daily living", "Pets").SortOrder.Should().Be(1);
-        Category(Andriy, "Daily living", "Pets").SortOrder.Should().Be(10);
+        Category(Andriy, "Daily living", "Pets").SortOrder.Should().Be(9); // after the 8 default ones
     }
 
     [Fact]

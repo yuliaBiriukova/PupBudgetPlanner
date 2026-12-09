@@ -82,7 +82,7 @@ test('a new person sees the default categories in the report order', async ({ pa
     ]);
     await expect(page.getByRole('button', { expanded: true })).toHaveCount(1);
     const home = page.getByRole('button', { name: /^Home expenses/ });
-    await expect(home).toContainText('Rent, Bills, Home supplies and 6 more');
+    await expect(home).toContainText('Rent, Bills, Home supplies and 7 more');
 
     // Several groups open at once, and they stay open after a reload
     await home.click();
