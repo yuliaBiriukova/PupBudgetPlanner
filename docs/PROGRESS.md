@@ -2,7 +2,7 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
-## 2026-12-09 (Plan: budget fixes, I-037 and I-038)
+## 2026-12-09 (Plan: budget fixes, I-037 – I-039)
 
 **Done**
 - The owner reported that on the Budget page the Car group, with only Car insurance planned (1 638 ₴, all spent),
@@ -18,10 +18,15 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
   the first few, tightest first as now, groups with a budget of their own among them, and a "+ X more" link to the
   Budget page (owner's answers). Open: how many rows (Claude proposes 3) and the priority (Claude proposes Medium).
-- Both to be built on their own branches after the owner's approval.
+- The owner reported that a new jar (*Pillow*, in dollars) doesn't appear on the Budget page: F-034 decided while
+  building that only jars in the month's currency can be planned, so with no hryvnia jar the Jars card isn't drawn.
+  Planned as [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md):
+  a jar in any currency can be planned and get the month's saved money. Open: priority (Claude proposes Medium) and
+  the plan's currency for a dollar jar (Claude proposes the jar's own, shown in hryvnias too).
+- All three to be built on their own branches after the owner's approval.
 
 **Next**
-- The owner answers the open points and approves I-037 and I-038 for implementation.
+- The owner answers the open points and approves I-037, I-038 and I-039 for implementation.
 
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 
