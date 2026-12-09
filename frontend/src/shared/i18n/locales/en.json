@@ -1123,6 +1123,7 @@
       "of": "{{spent}} of {{budget}}",
       "noBudget": "No budget",
       "sumNote": "its categories’ budgets",
+      "unbudgeted": "+ {{amount}} in categories without a budget",
       "another": "Budget for another {{group}} category",
       "first": "Budget for a category in {{group}}"
     },

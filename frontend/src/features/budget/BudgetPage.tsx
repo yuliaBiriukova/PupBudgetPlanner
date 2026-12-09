@@ -309,6 +309,11 @@ function Group({
               }}
             />
           ))}
+          {group.unbudgeted > 0 && (
+            <p className={classes.unbudgeted}>
+              {t('budget.line.unbudgeted', { amount: moneyIn(currency)(group.unbudgeted) })}
+            </p>
+          )}
           {withoutBudget && (
             <UnstyledButton
               className={classes.more}

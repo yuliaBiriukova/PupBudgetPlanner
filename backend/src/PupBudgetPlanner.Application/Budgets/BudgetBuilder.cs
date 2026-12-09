@@ -85,12 +85,13 @@ public static class BudgetBuilder
                     .Where(line => !IsHidden(group, line.Id) || line.Budget is not null || line.Spent != 0)
                     .ToList();
                 var own = budgets?.Groups.TryGetValue(group.Id, out var budget) == true ? budget : (decimal?)null;
-                return new BudgetGroupLine(
-                    group.Id,
-                    group.Name,
-                    own,
-                    group.Categories.Sum(category => spent.GetValueOrDefault(category.Id)),
-                    categories);
+                var all = group.Categories.Sum(category => spent.GetValueOrDefault(category.Id));
+                // I-037: a group without its own budget, measured against its planned categories' sum, counts only
+                // their spending; the rest is shown apart. With its own budget, or nothing planned, it counts all.
+                var planned = group.Categories.Where(category => budgets?.Categories.ContainsKey(category.Id) == true)
+                    .Sum(category => spent.GetValueOrDefault(category.Id));
+                var measured = own is null && categories.Any(line => line.Budget is not null) ? planned : all;
+                return new BudgetGroupLine(group.Id, group.Name, own, measured, categories, all - measured);
             })
             .Where(line => !groups.First(group => group.Id == line.Id).IsArchived ||
                            line.Budget is not null || line.Categories.Count > 0)
@@ -113,14 +114,15 @@ public static class BudgetBuilder
 
     /// <summary>
     /// What's left of the groups' budgets, nothing over counted (F-034): a group without its own budget counts with its
-    /// categories' sum, as on the page; whole.
+    /// categories' sum, as on the page, against all its spending (I-037: money spent in an unplanned category isn't
+    /// saved); whole.
     /// </summary>
     public static decimal LeftOfBudgets(IEnumerable<BudgetGroupLine> groups) =>
         Money.Whole(groups.Sum(group =>
         {
             var inside = group.Categories.Sum(category => category.Budget ?? 0);
             var budget = group.Budget ?? inside;
-            return budget > 0 ? Math.Max(0, budget - group.Spent) : 0;
+            return budget > 0 ? Math.Max(0, budget - group.Spent - group.Unbudgeted) : 0;
         }));
 
     private static bool IsHidden(CategoryGroup group, Guid categoryId) =>

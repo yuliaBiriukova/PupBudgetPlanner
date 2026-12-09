@@ -73,5 +73,7 @@ References: — · Prototype stories: — · Chosen variant: — · Final protot
 - Screens checked in Playwright screenshots (phone / desktop, light / dark).
 
 ## Notes
+- I-037 (2026-12-09): a group without a budget of its own counts only its planned categories' spending, the rest
+  shown apart (`BudgetBuilder`); the family's groups follow the same rule.
 - **After F-035** (it plans Family categories).
 - Family jars (F-037) can be planned in the family's month once both are built.

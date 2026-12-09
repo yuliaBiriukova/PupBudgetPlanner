@@ -2,6 +2,28 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (I-037: a group without its own budget counts only its planned categories)
+
+**Done**
+- The owner approved I-037 as written ("Approved, build it"); recorded in its description file.
+- Backend: `BudgetBuilder` gives a group without a budget of its own, but with planned categories, only those
+  categories' spending as `Spent`, and what its other categories spent as the new `Unbudgeted` (0 otherwise). A group
+  with its own budget, or with nothing planned, counts all of it as before. The month's spent and the jars' "left of
+  the budgets" are unchanged (`LeftOfBudgets` counts `Spent + Unbudgeted`). F-033's description notes the changed rule;
+  F-036's notes that the family's groups follow it.
+- Frontend: the group's card shows a quiet line "+ 150 ₴ in categories without a budget" under its categories, only
+  when there is some. The quick-add form's left and the Transactions page's budget box need no change (they read a
+  group only with its own budget, or categories). API types regenerated. New story *Spent Outside The Plan*.
+- Tests: two `BudgetBuilderTests` (planned-only group with `LeftOfBudgets` unchanged; own budget unchanged), a page
+  test, and an E2E test in `budget.spec.ts` (a group on plan with spending outside it isn't over). The changed test
+  files ran 3 times in a row. All backend tests, unit tests, E2E, ESLint, Prettier, typecheck and the build pass.
+  The Budget page checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: only the E2E tests' `e2e-budget-…` people, removed by the clean-up teardown after each run. Nothing was
+  made by hand.
+
+**Next**
+- I-038 and I-039 (budget), then F-036 family budget (design round).
+
 ## 2026-12-09 (F-035: family categories, built)
 
 **Done**
