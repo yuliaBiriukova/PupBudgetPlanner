@@ -35,7 +35,7 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         builder.Property(category => category.Name).HasMaxLength(Category.NameMaxLength);
 
-        // "Gifts" and "Other" are in two groups: names are unique inside a group only
+        // "Gifts", "Other" and "Service & repair" are in two groups: names are unique inside a group only
         builder.HasIndex(category => new { category.GroupId, category.Name }).IsUnique();
 
         // A Family category's copies in the members' sets (F-035)

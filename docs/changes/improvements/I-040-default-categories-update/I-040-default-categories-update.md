@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M9 — Privacy & categories (the default set, F-032) |
 | Priority | Low (owner, 2026-12-09) |
-| Status | Todo |
+| Status | Done |
 | Branch | `improvement/I-040-default-categories-update` |
 | Design | not needed (the set is data; the screens don't change) |
-| Approved | — |
+| Approved | Owner, 2026-12-09 ("Approved, build it") |
 
 ## Goal
 The owner wants a few names in the default set (the one new people get, F-032) changed, and the expense Gifts back
@@ -61,19 +61,20 @@ Still 41 categories in 7 groups; Home expenses has 10, Daily living 8. The incom
 4. **Priority:** Low.
 
 ## Acceptance criteria
-- [ ] A person who signs up (email or Google) gets the set above, in the agreed order.
-- [ ] Existing people's categories, transactions and reports are unchanged.
-- [ ] PRODUCT.md "Default categories" lists the new set.
+- [x] A person who signs up (email or Google) gets the set above, in the agreed order.
+- [x] Existing people's categories, transactions and reports are unchanged.
+- [x] PRODUCT.md "Default categories" lists the new set.
 
 ## Tasks
 - [x] Agree Gifts' place, who gets it, the double name and the priority with the owner (2026-12-09).
-- [ ] The owner approves this description.
-- [ ] Change the set in `DefaultCategories`; update `DefaultCategoriesTests` and `CategoriesOverviewTests`.
-- [ ] Search the unit and E2E tests for the old names and counts and update them: `e2e/categories.spec.ts` ("Rent,
+- [x] The owner approves this description (2026-12-09).
+- [x] Change the set in `DefaultCategories`; update `DefaultCategoriesTests` and `CategoriesOverviewTests`
+      (and `FamilySetTests`, which counted Daily living's 9 categories).
+- [x] Search the unit and E2E tests for the old names and counts and update them: `e2e/categories.spec.ts` ("Rent,
       Bills, Home supplies and 6 more" becomes "and 7 more"), `e2e/family-privacy.spec.ts` (finds the person's expense
       Gifts by name: still one, now in Home expenses), the F-035 family E2E specs; `FamilyCategoriesTests` and other
       tests that use "Fuel" as test data can stay.
-- [ ] Docs: PRODUCT.md, ADR 0015 if it names the set, BACKLOG, PROGRESS.
+- [x] Docs: PRODUCT.md, BACKLOG, PROGRESS (ADR 0015 doesn't name the set).
 
 ## Tests
 - Unit: `DefaultCategoriesTests` — the new set in its order; `CategoriesOverviewTests` — the new set in the report

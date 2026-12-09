@@ -2,6 +2,26 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (I-040: default categories with new names, Gifts in Home expenses)
+
+**Done**
+- The owner approved I-040 as written ("Approved, build it"); recorded in its description file. No screen changes,
+  so no design round.
+- Backend: `DefaultCategories` gives people who sign up from now on Gas (was Fuel), Taxes (Tax), Service & repair in
+  Home expenses (Services) and in Car (Service & repairs), and the expense Gifts in Home expenses after Bank fees
+  (from Daily living). Still 41 categories in 7 groups. Existing accounts keep theirs; no migration. PRODUCT.md
+  "Default categories" lists the new set and notes the F-032 names a mixed family may still have.
+- Tests: `DefaultCategoriesTests`, `CategoriesOverviewTests` and `FamilySetTests` (Daily living now has 8);
+  `categories.spec.ts` reads "Rent, Bills, Home supplies and 7 more". The category E2E specs (`categories`,
+  `family-categories`, `family-privacy`) ran 3 times in a row. All backend tests, unit tests, E2E, ESLint,
+  Prettier, typecheck and the build pass. A new person's Categories page checked in screenshots at 375 and 1440 px,
+  light and dark.
+- Test data: the E2E tests' `e2e-…` people and one `e2e-i040-shots-…` person for the screenshots, all removed by
+  the clean-up teardown. Nothing else was made.
+
+**Next**
+- F-036 family budget (design round).
+
 ## 2026-12-09 (I-039: jars in another currency in the month's budget)
 
 **Done**

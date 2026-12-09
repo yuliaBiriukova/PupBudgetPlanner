@@ -36,11 +36,10 @@ public sealed class CategoriesOverviewTests
 
         overview.Groups.Select(Line).Should().Equal(
             "Income (Income): Salary, Side income, Gifts, Other",
-            "Home expenses (Expense): Rent, Bills, Home supplies, Electronics, Bank fees, Tax, Delivery, Services, " +
-            "Other",
-            "Daily living (Expense): Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Gifts, " +
-            "Other",
-            "Car (Expense): Fuel, Parking, Service & repairs, Insurance, Other",
+            "Home expenses (Expense): Rent, Bills, Home supplies, Electronics, Bank fees, Gifts, Taxes, Delivery, " +
+            "Service & repair, Other",
+            "Daily living (Expense): Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Other",
+            "Car (Expense): Gas, Parking, Service & repair, Insurance, Other",
             "Health (Expense): Doctor/Dentist, Medicine, Therapy, Other",
             "Entertainment (Expense): Activities, Books, Games, Hobbies, Vacation, Other",
             "Subscriptions (Expense): Music & streaming, Phone, Software, Other");

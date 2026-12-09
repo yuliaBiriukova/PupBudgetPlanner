@@ -2,8 +2,8 @@ namespace PupBudgetPlanner.Domain.Categories;
 
 /// <summary>
 /// The groups and categories every new person starts with (PRODUCT.md "Default categories"): a generic set agreed
-/// with the owner in F-032, every group ending with "Other". People who signed up before F-032 keep the
-/// spreadsheet's set they got then.
+/// with the owner in F-032 and renamed in I-040, every group ending with "Other". People who signed up before keep
+/// the set they got then (the spreadsheet's before F-032, F-032's before I-040).
 /// </summary>
 public static class DefaultCategories
 {
@@ -11,10 +11,11 @@ public static class DefaultCategories
     [
         ("Income", CategoryKind.Income, ["Salary", "Side income", "Gifts", "Other"]),
         ("Home expenses", CategoryKind.Expense,
-            ["Rent", "Bills", "Home supplies", "Electronics", "Bank fees", "Tax", "Delivery", "Services", "Other"]),
+            ["Rent", "Bills", "Home supplies", "Electronics", "Bank fees", "Gifts", "Taxes", "Delivery", "Service & repair",
+                "Other"]),
         ("Daily living", CategoryKind.Expense,
-            ["Food", "Toiletries", "Clothing", "Eating out", "Transportation", "Self-care", "Sport", "Gifts", "Other"]),
-        ("Car", CategoryKind.Expense, ["Fuel", "Parking", "Service & repairs", "Insurance", "Other"]),
+            ["Food", "Toiletries", "Clothing", "Eating out", "Transportation", "Self-care", "Sport", "Other"]),
+        ("Car", CategoryKind.Expense, ["Gas", "Parking", "Service & repair", "Insurance", "Other"]),
         ("Health", CategoryKind.Expense, ["Doctor/Dentist", "Medicine", "Therapy", "Other"]),
         ("Entertainment", CategoryKind.Expense, ["Activities", "Books", "Games", "Hobbies", "Vacation", "Other"]),
         ("Subscriptions", CategoryKind.Expense, ["Music & streaming", "Phone", "Software", "Other"]),
