@@ -56,4 +56,27 @@ public sealed class BudgetMonthTests
         month.Groups.Should().BeEmpty();
         month.Categories.Should().BeEmpty();
     }
+
+    [Fact]
+    public void A_jar_in_another_currency_is_kept_in_its_own_and_counted_in_the_months_by_its_rate()
+    {
+        var pillow = Guid.CreateVersion7();
+        var car = Guid.CreateVersion7();
+        var month = BudgetMonth.Start(Person, new DateOnly(2026, 12, 1), Now);
+        month.SetTotal(11_000);
+        month.SetGroup(Group, 5_000);
+        month.SetJar(car, 1_000);
+        month.SetJar(pillow, 100);
+        var rates = new Dictionary<Guid, decimal> { [pillow] = 41.35m };
+
+        month.Jars.Single(line => line.JarId == pillow).Amount.Should().Be(100);
+        month.PlanAt(rates).Jars.Should().Equal(new Dictionary<Guid, decimal> { [car] = 1_000, [pillow] = 4_135 });
+        month.PlanAt(rates).Overflows([new BudgetGroupShape(Group, [])]).Should().BeEmpty();
+
+        // $100 more is 4 135 more: the groups and jars then go over the total by 3 270
+        var before = month.PlanAt(rates);
+        month.SetJar(pillow, 200);
+        month.PlanAt(rates).WorseThan(before, [new BudgetGroupShape(Group, [])])
+            .Should().Be(new BudgetOverflow(null, 14_270, 11_000, 9_270));
+    }
 }

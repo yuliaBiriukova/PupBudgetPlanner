@@ -291,6 +291,88 @@ describe('the reminder banner', () => {
     expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
   });
 
+  it('plans a dollar jar in dollars and checks it against the total in hryvnias (I-039)', async () => {
+    // Only the dollar jar is open: before I-039 the card wasn't drawn at all
+    const sent = useBudget(plannedMonth);
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS.filter((jar) => jar.currency === 'USD'))),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    await user.click(await within(jars).findByRole('button', { name: /^Plan a jar for/ }));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
+    expect(within(dialog).getByRole('radio', { name: 'Dollar cushion' })).toBeChecked();
+    const field = within(dialog).getByRole('textbox');
+    // $100 is 4 135 ₴ at 41.35; the total's room is 50 000 − 47 500
+    await user.type(field, '100');
+    expect(dialog).toHaveTextContent('≈ 4 135 ₴ at today’s NBU rate');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(dialog).toHaveTextContent(/1 635 ₴ over \p{L}+’s total of 50 000 ₴/u);
+    expect(sent).toEqual([]);
+
+    await user.clear(field);
+    await user.type(field, '50');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: '/api/budget/jars/cushion', body: { month, amount: 50 } }]);
+    });
+  });
+
+  it('shows a dollar jar’s row in dollars with the hryvnia figure, and puts saved money into it (I-039)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      jars: [
+        {
+          id: 'cushion',
+          name: 'Dollar cushion',
+          icon: 'Coins',
+          color: 'Gray',
+          currency: 'USD',
+          planned: 50,
+          setAside: 20,
+          isClosed: false,
+        },
+      ],
+    }));
+    const parts: unknown[] = [];
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_WITH_JARS)),
+      http.post('/api/jars/saved-money', async ({ request }) => {
+        parts.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    const row = within(jars).getByTestId('budget-jar-row');
+    expect(row).toHaveTextContent('$30 to go');
+    expect(row).toHaveTextContent('$20 of $50 ≈ 2 068 ₴ set aside');
+
+    await user.click(await within(jars).findByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    // The saved money is in hryvnias: $30 to go is 1 241 ₴ (1 240.50 rounded)
+    await user.click(within(dialog).getByRole('button', { name: /^Fill by/ }));
+    expect(within(dialog).getByRole('textbox', { name: 'Into Dollar cushion' })).toHaveValue(
+      '1241',
+    );
+    expect(dialog).toHaveTextContent('≈ $30 into the jar');
+    await user.click(within(dialog).getByRole('button', { name: /^Put .* into jars$/ }));
+    await waitFor(() => {
+      expect(parts).toEqual([
+        {
+          month,
+          way: 'LeftOfBudgets',
+          parts: [{ jarId: 'cushion', accountId: 'mono-usd', amount: 1_241 }],
+        },
+      ]);
+    });
+  });
+
   it('offers nothing to put into jars when no way saved anything (F-034)', async () => {
     useBudget((asked) => ({
       ...plannedMonth(asked),

@@ -42,6 +42,7 @@ describe('a month’s lines', () => {
           name: 'Car',
           icon: 'Car',
           color: 'Blue',
+          currency: 'UAH',
           planned: 2_000,
           setAside: 500,
           isClosed: false,
@@ -54,6 +55,24 @@ describe('a month’s lines', () => {
     // Not spending: what's left of the month stays
     expect(lines.total.left).toBe(18_518);
     expect(planOf({ ...data, jars: [] }).jars).toEqual({});
+  });
+
+  it('count a jar in another currency in the month’s at today’s rate, and one without a rate as nothing (I-039)', () => {
+    const cushion = {
+      id: 'j-cushion',
+      name: 'Dollar cushion',
+      icon: 'Coins' as const,
+      color: 'Gray' as const,
+      currency: 'USD',
+      planned: 50,
+      setAside: 0,
+      isClosed: false,
+    };
+    const withCushion = { ...data, jars: [cushion] };
+
+    expect(planOf(withCushion).jars).toEqual({ 'j-cushion': 2_067.5 });
+    expect(linesOf(withCushion).jarsPlanned).toBe(2_067.5);
+    expect(linesOf({ ...withCushion, jarRates: {} }).jarsPlanned).toBe(0);
   });
 
   it('are empty for a month not planned', () => {

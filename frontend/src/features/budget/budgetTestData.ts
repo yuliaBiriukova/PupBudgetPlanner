@@ -21,6 +21,8 @@ export function plannedMonth(month: string): MonthBudget {
     income: 52_000,
     jars: [],
     saved: { leftOfBudgets: 16_018, net: 52_000 - 31_482, intoJars: 0 },
+    // I-039: the person's dollar jar at today's rate
+    jarRates: { USD: 41.35 },
     groups: [
       {
         id: 'g-home',

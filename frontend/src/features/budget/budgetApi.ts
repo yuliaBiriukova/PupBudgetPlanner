@@ -26,12 +26,16 @@ export interface BudgetGroup {
   categories: BudgetCategory[];
 }
 
-/** A jar in the month's plan (F-034): what the month plans for it and what went in during the month. */
+/**
+ * A jar in the month's plan (F-034): what the month plans for it and what went in during the month, both in the jar's
+ * `currency` (I-039: a dollar jar is planned in dollars; `MonthBudgetData.jarRates` converts it).
+ */
 export interface BudgetJar {
   id: string;
   name: string;
   icon: Schemas['JarIcon'];
   color: Schemas['JarColor'];
+  currency: string;
   planned: number;
   setAside: number;
   isClosed: boolean;
@@ -66,6 +70,11 @@ export interface MonthBudgetData {
   /** The month's plan for jars, in the plan's order (F-034). */
   jars: BudgetJar[];
   saved: SavedMoneyData;
+  /**
+   * Units of the month's currency for one unit of each other currency the person's jars are in, at today's NBU rate
+   * (I-039): `{ USD: 41.35 }`. A currency without a rate isn't listed.
+   */
+  jarRates: Record<string, number>;
 }
 
 const amount = (value: number | string) => Number(value);
@@ -98,6 +107,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     name: jar.name,
     icon: jar.icon,
     color: jar.color,
+    currency: jar.currency,
     planned: amount(jar.planned),
     setAside: amount(jar.setAside),
     isClosed: jar.isClosed,
@@ -107,6 +117,9 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     net: amount(data.saved.net),
     intoJars: amount(data.saved.intoJars),
   },
+  jarRates: Object.fromEntries(
+    Object.entries(data.jarRates).map(([currency, rate]) => [currency, amount(rate)]),
+  ),
 });
 
 /** Every month's budget: fetched again after a budget or a transaction changes, or the report currency. */

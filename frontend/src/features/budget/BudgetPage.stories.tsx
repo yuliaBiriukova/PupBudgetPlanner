@@ -8,7 +8,10 @@ import { monthWithSpendingOutsideThePlan, notPlannedMonth, plannedMonth } from '
 import { PushPreview, ReminderBanner } from './Reminder';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 
-/** The month with 80 000 in total and three jars planned (the final prototype's): 32 000 within it, beside the groups. */
+/**
+ * The month with 85 000 in total and four jars planned (the final prototype's three, 32 000, and I-039's dollar cushion,
+ * $100 ≈ 4 135 ₴), within it beside the groups.
+ */
 function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof plannedMonth> {
   const jar = (id: string, planned: number, setAside: number) => {
     const item = JARS.find((j) => j.id === id);
@@ -17,6 +20,7 @@ function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof pla
       name: item?.name ?? id,
       icon: item?.icon ?? 'Car',
       color: item?.color ?? 'Blue',
+      currency: item?.currency ?? 'UAH',
       planned,
       setAside,
       isClosed: false,
@@ -24,15 +28,20 @@ function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof pla
   };
   return {
     ...month,
-    total: 80_000,
-    jars: [jar('car', 15_000, 0), jar('carpathians', 5_000, 0), jar('laptop', 12_000, 12_000)],
+    total: 85_000,
+    jars: [
+      jar('car', 15_000, 0),
+      jar('carpathians', 5_000, 0),
+      jar('laptop', 12_000, 12_000),
+      jar('cushion', 100, 40),
+    ],
   };
 }
 
 interface BudgetProps {
   /** `planned`: the final prototype's month; `next`: next month, not planned; `new`: never planned anything. */
   data?: 'planned' | 'next' | 'new' | 'loading' | 'error';
-  /** With saving jars (F-034): three planned in the month, within its total of 80 000. */
+  /** With saving jars (F-034): four planned in the month (one in dollars, I-039), within its total of 85 000. */
   jars?: boolean;
   /** I-037: Subscriptions (no budget of its own) spent 150 in a category without a budget. */
   outside?: boolean;
@@ -165,7 +174,7 @@ export const NotPlanned: Story = { args: { data: 'next' } };
 
 /**
  * With saving jars (F-034): the month's jars after the groups with a plan, the saved money at the end of their card,
- * and *Jars* as a part of *Where the 80 000 ₴ goes*.
+ * and *Jars* as a part of *Where the 85 000 ₴ goes*.
  */
 export const WithJars: Story = { args: { jars: true } };
 

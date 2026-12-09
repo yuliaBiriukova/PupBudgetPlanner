@@ -2,6 +2,32 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (I-039: jars in another currency in the month's budget)
+
+**Done**
+- The owner approved I-039 as written ("Approved, build it"); recorded in its description file and DESIGN_RULES
+  "Screen decisions" (Saving jars).
+- Backend: a jar's line in the month's plan is kept in the jar's currency. `BudgetMonth.PlanAt` converts it for the
+  total's rule at today's NBU rate (`BudgetService`, checked when a line is saved; a jar whose currency has no rate today
+  is refused with 409 and otherwise counts as nothing). `MonthBudget` gets `jarRates`, `BudgetJarLine` the jar's
+  currency. The saved-money split takes parts in the month's currency from an account in it or in the jar's, and a jar
+  in another currency gets its part at today's rate; "already in jars" counts back in the month's currency
+  (`SavedMoneyConversion`, domain). ADR 0038 amended; F-034's "only jars in the month's currency" marked replaced.
+- Frontend: the Budget page's Jars card shows jars in any currency; a row reads "$20 of $50 ≈ 2 068 ₴ set aside"; the
+  plan dialog types in the jar's currency with "≈ … ₴ at today's NBU rate" and checks the total in hryvnias; the split
+  says "≈ $30 into the jar" and fills a dollar jar by its plan in hryvnias. API types regenerated; the *With Jars*
+  stories have a dollar jar.
+- Tests: domain (`PlanAt` and the total, `SavedMoneyConversion`), builder and controller tests; unit tests for the
+  rules and two page tests; an E2E test in `jars.spec.ts` (plan a dollar jar, put saved money into it). The changed
+  test files ran 3 times in a row. All backend tests, unit tests, E2E, ESLint, Prettier, typecheck and the build pass.
+  The Budget page, the plan dialog and the split checked in screenshots at 375 and 1440 px, light and dark, and in the
+  Browser pane.
+- Test data: the E2E tests' `e2e-jars-…` people and one `e2e-i039-shots-…` person for the screenshots, all removed by
+  the clean-up teardown. Nothing else was made.
+
+**Next**
+- F-036 family budget (design round), or I-040 (default categories).
+
 ## 2026-12-09 (I-038: the Transactions page's Budget box lists more than two budgets)
 
 **Done**

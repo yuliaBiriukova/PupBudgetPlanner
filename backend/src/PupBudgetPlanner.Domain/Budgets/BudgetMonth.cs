@@ -63,12 +63,18 @@ public sealed class BudgetMonth
 
     public static DateOnly FirstDayOf(DateOnly day) => new(day.Year, day.Month, 1);
 
-    /// <summary>The plan as the rules see it.</summary>
-    public BudgetPlan Plan => new(
+    /// <summary>The plan as the rules see it, every jar in the month's currency.</summary>
+    public BudgetPlan Plan => PlanAt(new Dictionary<Guid, decimal>());
+
+    /// <summary>
+    /// The plan as the rules see it, a jar in another currency converted by its <paramref name="jarRates"/> (units of the
+    /// month's currency for one of the jar's, I-039); a jar without one is in the month's currency.
+    /// </summary>
+    public BudgetPlan PlanAt(IReadOnlyDictionary<Guid, decimal> jarRates) => new(
         Total,
         Groups.ToDictionary(group => group.GroupId, group => group.Amount),
         Categories.ToDictionary(category => category.CategoryId, category => category.Amount),
-        Jars.ToDictionary(jar => jar.JarId, jar => jar.Amount));
+        Jars.ToDictionary(jar => jar.JarId, jar => jar.Amount * jarRates.GetValueOrDefault(jar.JarId, 1m)));
 
     /// <summary>Sets what the month plans for a jar (F-034); none takes the jar out of the plan.</summary>
     public void SetJar(Guid jarId, decimal? amount)
@@ -165,7 +171,7 @@ public sealed class GroupBudget
     public decimal Amount { get; set; }
 }
 
-/// <summary>What one month plans to set aside into a jar (F-034), in the month's currency.</summary>
+/// <summary>What one month plans to set aside into a jar (F-034), in the jar's currency (I-039).</summary>
 public sealed class JarBudget
 {
     public Guid BudgetMonthId { get; init; }

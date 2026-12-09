@@ -146,7 +146,7 @@ public sealed class BudgetBuilderTests
             new(November2, "UAH", Guid.Empty, 52_000),
             new(November2, "USD", Guid.Empty, 100),
         };
-        var car = new BudgetJarLine(Guid.CreateVersion7(), "Car", JarIcon.Car, JarColor.Blue, 15_000, 5_000, false);
+        var car = new BudgetJarLine(Guid.CreateVersion7(), "Car", JarIcon.Car, JarColor.Blue, "UAH", 15_000, 5_000, false);
 
         var budget = BudgetBuilder.Build(
             November, "UAH", Groups, Planned(), null, spending, income, Rates, [car], 2_000);
@@ -217,5 +217,19 @@ public sealed class BudgetBuilderTests
         daily.Spent.Should().Be(1_000);
         daily.Unbudgeted.Should().Be(0);
         budget.Saved.LeftOfBudgets.Should().Be(1_000);
+    }
+
+    [Fact]
+    public void A_dollar_jar_comes_in_its_own_currency_with_todays_rates()
+    {
+        var pillow = new BudgetJarLine(Guid.CreateVersion7(), "Pillow", JarIcon.Coins, JarColor.Teal, "USD", 100, 40, false);
+        var jarRates = new Dictionary<string, decimal> { ["USD"] = 41.35m };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, Planned(), null, [], [], Rates, [pillow], 4_135, jarRates);
+
+        budget.Jars.Should().Equal(pillow);
+        budget.JarRates.Should().Equal(jarRates);
+        budget.Saved.IntoJars.Should().Be(4_135);
     }
 }

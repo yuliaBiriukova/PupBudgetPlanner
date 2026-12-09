@@ -95,7 +95,7 @@ public sealed class JarsController(IJarService jars) : ControllerBase
             case JarOutcome.TooMuch:
                 return Invalid("parts", "Together the jars get more than the month's saved money.");
             case JarOutcome.WrongCurrency:
-                return Invalid("parts", "The saved money goes into jars and from accounts in the month's currency.");
+                return Invalid("parts", "The saved money goes from an account in the month's currency or the jar's.");
             default:
                 return Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such jar or account.");
         }

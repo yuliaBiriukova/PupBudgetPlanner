@@ -189,6 +189,7 @@ internal sealed class JarService(
 
         var now = clock.GetUtcNow();
         var today = Kyiv.Today(clock);
+        IReadOnlyDictionary<string, decimal>? todayRates = null;
         foreach (var part in request.Parts)
         {
             if (!jars.TryGetValue(part.JarId, out var jar) || !accounts.TryGetValue(part.AccountId, out var account) ||
@@ -202,14 +203,33 @@ internal sealed class JarService(
                 return new JarResult(JarOutcome.Closed);
             }
 
-            // The saved money is in the month's currency: only jars and accounts in it
-            if (jar.Currency != budget.Currency || account.Currency != jar.Currency)
+            // The part is in the month's currency, from an account in it or in the jar's; a jar in another currency gets
+            // it at today's NBU rate, as Put in does (I-039)
+            if (account.Currency != budget.Currency && account.Currency != jar.Currency)
             {
                 return new JarResult(JarOutcome.WrongCurrency);
             }
 
+            if (jar.Currency != budget.Currency)
+            {
+                todayRates ??= (await rates.RatesOnAsync(today, cancellationToken)).ToUah;
+            }
+
+            if (SavedMoneyConversion.Of(
+                    part.Amount, budget.Currency, jar.Currency, account.Currency,
+                    todayRates ?? new Dictionary<string, decimal>()) is not { } amounts)
+            {
+                return new JarResult(JarOutcome.NoRate);
+            }
+
+            if (amounts.IntoJar <= 0)
+            {
+                return new JarResult(JarOutcome.NotEnough);
+            }
+
             dbContext.JarMoves.Add(JarMove.Of(
-                jar.Id, account.Id, today, JarMoveKind.SavedMoney, part.Amount, part.Amount, now, month: month));
+                jar.Id, account.Id, today, JarMoveKind.SavedMoney, amounts.IntoJar, amounts.FromAccount, now,
+                month: month));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
