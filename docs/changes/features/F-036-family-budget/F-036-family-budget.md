@@ -102,7 +102,27 @@ quick-add form: Add transaction, Expense, Groceries is picked, type an amount):
 - [Variant 2: Switch on the page](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--variant-2&nav=false&panel=false&globals=viewport.value:!undefined)
 - [Variant 3: Two runs on one page](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--variant-3&nav=false&panel=false&globals=viewport.value:!undefined)
 
-Chosen variant: — · Final prototype approved: —
+Chosen variant: **variant 1 "Follow the lens"**, without changes (owner, 2026-12-09).
+
+### Final prototype (2026-12-09, waiting for approval)
+[Final prototype](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--final&nav=false&panel=false&globals=viewport.value:!undefined)
+
+- The Budget page follows the app's Whose money lens (F-024): **Me** is the person's own plan as today; **Family** is the
+  family's plan. Without a family nothing changes.
+- In Family a band over the page says "The family's plan. Anyone in the family can change it.", and when a member keeps
+  some money Hidden, "Some of <name>'s money is private and isn't counted.", with Back to mine.
+- The family's plan looks like a personal one: the dark slip (‹ month ›, Change total, left and spent), the groups as
+  cards with their planned Family categories, + to add one, each line opening its dialog; *Where the … goes* in the
+  left column on the desktop, after the groups on the phone.
+- Every bar is split by who spent it: you in the text colour, the other member in a lighter shade (red shades when
+  over), and under "… of …" the amounts with the same shades ("You 2 140 ₴  Andriy 7 720 ₴"; on the phone under it on
+  every line). A **Who spent it** panel sums the month by person (first in the left column, after the groups on the
+  phone).
+- The quick-add form, for a Family category in both plans, shows two lines with a bar each: "Groceries, yours: 860 ₴
+  left" and "Groceries for the family: 4 140 ₴ left", each with "…, … after this one" once an amount is typed. A
+  category in only one plan shows that one's line as today (the family's: "… for the family").
+
+Final prototype approved: —
 
 ## Tests
 - Unit (backend): spent by everyone in Family categories, a category in both plans (everyone's vs. the person's own),

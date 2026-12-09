@@ -114,3 +114,18 @@ export const Variant3: Story = {
     await expect(await canvas.findByRole('heading', { name: 'Only yours' })).toBeVisible();
   },
 };
+
+/**
+ * The final prototype (variant 1, the owner's choice of 2026-12-09): Whose money → Family turns the Budget page into the
+ * family's plan, which anyone in the family plans and changes; its bars are split by who spent it, "Who spent it" sums
+ * the month, and the quick-add form shows yours and the family's "left" for a category in both plans.
+ */
+export const Final: Story = {
+  name: 'Final prototype',
+  args: { variant: 1 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText('The family’s plan.')).toBeVisible();
+    await expect(await canvas.findByRole('heading', { name: 'Who spent it' })).toBeVisible();
+  },
+};
