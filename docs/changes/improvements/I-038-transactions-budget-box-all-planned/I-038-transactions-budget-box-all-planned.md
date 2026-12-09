@@ -24,7 +24,7 @@ The box shows the first few planned budgets, tightest first as now, and a link t
       (`tightest` in `frontend/src/features/budget/budget.ts`).
 - [ ] A **group with a budget of its own** (e.g. Car, 4 000 ₴) is one of the rows, placed by the same tightness order
       as the categories (owner, 2026-12-09). Its categories with their own budgets stay rows of their own.
-- [ ] The box shows at most the first few rows (how many: question 2); when there are more, a "+ X more" link under
+- [ ] The box shows at most the first **3** rows (owner, 2026-12-09); when there are more, a "+ X more" link under
       them opens the Budget page on this month. No link when everything fits.
 - [ ] A row reads as now: its name and its "left" / "over" (red when over).
 - [ ] The month's left and bar are unchanged.
@@ -35,15 +35,16 @@ The box shows the first few planned budgets, tightest first as now, and a link t
 | # | Question | Answer / Claude's proposal |
 |---|---|---|
 | 1 | Order? | As now, tightest first (**owner, 2026-12-09**) |
-| 2 | How many rows before "+ X more"? | The first few with a "+ X more" link to the Budget page (**owner, 2026-12-09**). Claude proposes **3**: the box sits beside the receipts on the desktop and above them on the phone, so it stays short |
+| 2 | How many rows before "+ X more"? | The first few with a "+ X more" link to the Budget page (**owner, 2026-12-09**). Claude proposes **3**: the box sits beside the receipts on the desktop and above them on the phone, so it stays short. **Owner agreed, 2026-12-09: 3 rows** |
 | 3 | A group with a budget of its own? | Shown, placed by the same tightness order (**owner, 2026-12-09**) |
 | 4 | Priority? | Medium (Claude's proposal): the box hides most of the plan, but the Budget page shows it all. **Owner confirmed, 2026-12-09** |
 
 ## Tasks
-- [ ] Owner answers question 2 (questions 1, 3 and 4 answered 2026-12-09) and approves the change; date recorded above.
-- [ ] `tightest` takes the groups with their own budget as rows too; the box (`BudgetLines.tsx`) shows the first N
+- [x] Owner answered the questions (2026-12-09).
+- [ ] Owner approves the change; date recorded above.
+- [ ] `tightest` takes the groups with their own budget as rows too; the box (`BudgetLines.tsx`) shows the first 3
       and the "+ X more" link (i18n key with a plural) to the Budget page.
-- [ ] Unit tests: the order with a group among categories; N rows and the link's count; no link when all fit. Search
+- [ ] Unit tests: the order with a group among categories; 3 rows and the link's count; no link when all fit. Search
       the tests for the old two-row behaviour and update them (I-033).
 - [ ] E2E: a month with more planned budgets than fit shows the link, and the link opens the Budget page.
 - [ ] Screenshots of the Transactions page at 375 and 1440 px, light and dark, sent to the owner.
