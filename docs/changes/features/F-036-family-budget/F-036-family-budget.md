@@ -5,10 +5,10 @@
 | Type | Feature |
 | Milestone | M14 — Family planning |
 | Priority | Medium |
-| Status | In progress (design round) |
+| Status | In progress |
 | Branch | `feature/F-036-family-budget` (planned on `plan/family-categories-budget-jars`) |
 | Design | 🎨 3 prototype stories required (Me / Family on the Budget page, planning the family's month, "left" in the quick-add form for a Family category) |
-| Approved | — |
+| Approved | 2026-12-09 (final prototype: "F-036 prototype is approved, build it") |
 
 ## Goal
 The family plans its month together: "Food 8,000" for the whole family, and everyone sees what's left whoever spent
@@ -53,7 +53,7 @@ form and on Transactions, a reminder on the 1st. The family views (F-024) show t
 
 ## Tasks
 - [x] Answers to Q-017 (owner, 2026-12-05).
-- [ ] References and 3 prototype stories (round 1 built 2026-12-09) (`frontend/src/prototypes/F-036-family-budget/`); final prototype approved
+- [x] References and 3 prototype stories (round 1 built 2026-12-09) (`frontend/src/prototypes/F-036-family-budget/`); final prototype approved
       by the owner (I-003).
 - [ ] Data: a family's budget month (owned by the family), its group and category budgets; the family currency.
 - [ ] API: plan, read and prefill the family's month; "left" for the quick-add form from both plans.
@@ -104,7 +104,7 @@ quick-add form: Add transaction, Expense, Groceries is picked, type an amount):
 
 Chosen variant: **variant 1 "Follow the lens"**, without changes (owner, 2026-12-09).
 
-### Final prototype (2026-12-09, waiting for approval)
+### Final prototype (2026-12-09, approved)
 [Final prototype](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--final&nav=false&panel=false&globals=viewport.value:!undefined)
 
 - The Budget page follows the app's Whose money lens (F-024): **Me** is the person's own plan as today; **Family** is the
@@ -122,7 +122,7 @@ Chosen variant: **variant 1 "Follow the lens"**, without changes (owner, 2026-12
   left" and "Groceries for the family: 4 140 ₴ left", each with "…, … after this one" once an amount is typed. A
   category in only one plan shows that one's line as today (the family's: "… for the family").
 
-Final prototype approved: —
+Final prototype approved: **2026-12-09** (owner: "F-036 prototype is approved, build it").
 
 ## Tests
 - Unit (backend): spent by everyone in Family categories, a category in both plans (everyone's vs. the person's own),
