@@ -38,7 +38,7 @@ A jar in any currency can be planned in the month and get the month's saved mone
 |---|---|---|
 | 1 | Priority? | Medium: a jar in dollars can't be planned at all, but it can be filled from the Jars page. **Owner confirmed, 2026-12-09** |
 | 2 | A dollar jar's plan for the month: typed in dollars or in hryvnias? | In the **jar's currency** ($100), the row and the total's rule show it in hryvnias at today's NBU rate (≈ 4 135 ₴); the month keeps its hryvnia sums, so the rate moving during the month only moves the "≈" figure. **Owner agreed, 2026-12-09: in dollars** |
-| 3 | Until it's built, should the card at least say that dollar jars can't be planned yet? | No: build the change instead (Medium) |
+| 3 | Until it's built, should the card at least say that dollar jars can't be planned yet? | No: build the change instead (Medium). **Owner agreed, 2026-12-09** |
 
 ## Tasks
 - [x] Owner answered the questions (2026-12-09).
