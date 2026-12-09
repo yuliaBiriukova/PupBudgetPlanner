@@ -2,7 +2,7 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
-## 2026-12-09 (Plan: a group's budget counts only its planned categories, I-037)
+## 2026-12-09 (Plan: budget fixes, I-037 and I-038)
 
 **Done**
 - The owner reported that on the Budget page the Car group, with only Car insurance planned (1 638 ₴, all spent),
@@ -11,11 +11,17 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
   counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
   proposal, confirmed by the owner the same day). The owner's answers: the group shows its unplanned spending in one
-  quiet line ("+ 9 955 ₴ in categories without a budget"); the month stays as it is. To be built on its own branch
-  after the owner's approval.
+  quiet line ("+ 9 955 ₴ in categories without a budget"); the month stays as it is. Open: whether the jars'
+  "left of the budgets" follows the new figures (Claude proposes it stays as it is).
+- The owner reported that the Transactions page's Budget box shows only two of the planned budgets (F-033's approved
+  design: the two tightest). Planned as
+  [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
+  the first few, tightest first as now, groups with a budget of their own among them, and a "+ X more" link to the
+  Budget page (owner's answers). Open: how many rows (Claude proposes 3) and the priority (Claude proposes Medium).
+- Both to be built on their own branches after the owner's approval.
 
 **Next**
-- The owner approves I-037 for implementation.
+- The owner answers the open points and approves I-037 and I-038 for implementation.
 
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 

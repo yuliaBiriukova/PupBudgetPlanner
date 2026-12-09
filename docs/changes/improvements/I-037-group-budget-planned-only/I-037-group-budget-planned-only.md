@@ -20,6 +20,11 @@ The owner's example (2026-12-09): in the Car group only Car insurance is planned
 spent on it ("0 ₴ left"). The group's card still says **"9 955 ₴ over its categories' budgets"**, with a full red
 bar and "11 593 ₴ of 1 638 ₴", because the spending in Car's other categories (fuel, repairs …) is counted too.
 
+More of the owner's examples, the same month: *Home expenses* (Rent 25 050 ₴ of 25 050 ₴, Bills 1 750 ₴ of 3 000 ₴)
+reads "927 ₴ over", "28 977 ₴ of 28 050 ₴"; *Daily living* (Salon/Barber 2 050 ₴ of 2 500 ₴, 450 ₴ left) reads
+"1 248 ₴ over", "3 748 ₴ of 2 500 ₴". After the change they read 1 250 ₴ left (26 800 ₴ of 28 050 ₴) and 450 ₴ left
+(2 050 ₴ of 2 500 ₴).
+
 The group's summary should compare like with like: when the group has no budget of its own, it counts only the
 categories that are planned. When the group **has** a budget of its own (a total for the whole group), it keeps
 counting every category in it, as now: that budget is meant for the whole group.
@@ -34,9 +39,8 @@ counting every category in it, as now: that budget is meant for the whole group.
       no line when there is none. A group with its own budget doesn't need it (all its spending is in its bar).
 - [ ] The month is unchanged (owner, 2026-12-09): the month's slip, with or without a total of its own, shows and
       counts what it does now.
-- [ ] The jars' "left of the budgets" (F-034, `LeftOfBudgets`), which adds up what is left in each group "as on the
-      page", follows the group's new figures, so unplanned spending in a group without its own budget doesn't eat
-      what is left of the plan. To confirm with the owner before the build if it should stay as it is.
+- [ ] The jars' "left of the budgets" (F-034, `LeftOfBudgets`: the month's saved money that can go into a jar) is
+      decided by question 4.
 - [ ] The same rule wherever a group's left is shown from the budget (the quick-add form's "left", the Transactions
       page's budget summary), checked case by case.
 - [ ] Past months are shown by the same rule (nothing is stored, it is worked out when shown).
@@ -47,9 +51,10 @@ counting every category in it, as now: that budget is meant for the whole group.
 | 1 | Priority? | Medium: the page shows a false "over" in red, but no data is wrong. **Owner confirmed, 2026-12-09** |
 | 2 | The spending in a group's unplanned categories disappears from the group's line. Show it somewhere? | A quiet line under the group's categories, e.g. "+ 9 955 ₴ in categories without a budget", only when there is some, so the money spent is still visible. **Owner agreed, 2026-12-09** |
 | 3 | The same for the month: when there is **no** total for the month, does the slip count only planned spending too? | Check what the slip shows today without a total; follow the same rule if it compares against the sum of the budgets. **Owner disagreed, 2026-12-09: the month stays as it is** |
+| 4 | The jars' saved money "left of the budgets" adds up what is left in each group. Count it from the groups' new figures (only planned spending) or, as now, from all spending? | As now, from all spending: money spent in an unplanned category is not saved, so it shouldn't be offered for a jar. With the new figures, the owner's month would offer 1 700 ₴ more (Home expenses 1 250 ₴, Daily living 450 ₴) that was in fact spent |
 
 ## Tasks
-- [x] Owner answered the questions (2026-12-09).
+- [ ] Owner answers question 4 (questions 1–3 answered 2026-12-09).
 - [ ] Owner approves the change; date recorded above.
 - [ ] Backend: `BudgetBuilder` (`backend/src/PupBudgetPlanner.Application/Budgets/BudgetBuilder.cs`) sums a group's
       `Spent` from all its categories (`group.Categories.Sum(…)`); for a group without its own budget sum only the
