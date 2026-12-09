@@ -142,6 +142,7 @@ owner asks for one.
 | [I-034](changes/improvements/I-034-no-committed-screenshots/I-034-no-committed-screenshots.md) | Screenshots are looked at and sent in chat, never committed; the ones committed before are deleted (owner, 2026-11-14) | Medium | Done |
 | [I-035](changes/improvements/I-035-calm-error-placeholders/I-035-calm-error-placeholders.md) | A field's placeholder stays grey when the field has an error, instead of turning red and reading as a typed value; app-wide, in the theme (from F-034's UX review; added 2026-11-27) | Low | Todo |
 | [I-036](changes/improvements/I-036-calendar-next-month-days/I-036-calendar-next-month-days.md) | 🎨 The Transactions calendar shows the next month's days in the week (no empty cells at a month's end); a tap on one opens that month on that day (owner, added 2026-11-30) | Medium | Done |
+| [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md) | Budget page: a group without a budget of its own counts only its planned categories' spending, so it isn't "over" when no plan was broken; a group with its own budget still counts all (owner, added 2026-12-09) | Medium | Todo |
 
 ## Bugfixes
 

@@ -2,6 +2,20 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (Plan: a group's budget counts only its planned categories, I-037)
+
+**Done**
+- The owner reported that on the Budget page the Car group, with only Car insurance planned (1 638 ₴, all spent),
+  reads "9 955 ₴ over its categories' budgets": a group without a budget of its own counts the spending of all its
+  categories against the sum of the planned ones (F-033's rule). Planned on `plan/i037-group-budget-planned-only` as
+  [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
+  counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
+  proposal); questions for the owner in its description file (show the unplanned spending in the group? the same
+  for the month without a total?). To be built on its own branch after the owner's approval.
+
+**Next**
+- The owner confirms I-037's priority and answers its questions.
+
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 
 **Done**
