@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { formatMoney } from '../../shared/format/money';
 import { today } from '../transactions/days';
-import type { BudgetTarget, MonthBudgetData } from './budgetApi';
+import type { BudgetJar, BudgetTarget, MonthBudgetData } from './budgetApi';
 
 /**
  * F-033's numbers as the Budget page, the quick-add form and the Transactions page show them, worked out from the
@@ -13,7 +13,10 @@ export interface Plan {
   total: number | null;
   groups: Record<string, number>;
   categories: Record<string, number>;
-  /** What the month plans to set aside into jars (F-034): within the total, not spending. */
+  /**
+   * What the month plans to set aside into jars (F-034): within the total, not spending. In the month's currency, a jar
+   * in another one converted at today's rate (I-039).
+   */
   jars: Record<string, number>;
 }
 
@@ -78,6 +81,23 @@ const line = (id: string, name: string, budget: number | null, spent: number): L
   left: budget == null ? null : budget - spent,
 });
 
+/**
+ * Units of the month's currency for one unit of `currency` at today's NBU rate (I-039): 1 for the month's own, none
+ * without a rate.
+ */
+export const rateOf = (data: Pick<MonthBudgetData, 'currency' | 'jarRates'>, currency: string) =>
+  currency === data.currency ? 1 : (data.jarRates[currency] ?? null);
+
+/**
+ * A jar's amount (in its currency) in the month's, as the total's rule counts it (I-039); a jar whose currency has no
+ * rate today counts as nothing, as the API counts it.
+ */
+export const inMonthCurrency = (
+  data: Pick<MonthBudgetData, 'currency' | 'jarRates'>,
+  jar: Pick<BudgetJar, 'currency'>,
+  value: number,
+) => value * (rateOf(data, jar.currency) ?? 0);
+
 /** The plan of the month the API sent. */
 export function planOf(data: MonthBudgetData): Plan {
   const groups: Record<string, number> = {};
@@ -87,7 +107,9 @@ export function planOf(data: MonthBudgetData): Plan {
     for (const category of group.categories)
       if (category.budget != null) categories[category.id] = category.budget;
   }
-  const jars = Object.fromEntries(data.jars.map((jar) => [jar.id, jar.planned]));
+  const jars = Object.fromEntries(
+    data.jars.map((jar) => [jar.id, inMonthCurrency(data, jar, jar.planned)]),
+  );
   return { total: data.total, groups, categories, jars };
 }
 
@@ -106,7 +128,10 @@ export function linesOf(data: MonthBudgetData): MonthLines {
     };
   });
   const planned = groups.reduce((sum, g) => sum + (g.budget ?? 0), 0);
-  const jarsPlanned = data.jars.reduce((sum, jar) => sum + jar.planned, 0);
+  const jarsPlanned = data.jars.reduce(
+    (sum, jar) => sum + inMonthCurrency(data, jar, jar.planned),
+    0,
+  );
   return {
     month: data.month,
     currency: data.currency,

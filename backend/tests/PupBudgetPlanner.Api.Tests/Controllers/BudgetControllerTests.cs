@@ -48,7 +48,7 @@ public sealed class BudgetControllerTests
     [Fact]
     public async Task The_month_asked_for_is_the_signed_in_persons()
     {
-        var month = new MonthBudget("2026-11", "UAH", true, null, 50_000, 120, [], false, 0, [], new SavedMoney(0, 0, 0));
+        var month = new MonthBudget("2026-11", "UAH", true, null, 50_000, 120, [], false, 0, [], new SavedMoney(0, 0, 0), new Dictionary<string, decimal>());
         budgets.MonthAsync(Person, November, Arg.Any<CancellationToken>()).Returns(month);
 
         var result = await controller.Month("2026-11", CancellationToken.None);
@@ -136,6 +136,17 @@ public sealed class BudgetControllerTests
             .Should().BeOfType<NoContentResult>();
         (await controller.SetJar(Group, new SetBudgetRequest("2026-11", 5_000), CancellationToken.None))
             .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    [Fact]
+    public async Task A_jar_in_a_currency_without_a_rate_today_is_a_conflict()
+    {
+        var pillow = Guid.CreateVersion7();
+        budgets.SetJarAsync(Person, November, pillow, 100, Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.NoRate));
+
+        (await controller.SetJar(pillow, new SetBudgetRequest("2026-11", 100), CancellationToken.None))
+            .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
     }
 
     [Fact]

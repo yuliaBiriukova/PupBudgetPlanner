@@ -4790,8 +4790,9 @@ export interface components {
             unbudgeted: number | string;
         };
         /**
-         * @description A jar in the month's plan (F-034): what the month plans to set aside into it, in the month's currency, and what went
-         *     in during the month, less what came out. A closed jar shows in the months it was planned in before it closed.
+         * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
+         *     what came out, both in the jar's Currency (I-039: a jar in another currency is planned in its own;
+         *     IReadOnlyDictionary&lt;string, decimal&gt; MonthBudget.JarRates converts it). A closed jar shows in the months it was planned in before it closed.
          */
         BudgetJarLine: {
             /** Format: uuid */
@@ -4799,6 +4800,7 @@ export interface components {
             name: string;
             icon: components["schemas"]["JarIcon"];
             color: components["schemas"]["JarColor"];
+            currency: string;
             /** Format: double */
             planned: number | string;
             /** Format: double */
@@ -5204,7 +5206,9 @@ export interface components {
          *     expenses, what the total counts against. Spending in other currencies is at the NBU rate of each transaction's day;
          *     RatesMissing: some had no rate and aren't counted. Amounts are kept as they are and rounded when
          *     shown (ADR 0018). Income is the month's income, Jars its plan for jars, in the
-         *     plan's order, and Saved its saved money (F-034).
+         *     plan's order, and Saved its saved money (F-034). JarRates: units of the month's
+         *     currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
+         *     without a rate isn't listed.
          */
         MonthBudget: {
             month: string;
@@ -5221,6 +5225,9 @@ export interface components {
             income: number | string;
             jars: components["schemas"]["BudgetJarLine"][];
             saved: components["schemas"]["SavedMoney"];
+            jarRates: {
+                [key: string]: number | string;
+            };
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
@@ -5421,7 +5428,8 @@ export interface components {
         /**
          * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the groups'
          *     budgets (nothing over counted), Net the month's income minus its expenses (as in the report);
-         *     IntoJars is what went into jars from this month's saved money already.
+         *     IntoJars is what went into jars from this month's saved money already, in the month's currency
+         *     (I-039).
          */
         SavedMoney: {
             /** Format: double */
@@ -5431,7 +5439,10 @@ export interface components {
             /** Format: double */
             intoJars: number | string;
         };
-        /** @description One jar's part of the split: from which account, how much (in the jar's currency, the account's too). */
+        /**
+         * @description One jar's part of the split: from which account, how much, in the month's currency (I-039: a jar or account in
+         *     another currency gets it at today's NBU rate).
+         */
         SavedMoneyPart: {
             /** Format: uuid */
             jarId: string;

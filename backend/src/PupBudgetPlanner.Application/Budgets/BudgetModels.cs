@@ -24,16 +24,25 @@ public sealed record BudgetGroupLine(
     decimal Unbudgeted);
 
 /// <summary>
-/// A jar in the month's plan (F-034): what the month plans to set aside into it, in the month's currency, and what went
-/// in during the month, less what came out. A closed jar shows in the months it was planned in before it closed.
+/// A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
+/// what came out, both in the jar's <paramref name="Currency"/> (I-039: a jar in another currency is planned in its own;
+/// <see cref="MonthBudget.JarRates"/> converts it). A closed jar shows in the months it was planned in before it closed.
 /// </summary>
 public sealed record BudgetJarLine(
-    Guid Id, string Name, JarIcon Icon, JarColor Color, decimal Planned, decimal SetAside, bool IsClosed);
+    Guid Id,
+    string Name,
+    JarIcon Icon,
+    JarColor Color,
+    string Currency,
+    decimal Planned,
+    decimal SetAside,
+    bool IsClosed);
 
 /// <summary>
 /// The month's saved money two ways (F-034), whole: <paramref name="LeftOfBudgets"/> is what's left of the groups'
 /// budgets (nothing over counted), <paramref name="Net"/> the month's income minus its expenses (as in the report);
-/// <paramref name="IntoJars"/> is what went into jars from this month's saved money already.
+/// <paramref name="IntoJars"/> is what went into jars from this month's saved money already, in the month's currency
+/// (I-039).
 /// </summary>
 public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal IntoJars);
 
@@ -44,7 +53,9 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// expenses, what the total counts against. Spending in other currencies is at the NBU rate of each transaction's day;
 /// <paramref name="RatesMissing"/>: some had no rate and aren't counted. Amounts are kept as they are and rounded when
 /// shown (ADR 0018). <paramref name="Income"/> is the month's income, <paramref name="Jars"/> its plan for jars, in the
-/// plan's order, and <paramref name="Saved"/> its saved money (F-034).
+/// plan's order, and <paramref name="Saved"/> its saved money (F-034). <paramref name="JarRates"/>: units of the month's
+/// currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
+/// without a rate isn't listed.
 /// </summary>
 public sealed record MonthBudget(
     string Month,
@@ -57,7 +68,8 @@ public sealed record MonthBudget(
     bool RatesMissing,
     decimal Income,
     IReadOnlyList<BudgetJarLine> Jars,
-    SavedMoney Saved);
+    SavedMoney Saved,
+    IReadOnlyDictionary<string, decimal> JarRates);
 
 /// <summary>Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it.</summary>
 public sealed record SetBudgetRequest(string Month, decimal? Amount);
@@ -72,7 +84,7 @@ public enum BudgetOutcome
 {
     Done,
 
-    /// <summary>No such expense group, category or open jar in the month's currency of the person's.</summary>
+    /// <summary>No such expense group, category or open jar of the person's.</summary>
     NotFound,
 
     /// <summary>The change makes a level hold more than it may (<see cref="BudgetResult.Overflow"/> says which).</summary>
@@ -83,6 +95,9 @@ public enum BudgetOutcome
 
     /// <summary>The month has no plan to delete.</summary>
     NotPlanned,
+
+    /// <summary>No NBU rate today for the jar's currency, to check it against the month's total (I-039).</summary>
+    NoRate,
 }
 
 public sealed record BudgetResult(BudgetOutcome Outcome, BudgetOverflow? Overflow = null)
@@ -111,7 +126,9 @@ public interface IBudgetService
     Task<BudgetResult> SetCategoryAsync(
         Guid userId, DateOnly month, Guid categoryId, decimal? amount, CancellationToken cancellationToken);
 
-    /// <summary>What the month plans for an open jar in its currency (F-034); within the total.</summary>
+    /// <summary>
+    /// What the month plans for an open jar, in the jar's currency (F-034, I-039); within the total at today's rate.
+    /// </summary>
     Task<BudgetResult> SetJarAsync(
         Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken);
 }

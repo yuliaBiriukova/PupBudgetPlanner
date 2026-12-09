@@ -1,6 +1,6 @@
 # 0038. Saving jars: money set aside inside real accounts, a history of moves, and jars in the month's plan
 
-- Status: Accepted
+- Status: Accepted (amended by I-039, 2026-12-09: jars in any currency in the month's plan)
 - Date: 2026-11-27
 
 ## Context
@@ -33,8 +33,14 @@ within its total (Q-015) but not as spending (owner, 2026-11-27).
 - An account with jar moves counts as used: it can't be deleted or change its currency, as with transactions.
 - `jar_budgets` — the month's plan per jar (`budget_month_id`, `jar_id`, `amount`, `order`), copied with the rest when
   a month starts from the last one (only open jars). `BudgetPlan` counts them within the total beside the groups; the
-  total's overflow says "The groups and jars add up to …". Only a jar in the month's (report) currency can be planned.
-  Closing a jar takes it out of this month's plan and later ones.
+  total's overflow says "The groups and jars add up to …". Closing a jar takes it out of this month's plan and later
+  ones.
+- **A jar in another currency in the plan** (I-039, replacing "only a jar in the month's currency"): its `amount` is
+  kept in the **jar's currency** ($100). The total's rule counts it in the month's at **today's NBU rate**, checked when
+  a line is saved; as before only what a change makes worse is refused, so the rate moving later never blocks other
+  lines. Planning a jar whose currency has no rate today is refused (409); one already planned then counts as nothing.
+  `MonthBudget.jarRates` gives the page today's rates for the person's jar currencies, so it shows "$100 ≈ 4 135 ₴" and
+  checks the same rule; `BudgetJarLine` names the jar's currency, and *set aside of planned* compares in it.
 - `MonthBudget` adds the month's **income**, its **jars** (planned, set aside this month) and its **saved money** two
   ways: what's left of the groups' budgets (nothing over counted; a group without its own budget with its categories'
   sum) and income minus expenses, with what went into jars from that month's saved money already. Money put into
@@ -46,8 +52,10 @@ within its total (Q-015) but not as spending (owner, 2026-11-27).
 **API** (personal, no `who`): `GET /api/jars` (the open jars with their places, history and this month's plan),
 `POST /api/jars`, `PUT /api/jars/{id}` (the currency stays once money went in), `POST /api/jars/{id}/close`,
 `POST /api/jars/{id}/moves` (`In` typed in the account's currency, `Out` / `Move` in the jar's; only as much as the jar
-has on that account comes out), `POST /api/jars/saved-money` (a month's saved money split across jars in the month's
-currency, each from an account, together not more than the chosen way's amount less what went in before),
+has on that account comes out), `POST /api/jars/saved-money` (a month's saved money split across jars, each part typed
+in the month's currency and from an account in the month's currency or the jar's; a jar in another currency gets it at
+today's NBU rate, I-039; together not more than the chosen way's amount less what went in before, counted back in the
+month's currency),
 `PUT /api/budget/jars/{id}`.
 
 ## Consequences

@@ -33,7 +33,8 @@ public static class BudgetBuilder
 
     /// <summary>
     /// With the month's <paramref name="income"/> (summed the same way, for its saved money), its
-    /// <paramref name="jars"/> plan and what went into jars from its saved money already (F-034).
+    /// <paramref name="jars"/> plan and what went into jars from its saved money already (F-034), and today's
+    /// <paramref name="jarRates"/> for jars in other currencies (I-039).
     /// </summary>
     public static MonthBudget Build(
         DateOnly month,
@@ -45,7 +46,8 @@ public static class BudgetBuilder
         IReadOnlyList<BudgetSpending> income,
         IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
         IReadOnlyList<BudgetJarLine> jars,
-        decimal savedIntoJars)
+        decimal savedIntoJars,
+        IReadOnlyDictionary<string, decimal>? jarRates = null)
     {
         var missing = false;
         decimal InCurrency(BudgetSpending row)
@@ -109,7 +111,8 @@ public static class BudgetBuilder
             earned,
             jars,
             new SavedMoney(
-                plan is null ? 0 : LeftOfBudgets(lines), Money.Whole(earned - spent.Values.Sum()), savedIntoJars));
+                plan is null ? 0 : LeftOfBudgets(lines), Money.Whole(earned - spent.Values.Sum()), savedIntoJars),
+            jarRates ?? new Dictionary<string, decimal>());
     }
 
     /// <summary>

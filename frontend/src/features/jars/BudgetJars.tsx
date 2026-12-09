@@ -2,6 +2,7 @@ import { Button, TextInput, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconPigMoney, IconPlus, IconWand } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currencySign, formatMoney, parseAmount } from '../../shared/format/money';
@@ -11,9 +12,11 @@ import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { accountsQuery } from '../accounts/accountsApi';
 import {
   budgetText,
+  inMonthCurrency,
   monthName,
   newOverflows,
   parseBudget,
+  rateOf,
   thisMonth,
   withBudget,
   type MonthLines,
@@ -33,6 +36,17 @@ import { accountsFor, perMonth, splitByPlan } from './jars';
 import { JarRefused, jarsQuery, usePutSavedMoney, type Jar, type SavedMoneyWay } from './jarsApi';
 import classes from './Jars.module.css';
 import { JarAccountField, type AccountOption } from './MoveFields';
+
+/**
+ * A jar's amount in its currency, with the month's beside it for a jar in another one (I-039): `$100 ≈ 4 135 ₴`.
+ */
+function withMonthAmount(t: TFunction, data: MonthBudgetData, currency: string, value: number) {
+  const own = formatMoney(value, currency);
+  const rate = rateOf(data, currency);
+  return currency === data.currency || rate === null
+    ? own
+    : t('jars.budget.approx', { amount: own, inMonth: formatMoney(value * rate, data.currency) });
+}
 
 /**
  * The month's jars on the Budget page (F-034), a card like a group's after the groups with something planned or spent:
@@ -56,13 +70,17 @@ export function JarsPlan({
   const [open, setOpen] = useState<{ jarId?: string } | null>(null);
   const money = (value: number) => formatMoney(value, data.currency);
   const name = monthName(data.month);
-  // Only jars in the month's currency can be planned: the plan's amounts are in it
+  // A jar in any currency can be planned, in its own (I-039); one whose currency has no rate today can't be checked
+  // against the total
   const unplanned = (jars.data ?? []).filter(
-    (jar) => jar.currency === data.currency && !data.jars.some((line) => line.id === jar.id),
+    (jar) => rateOf(data, jar.currency) !== null && !data.jars.some((line) => line.id === jar.id),
   );
   if (data.jars.length === 0 && unplanned.length === 0) return null;
   const sum = lines.jarsPlanned;
-  const aside = data.jars.reduce((s, jar) => s + Math.min(jar.planned, jar.setAside), 0);
+  const aside = data.jars.reduce(
+    (s, jar) => s + inMonthCurrency(data, jar, Math.min(jar.planned, jar.setAside)),
+    0,
+  );
 
   return (
     <section id="budget-jars" className={budget.group} aria-label={t('jars.budget.title')}>
@@ -104,14 +122,19 @@ export function JarsPlan({
               <span className={budget.amount}>
                 <span className={budget.num}>
                   {jar.planned - jar.setAside > 0
-                    ? t('jars.budget.toGo', { amount: money(jar.planned - jar.setAside) })
+                    ? t('jars.budget.toGo', {
+                        amount: formatMoney(jar.planned - jar.setAside, jar.currency),
+                      })
                     : t('jars.budget.done')}
                 </span>
               </span>
             </span>
             <Bar spent={Math.min(jar.setAside, jar.planned)} budget={jar.planned} />
             <span className={budget.rowSub}>
-              {t('jars.budget.of', { done: money(jar.setAside), planned: money(jar.planned) })}
+              {t('jars.budget.of', {
+                done: formatMoney(jar.setAside, jar.currency),
+                planned: withMonthAmount(t, data, jar.currency, jar.planned),
+              })}
             </span>
           </UnstyledButton>
         ))}
@@ -148,8 +171,9 @@ export function JarsPlan({
 }
 
 /**
- * A jar's line in the month's plan: how much to set aside this month. With a goal and a date the pace is offered. The
- * groups' budgets and the jars may not be bigger than the month's total (Q-015): Save is blocked with a red line.
+ * A jar's line in the month's plan: how much to set aside this month, in the jar's currency (I-039). With a goal and a
+ * date the pace is offered. The groups' budgets and the jars, a jar in another currency at today's NBU rate, may not be
+ * bigger than the month's total (Q-015): Save is blocked with a red line.
  */
 function PlanJarDialog({
   line,
@@ -180,9 +204,18 @@ function PlanJarDialog({
   const name = monthName(data.month);
   const id = line?.id ?? pickedId;
   const amount = parseBudget(text);
-  const issues = id ? newOverflows(plan, withBudget(plan, { kind: 'jar', id }, amount), data) : [];
+  const currency = line?.currency ?? picked?.currency ?? data.currency;
+  const jarMoney = (value: number) => formatMoney(value, currency);
+  const inMonth = (value: number) => inMonthCurrency(data, { currency }, value);
+  const issues = id
+    ? newOverflows(
+        plan,
+        withBudget(plan, { kind: 'jar', id }, amount === null ? null : inMonth(amount)),
+        data,
+      )
+    : [];
   const total = data.total ?? 0;
-  const room = total - lines.planned - lines.jarsPlanned + (line?.planned ?? 0);
+  const room = total - lines.planned - lines.jarsPlanned + inMonth(line?.planned ?? 0);
   const pace = picked ? perMonth(picked, picked.saved, data.month) : null;
   const setAside = line?.setAside ?? 0;
   const title = line
@@ -201,7 +234,7 @@ function PlanJarDialog({
                 ? t('jars.budget.removed', { jar: line?.name ?? '', month: name })
                 : t('jars.budget.planned', {
                     jar: picked?.name ?? line?.name ?? '',
-                    amount: money(value),
+                    amount: jarMoney(value),
                     month: name,
                   }),
           });
@@ -282,13 +315,19 @@ function PlanJarDialog({
             setText(budgetText(parseBudget(event.currentTarget.value)));
           }}
           inputMode="numeric"
-          rightSection={currencySign(data.currency)}
+          rightSection={currencySign(currency)}
+          description={
+            currency !== data.currency && amount !== null && amount > 0
+              ? t('jars.budget.inMonth', { amount: money(inMonth(amount)) })
+              : undefined
+          }
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
           error={
             tried && (amount === null || amount <= 0)
               ? t('jars.budget.typeAmount')
               : tried && issues.length > 0 && amount !== null
                 ? t('jars.budget.over', {
-                    over: money(amount - room),
+                    over: money(inMonth(amount) - room),
                     month: name,
                     total: money(total),
                   })
@@ -305,12 +344,12 @@ function PlanJarDialog({
               setText(budgetText(pace));
             }}
           >
-            {t('jars.budget.pace', { amount: money(pace), month: monthYear(picked.by) })}
+            {t('jars.budget.pace', { amount: jarMoney(pace), month: monthYear(picked.by) })}
           </Button>
         )}
         <ul className={budget.facts}>
           <li>
-            {t('jars.budget.setAside')} <strong>{money(setAside)}</strong>
+            {t('jars.budget.setAside')} <strong>{jarMoney(setAside)}</strong>
           </li>
           {data.total != null && (
             <li>
@@ -333,7 +372,8 @@ function SavedCard({ data, jars }: { data: MonthBudgetData; jars: Jar[] }) {
   const money = (value: number) => formatMoney(value, data.currency);
   const name = monthName(data.month);
   const over = data.month < thisMonth();
-  const jarsIn = jars.filter((jar) => jar.currency === data.currency);
+  // Jars in any currency with a rate today (I-039)
+  const jarsIn = jars.filter((jar) => rateOf(data, jar.currency) !== null);
   const savedSomething = Math.max(data.saved.leftOfBudgets, data.saved.net) > data.saved.intoJars;
   return (
     <section className={classes.saved} aria-label={t('jars.saved.label')}>
@@ -394,7 +434,7 @@ function SplitDialog({
   onClose,
 }: {
   data: MonthBudgetData;
-  /** The open jars in the month's currency. */
+  /** The open jars, in any currency with a rate today. */
   jars: Jar[];
   onClose: () => void;
 }) {
@@ -428,20 +468,37 @@ function SplitDialog({
   const given = Object.values(amounts).reduce((s, a) => s + Math.max(0, a), 0);
   const tooMuch = given > saved;
   const own = (accounts.data?.accounts ?? []).filter((account) => account.archivedAt === null);
+  // From an account in the jar's currency or the month's (I-039)
   const optionsOf = (jar: Jar): AccountOption[] =>
     accountsFor(jar, own)
-      .filter((option) => option.account.currency === jar.currency)
+      .filter(
+        (option) =>
+          option.account.currency === jar.currency || option.account.currency === data.currency,
+      )
       .map(({ account, free }) => ({
         account,
         money:
           free < 0
-            ? t('jars.move.spent', { amount: money(-free) })
-            : t('jars.move.free', { amount: money(free) }),
+            ? t('jars.move.spent', { amount: formatMoney(-free, account.currency) })
+            : t('jars.move.free', { amount: formatMoney(free, account.currency) }),
         short: free < 0,
       }));
+  // A jar in another currency gets its part at today's rate (I-039)
+  const intoJar = (jar: Jar, value: number) => {
+    const rate = rateOf(data, jar.currency);
+    return rate ? Math.round(value / rate) : 0;
+  };
 
   const fill = () => {
-    const split = splitByPlan(saved, planned);
+    // The plan's amounts are in each jar's currency; the saved money is in the month's
+    const split = splitByPlan(
+      saved,
+      planned.map((line) => ({
+        id: line.id,
+        planned: Math.round(inMonthCurrency(data, line, line.planned)),
+        setAside: Math.round(inMonthCurrency(data, line, line.setAside)),
+      })),
+    );
     setTexts(
       Object.fromEntries(
         ordered.map((jar) => [jar.id, split[jar.id] ? String(split[jar.id]) : '']),
@@ -565,9 +622,16 @@ function SplitDialog({
                     {toGo === null
                       ? t('jars.split.notPlanned')
                       : toGo > 0
-                        ? t('jars.split.toGo', { amount: money(toGo) })
+                        ? t('jars.split.toGo', { amount: formatMoney(toGo, jar.currency) })
                         : t('jars.split.planDone')}
                   </small>
+                  {jar.currency !== data.currency && (amounts[jar.id] ?? 0) > 0 && (
+                    <small>
+                      {t('jars.split.approx', {
+                        amount: formatMoney(intoJar(jar, amounts[jar.id] ?? 0), jar.currency),
+                      })}
+                    </small>
+                  )}
                 </span>
                 <TextInput
                   aria-label={t('jars.split.intoJar', { jar: jar.name })}

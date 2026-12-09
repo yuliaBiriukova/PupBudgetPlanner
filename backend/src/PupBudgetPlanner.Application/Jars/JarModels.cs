@@ -86,7 +86,10 @@ public enum SavedMoneyWay
     Net,
 }
 
-/// <summary>One jar's part of the split: from which account, how much (in the jar's currency, the account's too).</summary>
+/// <summary>
+/// One jar's part of the split: from which account, how much, in the month's currency (I-039: a jar or account in
+/// another currency gets it at today's NBU rate).
+/// </summary>
 public sealed record SavedMoneyPart(Guid JarId, Guid AccountId, decimal Amount);
 
 /// <summary>
@@ -120,7 +123,7 @@ public enum JarOutcome
     /// <summary>The split gives out more than the month's saved money.</summary>
     TooMuch,
 
-    /// <summary>The split's account isn't in the jar's currency.</summary>
+    /// <summary>The split's account is in neither the month's currency nor the jar's.</summary>
     WrongCurrency,
 }
 

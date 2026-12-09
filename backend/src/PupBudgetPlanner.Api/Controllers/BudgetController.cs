@@ -121,6 +121,10 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
             case BudgetOutcome.Overflow:
                 ModelState.AddModelError("amount", OverflowText(result.Overflow!));
                 return ValidationProblem(ModelState);
+            case BudgetOutcome.NoRate:
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "There is no NBU rate for the jar's currency today. Try again later.");
             default:
                 return Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such expense group, category or jar.");
         }
