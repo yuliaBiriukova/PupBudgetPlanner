@@ -1,0 +1,31 @@
+/* F-036 prototype: the quick-add form's "left" for a category in both plans */
+.stack {
+  gap: 12px;
+}
+
+.one {
+  display: grid;
+  gap: 6px;
+}
+
+/* Variant 3: a small table, the amounts right-aligned in columns */
+.table {
+  gap: 4px;
+}
+
+.tableHead,
+.tableRow {
+  display: grid;
+  grid-template-columns: 1fr 96px 96px;
+  gap: 8px;
+}
+
+.tableHead {
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+}
+
+.tableHead > span:not(:first-child),
+.tableRow > b {
+  text-align: right;
+}

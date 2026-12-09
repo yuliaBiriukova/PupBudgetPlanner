@@ -5,7 +5,7 @@
 | Type | Feature |
 | Milestone | M14 — Family planning |
 | Priority | Medium |
-| Status | Todo |
+| Status | In progress (design round) |
 | Branch | `feature/F-036-family-budget` (planned on `plan/family-categories-budget-jars`) |
 | Design | 🎨 3 prototype stories required (Me / Family on the Budget page, planning the family's month, "left" in the quick-add form for a Family category) |
 | Approved | — |
@@ -53,7 +53,7 @@ form and on Transactions, a reminder on the 1st. The family views (F-024) show t
 
 ## Tasks
 - [x] Answers to Q-017 (owner, 2026-12-05).
-- [ ] References and 3 prototype stories (`frontend/src/prototypes/F-036-family-budget/`); final prototype approved
+- [ ] References and 3 prototype stories (round 1 built 2026-12-09) (`frontend/src/prototypes/F-036-family-budget/`); final prototype approved
       by the owner (I-003).
 - [ ] Data: a family's budget month (owned by the family), its group and category budgets; the family currency.
 - [ ] API: plan, read and prefill the family's month; "left" for the quick-add form from both plans.
@@ -62,7 +62,47 @@ form and on Transactions, a reminder on the 1st. The family views (F-024) show t
 - [ ] Storybook stories; ADR (where a category is planned).
 
 ## Design
-References: — · Prototype stories: — · Chosen variant: — · Final prototype approved: —
+Owner, 2026-12-09: "start next feature, I approve": the description is approved; building waits for an approved
+final prototype (I-003).
+
+### References (Mobbin, open without sign-in)
+- [Copilot, categories](https://mobbin.com/screens/8fcfa6a7-f247-4a53-ab29-bab4255199bd): spent and budget as aligned
+  columns with a bar between them, read like a sheet (variant 3's two plans on one row).
+- [Lloyds, net worth settings](https://mobbin.com/screens/19cb322f-ca62-4098-9833-2dbb336dcda1): a two-way switch at the
+  top of the page (variant 2's Mine / The family's on the page itself).
+- [Venmo, split](https://mobbin.com/screens/e7070ef5-de95-433b-8b33-d26e49471b20): each person's row with their part
+  (who spent what in a family line).
+- [Monzo, personal or joint](https://mobbin.com/screens/18c3f143-b541-4176-9ef5-f2ec138ff965): personal and joint as one
+  choice of whose money (variant 1 follows the app's lens).
+
+### Brief
+- Who and when: the Kyiv couple; on the 1st one of them plans the family's month on the desktop; daily, each adds an
+  expense on the phone and wants to see what's left of the family's Groceries and of their own.
+- The one job: what's left of the family's plan, whoever spent it; first the month's left, then the tightest lines.
+- The subject's world: the shared envelope of hryvnias on the kitchen shelf, the household ledger both write in.
+- Feeling: "we're in it together, and I still see my part".
+
+### Variants (round 1, 2026-12-09)
+1. **"Follow the lens"**: the app's Whose money lens switches the Budget page; Family is the family's plan, each line's
+   bar split by who spent it (shades of the text colour, initials); the quick-add form shows two lines, yours and the
+   family's, each with its bar.
+2. **"Switch on the page"**: Mine / The family's on the Budget page itself, the lens left alone (a plan isn't whose
+   money); a category in both plans shows "your part" under the family's line; the quick-add form one line with both
+   figures.
+3. **"Two runs on one page"** (the risk, like F-035's approved "Two runs"): no switch; the family's month first, then
+   "Only yours" after a dashed rule; a category in both plans has two bars, the family's thick and yours thin under it.
+
+Build plan: `frontend/src/prototypes/F-036-family-budget/` with copies of the Budget page, the app shell and the
+quick-add form (its `AmountLeft` replaced), the shell's lens on F-024's fake API (`familyViewsRoutes`), and family data
+where Olena and Andriy share Rent, Bills, Groceries and Eating out, with Groceries in both plans.
+
+Prototype stories (`frontend/src/prototypes/F-036-family-budget/`, the real app as Olena in a family with Andriy; the
+quick-add form: Add transaction, Expense, Groceries is picked, type an amount):
+- [Variant 1: Follow the lens](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--variant-1&nav=false&panel=false&globals=viewport.value:!undefined)
+- [Variant 2: Switch on the page](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--variant-2&nav=false&panel=false&globals=viewport.value:!undefined)
+- [Variant 3: Two runs on one page](http://localhost:6006/?path=/story/prototypes-f-036-family-budget--variant-3&nav=false&panel=false&globals=viewport.value:!undefined)
+
+Chosen variant: — · Final prototype approved: —
 
 ## Tests
 - Unit (backend): spent by everyone in Family categories, a category in both plans (everyone's vs. the person's own),
