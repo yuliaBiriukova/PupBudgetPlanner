@@ -145,6 +145,7 @@ owner asks for one.
 | [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md) | Budget page: a group without a budget of its own counts only its planned categories' spending, so it isn't "over" when no plan was broken; a group with its own budget still counts all (owner, added 2026-12-09) | Medium | Todo |
 | [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md) | Transactions page's Budget box: the first few planned budgets tightest first (groups with their own budget among them) and a "+ X more" link to the Budget page, not only the two tightest (owner, added 2026-12-09) | Medium | Todo |
 | [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md) | Jars in another currency (a dollar *Pillow*) can be planned in the month's budget and get its saved money; today the Budget page shows only hryvnia jars, and no Jars card at all without one (owner, added 2026-12-09) | Medium | Todo |
+| [I-040](changes/improvements/I-040-default-categories-update/I-040-default-categories-update.md) | Default categories for new people: Fuel → Gas, Services and Service & repairs → Service & repair, Tax → Taxes, the expense Gifts back in Home expenses after Bank fees (owner, added 2026-12-09) | Low | Todo |
 
 ## Bugfixes
 
