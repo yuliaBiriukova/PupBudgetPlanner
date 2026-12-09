@@ -5,8 +5,8 @@
 | Type | Feature |
 | Milestone | M14 — Family planning |
 | Priority | Medium |
-| Status | Todo |
-| Branch | `feature/F-035-family-categories` (planned on `plan/family-categories-budget-jars`) |
+| Status | In progress |
+| Branch | `feature/F-035-family-categories` |
 | Design | 🎨 3 prototype stories required (Family / Mine on the Categories page, "Share with family", what joining a family adds) |
 | Approved | — |
 
@@ -55,8 +55,8 @@ the same categories and the family's reports and budget (F-036) line up. Asked b
 
 ## Tasks
 - [x] Answers to Q-016 (owner, 2026-12-05).
-- [ ] References and 3 prototype stories (`frontend/src/prototypes/F-035-family-categories/`); final prototype
-      approved by the owner (I-003).
+- [x] References and 3 prototype stories (`frontend/src/prototypes/F-035-family-categories/`), 2026-12-09.
+- [ ] Final prototype approved by the owner (I-003).
 - [ ] Data: a family link on groups and categories; the rules in `CategorySet` / the `Family` aggregate; migration
       linking the existing same-named ones (point 2).
 - [ ] API: changes to a Family category applied to every member's copy in one transaction; joining and leaving.
@@ -65,7 +65,39 @@ the same categories and the family's reports and budget (F-036) line up. Asked b
 - [ ] Storybook stories; ADR (linked copies vs. one family-owned set).
 
 ## Design
-References: — · Prototype stories: — · Chosen variant: — · Final prototype approved: —
+
+### References (Mobbin, 2026-12-09)
+- [Google Maps, saved lists](https://mobbin.com/screens/79846716-141d-468b-afad-a3b7cadebad5): a shared list is told
+  apart by a small people icon in its own line, the private ones plain. Taken: mark the exception with a small icon,
+  not every row.
+- [Medium, your lists](https://mobbin.com/screens/9a490c97-0ed4-4904-8774-51ad5a65568f): a lock after a private list's
+  count. Taken: the private category (F-030) keeps a lock.
+- [Up, "by myself or with …"](https://mobbin.com/screens/fa212667-c4a4-4884-b612-a2dc7bcbc55c): who it's for as two
+  plain choices with the other person's name. Taken: "You and Andriy" / "Only me" (Variant 1).
+- [Apple Music, collaboration](https://mobbin.com/screens/2b526743-686c-48b3-bf4d-09b122eeb9b4): sharing is a row of its
+  own with what it does and one button to stop it. Taken: "Share with family" / "Make it mine" as a row (Variants 2, 3).
+- [Buddy, categories by person](https://mobbin.com/screens/16e9392b-852a-4952-b709-cc806fcbab95) and
+  [Brex, my / all members' expenses](https://mobbin.com/screens/1bec3e82-7d91-4969-afcf-5cbfb8402845): the couple's
+  categories with each one's part, and a switch between mine and everyone's. Taken: the switch of Variant 3.
+
+### Round 1 (2026-12-09): three ways to show Family and Mine
+*Prototypes / F-035 Family categories*, the real Categories page with the family's categories kept in the prototype.
+Olena is in a family with Andriy: the default set is the family's; Piano lessons, English lessons (Andriy has one too,
+so sharing links them) and the private Therapy are only hers, and so is the group Car; Games is hidden only for her.
+Controls: *inFamily* off shows the page as today; *justJoined* on shows the note after joining
+(`&args=justJoined:!true` on a link) with Pets and Cleaning marked new.
+
+In every variant: a Family category's sheet has *Hide for me* (Andriy keeps it) and *Hide for everyone* (*Delete for
+everyone* when neither has used it), asked again in the sheet; a group's sheet the same; a hidden-for-me tag says "for
+you"; sharing a private category warns that it stops being private.
+
+| Variant | Thesis | Link |
+|---|---|---|
+| 1: Mine is marked | Family is the usual look; a small person mark on what is only yours (tags and groups), "5 only yours" in the summary. The sheet has *Who has it*: *You and Andriy* / *Only me*, with what the choice does under it. | [open](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--mine-is-marked&nav=false&panel=false&globals=viewport.value:!undefined) |
+| 2: Two runs | Each family group's tags in two runs: "The family's: Andriy has them too" with the couple's initials, then "Only yours", each with its own + Add, so where you tap decides. The sheet has a row *Only you have it* → *Share with family* (or *Make it mine*), asked again. | [open](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--two-runs&nav=false&panel=false&globals=viewport.value:!undefined) |
+| 3: Family | Mine switch | A switch at the top, *The family's 29* / *Only mine 5*, shows one set at a time with whose it is; + Add adds to the set shown. The sheet as in Variant 2. The risk: in *Only mine* most groups say "No categories". | [open](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--family-mine-switch&nav=false&panel=false&globals=viewport.value:!undefined) |
+
+Chosen variant: — · Final prototype approved: —
 
 ## Tests
 - Unit (backend): adding, renaming, hiding a Family category for all; sharing and linking same-named ones; joining

@@ -2,6 +2,23 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (F-035: family categories, design round 1)
+
+**Done**
+- F-035 started on `feature/F-035-family-categories` (In progress).
+- References from Mobbin (Google Maps' shared lists, Medium's lock, Up's "by myself or with …", Apple Music's
+  collaboration row, Buddy and Brex for the couple's categories).
+- Three prototype stories (*Prototypes / F-035 Family categories*): Mine is marked, Two runs, Family | Mine switch. Each
+  has Hide for me / for everyone, Share with family / Make it mine, the private category's warning and the note after
+  joining a family (a control).
+- Checks: the design check on all three (0 issues; it found one button whose name didn't include its text until
+  fixed); the sheets, Hide for me, sharing, the joined note and the Mine set clicked through in the Browser pane at
+  375 and 1440 px, light and dark, and the screenshots looked at. Typecheck, ESLint and Prettier pass. No test data was
+  made.
+
+**Next**
+- The owner picks a variant; then a final prototype and approval before any code.
+
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 
 **Done**
