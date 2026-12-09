@@ -48,6 +48,35 @@ public static class BudgetBuilder
         IReadOnlyList<BudgetJarLine> jars,
         decimal savedIntoJars,
         IReadOnlyDictionary<string, decimal>? jarRates = null)
+        => Build(
+            month,
+            currency,
+            groups,
+            plan?.Plan,
+            startFrom,
+            spending,
+            income,
+            rates,
+            jars,
+            savedIntoJars,
+            jarRates);
+
+    /// <summary>
+    /// The same from the month's <paramref name="budgets"/> as the rules see them (none: the month isn't planned), by
+    /// the ids of <paramref name="groups"/>; the family's month (F-036) comes this way.
+    /// </summary>
+    public static MonthBudget Build(
+        DateOnly month,
+        string currency,
+        IReadOnlyList<CategoryGroup> groups,
+        BudgetPlan? budgets,
+        DateOnly? startFrom,
+        IReadOnlyList<BudgetSpending> spending,
+        IReadOnlyList<BudgetSpending> income,
+        IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
+        IReadOnlyList<BudgetJarLine> jars,
+        decimal savedIntoJars,
+        IReadOnlyDictionary<string, decimal>? jarRates)
     {
         var missing = false;
         decimal InCurrency(BudgetSpending row)
@@ -70,7 +99,6 @@ public static class BudgetBuilder
 
         var earned = income.Sum(InCurrency);
 
-        var budgets = plan?.Plan;
         var lines = groups
             .Where(group => group.Kind == CategoryKind.Expense)
             .OrderBy(group => group.SortOrder)
@@ -102,16 +130,16 @@ public static class BudgetBuilder
         return new MonthBudget(
             MonthText(month),
             currency,
-            plan is not null,
-            plan is null && startFrom is { } from ? MonthText(from) : null,
-            plan?.Total,
+            budgets is not null,
+            budgets is null && startFrom is { } from ? MonthText(from) : null,
+            budgets?.Total,
             spent.Values.Sum(),
             lines,
             missing,
             earned,
             jars,
             new SavedMoney(
-                plan is null ? 0 : LeftOfBudgets(lines), Money.Whole(earned - spent.Values.Sum()), savedIntoJars),
+                budgets is null ? 0 : LeftOfBudgets(lines), Money.Whole(earned - spent.Values.Sum()), savedIntoJars),
             jarRates ?? new Dictionary<string, decimal>());
     }
 

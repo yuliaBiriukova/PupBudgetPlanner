@@ -108,25 +108,31 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
     /// <summary>The validators have checked the month already.</summary>
     private static DateOnly MonthOf(string month) => BudgetMonths.Parse(month)!.Value;
 
-    private IActionResult Changed(BudgetResult result)
+    private IActionResult Changed(BudgetResult result) => ResultOf(this, result);
+
+    /// <summary>The answer to a change of a plan, the person's or the family's (F-036).</summary>
+    internal static IActionResult ResultOf(ControllerBase controller, BudgetResult result)
     {
         switch (result.Outcome)
         {
             case BudgetOutcome.Done:
-                return NoContent();
+                return controller.NoContent();
             case BudgetOutcome.AlreadyPlanned:
-                return Problem(statusCode: StatusCodes.Status409Conflict, title: "This month is planned already.");
+                return controller.Problem(statusCode: StatusCodes.Status409Conflict, title: "This month is planned already.");
             case BudgetOutcome.NotPlanned:
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "This month isn't planned.");
+                return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "This month isn't planned.");
             case BudgetOutcome.Overflow:
-                ModelState.AddModelError("amount", OverflowText(result.Overflow!));
-                return ValidationProblem(ModelState);
+                controller.ModelState.AddModelError("amount", OverflowText(result.Overflow!));
+                return controller.ValidationProblem(controller.ModelState);
             case BudgetOutcome.NoRate:
-                return Problem(
+                return controller.Problem(
                     statusCode: StatusCodes.Status409Conflict,
                     title: "There is no NBU rate for the jar's currency today. Try again later.");
+            case BudgetOutcome.NoFamily:
+                return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "You aren't in a family.");
             default:
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such expense group, category or jar.");
+                return controller.Problem(
+                    statusCode: StatusCodes.Status404NotFound, title: "There is no such expense group, category or jar.");
         }
     }
 

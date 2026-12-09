@@ -48,6 +48,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>Each person's plan for a month (F-033), with its group and category budgets.</summary>
     public DbSet<BudgetMonth> BudgetMonths => Set<BudgetMonth>();
 
+    /// <summary>Each family's plan for a month (F-036), by its Family groups' and categories' links.</summary>
+    public DbSet<FamilyBudgetMonth> FamilyBudgetMonths => Set<FamilyBudgetMonth>();
+
+    /// <summary>Who left a family, with the links their categories had: their spending counts until then (F-036).</summary>
+    public DbSet<FamilyDeparture> FamilyDepartures => Set<FamilyDeparture>();
+
+    public DbSet<FamilyDepartureCategory> FamilyDepartureCategories => Set<FamilyDepartureCategory>();
+
     /// <summary>Saving jars (F-034) and the money set aside into them on the person's accounts.</summary>
     public DbSet<Jar> Jars => Set<Jar>();
 

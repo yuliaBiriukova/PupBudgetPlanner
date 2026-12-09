@@ -401,6 +401,140 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("category_budgets", (string)null);
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyBudgetMonth", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<decimal?>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total");
+
+                    b.HasKey("Id")
+                        .HasName("pk_family_budget_months");
+
+                    b.HasIndex("FamilyId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ix_family_budget_months_family_id_month");
+
+                    b.ToTable("family_budget_months", (string)null);
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyCategoryBudget", b =>
+                {
+                    b.Property<Guid>("FamilyBudgetMonthId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_budget_month_id");
+
+                    b.Property<Guid>("CategoryLink")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_link");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.HasKey("FamilyBudgetMonthId", "CategoryLink")
+                        .HasName("pk_family_category_budgets");
+
+                    b.ToTable("family_category_budgets", (string)null);
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyDeparture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at");
+
+                    b.Property<DateTimeOffset>("LeftAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("left_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_family_departures");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_family_departures_user_id");
+
+                    b.HasIndex("FamilyId", "LeftAt")
+                        .HasDatabaseName("ix_family_departures_family_id_left_at");
+
+                    b.ToTable("family_departures", (string)null);
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyDepartureCategory", b =>
+                {
+                    b.Property<Guid>("FamilyDepartureId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_departure_id");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<Guid>("FamilyLink")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_link");
+
+                    b.HasKey("FamilyDepartureId", "CategoryId")
+                        .HasName("pk_family_departure_categories");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_family_departure_categories_category_id");
+
+                    b.ToTable("family_departure_categories", (string)null);
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyGroupBudget", b =>
+                {
+                    b.Property<Guid>("FamilyBudgetMonthId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_budget_month_id");
+
+                    b.Property<Guid>("GroupLink")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_link");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.HasKey("FamilyBudgetMonthId", "GroupLink")
+                        .HasName("pk_family_group_budgets");
+
+                    b.ToTable("family_group_budgets", (string)null);
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.GroupBudget", b =>
                 {
                     b.Property<Guid>("BudgetMonthId")
@@ -1223,6 +1357,70 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_category_budgets_categories_category_id");
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyBudgetMonth", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_budget_months_families_family_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyCategoryBudget", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Budgets.FamilyBudgetMonth", null)
+                        .WithMany("Categories")
+                        .HasForeignKey("FamilyBudgetMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_category_budgets_family_budget_months_family_budget_");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyDeparture", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_departures_families_family_id");
+
+                    b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_departures_users_user_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyDepartureCategory", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_departure_categories_categories_category_id");
+
+                    b.HasOne("PupBudgetPlanner.Domain.Budgets.FamilyDeparture", null)
+                        .WithMany("Categories")
+                        .HasForeignKey("FamilyDepartureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_departure_categories_family_departures_family_depart");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyGroupBudget", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Budgets.FamilyBudgetMonth", null)
+                        .WithMany("Groups")
+                        .HasForeignKey("FamilyBudgetMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_group_budgets_family_budget_months_family_budget_mon");
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.GroupBudget", b =>
                 {
                     b.HasOne("PupBudgetPlanner.Domain.Budgets.BudgetMonth", null)
@@ -1404,6 +1602,18 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("Groups");
 
                     b.Navigation("Jars");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyBudgetMonth", b =>
+                {
+                    b.Navigation("Categories");
+
+                    b.Navigation("Groups");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyDeparture", b =>
+                {
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("PupBudgetPlanner.Domain.Categories.CategoryGroup", b =>
