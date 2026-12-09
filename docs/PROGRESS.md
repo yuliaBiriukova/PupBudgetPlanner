@@ -11,8 +11,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
   counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
   proposal, confirmed by the owner the same day); questions for the owner in its description file (show the
-  unplanned spending in the group? the same
-  for the month without a total?). To be built on its own branch after the owner's approval.
+  unplanned spending in the group? the same for the month without a total?). To be built on its own branch after the
+  owner's approval.
 
 **Next**
 - The owner answers I-037's two remaining questions.
