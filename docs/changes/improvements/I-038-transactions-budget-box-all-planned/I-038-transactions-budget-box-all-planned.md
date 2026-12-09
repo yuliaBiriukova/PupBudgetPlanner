@@ -4,7 +4,7 @@
 |---|---|
 | Type | Improvement |
 | Milestone | M7 — Budgets |
-| Priority | Medium (Claude's proposal, to confirm with the owner) |
+| Priority | Medium (owner confirmed 2026-12-09) |
 | Status | Todo |
 | Branch | `improvement/I-038-transactions-budget-box-all-planned` |
 | Design | no prototype round: the box keeps its look, with more rows and one link; shown to the owner in screenshots of the built page before the PR |
@@ -37,10 +37,10 @@ The box shows the first few planned budgets, tightest first as now, and a link t
 | 1 | Order? | As now, tightest first (**owner, 2026-12-09**) |
 | 2 | How many rows before "+ X more"? | The first few with a "+ X more" link to the Budget page (**owner, 2026-12-09**). Claude proposes **3**: the box sits beside the receipts on the desktop and above them on the phone, so it stays short |
 | 3 | A group with a budget of its own? | Shown, placed by the same tightness order (**owner, 2026-12-09**) |
-| 4 | Priority? | Medium (Claude's proposal): the box hides most of the plan, but the Budget page shows it all |
+| 4 | Priority? | Medium (Claude's proposal): the box hides most of the plan, but the Budget page shows it all. **Owner confirmed, 2026-12-09** |
 
 ## Tasks
-- [ ] Owner answers questions 2 and 4 and approves the change; date recorded above.
+- [ ] Owner answers question 2 (questions 1, 3 and 4 answered 2026-12-09) and approves the change; date recorded above.
 - [ ] `tightest` takes the groups with their own budget as rows too; the box (`BudgetLines.tsx`) shows the first N
       and the "+ X more" link (i18n key with a plural) to the Budget page.
 - [ ] Unit tests: the order with a group among categories; N rows and the link's count; no link when all fit. Search

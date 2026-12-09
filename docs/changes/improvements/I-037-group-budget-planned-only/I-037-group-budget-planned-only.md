@@ -40,7 +40,7 @@ counting every category in it, as now: that budget is meant for the whole group.
 - [ ] The month is unchanged (owner, 2026-12-09): the month's slip, with or without a total of its own, shows and
       counts what it does now.
 - [ ] The jars' "left of the budgets" (F-034, `LeftOfBudgets`: the month's saved money that can go into a jar) is
-      decided by question 4.
+      unchanged: it still counts all the groups' spending (owner, 2026-12-09, question 4).
 - [ ] The same rule wherever a group's left is shown from the budget (the quick-add form's "left", the Transactions
       page's budget summary), checked case by case.
 - [ ] Past months are shown by the same rule (nothing is stored, it is worked out when shown).
@@ -51,21 +51,21 @@ counting every category in it, as now: that budget is meant for the whole group.
 | 1 | Priority? | Medium: the page shows a false "over" in red, but no data is wrong. **Owner confirmed, 2026-12-09** |
 | 2 | The spending in a group's unplanned categories disappears from the group's line. Show it somewhere? | A quiet line under the group's categories, e.g. "+ 9 955 ₴ in categories without a budget", only when there is some, so the money spent is still visible. **Owner agreed, 2026-12-09** |
 | 3 | The same for the month: when there is **no** total for the month, does the slip count only planned spending too? | Check what the slip shows today without a total; follow the same rule if it compares against the sum of the budgets. **Owner disagreed, 2026-12-09: the month stays as it is** |
-| 4 | The jars' saved money "left of the budgets" adds up what is left in each group. Count it from the groups' new figures (only planned spending) or, as now, from all spending? | As now, from all spending: money spent in an unplanned category is not saved, so it shouldn't be offered for a jar. With the new figures, the owner's month would offer 1 700 ₴ more (Home expenses 1 250 ₴, Daily living 450 ₴) that was in fact spent |
+| 4 | The jars' saved money "left of the budgets" adds up what is left in each group. Count it from the groups' new figures (only planned spending) or, as now, from all spending? | As now, from all spending: money spent in an unplanned category is not saved, so it shouldn't be offered for a jar. With the new figures, the owner's month would offer 1 700 ₴ more (Home expenses 1 250 ₴, Daily living 450 ₴) that was in fact spent. **Owner agreed, 2026-12-09: it stays as it is** |
 
 ## Tasks
-- [ ] Owner answers question 4 (questions 1–3 answered 2026-12-09).
+- [x] Owner answered the questions (2026-12-09).
 - [ ] Owner approves the change; date recorded above.
 - [ ] Backend: `BudgetBuilder` (`backend/src/PupBudgetPlanner.Application/Budgets/BudgetBuilder.cs`) sums a group's
       `Spent` from all its categories (`group.Categories.Sum(…)`); for a group without its own budget sum only the
-      categories with a budget. `LeftOfBudgets` follows from it. Check the quick-add "left" and the Transactions
-      summary for the same sum.
+      categories with a budget. `LeftOfBudgets` keeps counting all spending (question 4). Check the quick-add "left"
+      and the Transactions summary for the same sum.
 - [ ] Frontend: `frontend/src/features/budget/` reads the group's spent from the API; check nothing re-sums it, and
       the "over its categories' budgets" text; the quiet line for the unplanned spending (an i18n key, theme's
       dimmed text). The API gives the group's unplanned spending (or the page sums its unplanned categories).
 - [ ] Unit tests: a group with no budget, one planned and one unplanned category with spending (the owner's example);
-      a group with its own budget unchanged; `LeftOfBudgets` for both; the month's spent unchanged. A page test for
-      the quiet line, shown and not shown.
+      a group with its own budget unchanged; `LeftOfBudgets` unchanged for both; the month's spent unchanged. A page
+      test for the quiet line, shown and not shown.
 - [ ] E2E: the owner's example on the Budget page (spending in an unplanned category doesn't turn the group red).
 - [ ] Screenshots of the Budget page at 375 and 1440 px, light and dark.
 - [ ] F-036 (family budget) uses the same rule for the family's groups: noted in its description file when built.

@@ -11,22 +11,22 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
   counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
   proposal, confirmed by the owner the same day). The owner's answers: the group shows its unplanned spending in one
-  quiet line ("+ 9 955 ₴ in categories without a budget"); the month stays as it is. Open: whether the jars'
-  "left of the budgets" follows the new figures (Claude proposes it stays as it is).
+  quiet line ("+ 9 955 ₴ in categories without a budget"); the month stays as it is; the jars' "left of the budgets"
+  stays as it is too (money spent in an unplanned category isn't saved).
 - The owner reported that the Transactions page's Budget box shows only two of the planned budgets (F-033's approved
   design: the two tightest). Planned as
   [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
   the first few, tightest first as now, groups with a budget of their own among them, and a "+ X more" link to the
-  Budget page (owner's answers). Open: how many rows (Claude proposes 3) and the priority (Claude proposes Medium).
+  Budget page (owner's answers); priority Medium (owner confirmed). Open: how many rows (Claude proposes 3).
 - The owner reported that a new jar (*Pillow*, in dollars) doesn't appear on the Budget page: F-034 decided while
   building that only jars in the month's currency can be planned, so with no hryvnia jar the Jars card isn't drawn.
   Planned as [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md):
-  a jar in any currency can be planned and get the month's saved money. Open: priority (Claude proposes Medium) and
-  the priority only; a dollar jar is planned in dollars with the hryvnia figure next to it (owner).
+  a jar in any currency can be planned and get the month's saved money; a dollar jar is planned in dollars with the
+  hryvnia figure next to it (owner's answer); priority Medium (owner confirmed).
 - All three to be built on their own branches after the owner's approval.
 
 **Next**
-- The owner answers the open points and approves I-037, I-038 and I-039 for implementation.
+- The owner picks I-038's number of rows and approves I-037, I-038 and I-039 for implementation.
 
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 
