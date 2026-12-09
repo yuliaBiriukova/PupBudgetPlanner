@@ -10,11 +10,12 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   categories against the sum of the planned ones (F-033's rule). Planned on `plan/i037-group-budget-planned-only` as
   [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
   counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
-  proposal); questions for the owner in its description file (show the unplanned spending in the group? the same
+  proposal, confirmed by the owner the same day); questions for the owner in its description file (show the
+  unplanned spending in the group? the same
   for the month without a total?). To be built on its own branch after the owner's approval.
 
 **Next**
-- The owner confirms I-037's priority and answers its questions.
+- The owner answers I-037's two remaining questions.
 
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 

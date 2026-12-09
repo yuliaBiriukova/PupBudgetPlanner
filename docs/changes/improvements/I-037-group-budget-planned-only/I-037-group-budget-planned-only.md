@@ -4,7 +4,7 @@
 |---|---|
 | Type | Improvement |
 | Milestone | M7 — Budgets |
-| Priority | Medium (Claude's proposal, to confirm with the owner) |
+| Priority | Medium (owner confirmed 2026-12-09) |
 | Status | Todo |
 | Branch | `improvement/I-037-group-budget-planned-only` |
 | Design | not needed for the numbers; if the owner wants the unplanned spending shown in the group (question 2), one small line, shown in screenshots before the build |
@@ -40,7 +40,7 @@ counting every category in it, as now: that budget is meant for the whole group.
 ## Questions for the owner
 | # | Question | Claude's proposal |
 |---|---|---|
-| 1 | Priority? | Medium: the page shows a false "over" in red, but no data is wrong |
+| 1 | Priority? | Medium: the page shows a false "over" in red, but no data is wrong. **Owner confirmed, 2026-12-09** |
 | 2 | The spending in a group's unplanned categories disappears from the group's line. Show it somewhere? | A quiet line under the group's categories, e.g. "+ 9 955 ₴ in categories without a budget", only when there is some, so the money spent is still visible |
 | 3 | The same for the month: when there is **no** total for the month, does the slip count only planned spending too? | Check what the slip shows today without a total; follow the same rule (only planned) if it compares against the sum of the budgets |
 
