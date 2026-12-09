@@ -5,7 +5,7 @@
 | Type | Feature |
 | Milestone | M14 — Family planning |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `feature/F-036-family-budget` (planned on `plan/family-categories-budget-jars`) |
 | Design | 🎨 3 prototype stories required (Me / Family on the Budget page, planning the family's month, "left" in the quick-add form for a Family category) |
 | Approved | 2026-12-09 (final prototype: "F-036 prototype is approved, build it") |
@@ -42,24 +42,27 @@ form and on Transactions, a reminder on the 1st. The family views (F-024) show t
 | 8 | Does a personal budget on a Family category have to fit within the family's one? | No check: the two are planned apart (a person's part may even be bigger, e.g. they buy most of the food) |
 
 ## Acceptance criteria
-- [ ] The Budget page switches between Me and Family; the Family view plans the family's total, groups and Family
+- [x] The Budget page switches between Me and Family; the Family view plans the family's total, groups and Family
       categories and shows what was spent by everyone and what's left.
-- [ ] Any member can plan and change the family's month; a new month is prefilled from the last.
-- [ ] A Family category can have a budget in the family's plan and in a person's own; the family's counts everyone's
+- [x] Any member can plan and change the family's month; a new month is prefilled from the last.
+- [x] A Family category can have a budget in the family's plan and in a person's own; the family's counts everyone's
       expenses, the person's only theirs.
-- [ ] The quick-add form and Transactions show the "left" of each plan the category is in (point 7).
-- [ ] Amounts are in the family currency; Hidden accounts' expenses are left out.
-- [ ] People without a family see no change.
+- [x] The quick-add form and Transactions show the "left" of each plan the category is in (point 7). Transactions
+      shows the plan of the lens: the person's own in Me, the family's in Family.
+- [x] Amounts are in the family currency; Hidden accounts' expenses are left out. The family currency is the family
+      owner's report currency: a picker wasn't in the approved prototype, so it isn't built (Q-019).
+- [x] People without a family see no change.
 
 ## Tasks
 - [x] Answers to Q-017 (owner, 2026-12-05).
 - [x] References and 3 prototype stories (round 1 built 2026-12-09) (`frontend/src/prototypes/F-036-family-budget/`); final prototype approved
-      by the owner (I-003).
-- [ ] Data: a family's budget month (owned by the family), its group and category budgets; the family currency.
-- [ ] API: plan, read and prefill the family's month; "left" for the quick-add form from both plans.
-- [ ] UI: Me / Family on the Budget page, the family's planning, "left" in the quick-add form and on Transactions; the
-      reminder.
-- [ ] Storybook stories; ADR (where a category is planned).
+      by the owner (I-003). The prototype stories are deleted; the Budget page's Family stories replace them.
+- [x] Data: a family's budget month (owned by the family), its group and category budgets kept by category links;
+      departures, so a member's expenses count until the day they left. Migration `AddFamilyBudgets`.
+- [x] API: `api/budget/family` (read, start, total, groups, categories); "left" for the quick-add form from both plans.
+- [x] UI: Me / Family on the Budget page (the lens), the family's planning, "left" in the quick-add form and on
+      Transactions; the reminder (banner and push).
+- [x] Storybook stories; [ADR 0040](../../../decisions/0040-family-budget-planned-by-links.md) (where a category is planned).
 
 ## Design
 Owner, 2026-12-09: "start next feature, I approve": the description is approved; building waits for an approved
@@ -124,12 +127,27 @@ Chosen variant: **variant 1 "Follow the lens"**, without changes (owner, 2026-12
 
 Final prototype approved: **2026-12-09** (owner: "F-036 prototype is approved, build it").
 
+### Built (2026-12-09)
+Stories (Budget / Budget page, the real page as Olena in a family with Andriy):
+- [Family](http://localhost:6006/?path=/story/budget-budget-page--family&nav=false&panel=false&globals=viewport.value:!undefined) ·
+  [Family, desktop](http://localhost:6006/?path=/story/budget-budget-page--family-desktop&nav=false&panel=false&globals=viewport.value:!undefined) ·
+  [Family, private money](http://localhost:6006/?path=/story/budget-budget-page--family-private-money&nav=false&panel=false&globals=viewport.value:!undefined) ·
+  [Family, not planned](http://localhost:6006/?path=/story/budget-budget-page--family-not-planned&nav=false&panel=false&globals=viewport.value:!undefined) ·
+  [Family, loading](http://localhost:6006/?path=/story/budget-budget-page--family-loading&nav=false&panel=false&globals=viewport.value:!undefined)
+
+Where it differs from the prototype or Q-017:
+- **Family currency**: the family owner's report currency, with no picker (Q-017 point 2 said the owner picks one;
+  the approved prototype had no picker). Asked as Q-019.
+- The family's plan has no Delete the month and no jars (jars are F-037); its Transactions budget box and the reminder
+  banner follow the lens, as the page does.
+
 ## Tests
 - Unit (backend): spent by everyone in Family categories, a category in both plans (everyone's vs. the person's own),
   Hidden accounts left out, other currencies converted, joining
   / leaving mid-month, prefill.
 - Unit (frontend): Me / Family switch, "left" in the quick-add form for Family and Mine categories.
-- E2E (Playwright): two members; one plans Food for the family, the other adds a Food expense, both see what's left.
+- E2E (Playwright): two members; one plans Food for the family, the other adds a Food expense, both see what's left
+  (`e2e/family-budget.spec.ts`).
 - Screens checked in Playwright screenshots (phone / desktop, light / dark).
 
 ## Notes

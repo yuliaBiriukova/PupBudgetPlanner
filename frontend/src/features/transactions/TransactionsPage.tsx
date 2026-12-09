@@ -19,7 +19,7 @@ import { FitColumn } from '../../shared/ui/FitColumn';
 import { accountsQueryOf } from '../accounts/accountsApi';
 import { BudgetSummary } from '../budget/BudgetLines';
 import { categoriesQuery } from '../categories/categoriesApi';
-import { ME, useWhose, whoParam } from '../family/whose';
+import { FAMILY, ME, useWhose, whoParam } from '../family/whose';
 import {
   cleared,
   filterCount,
@@ -285,8 +285,11 @@ export function TransactionsPage() {
     );
   }
 
-  // The month's budget (F-033): personal, so only on your own money; under the slip, or over the calendar on the desktop
-  const budget = month && whose.who === ME && <BudgetSummary month={month} />;
+  // The month's budget (F-033) on your own money, the family's plan on the family's (F-036); under the slip, or over the
+  // calendar on the desktop. Someone else's money has no plan of theirs to show.
+  const budget = month && (whose.who === ME || whose.who === FAMILY) && (
+    <BudgetSummary month={month} scope={whose.who === FAMILY ? 'family' : 'me'} />
+  );
   const calendar = month && (
     <SpendingCalendar
       month={month}

@@ -2274,6 +2274,298 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** month written `yyyy-MM`, from 2000 to next month. */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyMonthBudget"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plans the family's month: a copy of its last planned one, or empty. Whoever plans first plans it for all. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartMonthRequest"];
+                    "text/json": components["schemas"]["StartMonthRequest"];
+                    "application/*+json": components["schemas"]["StartMonthRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The family's total for the month; no amount removes it. Refused when the groups would take more. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A Family group's own budget, by the signed-in person's copy of the group. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A Family category's budget, by the signed-in person's copy of the category. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/family": {
         parameters: {
             query?: never;
@@ -4986,6 +5278,27 @@ export interface components {
             googleConfirmed: boolean;
         };
         /**
+         * @description Someone whose spending the family's month shows (F-036): everyone in the family, the viewer first and then the others
+         *     in the order they joined, and after them anyone who left during the month and spent in it (HasLeft).
+         */
+        FamilyBudgetPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isYou: boolean;
+            hasLeft: boolean;
+        };
+        /**
+         * @description Who spent what on one line of the family's month (F-036): a group's or category's Id (the viewer's
+         *     copy), and Spent by person, in the order of IReadOnlyList&lt;FamilyBudgetPerson&gt; FamilyMonthBudget.People. A group's adds
+         *     up to its decimal BudgetGroupLine.Spent.
+         */
+        FamilyLineSplit: {
+            /** Format: uuid */
+            id: string;
+            spent: (number | string)[];
+        };
+        /**
          * @description One person in the family. StartedFamily is true for the one who started it ("Started the family
          *     …" rather than "Joined …"). Transactions is what they share of their transactions and
          *     KeepsPrivate whether they keep anything from the others (F-030): the family views say so.
@@ -5001,6 +5314,21 @@ export interface components {
             joinedAt: string;
             transactions: components["schemas"]["TransactionShare"];
             keepsPrivate: boolean;
+        };
+        /**
+         * @description The family's month on the Budget page (F-036): Month as a person's month reads (its groups and
+         *     categories the viewer's copies of the Family ones, in the family's currency; no income or jars), who spent it,
+         *     Splits of every group and category and TotalSplit of the month by person, and
+         *     PrivateMoneyOf: the people some of whose money isn't counted, because it is on a Hidden account or
+         *     in a private category (Q-017 point 3). Without a family, InFamily is false and the rest empty.
+         */
+        FamilyMonthBudget: {
+            inFamily: boolean;
+            month: components["schemas"]["MonthBudget"];
+            people: components["schemas"]["FamilyBudgetPerson"][];
+            splits: components["schemas"]["FamilyLineSplit"][];
+            totalSplit: (number | string)[];
+            privateMoneyOf: string[];
         };
         /**
          * @description The signed-in person's family (F-023): its name and everyone in it. The owner's invite links come on their own, from

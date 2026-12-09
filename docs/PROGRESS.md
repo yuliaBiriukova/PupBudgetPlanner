@@ -2,6 +2,32 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (F-036: family budget)
+
+**Done**
+- The owner approved the final prototype (variant 1, "Follow the lens"): "F-036 prototype is approved, build it";
+  recorded in the description file and DESIGN_RULES "Screen decisions".
+- Backend: the family's month (`FamilyBudgetMonth`, its group and category budgets kept by category links) and
+  `family_departures` for members who left (migration `AddFamilyBudgets`); `FamilyBudgetBuilder` maps every member's
+  expenses in Family categories to the link, converts them into the owner's report currency, leaves out Hidden
+  accounts and private categories, counts a member from joining until leaving, and splits each line by member;
+  `api/budget/family` (read, start, total, groups, categories) with F-033's rules by links; the push on the 1st also
+  reminds about the family's month. [ADR 0040](decisions/0040-family-budget-planned-by-links.md).
+- Frontend: the Budget page follows the Whose money lens: Family shows the family's plan with the band, split bars,
+  each member's part and Who spent it; the quick-add form shows "Food, yours" and "Food for the family"; the
+  Transactions budget box and the reminder banner follow the lens. Budget page stories for the family's states; the
+  prototype stories are deleted.
+- Not built: a picker for the family currency (in Q-017, not in the approved prototype); asked as Q-019.
+- Tests: backend unit tests (domain, builder, controller, reminder; all 782 pass), `FamilyBudget.test.tsx` (8, run 3
+  times), `e2e/family-budget.spec.ts` (run 3 times on phone and desktop) and the budget, family, jars and
+  transactions specs. All unit tests, ESLint, Prettier, typecheck and the build pass. The Budget page in Family, the
+  quick-add form's two lines and the Transactions box checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: the E2E tests' `e2e-…` people and their families and invite links, and two `e2e-fambudget-…` people for
+  the screenshots, all removed by the clean-up teardown. Nothing else was made.
+
+**Next**
+- F-037 family jars (design round); Q-019 for the owner.
+
 ## 2026-12-09 (I-040: default categories with new names, Gifts in Home expenses)
 
 **Done**

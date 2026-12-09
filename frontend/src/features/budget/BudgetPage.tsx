@@ -18,9 +18,11 @@ import {
   type Line,
 } from './budget';
 import {
+  familyMonthQuery,
   monthBudgetQuery,
   useStartMonth,
   type BudgetTarget,
+  type FamilyMonthData,
   type MonthBudgetData,
 } from './budgetApi';
 import classes from './Budget.module.css';
@@ -31,6 +33,10 @@ import { SlipWithBar } from './BudgetSlip';
 import { useBudgetMonth } from './useBudgetMonth';
 import { ReminderCard } from './Reminder';
 import { JarsPlan } from '../jars/BudgetJars';
+import { FAMILY, useWhose } from '../family/whose';
+import { FamilyBand, SplitBar, WhoSpent, WhoseParts } from './FamilyParts';
+import f from './FamilyBudget.module.css';
+import { PlanScopeContext, usePlanScope } from './scope';
 
 /** The desktop's two columns (Budget.module.css, 64em): the month on the left, the groups on the right. */
 const WIDE_QUERY = '(min-width: 64em)';
@@ -41,26 +47,90 @@ type Open = BudgetTarget | { kind: 'new'; groupId: string; categoryId?: string }
 /**
  * The Budget page (F-033, final prototype): what's left of the month big with its bar, the groups and categories with
  * their budgets, spent and left, each line opening its own dialog; a month not planned offers to start from the last
- * planned one. Past months can be opened and changed; next month is the furthest it goes.
+ * planned one. Past months can be opened and changed; next month is the furthest it goes. In a family it follows the
+ * Whose money lens (F-036): Family is the family's plan, which anyone in it plans and changes.
  */
 export function BudgetPage() {
-  const { t } = useTranslation();
+  // The kept choice holds while the family loads (whoseOf), so the page doesn't show your own plan first
+  const { who } = useWhose();
+  return who === FAMILY ? <FamilyBudget /> : <OwnBudget />;
+}
+
+/** Your own plan (F-033). */
+function OwnBudget() {
   const [month, setMonth] = useBudgetMonth();
   const query = useQuery(monthBudgetQuery(month));
+  return (
+    <MonthView
+      month={month}
+      onMonth={setMonth}
+      data={query.data}
+      isPending={query.isPending}
+      isError={query.isError}
+      onRetry={() => {
+        void query.refetch();
+      }}
+    />
+  );
+}
+
+/**
+ * The family's plan (F-036, final prototype): a band saying anyone can change it, then the page as your own, its lines'
+ * bars split by who spent it and "Who spent it" in the month's column; its dialogs change the family's plan.
+ */
+function FamilyBudget() {
+  const [month, setMonth] = useBudgetMonth();
+  const query = useQuery(familyMonthQuery(month));
+  return (
+    <PlanScopeContext.Provider value="family">
+      <FamilyBand family={query.data} />
+      <MonthView
+        month={month}
+        onMonth={setMonth}
+        data={query.data?.month}
+        family={query.data}
+        isPending={query.isPending}
+        isError={query.isError}
+        onRetry={() => {
+          void query.refetch();
+        }}
+      />
+    </PlanScopeContext.Provider>
+  );
+}
+
+function MonthView({
+  month,
+  onMonth,
+  data,
+  family,
+  isPending,
+  isError,
+  onRetry,
+}: {
+  month: string;
+  onMonth: (month: string) => void;
+  data: MonthBudgetData | undefined;
+  family?: FamilyMonthData;
+  isPending: boolean;
+  isError: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation();
 
   return (
     <div className={classes.page}>
       {/* Every state has the slip (owner's review of PR #115); a planned month's is in PlannedMonth, with Change total */}
-      {!query.data?.planned && (
+      {!data?.planned && (
         <SlipWithBar
           month={month}
-          lines={query.data && linesOf(query.data)}
-          loading={query.isPending}
-          ratesMissing={query.data?.ratesMissing ?? false}
-          onMonth={setMonth}
+          lines={data && linesOf(data)}
+          loading={isPending}
+          ratesMissing={data?.ratesMissing ?? false}
+          onMonth={onMonth}
         />
       )}
-      {query.isPending ? (
+      {isPending ? (
         <div
           className={classes.columns}
           role="status"
@@ -73,26 +143,21 @@ export function BudgetPage() {
             ))}
           </div>
         </div>
-      ) : query.isError ? (
+      ) : isError || !data ? (
         <div className={tx.errorBanner} role="alert">
           <IconAlertCircle size={20} stroke={1.7} aria-hidden />
           <div>
             <p>{t('budget.error')}</p>
-            <UnstyledButton
-              className={tx.textLink}
-              onClick={() => {
-                void query.refetch();
-              }}
-            >
+            <UnstyledButton className={tx.textLink} onClick={onRetry}>
               <IconRefresh size={20} stroke={1.7} aria-hidden />
               {t('budget.retry')}
             </UnstyledButton>
           </div>
         </div>
-      ) : query.data.planned ? (
-        <PlannedMonth data={query.data} onMonth={setMonth} />
+      ) : data.planned ? (
+        <PlannedMonth data={data} family={family} onMonth={onMonth} />
       ) : (
-        <NotPlanned data={query.data} />
+        <NotPlanned data={data} />
       )}
     </div>
   );
@@ -101,7 +166,10 @@ export function BudgetPage() {
 /** A month never planned: start from the last planned one, or empty. */
 function NotPlanned({ data }: { data: MonthBudgetData }) {
   const { t } = useTranslation();
-  const start = useStartMonth();
+  const scope = usePlanScope();
+  // The family's month says so (F-036)
+  const context = scope === 'family' ? 'family' : undefined;
+  const start = useStartMonth(scope);
   const name = monthName(data.month);
   const from = data.startFrom && monthName(data.startFrom);
   const startWith = (copyLast: boolean) => {
@@ -110,7 +178,9 @@ function NotPlanned({ data }: { data: MonthBudgetData }) {
       {
         onSuccess: () => {
           if (from)
-            notifications.show({ message: t('budget.empty.started', { month: name, from }) });
+            notifications.show({
+              message: t('budget.empty.started', { month: name, from, context }),
+            });
         },
         onError: () => notifications.show({ color: 'red', message: t('budget.empty.error') }),
       },
@@ -118,9 +188,9 @@ function NotPlanned({ data }: { data: MonthBudgetData }) {
   };
   return (
     <div className={classes.empty}>
-      <h2 className={classes.emptyTitle}>{t('budget.empty.title', { month: name })}</h2>
+      <h2 className={classes.emptyTitle}>{t('budget.empty.title', { month: name, context })}</h2>
       <p className={classes.emptyText}>
-        {from ? t('budget.empty.textFrom', { from }) : t('budget.empty.text')}
+        {from ? t('budget.empty.textFrom', { from, context }) : t('budget.empty.text', { context })}
       </p>
       <div className={classes.emptyButtons}>
         {from && (
@@ -149,9 +219,12 @@ function NotPlanned({ data }: { data: MonthBudgetData }) {
 
 function PlannedMonth({
   data,
+  family,
   onMonth,
 }: {
   data: MonthBudgetData;
+  /** The family's month (F-036): whose the spending is, and no jars, reminder or deleting. */
+  family?: FamilyMonthData;
   onMonth: (month: string) => void;
 }) {
   const { t } = useTranslation();
@@ -170,7 +243,12 @@ function PlannedMonth({
   const close = () => {
     setOpen(null);
   };
-  const panels = (
+  const panels = family ? (
+    <>
+      <WhoSpent family={family} />
+      <PlanSplit lines={lines} />
+    </>
+  ) : (
     <>
       <PlanSplit lines={lines} />
       <OutsidePlan
@@ -211,25 +289,33 @@ function PlannedMonth({
         {wide && (
           <FitColumn fit className={classes.left}>
             {panels}
-            <div className={classes.wideOnly}>
-              {isThisMonth && <ReminderCard />}
-              {deleteButton}
-            </div>
+            {!family && (
+              <div className={classes.wideOnly}>
+                {isThisMonth && <ReminderCard />}
+                {deleteButton}
+              </div>
+            )}
           </FitColumn>
         )}
         <div className={classes.groups}>
           {groups.map((group) => (
-            <Group key={group.id} group={group} currency={data.currency} onOpen={setOpen} />
+            <Group
+              key={group.id}
+              group={group}
+              currency={data.currency}
+              family={family}
+              onOpen={setOpen}
+            />
           ))}
-          {/* The month's jars (F-034), after every group (owner's review of PR #116) */}
-          <JarsPlan data={data} lines={lines} plan={plan} />
+          {/* The month's jars (F-034), after every group (owner's review of PR #116); not in the family's plan */}
+          {!family && <JarsPlan data={data} lines={lines} plan={plan} />}
           {/* The phone and tablet: after the groups, so it doesn't push them down */}
           {/* The two panels after the groups on the phone and tablet too (owner's review of PR #115) */}
           {!wide && (
             <div className={classes.narrowOnly}>
               {panels}
-              {isThisMonth && <ReminderCard />}
-              {deleteButton}
+              {!family && isThisMonth && <ReminderCard />}
+              {!family && deleteButton}
             </div>
           )}
         </div>
@@ -274,10 +360,12 @@ function PlannedMonth({
 function Group({
   group,
   currency,
+  family,
   onOpen,
 }: {
   group: GroupLine;
   currency: string;
+  family?: FamilyMonthData;
   onOpen: (open: Open) => void;
 }) {
   const { t } = useTranslation();
@@ -290,6 +378,7 @@ function Group({
         currency={currency}
         name={<span className={classes.groupName}>{group.name}</span>}
         sumOnly={group.own == null && group.budget != null}
+        family={family}
         head
         onClick={() => {
           onOpen({ kind: 'group', id: group.id });
@@ -303,6 +392,7 @@ function Group({
               line={category}
               currency={currency}
               name={<span>{category.name}</span>}
+              family={family}
               testId="budget-row"
               onClick={() => {
                 onOpen({ kind: 'category', id: category.id });
@@ -340,6 +430,7 @@ function LineButton({
   currency,
   name,
   sumOnly,
+  family,
   head,
   testId,
   onClick,
@@ -348,6 +439,8 @@ function LineButton({
   currency: string;
   name: ReactNode;
   sumOnly?: boolean;
+  /** The family's month (F-036): the bar split by who spent it, and their amounts under it. */
+  family?: FamilyMonthData;
   /** A group's head: bigger, its bar thick. */
   head?: boolean;
   testId?: string;
@@ -355,6 +448,7 @@ function LineButton({
 }) {
   const { t } = useTranslation();
   const money = moneyIn(currency);
+  const split = family?.splits[line.id];
   return (
     <UnstyledButton
       className={cx(classes.row, head ? classes.groupHead : '')}
@@ -366,11 +460,20 @@ function LineButton({
         {name}
         <Amount line={line} currency={currency} sumOnly={sumOnly} />
       </span>
-      <Bar spent={line.spent} budget={line.budget} thick={head} />
-      <span className={classes.rowSub}>
-        {line.budget != null
-          ? t('budget.line.of', { spent: money(line.spent), budget: money(line.budget) })
-          : t('budget.line.noBudget')}
+      {split ? (
+        <SplitBar spent={line.spent} budget={line.budget} split={split} thick={head} />
+      ) : (
+        <Bar spent={line.spent} budget={line.budget} thick={head} />
+      )}
+      <span className={cx(classes.rowSub, split ? f.sub : '')}>
+        <span>
+          {line.budget != null
+            ? t('budget.line.of', { spent: money(line.spent), budget: money(line.budget) })
+            : t('budget.line.noBudget')}
+        </span>
+        {split && line.spent > 0 && (
+          <WhoseParts split={split} people={family.people} currency={currency} />
+        )}
       </span>
     </UnstyledButton>
   );

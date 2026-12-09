@@ -125,6 +125,61 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
 /** Every month's budget: fetched again after a budget or a transaction changes, or the report currency. */
 export const budgetKey = ['budget'] as const;
 
+/** Whose plan a change is for (F-036): the person's own, or the family's, which anyone in it plans. */
+export type PlanScope = 'me' | 'family';
+
+/** Someone whose spending the family's month shows: everyone in it, you first; then anyone who left and spent in it. */
+export interface FamilyBudgetPerson {
+  id: string;
+  name: string;
+  isYou: boolean;
+  hasLeft: boolean;
+}
+
+/**
+ * The family's month (F-036): `month` reads as a person's (its groups and categories your copies of the Family ones, in
+ * the family's currency), `splits` who spent what on each group and category by id and `totalSplit` on the whole month,
+ * in the order of `people`; `privateMoneyOf` the people some of whose money isn't counted (a Hidden account or a private
+ * category). `inFamily` is false for someone not in a family.
+ */
+export interface FamilyMonthData {
+  inFamily: boolean;
+  month: MonthBudgetData;
+  people: FamilyBudgetPerson[];
+  splits: Record<string, number[]>;
+  totalSplit: number[];
+  privateMoneyOf: string[];
+}
+
+export const toFamilyMonth = (data: Schemas['FamilyMonthBudget']): FamilyMonthData => ({
+  inFamily: data.inFamily,
+  month: toMonthBudget(data.month),
+  people: data.people.map((person) => ({
+    id: person.id,
+    name: person.name,
+    isYou: person.isYou,
+    hasLeft: person.hasLeft,
+  })),
+  splits: Object.fromEntries(data.splits.map((split) => [split.id, split.spent.map(amount)])),
+  totalSplit: data.totalSplit.map(amount),
+  privateMoneyOf: data.privateMoneyOf,
+});
+
+/** The family's month (`2026-12`), under the budget's key: a change to either plan or a transaction fetches it again. */
+export const familyMonthQuery = (month: string) =>
+  queryOptions({
+    queryKey: [...budgetKey, 'family', month],
+    queryFn: async ({ signal }): Promise<FamilyMonthData> => {
+      const { data, response } = await apiClient.GET('/api/budget/family', {
+        params: { query: { month } },
+        signal,
+      });
+      if (!response.ok || !data)
+        throw new Error(`Couldn't load the family's budget: ${String(response.status)}`);
+      return toFamilyMonth(data);
+    },
+  });
+
 /** One month (`2026-11`). */
 export const monthBudgetQuery = (month: string) =>
   queryOptions({
@@ -164,13 +219,41 @@ async function refusalOf(response: Response, fallback: string): Promise<Error> {
   return new Error(`${fallback}: ${String(response.status)}`);
 }
 
-/** Sets or (no amount) removes one budget of `month`; the month is planned (empty) first if it wasn't. */
-export function useSetBudget(month: string) {
+/** The family's plan (F-036): its total, a Family group's or a Family category's budget, by your copy's id. */
+async function setFamilyBudget(
+  target: BudgetTarget,
+  body: { month: string; amount: number | null },
+) {
+  const { response } =
+    target.kind === 'total'
+      ? await apiClient.PUT('/api/budget/family/total', { body })
+      : target.kind === 'group'
+        ? await apiClient.PUT('/api/budget/family/groups/{id}', {
+            params: { path: { id: target.id } },
+            body,
+          })
+        : await apiClient.PUT('/api/budget/family/categories/{id}', {
+            params: { path: { id: target.id } },
+            body,
+          });
+  return response;
+}
+
+/**
+ * Sets or (no amount) removes one budget of `month`, in your own plan or the family's (`scope`, F-036); the month is
+ * planned (empty) first if it wasn't.
+ */
+export function useSetBudget(month: string, scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ target, amount }: { target: BudgetTarget; amount: number | null }) => {
       const body = { month, amount };
+      if (scope === 'family') {
+        const response = await setFamilyBudget(target, body);
+        if (!response.ok) throw await refusalOf(response, "Couldn't save the budget");
+        return;
+      }
       const { response } =
         target.kind === 'total'
           ? await apiClient.PUT('/api/budget/total', { body })
@@ -198,15 +281,19 @@ export function useSetBudget(month: string) {
   });
 }
 
-/** Plans a month not planned yet: as a copy of the last planned one (`copyLast`), or empty. */
-export function useStartMonth() {
+/**
+ * Plans a month not planned yet: as a copy of the last planned one (`copyLast`), or empty; your own or the family's
+ * (`scope`, F-036: whoever plans it first plans it for everyone).
+ */
+export function useStartMonth(scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ month, copyLast }: { month: string; copyLast: boolean }) => {
-      const { response } = await apiClient.POST('/api/budget/start', {
-        body: { month, copyLast },
-      });
+      const { response } = await apiClient.POST(
+        scope === 'family' ? '/api/budget/family/start' : '/api/budget/start',
+        { body: { month, copyLast } },
+      );
       // Planned already (another device or tab): what's there is what the page shows next
       if (!response.ok && response.status !== 409)
         throw new Error(`Couldn't plan the month: ${String(response.status)}`);

@@ -6,6 +6,7 @@ When a question is answered, move it to "Answered" with the answer and date, and
 
 | ID | Question | Proposal | Blocks |
 |----|----------|----------|--------|
+| Q-019 | Family budget (F-036): Q-017 said the family owner picks the family's currency, but the approved prototype had no picker, so the family's plan is in the owner's report currency. Add a picker? | Leave it as the owner's report currency until someone needs another; if so, an improvement with a picker on the Family page (owner only) | Nothing |
 
 ## Answered
 

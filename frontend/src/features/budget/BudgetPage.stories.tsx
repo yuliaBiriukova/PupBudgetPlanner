@@ -7,6 +7,10 @@ import { BudgetPage } from './BudgetPage';
 import { monthWithSpendingOutsideThePlan, notPlannedMonth, plannedMonth } from './budgetTestData';
 import { PushPreview, ReminderBanner } from './Reminder';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+import { familyOf } from '../family/familyViewsFakeApi';
+import { OLENA_ID } from '../family/familyTestData';
+import { FAMILY, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
+import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
 
 /**
  * The month with 85 000 in total and four jars planned (the final prototype's three, 32 000, and I-039's dollar cushion,
@@ -45,12 +49,34 @@ interface BudgetProps {
   jars?: boolean;
   /** I-037: Subscriptions (no budget of its own) spent 150 in a category without a budget. */
   outside?: boolean;
+  /**
+   * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
+   * money private (`private`), or not planned yet (`notPlanned`).
+   */
+  family?: 'planned' | 'private' | 'notPlanned';
 }
 
 /** The Budget page (F-033) with a fake API. */
-function BudgetScreen({ data = 'planned', jars = false, outside = false }: BudgetProps) {
+function BudgetScreen({ data = 'planned', jars = false, outside = false, family }: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
+    '/api/budget/family':
+      data === 'loading'
+        ? 'pending'
+        : data === 'error'
+          ? { status: 500 }
+          : (_, query) => {
+              const asked = query.get('month') ?? month;
+              return {
+                json:
+                  family === 'notPlanned'
+                    ? familyNotPlanned(asked, shiftMonth(month, -1))
+                    : familyMonth(asked, { andriyKeeps: family === 'private' }),
+              };
+            },
+    'PUT /api/budget/family/{part}': { status: 204 },
+    'PUT /api/budget/family/{part}/{id}': { status: 204 },
+    'POST /api/budget/family/start': { status: 204 },
     '/api/budget':
       data === 'loading'
         ? 'pending'
@@ -83,13 +109,18 @@ function BudgetScreen({ data = 'planned', jars = false, outside = false }: Budge
   return (
     <MemoryRouter initialEntries={[`/budget${search}`]}>
       <MockFetch routes={routes}>
-        <main>
-          <BudgetPage />
-        </main>
+        <WhoseMoneyContext.Provider value={family ? FAMILY_LENS : NOBODY_ELSE}>
+          <main>
+            <BudgetPage />
+          </main>
+        </WhoseMoneyContext.Provider>
       </MockFetch>
     </MemoryRouter>
   );
 }
+
+/** Olena's lens on Family, in a family with Andriy (F-036). */
+const FAMILY_LENS = whoseOf(FAMILY, familyOf('Couple')?.members ?? [], OLENA_ID, () => undefined);
 
 const desktop = { viewport: { value: 'desktop', isRotated: false } };
 
@@ -200,6 +231,39 @@ export const NeverPlanned: Story = { args: { data: 'new' } };
 export const Loading: Story = { args: { data: 'loading' } };
 
 export const CouldNotLoad: Story = { args: { data: 'error' } };
+
+/**
+ * The family's plan (F-036) on the phone, the lens on Family: a band says anyone in the family can change it; every
+ * bar is split by who spent it, with whose amounts under "… of …", and *Who spent it* after the groups.
+ */
+export const Family: Story = {
+  args: { family: 'planned' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByTestId('family-budget-band')).toHaveTextContent(
+      'The family’s plan.',
+    );
+    await expect(await canvas.findByRole('heading', { name: 'Who spent it' })).toBeInTheDocument();
+  },
+};
+
+/** The family's plan on the desktop: *Who spent it* first in the month's column. */
+export const FamilyDesktop: Story = { args: { family: 'planned' }, globals: desktop };
+
+/** Andriy keeps some money on a Hidden account: the band says it isn't counted. */
+export const FamilyPrivateMoney: Story = {
+  args: { family: 'private' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/Some of Andriy’s money is private/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The family's month not planned yet: start it from the family's last plan, for everyone. */
+export const FamilyNotPlanned: Story = { args: { family: 'notPlanned' } };
+
+export const FamilyLoading: Story = { args: { family: 'planned', data: 'loading' } };
 
 /** The banner over the other pages while this month isn't planned (here over an empty page). */
 export const Banner: StoryObj = {
