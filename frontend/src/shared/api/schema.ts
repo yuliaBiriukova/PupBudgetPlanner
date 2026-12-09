@@ -1680,10 +1680,16 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes it when no transaction has it, otherwise hides it: its transactions and the reports keep it. */
+        /**
+         * Deletes it when no transaction has it, otherwise hides it: its transactions and the reports keep it. A Family
+         *     one goes for every member (their transactions counted too), or with forMe is hidden only for
+         *     the person (F-035).
+         */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    forMe?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1712,6 +1718,139 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Share with family" (F-035): every member gets it, or theirs of the same name is linked. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{id}/make-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Make it mine" (F-035): only the person's from now on; the others keep their copies. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/joined-note/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closes the note after joining a family: what came with it isn't marked new any more (F-035). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1804,6 +1943,15 @@ export interface paths {
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -1877,11 +2025,14 @@ export interface paths {
         post?: never;
         /**
          * Deletes it when empty, hides it when it holds only hidden categories; a group with shown categories, or the only
-         *     one of its kind, stays (409).
+         *     one of its kind, stays (409). A Family one goes for every member, or with forMe is hidden
+         *     only for the person with its categories (F-035).
          */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    forMe?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1919,6 +2070,105 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/groups/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Share with family" on a group, with its categories but the private ones (F-035). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/groups/{id}/make-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Make it mine" on a group, with its categories (F-035). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -4463,25 +4713,35 @@ export interface components {
             /** Format: double */
             inJars: null | number | string;
         };
-        /** @description A new category in a group, at int? AddCategoryRequest.Place among its shown ones (0: first; null: at the end). */
+        /**
+         * @description A new category in a group, at int? AddCategoryRequest.Place among its shown ones (0: first; null: at the end).
+         *     bool AddCategoryRequest.ForFamily: every member gets it, in their copy of the (Family) group (F-035).
+         */
         AddCategoryRequest: {
             /** Format: uuid */
             groupId: string;
             name: string;
             /** Format: int32 */
             place: null | number | string;
+            /** @default false */
+            forFamily: boolean;
         };
         /** @description The id of what was added. */
         AddedItem: {
             /** Format: uuid */
             id: string;
         };
-        /** @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end). */
+        /**
+         * @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end).
+         *     bool AddGroupRequest.ForFamily: every member gets it (F-035).
+         */
         AddGroupRequest: {
             kind: components["schemas"]["CategoryKind"];
             name: string;
             /** Format: int32 */
             place: null | number | string;
+            /** @default false */
+            forFamily: boolean;
         };
         /** @description An account's balance before and after a save or a delete, for the notification that counts it. */
         BalanceChange: {
@@ -4550,13 +4810,20 @@ export interface components {
         /**
          * @description The person's whole set (F-015, F-029): the groups in the report's order (income first), hidden ones included and
          *     marked. The quick-add form leaves the hidden ones out; the Categories page shows them quiet, with Show again.
+         *     F-035: bool CategoriesOverview.InFamily someone else is in the person's family, so groups and categories are Family or Mine;
+         *     bool CategoriesOverview.JoinedNote the person joined and hasn't closed the note on what it did to their categories.
          */
         CategoriesOverview: {
             groups: components["schemas"]["CategoryGroupItem"][];
+            /** @default false */
+            inFamily: boolean;
+            /** @default false */
+            joinedNote: boolean;
         };
         /**
          * @description One of the person's category groups with its shown categories in order, then the hidden ones.
          *     bool CategoryGroupItem.IsPrivate: the family sees nothing of the whole group, its categories added later too (F-030).
+         *     bool CategoryGroupItem.IsFamily: every member has it (F-035); bool CategoryGroupItem.HiddenForMe: hidden by "Hide for me".
          */
         CategoryGroupItem: {
             /** Format: uuid */
@@ -4566,11 +4833,18 @@ export interface components {
             isHidden: boolean;
             categories: components["schemas"]["CategoryItem"][];
             isPrivate: boolean;
+            /** @default false */
+            isFamily: boolean;
+            /** @default false */
+            hiddenForMe: boolean;
         };
         /**
          * @description One category in a group. A hidden one (F-029) isn't offered for new transactions; its transactions keep it.
          *     int CategoryItem.TransactionCount says whether removing it deletes it (none) or hides it.
          *     bool CategoryItem.IsPrivate: the other members of the family see nothing of it (F-030).
+         *     F-035: bool CategoryItem.IsFamily every member has it; bool CategoryItem.HiddenForMe hidden by "Hide for me";
+         *     int CategoryItem.FamilyTransactionCount the others' transactions in their copies; bool CategoryItem.OthersHaveTwin another
+         *     member has one of the same name in the group, which sharing links; bool CategoryItem.IsNew came with the family joined.
          */
         CategoryItem: {
             /** Format: uuid */
@@ -4581,6 +4855,19 @@ export interface components {
             transactionCount: number | string;
             /** @default false */
             isPrivate: boolean;
+            /** @default false */
+            isFamily: boolean;
+            /** @default false */
+            hiddenForMe: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            familyTransactionCount: number | string;
+            /** @default false */
+            othersHaveTwin: boolean;
+            /** @default false */
+            isNew: boolean;
         };
         /**
          * @description The report section of a group, and which form (expense or income) offers its categories.

@@ -98,7 +98,7 @@ public sealed class Family
             return FamilyOutcome.AlreadyMember;
         }
 
-        Members.Add(new FamilyMember { FamilyId = Id, UserId = userId, JoinedAt = now });
+        Members.Add(new FamilyMember { FamilyId = Id, UserId = userId, JoinedAt = now, CategoriesNoteOpen = true });
         return FamilyOutcome.Done;
     }
 
@@ -218,4 +218,10 @@ public sealed class FamilyMember
     public Guid UserId { get; init; }
 
     public DateTimeOffset JoinedAt { get; init; }
+
+    /// <summary>
+    /// Someone who joined sees a note on the Categories page on what the family's categories did to theirs, until they
+    /// close it (F-035). The one who started the family doesn't.
+    /// </summary>
+    public bool CategoriesNoteOpen { get; set; }
 }

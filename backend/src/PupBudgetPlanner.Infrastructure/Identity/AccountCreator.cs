@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PupBudgetPlanner.Domain.Categories;
+using PupBudgetPlanner.Infrastructure.Categories;
 using PupBudgetPlanner.Infrastructure.Families;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
@@ -67,6 +68,9 @@ internal sealed class AccountCreator(UserManager<AppUser> userManager, AppDbCont
 
         dbContext.CategoryGroups.AddRange(DefaultCategories.CreateFor(user.Id));
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // A family's link: the family's categories come to the new set (F-035)
+        await FamilyCategoryLinks.JoinAsync(dbContext, user.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return AccountCreation.Created;

@@ -2,6 +2,52 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (F-035: family categories, built)
+
+**Done**
+- The owner approved the final prototype (Variant 2 "Two runs"): "the prototype for f-035 is approved, build it".
+  Recorded in the description file and DESIGN_RULES "Screen decisions".
+- Backend: linked copies (ADR 0039). Groups and categories get a `FamilyLink`; a copy is the family's while another
+  member's copy has the same link. `FamilySet` (domain) holds the rules: adding, renaming, moving and hiding a Family
+  one for everyone, Hide for me, Share with family (links a same-named one, else adds a copy) and Make it mine, joining
+  (links the same-named ones, adds the rest marked new) and leaving (drops only the leaver's links). The service saves
+  every member's rows in one transaction. The family views merge by the link, so a rename keeps one row. Making a
+  Family one private makes it Mine. Migration `AddFamilyCategories` links what every member already has with the same
+  group and name (Q-016 point 2); it ran on `dev` when the API started.
+- Frontend: on the Categories page each family group's tags come in two runs ("The family's: Andriy has them too" /
+  "Only yours"), each with its own + Add; the person mark on groups only yours; the summary counts them; the sheets'
+  Share / Make it mine rows asked again, Hide for me / for everyone; the note after joining. Prototype stories
+  deleted; real stories added (in a family, phone and desktop, light and dark, the sheets, the joined note).
+- Tests: 19 `FamilySetTests` and API, overview and merge tests; 6 page tests; E2E `family-categories.spec.ts` (one
+  adds a family category, the other picks it in the quick-add form, a rename keeps one row in the family report).
+  The changed tests ran 3 times in a row. All backend, unit and E2E suites, ESLint, Prettier, typecheck and the build
+  pass. Screens checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: only the E2E tests' `e2e-famcat-…` people and their `E2E` invite links, removed by the clean-up teardown
+  after each run. Nothing was made by hand.
+
+**Next**
+- F-036 family budget (after its design round).
+
+## 2026-12-09 (F-035: family categories, design round 1)
+
+**Done**
+- F-035 started on `feature/F-035-family-categories` (In progress).
+- References from Mobbin (Google Maps' shared lists, Medium's lock, Up's "by myself or with …", Apple Music's
+  collaboration row, Buddy and Brex for the couple's categories).
+- Three prototype stories (*Prototypes / F-035 Family categories*): Mine is marked, Two runs, Family | Mine switch. Each
+  has Hide for me / for everyone, Share with family / Make it mine, the private category's warning and the note after
+  joining a family (a control).
+- Checks: the design check on all three (0 issues; it found one button whose name didn't include its text until
+  fixed); the sheets, Hide for me, sharing, the joined note and the Mine set clicked through in the Browser pane at
+  375 and 1440 px, light and dark, and the screenshots looked at. Typecheck, ESLint and Prettier pass. No test data was
+  made.
+
+- The owner picked Variant 2 "Two runs" as it is. The final prototype story is Variant 2, with 8 px more room above
+  the two runs (they sat against the group's title on the desktop); the design check passes on it.
+
+**Next**
+- The owner approves the final prototype; then the build (backend included).
+
 ## 2026-12-09 (Plan: budget fixes and default categories, I-037 – I-040)
 
 **Done**

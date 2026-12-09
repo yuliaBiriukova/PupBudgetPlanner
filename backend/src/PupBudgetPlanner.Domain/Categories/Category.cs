@@ -21,4 +21,16 @@ public sealed class Category
     /// The other members of the family see nothing of it (F-030): not the category, its transactions or its total.
     /// </summary>
     public bool IsPrivate { get; set; }
+
+    /// <summary>
+    /// The same for the copies of a Family category in every member's set (F-035): a change to one is made to all of
+    /// them. Null for a category only its person has (Mine). A link no other member's copy carries counts as Mine too.
+    /// </summary>
+    public Guid? FamilyLink { get; set; }
+
+    /// <summary>Hidden by "Hide for me": the family's other copies stay shown (F-035, Q-016 point 3).</summary>
+    public bool IsHiddenForMeOnly { get; set; }
+
+    /// <summary>Came with the family the person joined, until they close the note about it (F-035).</summary>
+    public bool IsNewFromFamily { get; set; }
 }

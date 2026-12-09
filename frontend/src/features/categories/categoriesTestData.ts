@@ -1,4 +1,6 @@
-import type { CategoriesOverview, CategoryKind } from './categoriesApi';
+import { ownersFamily } from '../family/familyTestData';
+import type { Family } from '../family/familyApi';
+import type { CategoriesOverview, Category, CategoryGroup, CategoryKind } from './categoriesApi';
 
 const DEFAULT_SET: [string, CategoryKind, string[]][] = [
   ['Income', 'Income', ['Salary', 'Gifts', 'Other']],
@@ -103,3 +105,96 @@ export const EDITED_CATEGORIES: CategoriesOverview = {
 };
 
 export const NO_CATEGORIES: CategoriesOverview = { groups: [] };
+
+/** Olena and Andriy's family (F-035): Olena started Kovalenko with Andriy only. */
+export function coupleFamily(): Family {
+  const family = ownersFamily();
+  return { ...family, members: family.members.filter((m) => m.displayName !== 'Iryna') };
+}
+
+/** Only Olena's (F-035): Piano lessons, English lessons (Andriy has one too: sharing links them) and the private Therapy. */
+const ONLY_OLENAS: Record<string, Partial<Category>> = {
+  'Piano lessons': {},
+  'English lessons': { othersHaveTwin: true },
+  Therapy: { isPrivate: true },
+};
+
+/** A steady fake count of Andriy's transactions in his copy of a Family category. */
+function andriysCountOf(name: string) {
+  return UNUSED.has(name) ? 0 : (countOf(name) * 7) % 90;
+}
+
+/**
+ * Olena's set in a family with Andriy (F-035, the final prototype's): the default set is the family's, linked with
+ * Andriy's; Piano lessons, English lessons and the private Therapy are only hers, and so is the group Car; Games is
+ * hidden only for her. With `joined`, Olena has just joined: Pets and Cleaning came with the family, marked new.
+ */
+export function familyCategories({
+  joined = false,
+}: { joined?: boolean } = {}): CategoriesOverview {
+  const groups: CategoryGroup[] = DEFAULT_CATEGORIES.groups.map((group) => ({
+    ...group,
+    isFamily: true,
+    hiddenForMe: false,
+    categories: group.categories.map((category) => {
+      const mine = ONLY_OLENAS[category.name];
+      const games = category.name === 'Games';
+      return {
+        ...category,
+        isFamily: !mine,
+        isHidden: games,
+        hiddenForMe: games,
+        familyTransactionCount: mine ? 0 : andriysCountOf(category.name),
+        othersHaveTwin: false,
+        isNew: false,
+        ...mine,
+      };
+    }),
+  }));
+  const add = (groupName: string, name: string) => {
+    groups
+      .find((g) => g.name === groupName)
+      ?.categories.push({
+        id: `joined-${name.toLowerCase()}`,
+        name,
+        isHidden: false,
+        transactionCount: 0,
+        isPrivate: false,
+        isFamily: true,
+        hiddenForMe: false,
+        familyTransactionCount: andriysCountOf(name),
+        othersHaveTwin: false,
+        isNew: true,
+      });
+  };
+  if (joined) {
+    add('Daily living', 'Pets');
+    add('Home expenses', 'Cleaning');
+  }
+  // Hidden ones after the shown ones, as the API sends them
+  for (const group of groups)
+    group.categories.sort((a, b) => Number(a.isHidden) - Number(b.isHidden));
+  const mine = (id: string, name: string, transactionCount: number): Category => ({
+    id,
+    name,
+    isHidden: false,
+    transactionCount,
+    isPrivate: false,
+    isFamily: false,
+    hiddenForMe: false,
+    familyTransactionCount: 0,
+    othersHaveTwin: false,
+    isNew: false,
+  });
+  groups.push({
+    id: 'group-car',
+    name: 'Car',
+    kind: 'Expense',
+    isHidden: false,
+    isPrivate: false,
+    isFamily: false,
+    hiddenForMe: false,
+    categories: [mine('car-fuel', 'Fuel', 31), mine('car-parking', 'Parking', 12)],
+  });
+  return { groups, inFamily: true, joinedNote: joined };
+}

@@ -44,12 +44,41 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
         Guid id, UpdateCategoryRequest request, CancellationToken cancellationToken) =>
         Changed(await categories.UpdateCategoryAsync(UserId, id, request, cancellationToken), NoSuchCategory);
 
-    /// <summary>Deletes it when no transaction has it, otherwise hides it: its transactions and the reports keep it.</summary>
+    /// <summary>
+    /// Deletes it when no transaction has it, otherwise hides it: its transactions and the reports keep it. A Family
+    /// one goes for every member (their transactions counted too), or with <paramref name="forMe"/> is hidden only for
+    /// the person (F-035).
+    /// </summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType<RemovedItem>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<RemovedItem>> RemoveCategory(Guid id, CancellationToken cancellationToken) =>
-        Removed(await categories.RemoveCategoryAsync(UserId, id, cancellationToken), NoSuchCategory);
+    public async Task<ActionResult<RemovedItem>> RemoveCategory(
+        Guid id, CancellationToken cancellationToken, [FromQuery] bool forMe = false) =>
+        Removed(await categories.RemoveCategoryAsync(UserId, id, forMe, cancellationToken), NoSuchCategory);
+
+    /// <summary>"Share with family" (F-035): every member gets it, or theirs of the same name is linked.</summary>
+    [HttpPost("{id:guid}/share")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ShareCategory(Guid id, CancellationToken cancellationToken) =>
+        Changed(await categories.ShareCategoryAsync(UserId, id, cancellationToken), NoSuchCategory);
+
+    /// <summary>"Make it mine" (F-035): only the person's from now on; the others keep their copies.</summary>
+    [HttpPost("{id:guid}/make-mine")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MakeCategoryMine(Guid id, CancellationToken cancellationToken) =>
+        Changed(await categories.MakeCategoryMineAsync(UserId, id, cancellationToken), NoSuchCategory);
+
+    /// <summary>Closes the note after joining a family: what came with it isn't marked new any more (F-035).</summary>
+    [HttpPost("joined-note/close")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> CloseJoinedNote(CancellationToken cancellationToken)
+    {
+        await categories.CloseJoinedNoteAsync(UserId, cancellationToken);
+        return NoContent();
+    }
 
     /// <summary>Shows a hidden category again at the end of its group (and its group, when that was hidden).</summary>
     [HttpPost("{id:guid}/restore")]
@@ -61,6 +90,7 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
     [HttpPost("groups")]
     [ProducesResponseType<AddedItem>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AddedItem>> AddGroup(AddGroupRequest request, CancellationToken cancellationToken) =>
         Added(await categories.AddGroupAsync(UserId, request, cancellationToken), NoSuchGroup);
 
@@ -76,14 +106,31 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
 
     /// <summary>
     /// Deletes it when empty, hides it when it holds only hidden categories; a group with shown categories, or the only
-    /// one of its kind, stays (409).
+    /// one of its kind, stays (409). A Family one goes for every member, or with <paramref name="forMe"/> is hidden
+    /// only for the person with its categories (F-035).
     /// </summary>
     [HttpDelete("groups/{id:guid}")]
     [ProducesResponseType<RemovedItem>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<RemovedItem>> RemoveGroup(Guid id, CancellationToken cancellationToken) =>
-        Removed(await categories.RemoveGroupAsync(UserId, id, cancellationToken), NoSuchGroup);
+    public async Task<ActionResult<RemovedItem>> RemoveGroup(
+        Guid id, CancellationToken cancellationToken, [FromQuery] bool forMe = false) =>
+        Removed(await categories.RemoveGroupAsync(UserId, id, forMe, cancellationToken), NoSuchGroup);
+
+    /// <summary>"Share with family" on a group, with its categories but the private ones (F-035).</summary>
+    [HttpPost("groups/{id:guid}/share")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ShareGroup(Guid id, CancellationToken cancellationToken) =>
+        Changed(await categories.ShareGroupAsync(UserId, id, cancellationToken), NoSuchGroup);
+
+    /// <summary>"Make it mine" on a group, with its categories (F-035).</summary>
+    [HttpPost("groups/{id:guid}/make-mine")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> MakeGroupMine(Guid id, CancellationToken cancellationToken) =>
+        Changed(await categories.MakeGroupMineAsync(UserId, id, cancellationToken), NoSuchGroup);
 
     [HttpPost("groups/{id:guid}/restore")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -120,6 +167,10 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
                     title: "It still has categories. Move them to another group or remove them first.");
+            case CategoryOutcome.NotFamily:
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Only for the family: nobody else is in your family, or the group isn't the family's.");
             case CategoryOutcome.LastOfKind:
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,

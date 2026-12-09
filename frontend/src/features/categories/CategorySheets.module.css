@@ -173,3 +173,10 @@
   color: var(--mantine-color-dimmed);
   font-size: 14px;
 }
+
+/* F-035: sharing a private category or group stops it being private */
+.warn {
+  margin: 8px 0 0;
+  color: var(--pup-color-error-text);
+  font-size: 14px;
+}

@@ -460,6 +460,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("FamilyLink")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_link");
+
                     b.Property<Guid>("GroupId")
                         .HasColumnType("uuid")
                         .HasColumnName("group_id");
@@ -467,6 +471,14 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean")
                         .HasColumnName("is_archived");
+
+                    b.Property<bool>("IsHiddenForMeOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden_for_me_only");
+
+                    b.Property<bool>("IsNewFromFamily")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_new_from_family");
 
                     b.Property<bool>("IsPrivate")
                         .HasColumnType("boolean")
@@ -485,6 +497,9 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_categories");
 
+                    b.HasIndex("FamilyLink")
+                        .HasDatabaseName("ix_categories_family_link");
+
                     b.HasIndex("GroupId", "Name")
                         .IsUnique()
                         .HasDatabaseName("ix_categories_group_id_name");
@@ -499,9 +514,17 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("FamilyLink")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_link");
+
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean")
                         .HasColumnName("is_archived");
+
+                    b.Property<bool>("IsHiddenForMeOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_hidden_for_me_only");
 
                     b.Property<bool>("IsPrivate")
                         .HasColumnType("boolean")
@@ -529,6 +552,9 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_category_groups");
+
+                    b.HasIndex("FamilyLink")
+                        .HasDatabaseName("ix_category_groups_family_link");
 
                     b.HasIndex("UserId", "Name")
                         .IsUnique()
@@ -605,6 +631,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
+
+                    b.Property<bool>("CategoriesNoteOpen")
+                        .HasColumnType("boolean")
+                        .HasColumnName("categories_note_open");
 
                     b.Property<DateTimeOffset>("JoinedAt")
                         .HasColumnType("timestamp with time zone")

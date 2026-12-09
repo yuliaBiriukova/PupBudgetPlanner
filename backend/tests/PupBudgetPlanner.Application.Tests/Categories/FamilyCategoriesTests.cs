@@ -145,4 +145,21 @@ public sealed class FamilyCategoriesTests
             .Should().Equal(("Groceries", 1_600m), ("Coffee", 90m));
         report.Summary.Expenses.Total.Should().Be(1_690m);
     }
+
+    [Fact]
+    public void Linked_copies_are_one_row_after_a_rename_by_one_of_them_F035()
+    {
+        var olenas = Group(Olena, "Pets & kids", CategoryKind.Expense, 1, "Vet");
+        var andriys = Group(Andriy, "Animals", CategoryKind.Expense, 1, "Veterinary");
+        olenas.FamilyLink = andriys.FamilyLink = Guid.CreateVersion7();
+        olenas.Categories.Single().FamilyLink = andriys.Categories.Single().FamilyLink = Guid.CreateVersion7();
+
+        var merged = FamilyCategories.Of([Olena, Andriy], [olenas, andriys]);
+
+        var group = merged.Groups.Should().ContainSingle().Subject;
+        group.Name.Should().Be("Pets & kids");
+        NamesOf(group).Should().Equal("Vet");
+        merged.MergedIdOf(IdOf(andriys, "Veterinary")).Should().Be(IdOf(olenas, "Vet"));
+        merged.SameAs(IdOf(olenas, "Vet")).Should().BeEquivalentTo([IdOf(olenas, "Vet"), IdOf(andriys, "Veterinary")]);
+    }
 }

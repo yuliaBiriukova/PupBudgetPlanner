@@ -25,6 +25,12 @@ public enum CategoryOutcome
 
     /// <summary>The only shown group of its kind stays.</summary>
     LastOfKind,
+
+    /// <summary>
+    /// Only for the family (F-035): the person has nobody else in a family, or a Family category goes only into a
+    /// Family group.
+    /// </summary>
+    NotFamily,
 }
 
 /// <summary>What removing did: deleted for good, or hidden because its transactions keep it.</summary>
@@ -158,6 +164,8 @@ public sealed class CategorySet
             return new CategoryRemoval(CategoryOutcome.Done, Removal.Deleted, category);
         }
 
+        // Hidden for everyone now, also when it was hidden only for its person (F-035)
+        category.IsHiddenForMeOnly = false;
         if (!category.IsArchived)
         {
             category.IsArchived = true;
@@ -179,8 +187,11 @@ public sealed class CategorySet
 
         if (category.IsArchived)
         {
+            var group = FindGroup(category.GroupId)!;
             category.IsArchived = false;
-            FindGroup(category.GroupId)!.IsArchived = false;
+            category.IsHiddenForMeOnly = false;
+            group.IsArchived = false;
+            group.IsHiddenForMeOnly = false;
             PlaceCategory(category, null);
         }
 
@@ -276,8 +287,189 @@ public sealed class CategorySet
             return new GroupChange(CategoryOutcome.NotFound);
         }
 
+        if (group.IsHiddenForMeOnly)
+        {
+            // Hidden for its person with its categories (F-035): they come back with it
+            group.IsHiddenForMeOnly = false;
+            foreach (var category in CategoriesOf(group.Id).Where(category => category.IsHiddenForMeOnly).ToList())
+            {
+                category.IsArchived = false;
+                category.IsHiddenForMeOnly = false;
+                PlaceCategory(category, null);
+            }
+        }
+
         group.IsArchived = false;
         return new GroupChange(CategoryOutcome.Done, group);
+    }
+
+    /// <summary>The person whose set it is.</summary>
+    public Guid UserId => userId;
+
+    public CategoryGroup? FindGroup(Guid groupId) => groups.Find(group => group.Id == groupId);
+
+    public Category? FindCategory(Guid categoryId) => categories.Find(category => category.Id == categoryId);
+
+    /// <summary>The person's copy of a Family group (F-035).</summary>
+    public CategoryGroup? GroupLinked(Guid link) => groups.Find(group => group.FamilyLink == link);
+
+    /// <summary>The person's copy of a Family category (F-035).</summary>
+    public Category? CategoryLinked(Guid link) => categories.Find(category => category.FamilyLink == link);
+
+    /// <summary>The person's group of this name, of any kind: group names are unique per person.</summary>
+    public CategoryGroup? GroupNamed(string name) => groups.Find(group => SameName(group.Name, name));
+
+    public Category? CategoryNamed(Guid groupId, string name) =>
+        categories.Find(category => category.GroupId == groupId && SameName(category.Name, name));
+
+    /// <summary>
+    /// A copy of a Family category another member added (F-035): at the end of the group, hidden with it when the
+    /// person hid the group. The caller has made sure no category of the group has the name.
+    /// </summary>
+    public Category AddCopy(CategoryGroup group, string name, Guid link)
+    {
+        var category = new Category
+        {
+            Id = Guid.CreateVersion7(),
+            GroupId = group.Id,
+            Name = name.Trim(),
+            FamilyLink = link,
+            IsArchived = group.IsArchived,
+            IsHiddenForMeOnly = group.IsArchived && group.IsHiddenForMeOnly,
+        };
+        categories.Add(category);
+        if (category.IsArchived)
+        {
+            category.SortOrder = int.MaxValue;
+            Renumber(group);
+        }
+        else
+        {
+            PlaceCategory(category, null);
+        }
+
+        return category;
+    }
+
+    /// <summary>A copy of a Family group another member added (F-035), at the end of its kind; no group has the name.</summary>
+    public CategoryGroup AddGroupCopy(CategoryKind kind, string name, Guid link)
+    {
+        var group = new CategoryGroup
+        {
+            Id = Guid.CreateVersion7(), UserId = userId, Name = name.Trim(), Kind = kind, FamilyLink = link,
+        };
+        groups.Add(group);
+        PlaceGroup(group, null);
+        return group;
+    }
+
+    /// <summary>
+    /// Another member renamed or moved a Family category (F-035): this copy follows, hidden or not, at the end of the
+    /// group it moves to. Its place in its group is the person's own and stays otherwise.
+    /// </summary>
+    public CategoryOutcome FollowCategory(Guid categoryId, string name, Guid groupId)
+    {
+        var category = FindCategory(categoryId);
+        var group = FindGroup(groupId);
+        if (category is null || group is null)
+        {
+            return CategoryOutcome.NotFound;
+        }
+
+        if (CategoryNameClash(group.Id, name, category.Id) != CategoryOutcome.Done)
+        {
+            return CategoryOutcome.NameTaken;
+        }
+
+        category.Name = name.Trim();
+        if (category.GroupId != group.Id)
+        {
+            var from = FindGroup(category.GroupId)!;
+            category.GroupId = group.Id;
+            Renumber(from);
+            if (category.IsArchived)
+            {
+                category.SortOrder = int.MaxValue;
+                Renumber(group);
+            }
+            else
+            {
+                PlaceCategory(category, null);
+            }
+        }
+
+        return CategoryOutcome.Done;
+    }
+
+    /// <summary>Another member renamed a Family group (F-035): this copy follows; its place stays the person's own.</summary>
+    public CategoryOutcome FollowGroup(Guid groupId, string name)
+    {
+        var group = FindGroup(groupId);
+        if (group is null)
+        {
+            return CategoryOutcome.NotFound;
+        }
+
+        if (GroupNameClash(name, group.Id))
+        {
+            return CategoryOutcome.NameTaken;
+        }
+
+        group.Name = name.Trim();
+        return CategoryOutcome.Done;
+    }
+
+    /// <summary>"Hide for me" on a Family category (F-035): hidden only in this set, at the end of its group.</summary>
+    public CategoryChange HideForMe(Guid categoryId)
+    {
+        var category = FindCategory(categoryId);
+        if (category is null)
+        {
+            return new CategoryChange(CategoryOutcome.NotFound);
+        }
+
+        if (!category.IsArchived)
+        {
+            category.IsArchived = true;
+            category.IsHiddenForMeOnly = true;
+            category.SortOrder = int.MaxValue;
+            Renumber(FindGroup(category.GroupId)!);
+        }
+
+        return new CategoryChange(CategoryOutcome.Done, category);
+    }
+
+    /// <summary>
+    /// "Hide for me" on a Family group (F-035): hidden only in this set with its shown categories, which come back with
+    /// it. The only shown group of its kind stays.
+    /// </summary>
+    public GroupRemoval HideGroupForMe(Guid groupId)
+    {
+        var group = FindGroup(groupId);
+        if (group is null)
+        {
+            return new GroupRemoval(CategoryOutcome.NotFound);
+        }
+
+        if (group.IsArchived)
+        {
+            return new GroupRemoval(CategoryOutcome.Done, Removal.Hidden);
+        }
+
+        if (ShownGroups(group.Kind).Count <= 1)
+        {
+            return new GroupRemoval(CategoryOutcome.LastOfKind);
+        }
+
+        foreach (var category in CategoriesOf(group.Id).Where(category => !category.IsArchived))
+        {
+            category.IsArchived = true;
+            category.IsHiddenForMeOnly = true;
+        }
+
+        group.IsArchived = true;
+        group.IsHiddenForMeOnly = true;
+        return new GroupRemoval(CategoryOutcome.Done, Removal.Hidden);
     }
 
     /// <summary>Whether two names are the same name: spaces around them and case don't count, in any alphabet.</summary>
@@ -285,10 +477,6 @@ public sealed class CategorySet
         string.Equals(saved.Trim(), typed.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static int KindOrder(CategoryKind kind) => kind == CategoryKind.Income ? 0 : 1;
-
-    private CategoryGroup? FindGroup(Guid groupId) => groups.Find(group => group.Id == groupId);
-
-    private Category? FindCategory(Guid categoryId) => categories.Find(category => category.Id == categoryId);
 
     private CategoryOutcome CategoryNameClash(Guid groupId, string name, Guid? except)
     {
