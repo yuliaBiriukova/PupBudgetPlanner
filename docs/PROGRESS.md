@@ -22,7 +22,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   building that only jars in the month's currency can be planned, so with no hryvnia jar the Jars card isn't drawn.
   Planned as [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md):
   a jar in any currency can be planned and get the month's saved money. Open: priority (Claude proposes Medium) and
-  the plan's currency for a dollar jar (Claude proposes the jar's own, shown in hryvnias too).
+  the priority only; a dollar jar is planned in dollars with the hryvnia figure next to it (owner).
 - All three to be built on their own branches after the owner's approval.
 
 **Next**
