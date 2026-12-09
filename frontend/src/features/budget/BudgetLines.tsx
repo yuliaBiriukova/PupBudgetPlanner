@@ -1,3 +1,4 @@
+import { VisuallyHidden } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -91,9 +92,13 @@ function AfterBar({ budget, spent, adding }: { budget: number; spent: number; ad
 }
 
 /**
- * On the Transactions page (F-033): the month's left with its bar and the two categories closest to running out; it
- * opens the Budget page. Over the calendar on the desktop, under the slip on the phone. Only for a planned month.
+ * On the Transactions page (F-033): the month's left with its bar and the first planned budgets closest to running out,
+ * groups with their own among them, then "+ X more" for the rest (I-038); it opens the Budget page. Over the calendar on
+ * the desktop, under the slip on the phone. Only for a planned month.
  */
+/** How many budgets the Transactions page's box lists before "+ X more" (I-038). */
+const SUMMARY_ROWS = 3;
+
 export function BudgetSummary({ month }: { month: string }) {
   const { t } = useTranslation();
   const { data } = useQuery(monthBudgetQuery(month));
@@ -102,6 +107,8 @@ export function BudgetSummary({ month }: { month: string }) {
   const lines = linesOf(data);
   if (lines.isEmpty) return null;
   const { total } = lines;
+  const rows = tightest(lines);
+  const more = rows.length - SUMMARY_ROWS;
   return (
     <Link
       to={`/budget${month === thisMonth() ? '' : `?month=${month}`}`}
@@ -117,14 +124,20 @@ export function BudgetSummary({ month }: { month: string }) {
         )}
       </span>
       {total.budget != null && <Bar spent={total.spent} budget={total.budget} />}
-      {tightest(lines, 2).map((c) => (
-        <span key={c.id} className={r.summaryRow}>
+      {rows.slice(0, SUMMARY_ROWS).map((c) => (
+        <span key={c.id} className={r.summaryRow} data-testid="budget-summary-row">
           <span>{c.name}</span>
           <span className={cx(classes.num, (c.left ?? 0) < 0 ? classes.over : classes.dim)}>
             {leftText(c.left ?? 0)}
           </span>
         </span>
       ))}
+      {more > 0 && (
+        <span className={r.summaryMore} data-testid="budget-summary-more">
+          <span aria-hidden>{t('budget.summary.more', { count: more })}</span>
+          <VisuallyHidden>{t('budget.summary.moreHint', { count: more })}</VisuallyHidden>
+        </span>
+      )}
     </Link>
   );
 }

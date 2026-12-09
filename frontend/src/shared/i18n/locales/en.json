@@ -1188,7 +1188,11 @@
       "startFrom": "Start from {{from}}"
     },
     "summary": {
-      "title": "Budget"
+      "title": "Budget",
+      "more_one": "+ {{count}} more",
+      "more_other": "+ {{count}} more",
+      "moreHint_one": "{{count}} more budget, open the Budget page",
+      "moreHint_other": "{{count}} more budgets, open the Budget page"
     },
     "form": {
       "group": "In {{name}}",

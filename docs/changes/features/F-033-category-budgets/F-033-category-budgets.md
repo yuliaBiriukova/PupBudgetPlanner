@@ -239,7 +239,9 @@ Controls: *thisMonth* (planned / not planned), *device* (android / iphone), *Bud
   without its own budget: "In Entertainment: …" (its group's) or "This month: …" (the total's); nothing in a month not
   planned. After a save, "left" is lower everywhere.
 - **Transactions:** under the slip (over the calendar on the desktop) a block *Budget* with the month's left, its bar
-  and the two categories closest to running out; it opens the Budget page.
+  and the two categories closest to running out; it opens the Budget page. *Changed by
+  [I-038](../../improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
+  the first 3 planned budgets, groups with their own among them, and "+ X more".*
 - **Loading:** skeletons in the page's shape; **couldn't load:** "Couldn't load the budget." with Try again.
 
 Approved for implementation: **2026-11-16** (owner: "the final prototype for f-033 is approved, build it"). The

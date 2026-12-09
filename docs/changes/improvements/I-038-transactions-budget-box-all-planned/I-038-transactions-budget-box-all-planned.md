@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets |
 | Priority | Medium (owner confirmed 2026-12-09) |
-| Status | Todo |
+| Status | Done |
 | Branch | `improvement/I-038-transactions-budget-box-all-planned` |
 | Design | no prototype round: the box keeps its look, with more rows and one link; shown to the owner in screenshots of the built page before the PR |
-| Approved | — |
+| Approved | 2026-12-09 (owner: "Approved, build it") |
 
 ## Goal
 
@@ -20,17 +20,17 @@ isn't planned (owner, 2026-12-09).
 The box shows the first few planned budgets, tightest first as now, and a link to the Budget page for the rest.
 
 ## Acceptance criteria
-- [ ] The box lists the planned budgets in the same order as now: by the share of the budget left
+- [x] The box lists the planned budgets in the same order as now: by the share of the budget left
       (`tightest` in `frontend/src/features/budget/budget.ts`). **Overspent ones always come before those with 0 ₴
       left** (owner, 2026-12-09), the most over (by share) first; then 0 ₴ left, then the rest by the share left. A
       unit test pins it.
-- [ ] A **group with a budget of its own** (e.g. Car, 4 000 ₴) is one of the rows, placed by the same tightness order
+- [x] A **group with a budget of its own** (e.g. Car, 4 000 ₴) is one of the rows, placed by the same tightness order
       as the categories (owner, 2026-12-09). Its categories with their own budgets stay rows of their own.
-- [ ] The box shows at most the first **3** rows (owner, 2026-12-09); when there are more, a "+ X more" link under
+- [x] The box shows at most the first **3** rows (owner, 2026-12-09); when there are more, a "+ X more" link under
       them opens the Budget page on this month. No link when everything fits.
-- [ ] A row reads as now: its name and its "left" / "over" (red when over).
-- [ ] The month's left and bar are unchanged.
-- [ ] Phone and desktop, light and dark; screen readers hear the link as "X more budgets, open the Budget page" (or
+- [x] A row reads as now: its name and its "left" / "over" (red when over).
+- [x] The month's left and bar are unchanged.
+- [x] Phone and desktop, light and dark; screen readers hear the link as "X more budgets, open the Budget page" (or
       similar).
 
 ## Questions for the owner
@@ -43,14 +43,25 @@ The box shows the first few planned budgets, tightest first as now, and a link t
 
 ## Tasks
 - [x] Owner answered the questions (2026-12-09).
-- [ ] Owner approves the change; date recorded above.
-- [ ] `tightest` takes the groups with their own budget as rows too; the box (`BudgetLines.tsx`) shows the first 3
+- [x] Owner approves the change; date recorded above (2026-12-09).
+- [x] `tightest` takes the groups with their own budget as rows too; the box (`BudgetLines.tsx`) shows the first 3
       and the "+ X more" link (i18n key with a plural) to the Budget page.
-- [ ] Unit tests: the order with a group among categories, overspent before 0 ₴ left; 3 rows and the link's count; no link when all fit. Search
+- [x] Unit tests: the order with a group among categories, overspent before 0 ₴ left; 3 rows and the link's count; no link when all fit. Search
       the tests for the old two-row behaviour and update them (I-033).
-- [ ] E2E: a month with more planned budgets than fit shows the link, and the link opens the Budget page.
-- [ ] Screenshots of the Transactions page at 375 and 1440 px, light and dark, sent to the owner.
-- [ ] DESIGN_RULES "Screen decisions" (Monthly budget, F-033): the box's row updated when built.
+- [x] E2E: a month with more planned budgets than fit shows the link, and the link opens the Budget page.
+- [x] Screenshots of the Transactions page at 375 and 1440 px, light and dark, sent to the owner.
+- [x] DESIGN_RULES "Screen decisions" (Monthly budget, F-033): the box's row updated when built.
+
+## Built (2026-12-09)
+- `tightest` (`frontend/src/features/budget/budget.ts`) returns every planned budget below the month's: the categories
+  with one and the groups with their own, by the share left (a budget of 0 counts as all spent, or as the most over
+  when spent in). Ties keep the order of the page.
+- `BudgetSummary` (`BudgetLines.tsx`) lists the first 3 and "+ X more" in the accent colour. The whole box was already
+  the link to the Budget page (F-033), so "+ X more" is a line inside it, not a link of its own; screen readers hear
+  "X more budgets, open the Budget page" (visually hidden) instead of "+ X more".
+- Tests: two `budget.test.ts` tests (the order with groups; overspent before 0 left), two page tests in
+  `BudgetPage.test.tsx` (3 rows and "+ 6 more" opening the Budget page; no "more" when all fit), and an E2E test in
+  `budget.spec.ts`. No other test checked the old two rows.
 
 ## Notes
 - If I-037 is built first, a group without its own budget is still not a row here (only groups with a budget of their

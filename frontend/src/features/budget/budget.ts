@@ -194,13 +194,19 @@ export function leftFor(lines: MonthLines | undefined, categoryId: string): Left
   return null;
 }
 
-/** The categories closest to running out, by the share of their budget left (over first). */
-export function tightest(lines: MonthLines, count: number): Line[] {
+/** The share of a budget left: below 0 when over; a budget of 0 counts as all spent, or as over when spent in. */
+const shareLeft = (row: { budget: number; left: number }) =>
+  row.budget > 0 ? row.left / row.budget : row.left < 0 ? -Infinity : 0;
+
+/**
+ * Every planned budget below the month's (I-038): the categories with one and the groups with their own, closest to
+ * running out first by the share left, so the most over comes first and the overspent before those with 0 left.
+ */
+export function tightest(lines: MonthLines): Line[] {
   return lines.groups
-    .flatMap((g) => g.categories)
+    .flatMap((g): Line[] => [...(g.own != null ? [g] : []), ...g.categories])
     .filter((c): c is Line & { budget: number; left: number } => c.budget != null && c.left != null)
-    .sort((a, b) => a.left / a.budget - b.left / b.budget)
-    .slice(0, count);
+    .sort((a, b) => shareLeft(a) - shareLeft(b));
 }
 
 /** A typed budget: digits with spaces; empty is no budget. */

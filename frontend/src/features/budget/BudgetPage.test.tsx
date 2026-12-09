@@ -203,6 +203,44 @@ describe('the Budget page', () => {
   });
 });
 
+describe('the Transactions page’s Budget box (I-038)', () => {
+  it('lists the first 3 budgets closest to running out, groups among them, and how many more', async () => {
+    useBudget(plannedMonth);
+    const user = userEvent.setup();
+    const { router } = renderApp('/transactions');
+
+    const box = await screen.findByTestId('budget-summary', {}, LOADED);
+    expect(box).toHaveTextContent('18 518 ₴ left');
+    const rows = Array.from(box.querySelectorAll('[data-testid="budget-summary-row"]'));
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Eating out607 ₴ over');
+    expect(rows[1]).toHaveTextContent('Rent0 ₴ left');
+    expect(rows[2]).toHaveTextContent('Phone0 ₴ left');
+    // Music, Home expenses, Daily living, Food, Transportation and Entertainment
+    expect(within(box).getByTestId('budget-summary-more')).toHaveTextContent('+ 6 more');
+    expect(within(box).getByText('6 more budgets, open the Budget page')).toBeInTheDocument();
+
+    await user.click(within(box).getByTestId('budget-summary-more'));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/budget');
+    });
+  });
+
+  it('has no “more” when every budget fits', async () => {
+    useBudget((m) => {
+      const planned = plannedMonth(m);
+      const daily = planned.groups.find((g) => g.id === 'g-daily');
+      return { ...planned, groups: daily ? [{ ...daily, budget: null }] : [] };
+    });
+    renderApp('/transactions');
+
+    const box = await screen.findByTestId('budget-summary', {}, LOADED);
+    // The box has drawn its rows: Eating out, Transportation, Food
+    expect(box.querySelectorAll('[data-testid="budget-summary-row"]')).toHaveLength(3);
+    expect(within(box).queryByTestId('budget-summary-more')).toBeNull();
+  });
+});
+
 describe('the reminder banner', () => {
   it('shows over other pages while this month isn’t planned, until it is closed', async () => {
     useBudget((asked) => notPlannedMonth(asked, last));

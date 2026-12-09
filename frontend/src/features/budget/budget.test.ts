@@ -60,8 +60,59 @@ describe('a month’s lines', () => {
     expect(linesOf(toMonthBudget(notPlannedMonth('2026-12', '2026-11'))).isEmpty).toBe(true);
   });
 
-  it('put the categories closest to running out first', () => {
-    expect(tightest(linesOf(data), 2).map((c) => c.name)).toEqual(['Eating out', 'Rent']);
+  it('put every planned budget closest to running out first, groups with their own among them (I-038)', () => {
+    expect(tightest(linesOf(data)).map((c) => c.name)).toEqual([
+      'Eating out', // over
+      'Rent', // 0 left, in the order of the page
+      'Phone',
+      'Music & streaming',
+      'Home expenses', // the group's own 23 000, 5 000 left
+      'Daily living',
+      'Food',
+      'Transportation',
+      'Entertainment',
+    ]);
+  });
+
+  it('put the most over first, then every overspent one before those with 0 left (I-038)', () => {
+    const month = toMonthBudget({
+      ...plannedMonth('2026-11'),
+      groups: [
+        {
+          id: 'g-car',
+          name: 'Car',
+          budget: 4_000,
+          spent: 5_000,
+          unbudgeted: 0,
+          categories: [
+            { id: 'c-insurance', name: 'Car insurance', budget: 1_638, spent: 1_638 },
+            { id: 'c-fuel', name: 'Fuel', budget: 1_000, spent: 1_100 },
+          ],
+        },
+        {
+          id: 'g-home',
+          name: 'Home expenses',
+          budget: null,
+          spent: 300,
+          unbudgeted: 0,
+          categories: [
+            { id: 'c-bills', name: 'Bills', budget: 0, spent: 0 },
+            { id: 'c-rent', name: 'Rent', budget: 10_000, spent: 300 },
+            { id: 'c-salon', name: 'Salon', budget: 0, spent: 50 },
+          ],
+        },
+      ],
+    });
+
+    // Salon spent in a budget of 0; Car 25 % over; Fuel 10 % over; then 0 left; Home without its own isn't a row
+    expect(tightest(linesOf(month)).map((c) => c.name)).toEqual([
+      'Salon',
+      'Car',
+      'Fuel',
+      'Car insurance',
+      'Bills',
+      'Rent',
+    ]);
   });
 });
 

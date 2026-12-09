@@ -273,6 +273,48 @@ test('a group without its own budget counts only its planned categories (I-037)'
   await expect(subscriptions).toContainText(`+ ${money(200)} in categories without a budget`);
 });
 
+test('the Transactions page’s Budget box lists the first 3 budgets and opens the Budget page for the rest (I-038)', async ({
+  page,
+}) => {
+  const ids = await plannedLastMonth(page.request, 'budget-box');
+  // This month from the last (Daily living 10 000, Eating out 3 000), with Food 2 000 and Phone 300, all of Phone spent
+  expect(
+    (await send(page.request, 'post', '/api/budget/start', { month, copyLast: true })).status(),
+  ).toBe(204);
+  for (const [categoryId, amount] of [
+    [ids.food, 2_000],
+    [ids.phone, 300],
+  ] as const)
+    expect(
+      (
+        await send(page.request, 'put', `/api/budget/categories/${categoryId}`, { month, amount })
+      ).status(),
+    ).toBe(204);
+  const saved = await send(page.request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    note: null,
+    accountId: ids.wallet,
+    categoryId: ids.phone,
+    amount: 300,
+  });
+  expect(saved.ok()).toBe(true);
+
+  await page.goto('/transactions');
+  const summary = page.getByTestId('budget-summary');
+  const rows = summary.getByTestId('budget-summary-row');
+  // Phone has nothing left; the rest have all of theirs, in the order of the page: Daily living, Food, then Eating out
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveText(`Phone${money(0)} left`);
+  await expect(rows.nth(1)).toHaveText(`Daily living${money(10_000)} left`);
+  await expect(rows.nth(2)).toHaveText(`Food${money(2_000)} left`);
+  const more = summary.getByTestId('budget-summary-more');
+  await expect(more).toHaveText('+ 1 more1 more budget, open the Budget page');
+  await more.click();
+  await expect(page).toHaveURL(/\/budget$/);
+  await expect(page.getByRole('region', { name: 'Daily living' })).toContainText('Food');
+});
+
 test('the API keeps each level within the one above it', async ({ request, isMobile }) => {
   test.skip(isMobile, 'The API is the same on the phone');
   const ids = await plannedLastMonth(request, 'budget-api');

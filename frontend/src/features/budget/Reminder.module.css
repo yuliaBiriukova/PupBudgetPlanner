@@ -237,3 +237,10 @@
 .summaryRow {
   font-size: 13px;
 }
+
+/* I-038: the budgets beyond the first few; the whole box opens the Budget page */
+.summaryMore {
+  color: var(--pup-color-accent);
+  font-size: 13px;
+  font-weight: 500;
+}
