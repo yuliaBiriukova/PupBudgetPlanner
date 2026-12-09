@@ -48,6 +48,38 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 **Next**
 - The owner approves the final prototype; then the build (backend included).
 
+## 2026-12-09 (Plan: budget fixes and default categories, I-037 – I-040)
+
+**Done**
+- The owner reported that on the Budget page the Car group, with only Car insurance planned (1 638 ₴, all spent),
+  reads "9 955 ₴ over its categories' budgets": a group without a budget of its own counts the spending of all its
+  categories against the sum of the planned ones (F-033's rule). Planned on `plan/i037-group-budget-planned-only` as
+  [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
+  counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
+  proposal, confirmed by the owner the same day). The owner's answers: the group shows its unplanned spending in one
+  quiet line ("+ 9 955 ₴ in categories without a budget"); the month stays as it is; the jars' "left of the budgets"
+  stays as it is too (money spent in an unplanned category isn't saved).
+- The owner reported that the Transactions page's Budget box shows only two of the planned budgets (F-033's approved
+  design: the two tightest). Planned as
+  [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
+  the first few, tightest first as now, groups with a budget of their own among them, and a "+ X more" link to the
+  Budget page, 3 rows, overspent before 0 ₴ left (owner's answers); priority Medium (owner confirmed).
+- The owner reported that a new jar (*Pillow*, in dollars) doesn't appear on the Budget page: F-034 decided while
+  building that only jars in the month's currency can be planned, so with no hryvnia jar the Jars card isn't drawn.
+  Planned as [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md):
+  a jar in any currency can be planned and get the month's saved money; a dollar jar is planned in dollars with the
+  hryvnia figure next to it (owner's answer); priority Medium (owner confirmed).
+- The owner asked to change the default set new people get (F-032): Fuel → Gas, Services (Home expenses) and
+  Service & repairs (Car) → Service & repair, Tax → Taxes, the expense Gifts from Daily living to Home expenses.
+  Planned as [I-040](changes/improvements/I-040-default-categories-update/I-040-default-categories-update.md),
+  priority Low (owner confirmed). The owner's answers: Gifts after Bank fees; new accounts only, no data migration;
+  the same "Service & repair" name in both groups is fine. F-035 links family members' categories by group and name,
+  so a family mixing members from before and after may have both Fuel and Gas (noted in the description file).
+- All four to be built on their own branches after the owner's approval. No code changed; no test data made.
+
+**Next**
+- The owner approves I-037, I-038, I-039 and I-040 for implementation.
+
 ## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
 
 **Done**
