@@ -26,7 +26,9 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   the screenshots, all removed by the clean-up teardown. Nothing else was made.
 
 **Next**
-- F-037 family jars (design round); Q-019 for the owner.
+- I-041 (owner's idea for Q-019): a category's budget in another currency, planned with its questions; waits for
+  the owner's answers and approval.
+- F-037 family jars (design round).
 
 ## 2026-12-09 (I-040: default categories with new names, Gifts in Home expenses)
 
