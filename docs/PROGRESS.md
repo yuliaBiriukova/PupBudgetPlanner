@@ -2,6 +2,24 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-09 (I-038: the Transactions page's Budget box lists more than two budgets)
+
+**Done**
+- The owner approved I-038 as written ("Approved, build it"); recorded in its description file and DESIGN_RULES
+  "Screen decisions" (Monthly budget).
+- Frontend only: `tightest` returns every planned budget below the month's, groups with a budget of their own among
+  the categories, by the share left (overspent first, then 0 left, then the rest; a budget of 0 is guarded). The box
+  lists the first 3 and "+ X more" in the accent; the whole box still opens the Budget page, and screen readers hear
+  "X more budgets, open the Budget page".
+- Tests: two unit tests for the order, two page tests (3 rows and the count; none when all fit), an E2E test in
+  `budget.spec.ts`. The changed test files ran 3 times in a row. All backend tests, unit tests, E2E, ESLint, Prettier,
+  typecheck and the build pass. The Transactions page checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: the E2E tests' `e2e-budget-box-…` people and one `e2e-i038-shots-…` person for the screenshots, all
+  removed by the clean-up teardown. Nothing else was made.
+
+**Next**
+- I-039 (jars in other currencies in the budget), then F-036 family budget (design round).
+
 ## 2026-12-09 (I-037: a group without its own budget counts only its planned categories)
 
 **Done**
