@@ -17,7 +17,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   design: the two tightest). Planned as
   [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
   the first few, tightest first as now, groups with a budget of their own among them, and a "+ X more" link to the
-  Budget page, 3 rows (owner's answers); priority Medium (owner confirmed).
+  Budget page, 3 rows, overspent before 0 ₴ left (owner's answers); priority Medium (owner confirmed).
 - The owner reported that a new jar (*Pillow*, in dollars) doesn't appear on the Budget page: F-034 decided while
   building that only jars in the month's currency can be planned, so with no hryvnia jar the Jars card isn't drawn.
   Planned as [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md):
