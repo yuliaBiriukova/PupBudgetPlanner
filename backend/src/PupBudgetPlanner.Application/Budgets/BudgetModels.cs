@@ -11,10 +11,17 @@ public sealed record BudgetCategoryLine(Guid Id, string Name, decimal? Budget, d
 
 /// <summary>
 /// An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
-/// in all its categories, with or without a budget of their own.
+/// against it. With its own budget, or nothing planned, <paramref name="Spent"/> is all its categories' spending; without
+/// its own budget but with planned categories, only theirs, and <paramref name="Unbudgeted"/> is what the others spent
+/// (I-037; otherwise 0).
 /// </summary>
 public sealed record BudgetGroupLine(
-    Guid Id, string Name, decimal? Budget, decimal Spent, IReadOnlyList<BudgetCategoryLine> Categories);
+    Guid Id,
+    string Name,
+    decimal? Budget,
+    decimal Spent,
+    IReadOnlyList<BudgetCategoryLine> Categories,
+    decimal Unbudgeted);
 
 /// <summary>
 /// A jar in the month's plan (F-034): what the month plans to set aside into it, in the month's currency, and what went

@@ -30,6 +30,8 @@ Asked by the owner on 2026-11-16 as the new M7 (in place of Quality); it was "bu
 - [x] **What counts against each budget:** a category's own spending; a group's: spending in all its categories,
       with or without a budget of their own; the month's total: all the month's expenses. A group without a budget
       of its own shows the sum of its categories' budgets.
+      *Changed by [I-037](../../improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md)
+      (2026-12-09): such a group counts only its planned categories' spending; the rest shows apart in a quiet line.*
 - [x] Nothing carries over: unspent money or overspending stays in its month.
 - [x] A **Budget page** shows the month's total, groups and categories with budget, spent so far and left; one that went
       over shows by how much, so it stands out. Budgets are set there (no income budgets). Past months can be opened

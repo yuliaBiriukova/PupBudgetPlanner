@@ -4773,7 +4773,9 @@ export interface components {
         };
         /**
          * @description An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
-         *     in all its categories, with or without a budget of their own.
+         *     against it. With its own budget, or nothing planned, Spent is all its categories' spending; without
+         *     its own budget but with planned categories, only theirs, and Unbudgeted is what the others spent
+         *     (I-037; otherwise 0).
          */
         BudgetGroupLine: {
             /** Format: uuid */
@@ -4784,6 +4786,8 @@ export interface components {
             /** Format: double */
             spent: number | string;
             categories: components["schemas"]["BudgetCategoryLine"][];
+            /** Format: double */
+            unbudgeted: number | string;
         };
         /**
          * @description A jar in the month's plan (F-034): what the month plans to set aside into it, in the month's currency, and what went

@@ -6,7 +6,7 @@ import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
-import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import { monthWithSpendingOutsideThePlan, notPlannedMonth, plannedMonth } from './budgetTestData';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 
 const month = thisMonth();
@@ -80,6 +80,26 @@ describe('the Budget page', () => {
     expect(
       within(health).getByRole('button', { name: 'Budget for a category in Health' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows apart what a group without its own budget spent outside its planned categories (I-037)', async () => {
+    useBudget(monthWithSpendingOutsideThePlan);
+    renderApp('/budget');
+
+    const subscriptions = await screen.findByRole('region', { name: 'Subscriptions' }, LOADED);
+    // Its bar and left count only Phone and Music, both on plan: not over
+    const head = within(subscriptions).getByRole('button', { name: /^Subscriptions/ });
+    expect(head).toHaveTextContent('500 ₴ of 500 ₴');
+    expect(head).toHaveTextContent('0 ₴ left');
+    expect(subscriptions).toHaveTextContent('+ 150 ₴ in categories without a budget');
+    // The month counts it all
+    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent('Spent31 632 ₴');
+    // Groups with nothing spent outside their plan have no such line: Daily living has its own budget
+    const daily = screen.getByRole('region', { name: 'Daily living' });
+    expect(within(daily).getByRole('button', { name: /^Daily living/ })).toHaveTextContent(
+      '12 286 ₴ of 22 000 ₴',
+    );
+    expect(daily).not.toHaveTextContent('in categories without a budget');
   });
 
   it('shows under the month on the desktop where the total goes and the spending outside the plan', async () => {

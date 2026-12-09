@@ -4,7 +4,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { shiftMonth, thisMonth } from './budget';
 import { BudgetPage } from './BudgetPage';
-import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import { monthWithSpendingOutsideThePlan, notPlannedMonth, plannedMonth } from './budgetTestData';
 import { PushPreview, ReminderBanner } from './Reminder';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 
@@ -34,10 +34,12 @@ interface BudgetProps {
   data?: 'planned' | 'next' | 'new' | 'loading' | 'error';
   /** With saving jars (F-034): three planned in the month, within its total of 80 000. */
   jars?: boolean;
+  /** I-037: Subscriptions (no budget of its own) spent 150 in a category without a budget. */
+  outside?: boolean;
 }
 
 /** The Budget page (F-033) with a fake API. */
-function BudgetScreen({ data = 'planned', jars = false }: BudgetProps) {
+function BudgetScreen({ data = 'planned', jars = false, outside = false }: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
     '/api/budget':
@@ -52,7 +54,9 @@ function BudgetScreen({ data = 'planned', jars = false }: BudgetProps) {
                   data === 'planned' && asked <= month
                     ? jars
                       ? withJars(plannedMonth(asked))
-                      : plannedMonth(asked)
+                      : outside
+                        ? monthWithSpendingOutsideThePlan(asked)
+                        : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -103,6 +107,25 @@ export const Phone: Story = {
 
 /** The desktop: the month in a sticky column on the left, the groups on the right. */
 export const Desktop: Story = { globals: desktop };
+
+/**
+ * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,
+ * and the 150 shows apart in a quiet line.
+ */
+export const SpentOutsideThePlan: Story = {
+  args: { outside: true },
+  play: async ({ canvasElement }) => {
+    const subscriptions = within(
+      await within(canvasElement).findByRole('region', { name: 'Subscriptions' }),
+    );
+    await expect(subscriptions.getByRole('button', { name: /^Subscriptions/ })).toHaveTextContent(
+      '500 ₴ of 500 ₴',
+    );
+    await expect(
+      subscriptions.getByText('+ 150 ₴ in categories without a budget'),
+    ).toBeInTheDocument();
+  },
+};
 
 /** A category's dialog with an amount that doesn't fit its group: Save is blocked with what goes over. */
 export const DialogBlocked: Story = {

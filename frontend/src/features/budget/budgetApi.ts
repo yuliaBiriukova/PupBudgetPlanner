@@ -12,12 +12,17 @@ export interface BudgetCategory {
   spent: number;
 }
 
-/** An expense group: its own budget (none when it counts with its categories' sum) and all its categories' spending. */
+/**
+ * An expense group: its own budget (none when it counts with its categories' sum) and the spending counted against it:
+ * all its categories', but only the planned ones' in a group without its own budget, whose others' is `unbudgeted`
+ * (I-037; 0 otherwise).
+ */
 export interface BudgetGroup {
   id: string;
   name: string;
   budget: number | null;
   spent: number;
+  unbudgeted: number;
   categories: BudgetCategory[];
 }
 
@@ -78,6 +83,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     name: group.name,
     budget: optional(group.budget),
     spent: amount(group.spent),
+    unbudgeted: amount(group.unbudgeted),
     categories: group.categories.map((category) => ({
       id: category.id,
       name: category.name,

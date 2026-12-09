@@ -76,11 +76,13 @@ public sealed class BudgetBuilderTests
         var daily = budget.Groups[0];
         daily.Budget.Should().Be(20_000);
         daily.Spent.Should().Be(1_400);
+        daily.Unbudgeted.Should().Be(0);
         daily.Categories.Should().Equal(
             new BudgetCategoryLine(Food.Id, "Food", 12_000, 1_000),
             new BudgetCategoryLine(EatingOut.Id, "Eating out", null, 400));
         budget.Groups[1].Budget.Should().BeNull();
         budget.Groups[1].Spent.Should().Be(415);
+        budget.Groups[1].Unbudgeted.Should().Be(0);
     }
 
     [Fact]
@@ -175,5 +177,45 @@ public sealed class BudgetBuilderTests
             November, "UAH", Groups, null, null, [], [new(November2, "UAH", Guid.Empty, 1_000)], Rates, [], 0);
 
         budget.Saved.Should().Be(new SavedMoney(0, 1_000, 0));
+    }
+
+    /// <summary>I-037: only one category planned, and spending in the others (a hidden one too).</summary>
+    [Fact]
+    public void A_group_without_its_own_budget_counts_only_its_planned_categories()
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetCategory(Food.Id, 1_000);
+        var spending = new BudgetSpending[]
+        {
+            new(November2, "UAH", Food.Id, 600),
+            new(November2, "UAH", EatingOut.Id, 400),
+            new(November2, "UAH", OldCafe.Id, 50),
+        };
+
+        var budget = BudgetBuilder.Build(November, "UAH", Groups, plan, null, spending, [], Rates, [], 0);
+
+        var daily = budget.Groups.Single(group => group.Id == DailyLiving.Id);
+        daily.Budget.Should().BeNull();
+        daily.Spent.Should().Be(600);
+        daily.Unbudgeted.Should().Be(450);
+        // The month counts all of it, and so does what's left of the budgets: 1 000 − 1 050 leaves nothing, not 400
+        budget.Spent.Should().Be(1_050);
+        budget.Saved.LeftOfBudgets.Should().Be(0);
+    }
+
+    [Fact]
+    public void A_group_with_its_own_budget_still_counts_all_its_categories()
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetGroup(DailyLiving.Id, 2_000);
+        plan.SetCategory(Food.Id, 1_000);
+        var spending = new BudgetSpending[] { new(November2, "UAH", Food.Id, 600), new(November2, "UAH", EatingOut.Id, 400) };
+
+        var budget = BudgetBuilder.Build(November, "UAH", Groups, plan, null, spending, [], Rates, [], 0);
+
+        var daily = budget.Groups.Single(group => group.Id == DailyLiving.Id);
+        daily.Spent.Should().Be(1_000);
+        daily.Unbudgeted.Should().Be(0);
+        budget.Saved.LeftOfBudgets.Should().Be(1_000);
     }
 }

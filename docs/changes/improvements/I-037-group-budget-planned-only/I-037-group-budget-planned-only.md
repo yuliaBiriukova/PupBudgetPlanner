@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets |
 | Priority | Medium (owner confirmed 2026-12-09) |
-| Status | Todo |
+| Status | Done |
 | Branch | `improvement/I-037-group-budget-planned-only` |
 | Design | no prototype round: one small line in the group's card (question 2), shown to the owner in screenshots of the built page before the PR |
-| Approved | — |
+| Approved | 2026-12-09 (owner: "Approved, build it") |
 
 ## Goal
 
@@ -30,20 +30,20 @@ categories that are planned. When the group **has** a budget of its own (a total
 counting every category in it, as now: that budget is meant for the whole group.
 
 ## Acceptance criteria
-- [ ] A group **without** a budget of its own: its spent, left / over and bar count only the spending in its
+- [x] A group **without** a budget of its own: its spent, left / over and bar count only the spending in its
       categories that have a budget this month. The owner's example reads "1 638 ₴ of 1 638 ₴", "0 ₴ left", not over.
-- [ ] A group **with** a budget of its own: unchanged, all its categories' spending counts against it.
-- [ ] A group with no budget and no planned category is unchanged (it shows under "nothing planned" as now).
-- [ ] A group without a budget of its own that has spending in its unplanned categories shows it in one quiet line
+- [x] A group **with** a budget of its own: unchanged, all its categories' spending counts against it.
+- [x] A group with no budget and no planned category is unchanged (it shows under "nothing planned" as now).
+- [x] A group without a budget of its own that has spending in its unplanned categories shows it in one quiet line
       under its categories, e.g. "+ 9 955 ₴ in categories without a budget" (not red, not counted in the group's bar);
       no line when there is none. A group with its own budget doesn't need it (all its spending is in its bar).
-- [ ] The month is unchanged (owner, 2026-12-09): the month's slip, with or without a total of its own, shows and
+- [x] The month is unchanged (owner, 2026-12-09): the month's slip, with or without a total of its own, shows and
       counts what it does now.
-- [ ] The jars' "left of the budgets" (F-034, `LeftOfBudgets`: the month's saved money that can go into a jar) is
+- [x] The jars' "left of the budgets" (F-034, `LeftOfBudgets`: the month's saved money that can go into a jar) is
       unchanged: it still counts all the groups' spending (owner, 2026-12-09, question 4).
-- [ ] The same rule wherever a group's left is shown from the budget (the quick-add form's "left", the Transactions
+- [x] The same rule wherever a group's left is shown from the budget (the quick-add form's "left", the Transactions
       page's budget summary), checked case by case.
-- [ ] Past months are shown by the same rule (nothing is stored, it is worked out when shown).
+- [x] Past months are shown by the same rule (nothing is stored, it is worked out when shown).
 
 ## Questions for the owner
 | # | Question | Claude's proposal |
@@ -55,21 +55,26 @@ counting every category in it, as now: that budget is meant for the whole group.
 
 ## Tasks
 - [x] Owner answered the questions (2026-12-09).
-- [ ] Owner approves the change; date recorded above.
-- [ ] Backend: `BudgetBuilder` (`backend/src/PupBudgetPlanner.Application/Budgets/BudgetBuilder.cs`) sums a group's
+- [x] Owner approves the change; date recorded above (2026-12-09).
+- [x] Backend: `BudgetBuilder` (`backend/src/PupBudgetPlanner.Application/Budgets/BudgetBuilder.cs`) sums a group's
       `Spent` from all its categories (`group.Categories.Sum(…)`); for a group without its own budget sum only the
       categories with a budget. `LeftOfBudgets` keeps counting all spending (question 4). Check the quick-add "left"
       and the Transactions summary for the same sum.
-- [ ] Frontend: `frontend/src/features/budget/` reads the group's spent from the API; check nothing re-sums it, and
+- [x] Frontend: `frontend/src/features/budget/` reads the group's spent from the API; check nothing re-sums it, and
       the "over its categories' budgets" text; the quiet line for the unplanned spending (an i18n key, theme's
       dimmed text). The API gives the group's unplanned spending (or the page sums its unplanned categories).
-- [ ] Unit tests: a group with no budget, one planned and one unplanned category with spending (the owner's example);
+- [x] Unit tests: a group with no budget, one planned and one unplanned category with spending (the owner's example);
       a group with its own budget unchanged; `LeftOfBudgets` unchanged for both; the month's spent unchanged. A page
       test for the quiet line, shown and not shown.
-- [ ] E2E: the owner's example on the Budget page (spending in an unplanned category doesn't turn the group red).
-- [ ] Screenshots of the Budget page at 375 and 1440 px, light and dark.
-- [ ] F-036 (family budget) uses the same rule for the family's groups: noted in its description file when built.
+- [x] E2E: the owner's example on the Budget page (spending in an unplanned category doesn't turn the group red).
+- [x] Screenshots of the Budget page at 375 and 1440 px, light and dark.
+- [x] F-036 (family budget) uses the same rule for the family's groups: noted in its description file when built.
 
 ## Notes
 - This changes a rule F-033 set on purpose ("a group's: spending in all its categories"); the owner's request
   (2026-12-09) replaces it for groups without a budget of their own.
+- Built 2026-12-09. The API's group line gets `unbudgeted` (what its categories without a budget spent, when the group
+  has no budget of its own but planned categories; 0 otherwise); its `spent` is what its bar counts. `LeftOfBudgets`
+  counts `spent + unbudgeted`, so it is unchanged. The quick-add form's `left` reads a group's only when the group has
+  its own budget, and the Transactions page's budget box lists categories, so neither changes.
+- Story: *Budget / Budget page / Spent Outside The Plan*.

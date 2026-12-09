@@ -281,6 +281,15 @@
   color: var(--mantine-color-text);
 }
 
+/* I-037: what a group without its own budget spent outside its planned categories; not in its bar, quiet */
+.unbudgeted {
+  margin: 0;
+  padding: 4px 8px;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- A month not planned ---------- */
 .empty {
   padding: 32px 0;

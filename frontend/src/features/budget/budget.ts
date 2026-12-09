@@ -32,6 +32,8 @@ export interface GroupLine extends Line {
   own: number | null;
   /** The sum of its categories' budgets. */
   inside: number;
+  /** Spent in its categories without a budget, apart from `spent` (a group without its own budget, I-037). */
+  unbudgeted: number;
   categories: Line[];
 }
 
@@ -99,6 +101,7 @@ export function linesOf(data: MonthBudgetData): MonthLines {
       ...line(group.id, group.name, budget, group.spent),
       own: group.budget,
       inside,
+      unbudgeted: group.unbudgeted,
       categories,
     };
   });
