@@ -27,6 +27,6 @@ Feature details are in [BACKLOG.md](BACKLOG.md) and [changes/](changes/).
 | M11 | Insights | Dashboard with charts, Excel export |
 | M12 | Localization | Ukrainian UI |
 | M13 | Automation | Monobank API auto-import of card transactions |
-| M14 | Family planning | Family categories every member shares (F-035), a family budget for the month (F-036), family jars for shared goals (F-037) |
+| M14 | Family planning | Family categories every member shares (F-035, done), a family budget for the month (F-036), family jars for shared goals (F-037) |
 
 Order after the MVP will be agreed when we get there.

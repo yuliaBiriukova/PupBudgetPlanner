@@ -87,9 +87,9 @@ public sealed class CategoriesControllerTests
     [Fact]
     public async Task Removing_says_whether_it_was_deleted_or_hidden()
     {
-        categories.RemoveCategoryAsync(UserId, Id, Arg.Any<CancellationToken>())
+        categories.RemoveCategoryAsync(UserId, Id, false, Arg.Any<CancellationToken>())
             .Returns(new CategoryResult(CategoryOutcome.Done, Id, Removal.Hidden));
-        categories.RemoveGroupAsync(UserId, Id, Arg.Any<CancellationToken>())
+        categories.RemoveGroupAsync(UserId, Id, false, Arg.Any<CancellationToken>())
             .Returns(new CategoryResult(CategoryOutcome.Done, Id, Removal.Deleted));
 
         (await controller.RemoveCategory(Id, CancellationToken.None)).Result.Should().BeOfType<OkObjectResult>()
@@ -103,8 +103,8 @@ public sealed class CategoriesControllerTests
     {
         var notFound = new CategoryResult(CategoryOutcome.NotFound);
         categories.UpdateCategoryAsync(UserId, Id, Update, Arg.Any<CancellationToken>()).Returns(notFound);
-        categories.RemoveCategoryAsync(UserId, Id, Arg.Any<CancellationToken>()).Returns(notFound);
-        categories.RemoveGroupAsync(UserId, Id, Arg.Any<CancellationToken>()).Returns(notFound);
+        categories.RemoveCategoryAsync(UserId, Id, false, Arg.Any<CancellationToken>()).Returns(notFound);
+        categories.RemoveGroupAsync(UserId, Id, false, Arg.Any<CancellationToken>()).Returns(notFound);
 
         Status(await controller.UpdateCategory(Id, Update, CancellationToken.None)).Should().Be(404);
         Status(await controller.RemoveCategory(Id, CancellationToken.None)).Should().Be(404);
@@ -133,11 +133,38 @@ public sealed class CategoriesControllerTests
     [InlineData(CategoryOutcome.Hidden)]
     public async Task A_group_that_cant_go_or_a_hidden_one_is_a_conflict(CategoryOutcome outcome)
     {
-        categories.RemoveGroupAsync(UserId, Id, Arg.Any<CancellationToken>()).Returns(new CategoryResult(outcome));
+        categories.RemoveGroupAsync(UserId, Id, false, Arg.Any<CancellationToken>()).Returns(new CategoryResult(outcome));
         categories.UpdateGroupAsync(UserId, Id, UpdateGroupBody, Arg.Any<CancellationToken>())
             .Returns(new CategoryResult(outcome));
 
         Status(await controller.RemoveGroup(Id, CancellationToken.None)).Should().Be(409);
         Status(await controller.UpdateGroup(Id, UpdateGroupBody, CancellationToken.None)).Should().Be(409);
+    }
+
+    [Fact]
+    public async Task Hide_for_me_and_sharing_reach_the_service_F035()
+    {
+        categories.RemoveCategoryAsync(UserId, Id, true, Arg.Any<CancellationToken>())
+            .Returns(new CategoryResult(CategoryOutcome.Done, Id, Removal.Hidden));
+        categories.ShareCategoryAsync(UserId, Id, Arg.Any<CancellationToken>())
+            .Returns(new CategoryResult(CategoryOutcome.Done, Id));
+        categories.MakeGroupMineAsync(UserId, Id, Arg.Any<CancellationToken>())
+            .Returns(new CategoryResult(CategoryOutcome.Done, Id));
+
+        (await controller.RemoveCategory(Id, CancellationToken.None, forMe: true)).Result
+            .Should().BeOfType<OkObjectResult>().Which.Value.Should().Be(new RemovedItem(Removal.Hidden));
+        (await controller.ShareCategory(Id, CancellationToken.None)).Should().BeOfType<NoContentResult>();
+        (await controller.MakeGroupMine(Id, CancellationToken.None)).Should().BeOfType<NoContentResult>();
+        (await controller.CloseJoinedNote(CancellationToken.None)).Should().BeOfType<NoContentResult>();
+        await categories.Received().CloseJoinedNoteAsync(UserId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Sharing_without_a_family_is_a_conflict_F035()
+    {
+        categories.ShareGroupAsync(UserId, Id, Arg.Any<CancellationToken>())
+            .Returns(new CategoryResult(CategoryOutcome.NotFamily));
+
+        Status(await controller.ShareGroup(Id, CancellationToken.None)).Should().Be(409);
     }
 }

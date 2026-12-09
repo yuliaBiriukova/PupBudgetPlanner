@@ -6,23 +6,34 @@ import {
   IconChevronDown,
   IconEye,
   IconEyeOff,
+  IconLock,
   IconPencil,
   IconPlus,
   IconRefresh,
+  IconUser,
+  IconUsers,
+  IconX,
 } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
+import { FAMILY } from '../family/whose';
+import { Initial } from '../family/WhoseLens';
 import classes from './Categories.module.css';
 import {
   categoriesQuery,
+  useCloseJoinedNote,
   useRestoreGroup,
+  type CategoriesOverview,
+  type Category,
   type CategoryGroup,
   type CategoryKind,
+  type Share,
 } from './categoriesApi';
 import { CategorySheet, type CategoryTarget } from './CategorySheet';
 import { groupsOf, hiddenOf, shownOf } from './categoryRules';
+import { FamilyPeopleContext, useFamilyHere, useFamilyPeople } from './familyPeople';
 import { GroupSheet, type GroupTarget } from './GroupSheet';
 import { openGroups, readOpen, writeOpen } from './openGroups';
 
@@ -55,9 +66,81 @@ export interface Editing {
   onGroup: (target: GroupTarget) => void;
 }
 
+const MARK = { size: 16, stroke: 1.7 } as const;
+
+/**
+ * A category's tag (F-029): it opens its sheet; a hidden one is dashed and quiet. In a family (F-035) a private one has a
+ * lock, one hidden only for you says "for you", and one that came with the family joined says "new".
+ */
+function Tag({ category, editing }: { category: Category; editing: Editing }) {
+  const { t } = useTranslation();
+  const family = useFamilyHere();
+  const forMe = Boolean(family && category.hiddenForMe);
+  const isPrivate = Boolean(family && category.isPrivate && !category.isHidden);
+  const isNew = Boolean(family && category.isNew && !category.isHidden);
+  const { name } = category;
+  const label = category.isHidden
+    ? t(forMe ? 'categories.family.tagHiddenForMe' : 'categories.edit.hiddenTag', { name })
+    : isNew
+      ? t('categories.family.tagNew', { name })
+      : isPrivate
+        ? t('categories.family.tagPrivate', { name })
+        : undefined;
+  return (
+    <li>
+      <UnstyledButton
+        className={cx(classes.tag, category.isHidden && classes.hiddenTag, isNew && classes.newTag)}
+        aria-label={label}
+        onClick={() => {
+          editing.onCategory({ categoryId: category.id });
+        }}
+      >
+        {category.isHidden && <IconEyeOff {...MARK} aria-hidden />}
+        {isPrivate && <IconLock className={classes.mark} {...MARK} aria-hidden />}
+        {name}
+        {forMe && <span className={classes.markWord}>{t('categories.family.forYou')}</span>}
+        {isNew && <span className={classes.markWord}>{t('categories.family.new')}</span>}
+      </UnstyledButton>
+    </li>
+  );
+}
+
+/** A dashed + Add; in a family group's runs (F-035) it adds to the family's or only for you. */
+function AddTag({
+  group,
+  share,
+  editing,
+}: {
+  group: CategoryGroup;
+  share?: Share;
+  editing: Editing;
+}) {
+  const { t } = useTranslation();
+  const lonely = share === 'Mine' && !group.categories.some((c) => !c.isHidden && !c.isFamily);
+  return (
+    <li>
+      <UnstyledButton
+        className={cx(classes.tag, classes.addTag)}
+        aria-label={
+          share === 'Mine'
+            ? t('categories.family.addMineTo', { group: group.name })
+            : t('categories.edit.addTo', { group: group.name })
+        }
+        onClick={() => {
+          editing.onCategory({ newIn: group.id, share });
+        }}
+      >
+        <IconPlus {...MARK} aria-hidden />
+        {lonely ? t('categories.family.addMine') : t('categories.edit.add')}
+      </UnstyledButton>
+    </li>
+  );
+}
+
 /**
  * A group's categories as tags you tap (F-029): each opens its sheet, a dashed + Add ends them, then the hidden ones,
- * dashed and quiet.
+ * dashed and quiet. In a family, a family group's tags come in two runs (F-035, "Two runs"): the family's, then only
+ * yours after a dashed rule, each with its own + Add, so where you tap decides whose a new one is.
  */
 function Tags({
   group,
@@ -71,47 +154,109 @@ function Tags({
   editing: Editing;
 }) {
   const { t } = useTranslation();
+  const family = useFamilyHere();
+  const shown = shownOf(group);
+  const hidden = hiddenOf(group);
+
+  if (family && group.isFamily) {
+    const theirs = shown.filter((c) => c.isFamily);
+    const mine = shown.filter((c) => !c.isFamily);
+    return (
+      <div className={cx(classes.runs, animate && classes.tagsIn)} id={id}>
+        <div className={classes.run}>
+          <p className={classes.runLabel}>
+            <Initial who={FAMILY} people={family.members} size="sm" />
+            {t('categories.family.runFamily', { others: family.others, count: family.count })}
+          </p>
+          <ul className={cx(classes.tags, classes.runTags)}>
+            {theirs.map((c) => (
+              <Tag key={c.id} category={c} editing={editing} />
+            ))}
+            <AddTag group={group} share="Family" editing={editing} />
+          </ul>
+        </div>
+        <div className={classes.run}>
+          <p className={classes.runLabel}>
+            <IconUser {...MARK} aria-hidden />
+            {t('categories.family.runMine')}
+          </p>
+          <ul className={cx(classes.tags, classes.runTags)}>
+            {mine.map((c) => (
+              <Tag key={c.id} category={c} editing={editing} />
+            ))}
+            <AddTag group={group} share="Mine" editing={editing} />
+            {hidden.map((c) => (
+              <Tag key={c.id} category={c} editing={editing} />
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ul className={cx(classes.tags, animate && classes.tagsIn)} id={id}>
-      {shownOf(group).map((category) => (
-        <li key={category.id}>
-          <UnstyledButton
-            className={classes.tag}
-            onClick={() => {
-              editing.onCategory({ categoryId: category.id });
-            }}
-          >
-            {category.name}
-          </UnstyledButton>
-        </li>
+      {shown.map((c) => (
+        <Tag key={c.id} category={c} editing={editing} />
       ))}
-      <li>
-        <UnstyledButton
-          className={cx(classes.tag, classes.addTag)}
-          aria-label={t('categories.edit.addTo', { group: group.name })}
-          onClick={() => {
-            editing.onCategory({ newIn: group.id });
-          }}
-        >
-          <IconPlus size={16} stroke={1.7} aria-hidden />
-          {t('categories.edit.add')}
-        </UnstyledButton>
-      </li>
-      {hiddenOf(group).map((category) => (
-        <li key={category.id}>
-          <UnstyledButton
-            className={cx(classes.tag, classes.hiddenTag)}
-            aria-label={t('categories.edit.hiddenTag', { name: category.name })}
-            onClick={() => {
-              editing.onCategory({ categoryId: category.id });
-            }}
-          >
-            <IconEyeOff size={16} stroke={1.7} aria-hidden />
-            {category.name}
-          </UnstyledButton>
-        </li>
+      <AddTag group={group} share={family ? 'Mine' : undefined} editing={editing} />
+      {hidden.map((c) => (
+        <Tag key={c.id} category={c} editing={editing} />
       ))}
     </ul>
+  );
+}
+
+/** A group's name, with a person mark when only you have it (F-035). */
+function GroupName({ group }: { group: CategoryGroup }) {
+  const { t } = useTranslation();
+  const family = useFamilyHere();
+  if (!family || group.isFamily) return <>{group.name}</>;
+  return (
+    <span className={classes.nameWithMark}>
+      {group.name}
+      <IconUser className={classes.mark} {...MARK} aria-label={t('categories.family.onlyYours')} />
+    </span>
+  );
+}
+
+/** After joining a family (F-035): what came with it, marked new, and how many of yours are kept in step now. */
+function JoinedNote({ overview }: { overview: CategoriesOverview }) {
+  const { t, i18n } = useTranslation();
+  const family = useFamilyHere();
+  const close = useCloseJoinedNote();
+  if (!family || !overview.joinedNote) return null;
+  const shown = overview.groups.filter((g) => !g.isHidden).flatMap(shownOf);
+  const added = shown.filter((c) => c.isNew).map((c) => c.name);
+  const linked = shown.filter((c) => c.isFamily && !c.isNew).length;
+  const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(added);
+  return (
+    <div className={classes.joined} role="status">
+      <IconUsers size={20} stroke={1.7} aria-hidden />
+      <div className={classes.joinedText}>
+        <p>
+          {added.length
+            ? t('categories.family.joinedAdded', { family: family.familyName, names })
+            : t('categories.family.joinedPlain', { family: family.familyName })}
+        </p>
+        <p>{t('categories.family.joinedLinked', { count: linked })}</p>
+      </div>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        aria-label={t('categories.family.closeNote')}
+        loading={close.isPending}
+        onClick={() => {
+          close.mutate(undefined, {
+            onError: () => {
+              notifications.show({ color: 'red', message: t('categories.errors.save') });
+            },
+          });
+        }}
+      >
+        <IconX size={20} stroke={1.7} />
+      </ActionIcon>
+    </div>
   );
 }
 
@@ -127,6 +272,7 @@ function KindFooter({
 }) {
   const { t } = useTranslation();
   const restore = useRestoreGroup();
+  const family = useFamilyHere();
   const hidden = groups.filter((g) => g.kind === kind && g.isHidden);
   return (
     <>
@@ -136,7 +282,11 @@ function KindFooter({
             <li key={g.id} className={classes.hiddenRow}>
               <IconEyeOff size={20} stroke={1.7} aria-hidden />
               <span className={classes.hiddenName}>{g.name}</span>
-              <span className={classes.hiddenLabel}>{t('categories.edit.hiddenGroup')}</span>
+              <span className={classes.hiddenLabel}>
+                {g.hiddenForMe && family
+                  ? t('categories.family.hiddenGroupForMe')
+                  : t('categories.edit.hiddenGroup')}
+              </span>
               <Button
                 variant="quiet"
                 leftSection={<IconEye size={20} stroke={1.7} />}
@@ -184,6 +334,7 @@ function KindFooter({
 export function CategoriesPage() {
   const { t } = useTranslation();
   const categories = useQuery(categoriesQuery);
+  const family = useFamilyPeople(Boolean(categories.data?.inFamily));
   const isWide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
   const [stored, setStored] = useState(readOpen);
   // The group just opened: its tags come out of its row, or in from the right on the desktop
@@ -199,7 +350,7 @@ export function CategoriesPage() {
     </header>
   );
 
-  if (categories.isPending) {
+  if (categories.isPending || family === undefined) {
     return (
       <>
         {head}
@@ -272,10 +423,17 @@ export function CategoriesPage() {
   }
 
   const total = groups.reduce((sum, g) => sum + shownOf(g).length, 0);
-  const summary = t('categories.summary', {
+  const plain = t('categories.summary', {
     categories: t('categories.count', { count: total }),
     groups: t('categories.groupCount', { count: groups.length }),
   });
+  // In a family (F-035): how many of them only you have
+  const summary = family
+    ? t('categories.family.summary', {
+        summary: plain,
+        count: groups.flatMap(shownOf).filter((c) => !c.isFamily).length,
+      })
+    : plain;
 
   const open = openGroups(
     stored,
@@ -300,8 +458,9 @@ export function CategoriesPage() {
   const props = { groups, summary, open, setOpen, fresh, editing, footer };
 
   return (
-    <>
+    <FamilyPeopleContext.Provider value={family}>
       {head}
+      <JoinedNote overview={categories.data} />
       {isWide ? <GroupsBeside {...props} /> : <FoldingGroups {...props} />}
       {category && (
         <CategorySheet
@@ -323,7 +482,7 @@ export function CategoriesPage() {
           }}
         />
       )}
-    </>
+    </FamilyPeopleContext.Provider>
   );
 }
 
@@ -379,7 +538,9 @@ function FoldingGroups({ groups, summary, open, setOpen, fresh, editing, footer 
               }}
             >
               <span className={classes.groupText}>
-                <span className={classes.groupName}>{group.name}</span>
+                <span className={classes.groupName}>
+                  <GroupName group={group} />
+                </span>
                 {!isOpen && <span className={classes.preview}>{preview(group)}</span>}
               </span>
               <span className={cx(classes.count, classes.num)}>{shownOf(group).length}</span>
@@ -438,6 +599,7 @@ function FoldingGroups({ groups, summary, open, setOpen, fresh, editing, footer 
 function GroupsBeside({ groups, summary, open, setOpen, fresh, editing, footer }: GroupsProps) {
   const { t } = useTranslation();
   const preview = usePreview();
+  const family = useFamilyHere();
   const group = groups.find((g) => g.id === open.at(-1)) ?? groups[0];
   if (!group) return null;
   const kindWord = t(`categories.kind.${group.kind}`);
@@ -453,7 +615,9 @@ function GroupsBeside({ groups, summary, open, setOpen, fresh, editing, footer }
         }}
       >
         <span className={classes.groupText}>
-          <span className={classes.groupName}>{g.name}</span>
+          <span className={classes.groupName}>
+            <GroupName group={g} />
+          </span>
           <span className={classes.preview}>{preview(g)}</span>
         </span>
       </UnstyledButton>
@@ -487,10 +651,13 @@ function GroupsBeside({ groups, summary, open, setOpen, fresh, editing, footer }
         >
           <p className={classes.kindLine}>
             {group.name === kindWord ? count : t('categories.kindLine', { kind: kindWord, count })}
+            {family &&
+              !group.isFamily &&
+              `. ${t('categories.family.groupOnlyYours', { others: family.others, count: family.count })}`}
           </p>
           <div className={classes.detailHead}>
             <Title order={2} id="category-group-title" className={classes.detailTitle}>
-              {group.name}
+              <GroupName group={group} />
             </Title>
             <Button
               variant="quiet"

@@ -5,10 +5,10 @@
 | Type | Feature |
 | Milestone | M14 — Family planning |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `feature/F-035-family-categories` |
 | Design | 🎨 3 prototype stories required (Family / Mine on the Categories page, "Share with family", what joining a family adds) |
-| Approved | — |
+| Approved | 2026-12-09, the final prototype (owner: "the prototype for f-035 is approved, build it") |
 
 ## Goal
 When one person in the family adds a category (Pets), the others get it too, so everyone enters the family's money in
@@ -45,24 +45,26 @@ the same categories and the family's reports and budget (F-036) line up. Asked b
 | 4 | A Family category someone has transactions in is removed by another member | Hidden for everyone, as F-029 hides a category with transactions; nobody's transactions change |
 
 ## Acceptance criteria
-- [ ] A person in a family sees each group and category marked Family or Mine on the Categories page.
-- [ ] Adding a Family category (or group) adds it for every member; renaming, moving and hiding it changes it for
+- [x] A person in a family sees each group and category marked Family or Mine on the Categories page.
+- [x] Adding a Family category (or group) adds it for every member; renaming, moving and hiding it changes it for
       everyone; a Mine one changes only for its person.
-- [ ] "Share with family" and "Make it mine" turn one into the other; same-named ones are linked, not doubled.
-- [ ] Joining a family adds its Family categories to the newcomer's; leaving keeps the person's categories as Mine.
-- [ ] The family views (Reports, Transactions, Budget) show a Family category as one row, also after a rename.
-- [ ] People without a family see no change.
+- [x] "Share with family" and "Make it mine" turn one into the other; same-named ones are linked, not doubled.
+- [x] Joining a family adds its Family categories to the newcomer's; leaving keeps the person's categories as Mine.
+- [x] The family views (Reports, Transactions, Budget) show a Family category as one row, also after a rename.
+      (Reports and Transactions; the family's Budget comes with F-036 and uses the same merge.)
+- [x] People without a family see no change.
 
 ## Tasks
 - [x] Answers to Q-016 (owner, 2026-12-05).
 - [x] References and 3 prototype stories (`frontend/src/prototypes/F-035-family-categories/`), 2026-12-09.
-- [ ] Final prototype approved by the owner (I-003).
-- [ ] Data: a family link on groups and categories; the rules in `CategorySet` / the `Family` aggregate; migration
-      linking the existing same-named ones (point 2).
-- [ ] API: changes to a Family category applied to every member's copy in one transaction; joining and leaving.
-- [ ] `FamilyCategories` merges by the link.
-- [ ] UI: Family / Mine on the Categories page, Share / Make it mine, the add form's choice.
-- [ ] Storybook stories; ADR (linked copies vs. one family-owned set).
+- [x] Final prototype approved by the owner (I-003), 2026-12-09.
+- [x] Data: a family link on groups and categories; the rules in `CategorySet` / `FamilySet`; migration
+      `AddFamilyCategories` linking the existing same-named ones (point 2).
+- [x] API: changes to a Family category applied to every member's copy in one transaction; joining and leaving.
+- [x] `FamilyCategories` merges by the link.
+- [x] UI: Family / Mine on the Categories page, Share / Make it mine, the add form's choice.
+- [x] Storybook stories; [ADR 0039](../../../decisions/0039-family-categories-linked-copies.md).
+- [x] Prototype stories deleted (the real stories replace them).
 
 ## Design
 
@@ -99,7 +101,7 @@ you"; sharing a private category warns that it stops being private.
 
 Chosen variant: **Variant 2 "Two runs"**, as it is (owner, 2026-12-09).
 
-### Final prototype (waiting for approval)
+### Final prototype (approved 2026-12-09)
 [Final prototype](http://localhost:6006/?path=/story/prototypes-f-035-family-categories--final&nav=false&panel=false&globals=viewport.value:!undefined): Variant 2. In a family, each family group's tags come in two runs: "The family's: Andriy has
 them too" with the couple's initials, then "Only yours" after a dashed rule; each run ends with its own + Add, so a new
 category is the family's or only yours by where it was added, and its sheet says which ("Andriy gets it too" / "Only
@@ -118,9 +120,22 @@ of yours are now kept in step. Without a family the page is as today.
   keeps one row in the family report.
 - Screens checked in Playwright screenshots (phone / desktop, light / dark).
 
+Done (2026-12-09):
+- Backend: `FamilySetTests` (19, the domain rules), `CategoriesOverviewTests`, `FamilyCategoriesTests` (merging by the
+  link after a rename), `CategoriesControllerTests` (Hide for me, a group's share and Make it mine).
+- Frontend: `CategoriesPage.test.tsx`, "in a family (F-035)": the two runs and marks, adding to the family's run,
+  Share asked again, Hide for me, the joined note closed.
+- E2E: `e2e/family-categories.spec.ts`: Olena adds a family category on the Categories page, Andriy picks it in the
+  quick-add form and spends in it, Olena renames it, the family report has one row with his money; through the API,
+  a Mine one stays hers, Share / Make it mine, Hide for me leaves Andriy's.
+
 ## Notes
 - **Options considered:** (A) one category set owned by the family: leaving would leave the person's transactions
   pointing at categories they no longer have; (B) a checkbox "also add for the family" with nothing kept in step:
   renames drift apart again. Linked copies keep today's model and keep them in step.
 - Comes before F-036 (the family budget plans Family categories).
-- Privacy (F-030): `IsPrivate` groups and categories stay Mine; sharing one asks first.
+- Privacy (F-030): `IsPrivate` groups and categories stay Mine; sharing one asks first. Making a Family one private
+  on the Privacy page makes it Mine (its link is dropped; the others keep their copies).
+- The migration links the groups and categories every member of a family of two or more has with the same group and
+  name (Q-016 point 2). It ran on the `dev` database when the API started on 2026-12-09; on production it runs with
+  the release.

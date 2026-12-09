@@ -5,6 +5,7 @@ using PupBudgetPlanner.Application.Families;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Invitations;
 using PupBudgetPlanner.Infrastructure.Access;
+using PupBudgetPlanner.Infrastructure.Categories;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Families;
@@ -173,8 +174,20 @@ internal sealed class FamilyService(AppDbContext dbContext, TimeProvider clock) 
         return FamilyActionOutcome.Done;
     }
 
-    public Task<FamilyActionOutcome> RemoveAsync(Guid userId, Guid memberId, CancellationToken cancellationToken) =>
-        ChangeAsync(userId, family => family.Remove(userId, memberId), cancellationToken);
+    /// <summary>The one taken out keeps their categories, as their own (F-035).</summary>
+    public async Task<FamilyActionOutcome> RemoveAsync(
+        Guid userId, Guid memberId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var outcome = await ChangeAsync(userId, family => family.Remove(userId, memberId), cancellationToken);
+        if (outcome == FamilyActionOutcome.Done)
+        {
+            await FamilyCategoryLinks.LeaveAsync(dbContext, [memberId], cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return outcome;
+    }
 
     public async Task<FamilyActionOutcome> LeaveAsync(
         Guid userId, LeaveFamilyRequest request, CancellationToken cancellationToken)
@@ -185,15 +198,23 @@ internal sealed class FamilyService(AppDbContext dbContext, TimeProvider clock) 
             return FamilyActionOutcome.NoFamily;
         }
 
+        // The one who leaves keeps their categories, as their own (F-035)
         switch (family.Leave(userId, request.NewOwnerId))
         {
             case LeaveOutcome.Left or LeaveOutcome.HandedOver:
-                await dbContext.SaveChangesAsync(cancellationToken);
+                await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
+                {
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                    await FamilyCategoryLinks.LeaveAsync(dbContext, [userId], cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                }
+
                 return FamilyActionOutcome.Done;
             case LeaveOutcome.Emptied:
                 await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
                 {
                     await FamilyCleanup.DeleteAsync(dbContext, family, clock.GetUtcNow(), cancellationToken);
+                    await FamilyCategoryLinks.LeaveAsync(dbContext, [userId], cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
                 }
 
@@ -277,6 +298,8 @@ internal sealed class FamilyService(AppDbContext dbContext, TimeProvider clock) 
         {
             return FamilyActionOutcome.AlreadyInFamily;
         }
+
+        await FamilyCategoryLinks.JoinAsync(dbContext, userId, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         return FamilyActionOutcome.Done;

@@ -6,12 +6,14 @@ interface CategoryBody {
   groupId: string;
   name: string;
   place: number | null;
+  forFamily?: boolean;
 }
 
 interface GroupBody {
   kind: CategoryKind;
   name: string;
   place: number | null;
+  forFamily?: boolean;
 }
 
 const nameTaken: MockAnswer = {
@@ -30,13 +32,18 @@ function insert<T>(list: T[], item: T, place: number | null | undefined) {
  * The categories API of the stories (F-029), keeping every change while the story is shown, with the API's rules
  * (`CategorySet`): unique names, places among the shown ones, hide instead of delete once used, a group goes only
  * without shown categories and not as the last of its kind. `fail` answers every change with a 500.
+ * In a family (`inFamily`, F-035): a Family one is added for everyone, Hide for me hides only Olena's, removing it for
+ * everyone counts Andriy's transactions too, Share / Make it mine and closing the note after joining.
  */
 export function fakeCategoriesRoutes(
   start: CategoriesOverview,
   { fail = false }: { fail?: boolean } = {},
 ): MockRoutes {
   let groups: CategoryGroup[] = structuredClone(start.groups);
+  let joinedNote = start.joinedNote ?? false;
+  const inFamily = start.inFamily ?? false;
   let next = 1;
+  const done: MockAnswer = { status: 204 };
   const failed: MockAnswer = { status: 500 };
 
   const find = (id: string) => {
@@ -66,20 +73,23 @@ export function fakeCategoriesRoutes(
     group.categories.some((c) => c.id !== self && sameName(c.name, name));
 
   return {
-    '/api/categories': () => ({ json: { groups } }),
+    '/api/categories': () => ({ json: { groups, inFamily, joinedNote } }),
 
     'POST /api/categories': (body) => {
       if (fail) return failed;
-      const { groupId, name, place: at } = body as CategoryBody;
+      const { groupId, name, place: at, forFamily = false } = body as CategoryBody;
       const group = groups.find((g) => g.id === groupId);
       if (!group) return notFound;
+      if (forFamily && !(inFamily && group.isFamily)) return conflict;
       if (clash(group, name)) return nameTaken;
-      const category = {
+      const category: Category = {
         id: `new-${String(next++)}`,
         name,
         isHidden: false,
         transactionCount: 0,
         isPrivate: false,
+        isFamily: forFamily,
+        familyTransactionCount: 0,
       };
       place(group, category, at);
       return { json: { id: category.id } };
@@ -94,21 +104,54 @@ export function fakeCategoriesRoutes(
       if (found.category.isHidden || group.kind !== found.group.kind) return conflict;
       if (clash(group, name, id)) return nameTaken;
       found.category.name = name;
+      // A Family one moved into a group only Olena has makes the group the family's (F-035)
+      if (found.category.isFamily) group.isFamily = true;
       if (group.id !== found.group.id)
         found.group.categories = found.group.categories.filter((c) => c.id !== id);
       place(group, found.category, at);
       return { status: 204 };
     },
 
-    'DELETE /api/categories/{id}': (_, __, { id = '' }) => {
+    'DELETE /api/categories/{id}': (_, query, { id = '' }) => {
       if (fail) return failed;
       const found = find(id);
       if (!found) return notFound;
       const { group, category } = found;
+      const familyOne = inFamily && Boolean(category.isFamily);
+      const forMe = familyOne && query.get('forMe') === 'true';
+      const used =
+        category.transactionCount + (familyOne ? (category.familyTransactionCount ?? 0) : 0);
       group.categories = group.categories.filter((c) => c.id !== id);
-      if (category.transactionCount === 0) return { json: { removal: 'Deleted' } };
-      group.categories.push({ ...category, isHidden: true });
+      if (!forMe && used === 0) return { json: { removal: 'Deleted' } };
+      group.categories.push({ ...category, isHidden: true, hiddenForMe: forMe });
       return { json: { removal: 'Hidden' } };
+    },
+
+    'POST /api/categories/{id}/share': (_, __, { id = '' }) => {
+      if (fail) return failed;
+      const found = find(id);
+      if (!found) return notFound;
+      if (!inFamily) return conflict;
+      found.category.isFamily = true;
+      found.category.isPrivate = false;
+      found.group.isFamily = true;
+      return done;
+    },
+
+    'POST /api/categories/{id}/make-mine': (_, __, { id = '' }) => {
+      if (fail) return failed;
+      const found = find(id);
+      if (!found) return notFound;
+      found.category.isFamily = false;
+      found.category.familyTransactionCount = 0;
+      return done;
+    },
+
+    'POST /api/categories/joined-note/close': () => {
+      if (fail) return failed;
+      joinedNote = false;
+      for (const group of groups) for (const category of group.categories) category.isNew = false;
+      return done;
     },
 
     'POST /api/categories/{id}/restore': (_, __, { id = '' }) => {
@@ -116,14 +159,17 @@ export function fakeCategoriesRoutes(
       const found = find(id);
       if (!found) return notFound;
       found.category.isHidden = false;
+      found.category.hiddenForMe = false;
       found.group.isHidden = false;
+      found.group.hiddenForMe = false;
       place(found.group, found.category, null);
       return { status: 204 };
     },
 
     'POST /api/categories/groups': (body) => {
       if (fail) return failed;
-      const { kind, name, place: at } = body as GroupBody;
+      const { kind, name, place: at, forFamily = false } = body as GroupBody;
+      if (forFamily && !inFamily) return conflict;
       if (groups.some((g) => sameName(g.name, name))) return nameTaken;
       const group: CategoryGroup = {
         id: `new-group-${String(next++)}`,
@@ -131,6 +177,7 @@ export function fakeCategoriesRoutes(
         kind,
         isHidden: false,
         isPrivate: false,
+        isFamily: forFamily,
         categories: [],
       };
       placeGroup(group, at);
@@ -149,11 +196,22 @@ export function fakeCategoriesRoutes(
       return { status: 204 };
     },
 
-    'DELETE /api/categories/groups/{id}': (_, __, { id = '' }) => {
+    'DELETE /api/categories/groups/{id}': (_, query, { id = '' }) => {
       if (fail) return failed;
       const group = groups.find((g) => g.id === id);
       if (!group) return notFound;
       const removal = groupRemoval(group, groups);
+      if (inFamily && group.isFamily && query.get('forMe') === 'true') {
+        // Hide for me (F-035): with its shown categories, which come back with it
+        if ('cannot' in removal && removal.cannot === 'last') return conflict;
+        for (const category of shownOf(group)) {
+          category.isHidden = true;
+          category.hiddenForMe = true;
+        }
+        group.isHidden = true;
+        group.hiddenForMe = true;
+        return { json: { removal: 'Hidden' } };
+      }
       if ('cannot' in removal) return conflict;
       if (removal.can === 'delete') {
         groups = groups.filter((g) => g.id !== id);
@@ -167,8 +225,34 @@ export function fakeCategoriesRoutes(
       if (fail) return failed;
       const group = groups.find((g) => g.id === id);
       if (!group) return notFound;
+      if (group.hiddenForMe)
+        for (const category of group.categories.filter((c) => c.hiddenForMe)) {
+          category.isHidden = false;
+          category.hiddenForMe = false;
+        }
       group.isHidden = false;
+      group.hiddenForMe = false;
       return { status: 204 };
+    },
+
+    'POST /api/categories/groups/{id}/share': (_, __, { id = '' }) => {
+      if (fail) return failed;
+      const group = groups.find((g) => g.id === id);
+      if (!group) return notFound;
+      if (!inFamily) return conflict;
+      group.isFamily = true;
+      group.isPrivate = false;
+      for (const category of shownOf(group)) if (!category.isPrivate) category.isFamily = true;
+      return done;
+    },
+
+    'POST /api/categories/groups/{id}/make-mine': (_, __, { id = '' }) => {
+      if (fail) return failed;
+      const group = groups.find((g) => g.id === id);
+      if (!group) return notFound;
+      group.isFamily = false;
+      for (const category of group.categories) category.isFamily = false;
+      return done;
     },
   };
 }

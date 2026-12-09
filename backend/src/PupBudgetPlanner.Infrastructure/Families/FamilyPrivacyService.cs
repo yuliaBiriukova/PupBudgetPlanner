@@ -44,6 +44,12 @@ internal sealed class FamilyPrivacyService(AppDbContext dbContext) : IFamilyPriv
         }
 
         category.IsPrivate = isPrivate;
+        if (isPrivate)
+        {
+            // A private one is only the person's (F-035): the others keep their copies
+            category.FamilyLink = null;
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
@@ -52,7 +58,7 @@ internal sealed class FamilyPrivacyService(AppDbContext dbContext) : IFamilyPriv
     public async Task<bool> KeepGroupAsync(
         Guid userId, Guid groupId, bool isPrivate, CancellationToken cancellationToken)
     {
-        var group = await dbContext.CategoryGroups.SingleOrDefaultAsync(
+        var group = await dbContext.CategoryGroups.Include(categoryGroup => categoryGroup.Categories).SingleOrDefaultAsync(
             categoryGroup => categoryGroup.Id == groupId && categoryGroup.UserId == userId, cancellationToken);
         if (group is null)
         {
@@ -60,6 +66,16 @@ internal sealed class FamilyPrivacyService(AppDbContext dbContext) : IFamilyPriv
         }
 
         group.IsPrivate = isPrivate;
+        if (isPrivate)
+        {
+            // A private group is only the person's, with its categories (F-035): the others keep their copies
+            group.FamilyLink = null;
+            foreach (var category in group.Categories)
+            {
+                category.FamilyLink = null;
+            }
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
