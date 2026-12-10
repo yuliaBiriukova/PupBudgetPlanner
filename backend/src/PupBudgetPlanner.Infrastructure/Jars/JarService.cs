@@ -416,10 +416,10 @@ internal sealed class JarService(
     }
 
     /// <summary>
-    /// Who saves in the family's jars: the family, the viewer first and the others in the order they joined, then anyone
-    /// else whose accounts have money in them or who started or shared one, with their names.
+    /// Who saves in the family's jars: the family, the viewer first and the others in the order they joined (members),
+    /// then anyone else whose accounts have money in them or who started or shared one, with their names.
     /// </summary>
-    private async Task<IReadOnlyList<(Guid Id, string Name)>> PeopleAsync(
+    private async Task<IReadOnlyList<(Guid Id, string Name, bool IsMember)>> PeopleAsync(
         Guid userId,
         Guid? familyId,
         IReadOnlyList<Jar> jars,
@@ -436,13 +436,13 @@ internal sealed class JarService(
         var names = await dbContext.Users.AsNoTracking()
             .Where(user => ids.Contains(user.Id))
             .ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
-        return ids.Select(id => (id, names.GetValueOrDefault(id) ?? string.Empty)).ToList();
+        return ids.Select(id => (id, names.GetValueOrDefault(id) ?? string.Empty, members.Contains(id))).ToList();
     }
 
     /// <summary>
     /// A family jar's own part (F-037): who started or shared it, each one's part with where it lies, and whether it can
-    /// be the viewer's own again. Everyone in the family is listed; someone who left only while they still have money in
-    /// it.
+    /// be the viewer's own again. Everyone in the family is listed, also before they put money in; someone who left only
+    /// while they still have money in it (leaving moves their part out, so it adds up to nothing).
     /// </summary>
     private static JarFamilyItem FamilyOf(
         Jar jar,
@@ -450,11 +450,14 @@ internal sealed class JarService(
         IReadOnlyList<JarMove> moves,
         IReadOnlyDictionary<Guid, Guid> ownerOf,
         Dictionary<Guid, Account> accounts,
-        IReadOnlyList<(Guid Id, string Name)> people)
+        IReadOnlyList<(Guid Id, string Name, bool IsMember)> people)
     {
         var parts = JarParts.Of(moves, ownerOf).ToDictionary(part => part.PersonId);
         var listed = people
-            .Where(person => person.Id == userId || parts.ContainsKey(person.Id) || person.Id == jar.UserId)
+            .Where(person =>
+                person.Id == userId
+                || person.IsMember
+                || (parts.TryGetValue(person.Id, out var part) && part.Amount != 0))
             .Select(person =>
             {
                 var part = parts.GetValueOrDefault(person.Id);

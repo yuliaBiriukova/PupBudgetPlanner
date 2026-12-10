@@ -1,0 +1,139 @@
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
+import { antiforgery, BASE_URL, newPerson, signUpThroughApi } from './auth.ts';
+
+// F-037. Olena starts a family jar, Andriy joins her family and puts money in it from his own account; when he leaves,
+// his part goes with him into a jar of his own. cleanup.teardown.ts deletes both people and the invite link.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** Kyiv's today and its month, as the API counts them. */
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+const month = today.slice(0, 7);
+
+/** The app writes thousands with no-break spaces: `20 000 ₴`. */
+const money = (value: number) =>
+  `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₴`;
+
+async function send<T>(
+  request: APIRequestContext,
+  method: 'post' | 'put',
+  url: string,
+  data: object,
+): Promise<T | null> {
+  const response = await request[method](url, { headers: await antiforgery(request), data });
+  expect(response.ok(), `${method} ${url}: ${String(response.status())}`).toBe(true);
+  return response.status() === 204 ? null : ((await response.json()) as T);
+}
+
+/** A wallet of 50 000 ₴ since the month's first day. */
+async function wallet(request: APIRequestContext) {
+  const account = await send<{ id: string }>(request, 'post', '/api/accounts', {
+    name: 'Wallet',
+    currency: 'UAH',
+    source: 'Cash',
+    sourceName: null,
+    bankName: null,
+    openingBalance: 50_000,
+    openingDate: `${month}-01`,
+    cardStyle: 'Envelope',
+  });
+  return account?.id ?? '';
+}
+
+/** Olena (the page's person) starts a family and Andriy joins it with her link; each has a wallet. */
+async function kovalenko(page: Page) {
+  const olena = { ...newPerson('famjars-owner'), displayName: 'Olena' };
+  expect((await signUpThroughApi(page.request, olena)).ok()).toBe(true);
+  await wallet(page.request);
+  await send(page.request, 'post', '/api/family', { name: 'E2E Kovalenko' });
+  const link = await send<{ token: string }>(page.request, 'post', '/api/family/invitations', {
+    note: 'E2E Andriy',
+  });
+  const andriyApi = await playwrightRequest.newContext({ baseURL: BASE_URL });
+  const andriy = { ...newPerson('famjars-member'), displayName: 'Andriy' };
+  expect((await signUpThroughApi(andriyApi, andriy)).ok()).toBe(true);
+  await send(andriyApi, 'post', '/api/family/join', { token: link?.token });
+  return { andriyApi, andriysWallet: await wallet(andriyApi) };
+}
+
+interface JarItem {
+  id: string;
+  name: string;
+  saved: number;
+  family: { people: { name: string; saved: number }[] } | null;
+}
+
+async function jarsOf(request: APIRequestContext) {
+  return (await (await request.get('/api/jars')).json()) as JarItem[];
+}
+
+test('two people fill one family jar, each from their own account, and each keeps their part on leaving', async ({
+  page,
+}) => {
+  const { andriyApi, andriysWallet } = await kovalenko(page);
+  try {
+    // Olena adds a jar for the family and puts 5 000 in it from her wallet
+    await page.goto('/jars');
+    await expect(page.getByRole('heading', { level: 1, name: 'Jars' })).toBeVisible();
+    await page.getByRole('button', { name: 'New jar' }).first().click();
+    let dialog = page.getByRole('dialog', { name: 'New jar' });
+    await dialog.getByText('The family’s', { exact: true }).click();
+    await expect(dialog.getByText('Andriy sees it too')).toBeVisible();
+    await dialog.getByLabel('Name').fill('Sofa');
+    await dialog.getByLabel('Goal (optional)').fill('20000');
+    await dialog.getByRole('button', { name: 'Add jar' }).click();
+    await expect(page.getByText('Sofa added for the family')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Put in Sofa' }).click();
+    dialog = page.getByRole('dialog', { name: 'Put into Sofa' });
+    await dialog.getByLabel('Amount', { exact: true }).fill('5000');
+    await dialog.getByRole('button', { name: `Put in ${money(5_000)}` }).click();
+    await expect(page.getByText(`${money(5_000)} put into Sofa`)).toBeVisible();
+
+    // Andriy sees the family's jar and puts 3 000 in it from his own wallet
+    const sofa = (await jarsOf(andriyApi)).find((jar) => jar.name === 'Sofa');
+    expect(sofa?.family).not.toBeNull();
+    await send(andriyApi, 'post', `/api/jars/${sofa?.id ?? ''}/moves`, {
+      action: 'In',
+      accountId: andriysWallet,
+      amount: 3_000,
+      toJarId: null,
+    });
+
+    // Olena's page: the jar holds both, says who else saves in it, and her own money stays hers
+    await page.reload();
+    const tile = page.getByTestId('jar-tile').filter({ hasText: 'Sofa' });
+    await expect(tile).toContainText(money(8_000));
+    await expect(tile).toContainText('With Andriy');
+    await expect(page.getByTestId('jars-set-aside')).toHaveText(money(5_000));
+
+    await tile.click();
+    dialog = page.getByRole('dialog', { name: 'Sofa' });
+    await expect(dialog.getByText('Saved together')).toBeVisible();
+    await expect(dialog.getByRole('list').first()).toContainText(`You63%${money(5_000)}`);
+    await expect(dialog.getByRole('list').first()).toContainText(`Andriy38%${money(3_000)}`);
+    await expect(dialog.getByText('Wallet, Andriy’s')).toBeVisible();
+    await dialog.getByRole('button', { name: /^History/ }).click();
+    await expect(dialog.getByText('Andriy put in from Wallet')).toBeVisible();
+    await expect(dialog.getByText('You put in from Wallet')).toBeVisible();
+    await expect(dialog.getByText('You started the jar')).toBeVisible();
+    await expect(dialog).toContainText(`You can take out only your ${money(5_000)}`);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    // Andriy leaves keeping his part: a Sofa of his own with his 3 000; the family's holds Olena's 5 000
+    await send(andriyApi, 'post', '/api/family/leave', { newOwnerId: null, keepJarParts: true });
+    const andriys = (await jarsOf(andriyApi)).find((jar) => jar.name === 'Sofa');
+    expect(andriys).toMatchObject({ saved: 3_000, family: null });
+    await page.reload();
+    await expect(tile).toContainText(money(5_000));
+    await expect(tile).not.toContainText('With Andriy');
+  } finally {
+    await andriyApi.dispose();
+  }
+});
