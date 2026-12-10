@@ -2,6 +2,24 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-10 (F-037: family jars, design round 1)
+
+**Done**
+- F-037 started on `feature/F-037-family-jars`. References from Mobbin (PayPal and Cash App pools, Copilot, Monzo, N26,
+  Chime) and a brief in the description file.
+- Three prototype stories in `frontend/src/prototypes/F-037-family-jars/` (*Prototypes / F-037 Family jars*) on the
+  real app as Olena and Andriy: 1 "Layers in the glass", 2 "Two shelves", 3 "Your part, the family's in the lens". Each
+  has the family jar's window (parts, where it lies with a Hidden account unnamed, history with who), New jar with
+  *Mine / The family's*, and *Share with family* in a personal jar's form.
+- Checked with the design check (360–1440 px, light and dark, axe) and screenshots of the window, the form and the lens
+  at 375 and 1440 px, light and dark. No test data was made (Storybook's fake API only).
+
+- The owner picked variant 1 without changes; the final prototype story (*Final prototype*) is variant 1, passing the
+  design check.
+
+**Next**
+- The owner's approval of the final prototype before any code.
+
 ## 2026-12-10 (B-031: ASP.NET Core security update)
 
 **Done**

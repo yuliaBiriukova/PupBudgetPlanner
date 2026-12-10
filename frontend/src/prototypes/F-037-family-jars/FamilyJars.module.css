@@ -1,0 +1,197 @@
+/* F-037 prototype: what a family jar adds to F-034's page. Theme colours and Mantine's palette only; sizes even */
+
+/* The glass filled in layers: your part at the bottom in the jar's colour, the others' over it in its tint */
+.body {
+  position: relative;
+  display: grid;
+  place-items: start center;
+  width: 112px;
+  height: 122px;
+  padding-top: 20px;
+  overflow: hidden;
+  border: 2px solid var(--pup-color-field-border);
+  border-radius: 28px 28px 32px 32px;
+  background: var(--pup-color-surface);
+}
+
+.layer {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.layerYou {
+  bottom: 0;
+  height: var(--you);
+  background: var(--jar);
+}
+
+.layerOther {
+  bottom: var(--you);
+  height: var(--other);
+  background: var(--jar-soft);
+  border-top: 2px solid var(--jar);
+}
+
+/* Variant 3: only your part is filled; the others' is the line it would reach */
+.layerGhost {
+  bottom: var(--you);
+  height: var(--other);
+  border-top: 2px dashed var(--jar);
+}
+
+.glassIcon {
+  position: relative;
+  display: inline-flex;
+  color: var(--jar-text);
+}
+
+.goalCell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.with {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--mantine-color-text);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 8px;
+  margin: 0;
+  color: var(--mantine-color-text);
+}
+
+.parts dt {
+  color: var(--mantine-color-dimmed);
+  text-align: right;
+}
+
+.parts dd {
+  margin: 0;
+  text-align: left;
+}
+
+/* ---------- Variant 2: the family's shelf, then yours ---------- */
+.shelfHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.shelfHead h2 {
+  margin: 0;
+  font-family: var(--pup-font-display);
+  font-size: 20px;
+  font-weight: 300;
+}
+
+.shelfHead p {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+.rule {
+  margin: 8px 0 24px;
+  border: 0;
+  border-top: 2px dashed var(--pup-color-rule);
+}
+
+/* ---------- The window of a family jar ---------- */
+.split {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pup-color-rule);
+}
+
+.split > span {
+  height: 100%;
+}
+
+.splitYou {
+  background: var(--jar);
+}
+
+.splitOther {
+  background: var(--jar-soft);
+}
+
+.who {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.who li {
+  display: contents;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.share {
+  min-width: 40px;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  text-align: right;
+}
+
+.yourPart {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+.rowWho {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.onlyYours {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+.whose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pup-color-rule);
+}
+
+.whoseRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.whoseRow p {
+  margin: 0;
+}
