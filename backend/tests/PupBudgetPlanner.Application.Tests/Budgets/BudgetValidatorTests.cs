@@ -72,4 +72,15 @@ public sealed class BudgetValidatorTests
         BudgetReminder.MessageFor(new DateOnly(2026, 12, 1), null).Body
             .Should().Be("Set what you can spend this month and see what's left.");
     }
+
+    [Fact]
+    public void The_family_reminder_says_the_familys_month_and_which_plan_to_start_from()
+    {
+        var message = BudgetReminder.FamilyMessageFor(new DateOnly(2026, 12, 1), new DateOnly(2026, 11, 1));
+
+        message.Should().Be(new PushMessage(
+            "Plan the family's December",
+            "Start from November's family plan and change what you need.",
+            "/budget"));
+    }
 }

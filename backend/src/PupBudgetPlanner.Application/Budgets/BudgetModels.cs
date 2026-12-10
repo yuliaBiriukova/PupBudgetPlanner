@@ -98,6 +98,9 @@ public enum BudgetOutcome
 
     /// <summary>No NBU rate today for the jar's currency, to check it against the month's total (I-039).</summary>
     NoRate,
+
+    /// <summary>The person isn't in a family, so there is no family's budget (F-036).</summary>
+    NoFamily,
 }
 
 public sealed record BudgetResult(BudgetOutcome Outcome, BudgetOverflow? Overflow = null)

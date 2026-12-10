@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IBudgetService, BudgetService>();
+        services.AddScoped<IFamilyBudgetService, FamilyBudgetService>();
         services.AddScoped<IJarService, JarService>();
         services.AddReminders(configuration);
 

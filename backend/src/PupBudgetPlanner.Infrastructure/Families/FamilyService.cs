@@ -5,6 +5,7 @@ using PupBudgetPlanner.Application.Families;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Invitations;
 using PupBudgetPlanner.Infrastructure.Access;
+using PupBudgetPlanner.Infrastructure.Budgets;
 using PupBudgetPlanner.Infrastructure.Categories;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
@@ -179,9 +180,16 @@ internal sealed class FamilyService(AppDbContext dbContext, TimeProvider clock) 
         Guid userId, Guid memberId, CancellationToken cancellationToken)
     {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var joined = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.UserId == memberId)
+            .Select(member => new { member.FamilyId, member.JoinedAt })
+            .SingleOrDefaultAsync(cancellationToken);
         var outcome = await ChangeAsync(userId, family => family.Remove(userId, memberId), cancellationToken);
         if (outcome == FamilyActionOutcome.Done)
         {
+            // Their spending still counts in the family's budget until today (F-036)
+            await FamilyDepartures.RecordAsync(
+                dbContext, joined!.FamilyId, memberId, joined.JoinedAt, clock.GetUtcNow(), cancellationToken);
             await FamilyCategoryLinks.LeaveAsync(dbContext, [memberId], cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -199,12 +207,16 @@ internal sealed class FamilyService(AppDbContext dbContext, TimeProvider clock) 
         }
 
         // The one who leaves keeps their categories, as their own (F-035)
+        var joinedAt = family.Members.FirstOrDefault(member => member.UserId == userId)?.JoinedAt;
         switch (family.Leave(userId, request.NewOwnerId))
         {
             case LeaveOutcome.Left or LeaveOutcome.HandedOver:
                 await using (var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken))
                 {
                     await dbContext.SaveChangesAsync(cancellationToken);
+                    // Their spending still counts in the family's budget until today (F-036)
+                    await FamilyDepartures.RecordAsync(
+                        dbContext, family.Id, userId, joinedAt!.Value, clock.GetUtcNow(), cancellationToken);
                     await FamilyCategoryLinks.LeaveAsync(dbContext, [userId], cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
                 }

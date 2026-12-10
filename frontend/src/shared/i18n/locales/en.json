@@ -1109,7 +1109,11 @@
       "startFrom": "Start from {{from}}",
       "startEmpty": "Start empty",
       "started": "{{month}} starts from {{from}}’s plan. Change what you need.",
-      "error": "Couldn’t plan the month. Check the connection and try again."
+      "error": "Couldn’t plan the month. Check the connection and try again.",
+      "title_family": "The family’s {{month}} has no budget yet",
+      "text_family": "Set a total for the family’s month, or a budget for one of the family’s groups or categories. Anyone in the family can change it.",
+      "textFrom_family": "Start from the family’s {{from}}: the same total, groups and categories. Then anyone in the family can change any line.",
+      "started_family": "The family’s {{month}} starts from {{from}}’s plan. Change what you need."
     },
     "hero": {
       "left": "Left of {{total}}",
@@ -1185,7 +1189,8 @@
     },
     "banner": {
       "text": "<b>{{month}} has no budget yet.</b> Start from {{from}}’s plan and change what you need.",
-      "startFrom": "Start from {{from}}"
+      "startFrom": "Start from {{from}}",
+      "text_family": "<b>The family’s {{month}} has no budget yet.</b> Start from {{from}}’s family plan; it’s planned for everyone."
     },
     "summary": {
       "title": "Budget",
@@ -1216,6 +1221,18 @@
       "now": "now",
       "pushTitle": "Plan {{month}}’s budget",
       "pushBody": "Start from {{from}}’s and change what you need."
+    },
+    "family": {
+      "plan": "The family’s plan.",
+      "anyone": "Anyone in the family can change it.",
+      "private": "Some of {{names}} money is private and isn’t counted.",
+      "yours": "your",
+      "you": "You",
+      "whoSpent": "Who spent it",
+      "left": "(left the family)",
+      "formYours": "{{name}}, yours",
+      "formFamily": "{{name}} for the family",
+      "formFamilyMonth": "The family’s month"
     }
   },
   "jars": {

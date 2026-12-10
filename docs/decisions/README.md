@@ -44,6 +44,7 @@ decision — write a new ADR that supersedes it.
 | [0037](0037-monthly-budget-and-web-push.md) | The monthly budget: a month's total, group and category budgets stored, spent worked out on each read, each level within the one above; the reminder on the 1st as web push encrypted and signed with .NET's own crypto, sent by a cron-job.org job | Accepted |
 | [0038](0038-saving-jars.md) | Saving jars: money set aside inside real accounts as a history of moves (in the jar's currency and the account's), free money worked out on each read; jars planned in the month within its total, not spending; the month's saved money two ways | Accepted |
 | [0039](0039-family-categories-linked-copies.md) | Family categories as linked copies in every member's set: a shared link on groups and categories, Family while another member carries it; changes to all copies in one save; Hide for me; joining links or adds; family views merge by the link | Accepted |
+| [0040](0040-family-budget-planned-by-links.md) | Family budget: one plan per family and month, kept by category links; every member's expenses mapped to the link and converted to the owner's report currency; Hidden and private left out; departures keep a leaver's expenses until they left | Accepted |
 
 Template for new ADRs:
 

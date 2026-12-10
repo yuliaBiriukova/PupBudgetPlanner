@@ -27,6 +27,7 @@ import {
 } from './budgetApi';
 import classes from './Budget.module.css';
 import { IssueText } from './parts';
+import { usePlanScope } from './scope';
 
 const bold = { b: <b /> };
 
@@ -70,7 +71,7 @@ export function EditBudgetDialog({
   const { t } = useTranslation();
   const money = moneyIn(data.currency);
   const overflowText = useOverflowText(data.currency);
-  const save = useSetBudget(data.month);
+  const save = useSetBudget(data.month, usePlanScope());
   const group =
     target.kind === 'group'
       ? lines.groups.find((g) => g.id === target.id)
@@ -233,7 +234,7 @@ export function NewBudgetDialog({
   const { t } = useTranslation();
   const money = moneyIn(data.currency);
   const overflowText = useOverflowText(data.currency);
-  const save = useSetBudget(data.month);
+  const save = useSetBudget(data.month, usePlanScope());
   const [picked, setPicked] = useState<string | null>(categoryId ?? null);
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);

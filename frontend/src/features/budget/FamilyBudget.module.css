@@ -1,0 +1,135 @@
+/* The family's plan on the Budget page (F-036): only the new parts; the rest is Budget.module.css */
+
+/* A line's sub-row: "… of …" and whose the spending is */
+.sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+/* On the phone whose it is goes under "… of …" on every line alike, not only where it doesn't fit */
+@media (max-width: 47.99em) {
+  .sub {
+    flex-direction: column;
+  }
+}
+
+/* The bar in pieces, one per person */
+.split {
+  display: flex;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pup-color-rule);
+}
+
+.split[data-thick] {
+  height: 8px;
+}
+
+.split > span {
+  height: 100%;
+}
+
+/* Each person's shade: you in the text colour, the others lighter */
+:is(.split, .whose, .people) [data-shade='0'] {
+  background: var(--mantine-color-text);
+}
+
+:is(.split, .whose, .people) [data-shade='1'] {
+  background: color-mix(in srgb, var(--mantine-color-text) 50%, var(--pup-color-surface));
+}
+
+:is(.split, .whose, .people) [data-shade='2'] {
+  background: color-mix(in srgb, var(--mantine-color-text) 32%, var(--pup-color-surface));
+}
+
+:is(.split, .whose, .people) [data-shade='3'] {
+  background: color-mix(in srgb, var(--mantine-color-text) 20%, var(--pup-color-surface));
+}
+
+.split[data-over] > [data-shade='0'] {
+  background: var(--pup-color-expense);
+}
+
+.split[data-over] > [data-shade='1'] {
+  background: color-mix(in srgb, var(--pup-color-expense) 50%, var(--pup-color-surface));
+}
+
+.split[data-over] > [data-shade='2'] {
+  background: color-mix(in srgb, var(--pup-color-expense) 32%, var(--pup-color-surface));
+}
+
+.split[data-over] > [data-shade='3'] {
+  background: color-mix(in srgb, var(--pup-color-expense) 20%, var(--pup-color-surface));
+}
+
+.whose {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.whose > span,
+.people dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.whose i,
+.people i {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* The left column's panel: Who spent it */
+.panel {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--pup-color-rule);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--pup-color-surface);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--pup-font-display);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+.people {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.people > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.people dd {
+  margin: 0;
+}
+
+/* The quick-add form: yours and the family's "left", one under the other, 12 px apart (the line's 6 and 6 more) */
+.one {
+  display: grid;
+  gap: 6px;
+}
+
+.one + .one {
+  margin-top: 6px;
+}

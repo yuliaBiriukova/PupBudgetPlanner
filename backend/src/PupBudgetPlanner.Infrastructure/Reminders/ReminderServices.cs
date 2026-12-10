@@ -54,23 +54,43 @@ internal sealed class BudgetReminderService(
 
         var today = Kyiv.Today(clock);
         var month = new DateOnly(today.Year, today.Month, 1);
-        // Devices not reminded this month whose people haven't planned it yet
+        // Devices not reminded this month whose people haven't planned it yet, or whose family hasn't planned its month
+        // though it planned one before (F-036)
         var devices = await dbContext.PushSubscriptions
             .Where(device => device.RemindedFor != month)
-            .Where(device => !dbContext.BudgetMonths.Any(plan => plan.UserId == device.UserId && plan.Month == month))
+            .Where(device =>
+                !dbContext.BudgetMonths.Any(plan => plan.UserId == device.UserId && plan.Month == month) ||
+                dbContext.FamilyMembers.Any(member => member.UserId == device.UserId &&
+                    !dbContext.FamilyBudgetMonths.Any(plan => plan.FamilyId == member.FamilyId && plan.Month == month) &&
+                    dbContext.FamilyBudgetMonths.Any(plan => plan.FamilyId == member.FamilyId && plan.Month < month)))
             .ToListAsync(cancellationToken);
         var userIds = devices.Select(device => device.UserId).Distinct().ToList();
+        var plannedOwn = await dbContext.BudgetMonths.AsNoTracking()
+            .Where(plan => userIds.Contains(plan.UserId) && plan.Month == month)
+            .Select(plan => plan.UserId)
+            .ToListAsync(cancellationToken);
         var lastPlanned = await dbContext.BudgetMonths.AsNoTracking()
             .Where(plan => userIds.Contains(plan.UserId) && plan.Month < month)
             .GroupBy(plan => plan.UserId)
             .Select(plans => new { UserId = plans.Key, Month = plans.Max(plan => plan.Month) })
             .ToDictionaryAsync(last => last.UserId, last => last.Month, cancellationToken);
+        var familyLastPlanned = await (
+                from member in dbContext.FamilyMembers
+                where userIds.Contains(member.UserId)
+                join plan in dbContext.FamilyBudgetMonths on member.FamilyId equals plan.FamilyId
+                where plan.Month < month
+                group plan by member.UserId
+                into plans
+                select new { UserId = plans.Key, Month = plans.Max(plan => plan.Month) })
+            .ToDictionaryAsync(last => last.UserId, last => last.Month, cancellationToken);
 
         int sent = 0, removed = 0, failed = 0;
         foreach (var device in devices)
         {
-            var message = BudgetReminder.MessageFor(
-                month, lastPlanned.TryGetValue(device.UserId, out var last) ? last : null);
+            // Their own month first; once it is planned, the family's
+            var message = plannedOwn.Contains(device.UserId) && familyLastPlanned.TryGetValue(device.UserId, out var family)
+                ? BudgetReminder.FamilyMessageFor(month, family)
+                : BudgetReminder.MessageFor(month, lastPlanned.TryGetValue(device.UserId, out var last) ? last : null);
             switch (await sender.SendAsync(device, message, cancellationToken))
             {
                 case PushDelivery.Sent:
