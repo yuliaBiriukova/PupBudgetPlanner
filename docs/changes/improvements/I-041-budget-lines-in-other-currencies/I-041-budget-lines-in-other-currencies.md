@@ -4,11 +4,11 @@
 |---|---|
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
-| Priority | Medium (proposed; waits for the owner) |
-| Status | Todo |
+| Priority | Medium (owner confirmed 2026-12-10) |
+| Status | In progress |
 | Branch | `improvement/I-041-budget-lines-in-other-currencies` |
-| Design | proposed: no prototype round, as I-039: the dialog gets a currency next to the amount, rows show "$1 000 ≈ 41 350 ₴"; screenshots sent to the owner before the PR (the owner decides, question 6) |
-| Approved | — |
+| Design | no prototype round (owner, 2026-12-10), as I-039: the dialog gets a currency next to the amount, rows show "$1 000 ≈ 41 350 ₴"; screenshots sent to the owner before the PR |
+| Approved | 2026-12-10 ("Approved, build it": the description and Claude's proposals to questions 1–6) |
 
 ## Goal
 
@@ -21,7 +21,7 @@ currency (the plan's), and it can be changed, e.g. to dollars. The line keeps it
 jar's plan does since I-039. This also answers Q-019: the family's plan stays in the owner's report currency and gets
 no picker of its own; a line that needs another currency gets one.
 
-## Acceptance criteria (proposed)
+## Acceptance criteria
 - [ ] The category's budget dialog has a currency beside the amount, the plan's currency by default; any currency the
       NBU has a rate for can be picked.
 - [ ] The line keeps its amount in that currency ($1 000). Its row shows the amount and what's left in it, with the
@@ -38,15 +38,15 @@ no picker of its own; a line that needs another currency gets one.
 ## Questions for the owner
 | # | Question | Claude's proposal |
 |---|---|---|
-| 1 | Priority? | Medium: hryvnia amounts work meanwhile, they just drift with the rate |
-| 2 | Only a category's budget, or a group's and the month's total too? | **Only a category's** (rent, a dollar subscription). A group or the total sums many lines; in another currency its rules and bars get hard to read |
-| 3 | Both plans, the person's own and the family's? | **Both**: it is the same dialog |
-| 4 | "Defaults to user's default currency": the plan's currency, i.e. the report currency? In the family's plan the owner's report currency (F-036), or the person's own? | **The plan's currency** in both: yours in your plan, the family's (the owner's report currency) in the family's. With one currency per plan its sums stay one currency |
-| 5 | Should Q-019 (a picker for the family plan's own currency) be closed by this? | **Yes**: no picker for the whole plan; per line instead |
-| 6 | Prototype round? | **No**, as I-039: the dialog and rows keep their look; screenshots of the built screens sent before the PR. A 🎨 round if you want to see variants of the currency control first |
+| 1 | Priority? | Medium: hryvnia amounts work meanwhile, they just drift with the rate **Owner agreed, 2026-12-10** |
+| 2 | Only a category's budget, or a group's and the month's total too? | **Only a category's** (rent, a dollar subscription). A group or the total sums many lines; in another currency its rules and bars get hard to read **Owner agreed, 2026-12-10** |
+| 3 | Both plans, the person's own and the family's? | **Both**: it is the same dialog **Owner agreed, 2026-12-10** |
+| 4 | "Defaults to user's default currency": the plan's currency, i.e. the report currency? In the family's plan the owner's report currency (F-036), or the person's own? | **The plan's currency** in both: yours in your plan, the family's (the owner's report currency) in the family's. With one currency per plan its sums stay one currency **Owner agreed, 2026-12-10** |
+| 5 | Should Q-019 (a picker for the family plan's own currency) be closed by this? | **Yes**: no picker for the whole plan; per line instead **Owner agreed, 2026-12-10** |
+| 6 | Prototype round? | **No**, as I-039: the dialog and rows keep their look; screenshots of the built screens sent before the PR. A 🎨 round if you want to see variants of the currency control first **Owner agreed, 2026-12-10** |
 
 ## Tasks
-- [ ] Owner answers the questions and approves the change; date recorded above.
+- [x] Owner answers the questions and approves the change; date recorded above.
 - [ ] Backend: a category line's currency in `budget_months` and `family_budget_months` (migration); `BudgetBuilder`
       counts its spending in it and converts it for the group's and total's rules; ADR 0037 / 0040 updated.
 - [ ] Frontend: the currency beside the amount in the category dialog; rows, the quick-add form and the Transactions
