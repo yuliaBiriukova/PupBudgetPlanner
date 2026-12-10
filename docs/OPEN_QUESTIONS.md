@@ -6,7 +6,6 @@ When a question is answered, move it to "Answered" with the answer and date, and
 
 | ID | Question | Proposal | Blocks |
 |----|----------|----------|--------|
-| Q-019 | Family budget (F-036): Q-017 said the family owner picks the family's currency, but the approved prototype had no picker, so the family's plan is in the owner's report currency. Add a picker? | Owner's idea (2026-12-09): no picker for the whole plan; a category's budget gets its own currency in its dialog, the plan's by default (rent in dollars). Planned as [I-041](changes/improvements/I-041-budget-lines-in-other-currencies/I-041-budget-lines-in-other-currencies.md#questions-for-the-owner); closed once the owner answers its questions | Nothing |
 
 ## Answered
 
