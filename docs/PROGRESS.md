@@ -2,6 +2,34 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-10 (F-037: family jars, built)
+
+**Done**
+- The owner approved the final prototype ("prototype for f-037 is approved, build it"). Asked where the family's plan
+  for jars goes, the owner decided: "My jars show in my budget plan and family jars in family budget plan" (Q-018 point
+  5 changed); the month's saved money still goes into family jars too (point 6, Claude's reading).
+- API (ADR 0041): a jar owned by a family (`Jar.FamilyId`, `SharedAt`), each move's person by whose account it is on,
+  each one's part and places (another's Hidden account unnamed), Share with family and Make it mine, the family month's
+  jar lines (`family_jar_budgets`, migration `AddFamilyJars`), leaving with `keepJarParts`, and what happens to family
+  jars when someone is removed, an account is deleted or the family is.
+- App: the family's jars first on the Jars page, the glass in layers with "With Andriy"; the family jar's window (saved
+  together, who put in what, where it lies, history with who); *Mine / The family's* in New jar; *Share with family* and
+  *Make it mine* in the form; the family month's *Jars* card; the leave dialog's choice for your part. Stories for each;
+  the prototype stories deleted.
+- Found by the E2E test and fixed: someone who left still showed in the jar with nothing in it, and a member who hadn't
+  put money in yet didn't show. Now everyone in the family is listed, and someone who left only while they have money in
+  it.
+- Tests: backend 811 unit tests; frontend unit tests (the family jar's page, window, form, the family month's card and
+  the leave dialog); E2E `family-jars.spec.ts` (two people fill one jar, one leaves keeping their part). Screens checked
+  with the design check and screenshots at 375 and 1440 px, light and dark; no new issues (the ones it lists show on the
+  existing jar stories too). jsdom has no `document.fonts`: a stub in `src/test/setup.ts` lets the jar form's note field
+  render in unit tests.
+- Test data: the E2E runs made `e2e-famjars-…@example.com` people, their family and an `E2E Andriy` invite link on the
+  `dev` database; the cleanup teardown removed them after each run. Nothing else was made.
+
+**Next**
+- The owner reviews the PR. M14 (family planning) is complete with it.
+
 ## 2026-12-10 (F-037: family jars, design round 1)
 
 **Done**

@@ -5,7 +5,7 @@
 | Type | Feature |
 | Milestone | M14 — Family planning |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `feature/F-037-family-jars` (planned on `plan/family-categories-budget-jars`) |
 | Design | 🎨 3 prototype stories required (family jars on the Jars page, a family jar with each member's part and history, putting money in) |
 | Approved | 2026-12-10 — the final prototype (variant 1), owner: "prototype for f-037 is approved, build it" |
@@ -40,23 +40,34 @@ person's month (F-033).
 | 5 | Planning it in the month | In a person's own plan as "my part this month" now; in the family's plan (F-036) once that is built |
 | 6 | The month's saved money (F-034, splitting into jars) | Family jars are offered next to personal ones |
 
+**Point 5 changed by the owner (2026-12-10, while building):** "My jars show in my budget plan and family jars in
+family budget plan". Your own month's *Jars* card plans only your own jars; the family's month (F-036) has a *Jars* card
+of its own that plans the family's jars, and anyone in the family changes it. Point 6 stays as agreed: the month's saved
+money is your own, so splitting it into jars still offers the family's jars next to yours (your money goes into your
+part); the family's month has no saved-money card.
+
 ## Acceptance criteria
-- [ ] A person in a family creates a family jar; every member sees it on the Jars page next to their own.
-- [ ] Each member puts money into it from their own accounts and takes out what is on them; their accounts show it as
+- [x] A person in a family creates a family jar; every member sees it on the Jars page next to their own.
+- [x] Each member puts money into it from their own accounts and takes out what is on them; their accounts show it as
       in jars, as with personal jars.
-- [ ] The jar shows the total, progress to the goal, each member's part and the history with who did what.
-- [ ] Leaving the family keeps the person's money theirs (point 4).
-- [ ] A family jar can be planned in a person's month (and in the family's, after F-036).
-- [ ] People without a family see no change.
+- [x] The jar shows the total, progress to the goal, each member's part and the history with who did what.
+- [x] Leaving the family keeps the person's money theirs (point 4).
+- [x] A family jar is planned in the family's month (owner, 2026-12-10: point 5 above); your own month plans your own
+      jars.
+- [x] People without a family see no change.
 
 ## Tasks
 - [x] Answers to Q-018 (owner, 2026-12-05).
 - [x] References and 3 prototype stories (`frontend/src/prototypes/F-037-family-jars/`); final prototype approved by
-      the owner on 2026-12-10 (I-003).
-- [ ] Data: a jar owned by a family; each move keeps its person (by the account); leaving and the last member.
-- [ ] API: family jars in the jar reads and moves; each member only moves money on their own accounts.
-- [ ] UI: family jars on the Jars page, members' parts, Share with family.
-- [ ] Storybook stories; ADR if the jar model changes.
+      the owner on 2026-12-10 (I-003). The prototype stories were deleted with the build; the real stories replace them.
+- [x] Data: a jar owned by a family (`Jar.FamilyId`, `SharedAt`); each move's person is its account's owner; the family
+      month's jar lines (`family_jar_budgets`); leaving, the last one leaving, a deleted account and a deleted family.
+- [x] API: family jars in the jar reads and moves; each member only moves money on their own accounts; Share with
+      family (`POST /api/jars/{id}/share`), Make it mine (`POST /api/jars/{id}/make-mine`), the family month's jar
+      plan (`PUT /api/budget/family/jars/{id}`), leaving with `keepJarParts`.
+- [x] UI: family jars on the Jars page, members' parts, Share with family, the family month's *Jars* card, the leave
+      dialog's choice.
+- [x] Storybook stories; ADR [0041](../../../decisions/0041-family-jars.md).
 
 ## Design
 
@@ -101,8 +112,8 @@ as "your part this month", and the family's month (F-036) gets a *Jars* card wit
 (point 4) asks on the Family page what to do with your part (a personal jar with the same name, or free it).
 
 ### Final prototype (2026-12-10, approved)
-The owner picked variant 1 without changes ("Variant 1"):
-[Final prototype](http://localhost:6006/?path=/story/prototypes-f-037-family-jars--final&nav=false&panel=false&globals=viewport.value:!undefined).
+The owner picked variant 1 without changes ("Variant 1"). Its story was deleted with the build (the links above and
+this one no longer open); the screens it drew are now the app's own stories (see "Built").
 
 - **Jars page:** one shelf, the family's jars first, then your own and the dashed *New jar*. A family jar's glass is
   filled in layers to the progress: your part at the bottom in the jar's colour, the others' over it in its tint with
@@ -125,11 +136,35 @@ The owner picked variant 1 without changes ("Variant 1"):
 References: above · Prototype stories: above · Chosen variant: 1 "Layers in the glass" (2026-12-10) · Final prototype
 approved: 2026-12-10 ("prototype for f-037 is approved, build it")
 
+## Built (2026-12-10)
+As the final prototype, with what it didn't draw:
+- **Planning** (point 5 as the owner changed it): the family's month has a *Jars* card that plans the family's jars,
+  without the saved-money card; your own month's card offers only your own jars.
+- **Leaving the family:** with money of yours in the family's jars, the leave dialog asks "Your money in the family's
+  jars": *Keep it in jars of my own* (a jar of yours with the same name, the default) or *Make it free to spend*; it stays
+  on your accounts either way. The last one leaving is told the family's jars become their own. Removing someone keeps
+  their part in jars of their own; deleting an account or the family closes or hands over its jars (ADR 0041).
+- **Texts:** another person is "their" in the app's words ("…stays on their own accounts, and only they can free it"),
+  not "his"; the history ends with who started the jar or shared it with the family, and when.
+- **Who is listed:** everyone in the family, also before they put money in; someone who left only while they still have
+  money in the jar.
+
+Stories: *Jars / Jars page* —
+[In family](http://localhost:6006/?path=/story/jars-jars-page--in-family&nav=false&panel=false&globals=viewport.value:!undefined),
+[In family, desktop](http://localhost:6006/?path=/story/jars-jars-page--in-family-desktop&nav=false&panel=false&globals=viewport.value:!undefined),
+[Family jar window](http://localhost:6006/?path=/story/jars-jars-page--family-jar-window&nav=false&panel=false&globals=viewport.value:!undefined),
+[New family jar](http://localhost:6006/?path=/story/jars-jars-page--new-family-jar&nav=false&panel=false&globals=viewport.value:!undefined),
+[Share with family](http://localhost:6006/?path=/story/jars-jars-page--share-with-family&nav=false&panel=false&globals=viewport.value:!undefined);
+*Budget / Budget page* — [Family jars](http://localhost:6006/?path=/story/budget-budget-page--family-jars&nav=false&panel=false&globals=viewport.value:!undefined).
+
 ## Tests
-- Unit (backend): two members put money in, each takes out only theirs, parts and progress, leaving the family, a
-  Hidden account's money unnamed.
-- Unit (frontend): family jar with members' parts, Share with family.
-- E2E (Playwright): two members fill one family jar; both see the total and their parts.
+- Unit (backend): a family jar's parts by whose account the money is on, taking out only one's own, sharing and making
+  it one's own again, leaving (keep or free), the family month's jar lines.
+- Unit (frontend): the family's jars first with "With Andriy"; the window's parts, places (a Hidden account unnamed)
+  and history; New jar for the family; Share with family and Make it mine; the family month plans only the family's
+  jars; the leave dialog's choice.
+- E2E (Playwright, `e2e/family-jars.spec.ts`): Olena adds a family jar and puts money in, Andriy puts money in from his
+  own account, both parts show; Andriy leaves keeping his part in a jar of his own.
 - Screens checked in Playwright screenshots (phone / desktop, light / dark).
 
 ## Notes

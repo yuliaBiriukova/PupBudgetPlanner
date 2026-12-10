@@ -17,7 +17,7 @@ const month = today.slice(0, 7);
 
 /** The app writes thousands with no-break spaces: `20 000 ₴`. */
 const money = (value: number) =>
-  `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₴`;
+  `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0₴`;
 
 async function send<T>(
   request: APIRequestContext,
