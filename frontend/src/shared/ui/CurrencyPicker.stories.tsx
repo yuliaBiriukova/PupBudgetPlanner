@@ -68,6 +68,17 @@ export const Field: Story = {};
 /** Narrow, beside a category budget's amount (I-041): the code only. */
 export const CodeOnly: Story = { args: { codeOnly: true, value: 'USD' } };
 
+/** Its list on the desktop: as wide as the pill's, under the field's right edge, not squeezed to the field (I-041). */
+export const CodeOnlyOpen: Story = {
+  args: { codeOnly: true, value: 'USD' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /Currency/ }));
+    const search = await screen.findByLabelText('Search currencies');
+    await expect(search.closest('[role="dialog"]')?.getBoundingClientRect().width).toBe(300);
+  },
+};
+
 export const SettingsPlaceholder: Story = { args: { settings: true } };
 
 export const SettingsPicked: Story = { args: { settings: true, value: 'PLN' } };

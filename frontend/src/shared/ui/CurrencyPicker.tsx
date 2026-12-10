@@ -253,12 +253,12 @@ export function CurrencyPicker({
           setActive(null);
         }
       }}
-      position={pill ? 'bottom-end' : 'bottom-start'}
+      position={pill || codeOnly ? 'bottom-end' : 'bottom-start'}
       offset={8}
       // Always under the button, as approved: with little room below it gets shorter and scrolls instead of
       // turning up over the field's label
       middlewares={{ flip: false, shift: false, size: { padding: 16 } }}
-      width={pill ? 300 : 'target'}
+      width={pill || codeOnly ? 300 : 'target'}
       withinPortal
       // Its roles would give the button another id and lose the label; the button says aria-expanded itself
       withRoles={false}

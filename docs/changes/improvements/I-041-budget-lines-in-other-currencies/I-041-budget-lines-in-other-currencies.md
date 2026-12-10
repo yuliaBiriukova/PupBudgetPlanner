@@ -66,6 +66,9 @@ no picker of its own; a line that needs another currency gets one.
    to a hryvnia budget; that is converted now too.
 5. **In the family's plan** a category in dollars has its split by member in dollars; its group and the month stay in
    the family's currency.
+6. **The currency field beside the amount is narrow** and shows only the code ("USD"); its list opens 300 px wide under
+   the field's right edge on the desktop, as the Reports page's pill does (owner's review of PR #129: the list had
+   been squeezed to the field), and as the full sheet on the phone.
 
 ## Built (2026-12-10)
 Stories (Budget / Budget page): [Rent in dollars](http://localhost:6006/?path=/story/budget-budget-page--rent-in-dollars&nav=false&panel=false&globals=viewport.value:!undefined) ·
