@@ -245,4 +245,32 @@ public sealed class FamilyBudgetBuilderTests
         month.Month.Groups.Should().BeEmpty();
         month.People.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Rent_planned_in_dollars_counts_everyones_rent_in_dollars_and_who_spent_it()
+    {
+        var plan = Planned();
+        plan.SetCategory(RentLink, 500, "USD");
+
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            plan,
+            null,
+            People,
+            [
+                new FamilySpending(Olena.Id, December2, "UAH", RentLink, 4_200),
+                new FamilySpending(Andriy.Id, December2, "USD", RentLink, 250),
+            ],
+            Rates,
+            new Dictionary<string, decimal> { ["USD"] = 42m });
+
+        month.Month.Groups.Single(group => group.Id == Home.Id).Categories.Should().ContainSingle().Which.Should()
+            .Be(new BudgetCategoryLine(Rent.Id, "Rent", 500, 350, "USD"));
+        month.Splits.Single(split => split.Id == Rent.Id).Spent.Should().Equal(100m, 250m);
+        // The group, the month and its split stay in hryvnias
+        month.Splits.Single(split => split.Id == Home.Id).Spent.Should().Equal(4_200m, 10_500m);
+        month.Month.LineRates.Should().ContainKey("USD");
+    }
 }

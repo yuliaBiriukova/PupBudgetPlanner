@@ -57,4 +57,17 @@ public sealed class FamilyBudgetMonthTests
         month.Plan.Should().BeEquivalentTo(new BudgetPlan(
             null, new Dictionary<Guid, decimal>(), new Dictionary<Guid, decimal>()));
     }
+
+    [Fact]
+    public void A_family_categorys_budget_in_dollars_is_kept_in_dollars_and_copied_to_the_next_month()
+    {
+        var link = Guid.CreateVersion7();
+        var december = FamilyBudgetMonth.Start(Guid.CreateVersion7(), new DateOnly(2026, 12, 1), DateTimeOffset.UnixEpoch);
+        december.SetCategory(link, 1_000, "USD");
+
+        december.PlanAt(new Dictionary<string, decimal> { ["USD"] = 42m }).Categories[link].Should().Be(42_000);
+        december.Plan.ForeignOf(link).Should().Be(new ForeignBudget(1_000, "USD"));
+        FamilyBudgetMonth.Start(december.FamilyId, new DateOnly(2027, 1, 1), DateTimeOffset.UnixEpoch, december)
+            .Categories.Should().ContainSingle().Which.Currency.Should().Be("USD");
+    }
 }

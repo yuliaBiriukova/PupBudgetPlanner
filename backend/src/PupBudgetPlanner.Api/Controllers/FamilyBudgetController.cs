@@ -66,7 +66,10 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
         BudgetController.ResultOf(
             this, await budgets.SetGroupAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
 
-    /// <summary>A Family category's budget, by the signed-in person's copy of the category.</summary>
+    /// <summary>
+    /// A Family category's budget, by the signed-in person's copy of the category; in another currency than the
+    /// family's when it is given (I-041).
+    /// </summary>
     [HttpPut("categories/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -74,7 +77,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     public async Task<IActionResult> SetCategory(
         Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.SetCategoryAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+            this,
+            await budgets.SetCategoryAsync(
+                UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>The validators have checked the month already.</summary>
     private static DateOnly MonthOf(string month) => BudgetMonths.Parse(month)!.Value;

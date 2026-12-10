@@ -79,4 +79,34 @@ public sealed class BudgetMonthTests
         month.PlanAt(rates).WorseThan(before, [new BudgetGroupShape(Group, [])])
             .Should().Be(new BudgetOverflow(null, 14_270, 11_000, 9_270));
     }
+
+    [Fact]
+    public void A_categorys_budget_in_dollars_is_kept_in_dollars_and_counted_at_todays_rate()
+    {
+        var month = BudgetMonth.Start(Person, new DateOnly(2026, 12, 1), Now);
+        month.SetCategory(Category, 1_000.4m, "USD");
+
+        month.Categories.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Amount = 1_000m, Currency = "USD" });
+        var plan = month.PlanAt(new Dictionary<Guid, decimal>(), new Dictionary<string, decimal> { ["USD"] = 41.35m });
+        plan.Categories[Category].Should().Be(41_350);
+        plan.ForeignOf(Category).Should().Be(new ForeignBudget(1_000, "USD"));
+
+        // Without a rate today it counts as nothing in the rules
+        month.PlanAt(new Dictionary<Guid, decimal>(), new Dictionary<string, decimal>()).Categories[Category]
+            .Should().Be(0);
+    }
+
+    [Fact]
+    public void A_budget_set_again_in_the_months_currency_is_no_longer_in_dollars_and_the_next_month_copies_it()
+    {
+        var month = BudgetMonth.Start(Person, new DateOnly(2026, 12, 1), Now);
+        month.SetCategory(Category, 1_000, "USD");
+        var january = BudgetMonth.Start(Person, new DateOnly(2027, 1, 1), Now, month);
+
+        january.Categories.Should().ContainSingle().Which.Currency.Should().Be("USD");
+
+        month.SetCategory(Category, 40_000);
+        month.Categories.Should().ContainSingle().Which.Currency.Should().BeNull();
+        month.Plan.ForeignOf(Category).Should().BeNull();
+    }
 }

@@ -85,14 +85,18 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
     public async Task<IActionResult> SetGroup(Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
         Changed(await budgets.SetGroupAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
 
-    /// <summary>An expense category's budget; refused when its group or the total doesn't hold it.</summary>
+    /// <summary>
+    /// An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
+    /// group or the total doesn't hold it at today's NBU rate.
+    /// </summary>
     [HttpPut("categories/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetCategory(
         Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
-        Changed(await budgets.SetCategoryAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+        Changed(await budgets.SetCategoryAsync(
+            UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
     /// What the month plans to set aside into an open jar in its currency (F-034); no amount takes it out of the plan.
@@ -127,7 +131,7 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
             case BudgetOutcome.NoRate:
                 return controller.Problem(
                     statusCode: StatusCodes.Status409Conflict,
-                    title: "There is no NBU rate for the jar's currency today. Try again later.");
+                    title: "There is no NBU rate for this currency today. Try again later.");
             case BudgetOutcome.NoFamily:
                 return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "You aren't in a family.");
             default:

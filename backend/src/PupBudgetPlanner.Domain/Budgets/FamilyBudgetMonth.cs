@@ -48,18 +48,32 @@ public sealed class FamilyBudgetMonth
         {
             started.Categories.Add(new FamilyCategoryBudget
             {
-                FamilyBudgetMonthId = started.Id, CategoryLink = category.CategoryLink, Amount = category.Amount,
+                FamilyBudgetMonthId = started.Id,
+                CategoryLink = category.CategoryLink,
+                Amount = category.Amount,
+                Currency = category.Currency,
             });
         }
 
         return started;
     }
 
-    /// <summary>The plan as the rules see it, by the groups' and categories' links.</summary>
-    public BudgetPlan Plan => new(
+    /// <summary>The plan as the rules see it, by the groups' and categories' links, every line in the family's currency.</summary>
+    public BudgetPlan Plan => PlanAt(null);
+
+    /// <summary>
+    /// The same with a category's budget in another currency (I-041) converted by <paramref name="lineRates"/> (units of
+    /// the family's currency for one of each other, by code), counting as nothing without one; none: as kept.
+    /// </summary>
+    public BudgetPlan PlanAt(IReadOnlyDictionary<string, decimal>? lineRates) => new(
         Total,
         Groups.ToDictionary(group => group.GroupLink, group => group.Amount),
-        Categories.ToDictionary(category => category.CategoryLink, category => category.Amount));
+        Categories.ToDictionary(
+            category => category.CategoryLink,
+            category => CategoryBudget.InMonth(category.Amount, category.Currency, lineRates)),
+        new Dictionary<Guid, decimal>(),
+        CategoryBudget.ForeignOf(
+            Categories.Select(category => (category.CategoryLink, category.Amount, category.Currency))));
 
     /// <summary>Sets the month's total, whole (ADR 0018); none removes it.</summary>
     public void SetTotal(decimal? amount) => Total = amount is { } value ? Money.Whole(value) : null;
@@ -88,8 +102,11 @@ public sealed class FamilyBudgetMonth
         }
     }
 
-    /// <summary>Sets a Family category's budget, by its link; none removes it.</summary>
-    public void SetCategory(Guid categoryLink, decimal? amount)
+    /// <summary>
+    /// Sets a Family category's budget, by its link, in <paramref name="currency"/> when it is another than the family's
+    /// (I-041); no amount removes it.
+    /// </summary>
+    public void SetCategory(Guid categoryLink, decimal? amount, string? currency = null)
     {
         var current = Categories.FirstOrDefault(category => category.CategoryLink == categoryLink);
         if (amount is null)
@@ -103,12 +120,16 @@ public sealed class FamilyBudgetMonth
         {
             Categories.Add(new FamilyCategoryBudget
             {
-                FamilyBudgetMonthId = Id, CategoryLink = categoryLink, Amount = Money.Whole(amount.Value),
+                FamilyBudgetMonthId = Id,
+                CategoryLink = categoryLink,
+                Amount = Money.Whole(amount.Value),
+                Currency = currency,
             });
         }
         else
         {
             current.Amount = Money.Whole(amount.Value);
+            current.Currency = currency;
         }
     }
 }
@@ -130,5 +151,9 @@ public sealed class FamilyCategoryBudget
 
     public Guid CategoryLink { get; init; }
 
+    /// <summary>In <see cref="Currency"/>.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>Another currency than the family's it is kept in (I-041); none: the family's.</summary>
+    public string? Currency { get; set; }
 }

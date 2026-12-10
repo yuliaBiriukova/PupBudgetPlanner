@@ -66,7 +66,7 @@ public sealed class FamilyBudgetControllerTests
     [Fact]
     public async Task Anyone_in_the_family_changes_a_category_by_their_own_copy()
     {
-        budgets.SetCategoryAsync(Person, December, Groceries, 14_000, Arg.Any<CancellationToken>())
+        budgets.SetCategoryAsync(Person, December, Groceries, 14_000, null, Arg.Any<CancellationToken>())
             .Returns(BudgetResult.Done);
 
         (await controller.SetCategory(Groceries, new SetBudgetRequest("2026-12", 14_000), CancellationToken.None))
