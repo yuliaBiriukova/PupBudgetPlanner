@@ -4,7 +4,12 @@ import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { shiftMonth, thisMonth } from './budget';
 import { BudgetPage } from './BudgetPage';
-import { monthWithSpendingOutsideThePlan, notPlannedMonth, plannedMonth } from './budgetTestData';
+import {
+  monthWithRentInDollars,
+  monthWithSpendingOutsideThePlan,
+  notPlannedMonth,
+  plannedMonth,
+} from './budgetTestData';
 import { PushPreview, ReminderBanner } from './Reminder';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
@@ -49,6 +54,8 @@ interface BudgetProps {
   jars?: boolean;
   /** I-037: Subscriptions (no budget of its own) spent 150 in a category without a budget. */
   outside?: boolean;
+  /** I-041: Rent planned in dollars, $500, counted in Home expenses at today's rate. */
+  dollars?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
    * money private (`private`), or not planned yet (`notPlanned`).
@@ -57,7 +64,13 @@ interface BudgetProps {
 }
 
 /** The Budget page (F-033) with a fake API. */
-function BudgetScreen({ data = 'planned', jars = false, outside = false, family }: BudgetProps) {
+function BudgetScreen({
+  data = 'planned',
+  jars = false,
+  outside = false,
+  dollars = false,
+  family,
+}: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
     '/api/budget/family':
@@ -91,7 +104,9 @@ function BudgetScreen({ data = 'planned', jars = false, outside = false, family 
                       ? withJars(plannedMonth(asked))
                       : outside
                         ? monthWithSpendingOutsideThePlan(asked)
-                        : plannedMonth(asked)
+                        : dollars
+                          ? monthWithRentInDollars(asked)
+                          : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -101,6 +116,10 @@ function BudgetScreen({ data = 'planned', jars = false, outside = false, family 
     'DELETE /api/budget': { status: 204 },
     '/api/jars': { json: jars ? JARS : [] },
     '/api/accounts': { json: OVERVIEW_WITH_JARS },
+    // Today's rates, for a budget in another currency (I-041)
+    '/api/rates': {
+      json: { date: month, status: 'Current', rates: [{ currency: 'USD', rate: 41.35 }] },
+    },
     'POST /api/jars/saved-money': { status: 204 },
     // Storybook has no service worker: the reminder's card stays away, as in a browser without push
     '/api/push/key': { json: { publicKey: null } },
@@ -202,6 +221,14 @@ export const DeletePlan: Story = {
 
 /** Next month, not planned yet: start it from this month's plan, or empty. */
 export const NotPlanned: Story = { args: { data: 'next' } };
+
+/**
+ * Rent planned in dollars (I-041): its row in dollars with the hryvnias at today's rate; its dialog (or + in a group)
+ * has the currency beside the amount.
+ */
+export const RentInDollars: Story = { args: { dollars: true } };
+
+export const RentInDollarsDesktop: Story = { args: { dollars: true }, globals: desktop };
 
 /**
  * With saving jars (F-034): the month's jars after the groups with a plan, the saved money at the end of their card,

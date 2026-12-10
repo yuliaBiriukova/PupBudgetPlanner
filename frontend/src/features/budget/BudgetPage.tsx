@@ -447,7 +447,9 @@ function LineButton({
   onClick: () => void;
 }) {
   const { t } = useTranslation();
-  const money = moneyIn(currency);
+  // A category's budget in another currency (I-041) shows in it, with the month's at today's rate
+  const lineCurrency = line.currency ?? currency;
+  const money = moneyIn(lineCurrency);
   const split = family?.splits[line.id];
   return (
     <UnstyledButton
@@ -458,7 +460,7 @@ function LineButton({
     >
       <span className={classes.rowTop}>
         {name}
-        <Amount line={line} currency={currency} sumOnly={sumOnly} />
+        <Amount line={line} currency={lineCurrency} sumOnly={sumOnly} />
       </span>
       {split ? (
         <SplitBar spent={line.spent} budget={line.budget} split={split} thick={head} />
@@ -467,12 +469,18 @@ function LineButton({
       )}
       <span className={cx(classes.rowSub, split ? f.sub : '')}>
         <span>
-          {line.budget != null
-            ? t('budget.line.of', { spent: money(line.spent), budget: money(line.budget) })
-            : t('budget.line.noBudget')}
+          {line.budget == null
+            ? t('budget.line.noBudget')
+            : line.currency && line.inMonth != null
+              ? t('budget.line.ofAbout', {
+                  spent: money(line.spent),
+                  budget: money(line.budget),
+                  about: moneyIn(currency)(line.inMonth),
+                })
+              : t('budget.line.of', { spent: money(line.spent), budget: money(line.budget) })}
         </span>
         {split && line.spent > 0 && (
-          <WhoseParts split={split} people={family.people} currency={currency} />
+          <WhoseParts split={split} people={family.people} currency={lineCurrency} />
         )}
       </span>
     </UnstyledButton>

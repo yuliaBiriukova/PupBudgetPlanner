@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium (owner confirmed 2026-12-10) |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-041-budget-lines-in-other-currencies` |
 | Design | no prototype round (owner, 2026-12-10), as I-039: the dialog gets a currency next to the amount, rows show "$1 000 ≈ 41 350 ₴"; screenshots sent to the owner before the PR |
 | Approved | 2026-12-10 ("Approved, build it": the description and Claude's proposals to questions 1–6) |
@@ -22,18 +22,18 @@ jar's plan does since I-039. This also answers Q-019: the family's plan stays in
 no picker of its own; a line that needs another currency gets one.
 
 ## Acceptance criteria
-- [ ] The category's budget dialog has a currency beside the amount, the plan's currency by default; any currency the
+- [x] The category's budget dialog has a currency beside the amount, the plan's currency by default; any currency the
       NBU has a rate for can be picked.
-- [ ] The line keeps its amount in that currency ($1 000). Its row shows the amount and what's left in it, with the
+- [x] The line keeps its amount in that currency ($1 000). Its row shows the amount and what's left in it, with the
       plan's currency at today's NBU rate ("$1 000 ≈ 41 350 ₴").
-- [ ] What was spent counts in the line's currency: an expense in dollars as it is, one in hryvnias converted at the
+- [x] What was spent counts in the line's currency: an expense in dollars as it is, one in hryvnias converted at the
       NBU rate of its day (business rule 1).
-- [ ] The group's and the total's rules count the line in the plan's currency at today's NBU rate, refused only for
+- [x] The group's and the total's rules count the line in the plan's currency at today's NBU rate, refused only for
       what a change makes worse, as I-039 does for jars (so the dollar rising never blocks other lines).
-- [ ] The quick-add form and the Transactions box show the line's left in its currency ("Rent for the family: $350
+- [x] The quick-add form and the Transactions box show the line's left in its currency ("Rent for the family: $350
       left, $230 after this" for a 5 000 ₴ expense).
-- [ ] Works in a person's own plan and in the family's plan (F-036). *Start from last month* copies the currency.
-- [ ] Lines in the plan's currency work as now.
+- [x] Works in a person's own plan and in the family's plan (F-036). *Start from last month* copies the currency.
+- [x] Lines in the plan's currency work as now.
 
 ## Questions for the owner
 | # | Question | Claude's proposal |
@@ -47,12 +47,29 @@ no picker of its own; a line that needs another currency gets one.
 
 ## Tasks
 - [x] Owner answers the questions and approves the change; date recorded above.
-- [ ] Backend: a category line's currency in `budget_months` and `family_budget_months` (migration); `BudgetBuilder`
+- [x] Backend: a category line's currency in `budget_months` and `family_budget_months` (migration); `BudgetBuilder`
       counts its spending in it and converts it for the group's and total's rules; ADR 0037 / 0040 updated.
-- [ ] Frontend: the currency beside the amount in the category dialog; rows, the quick-add form and the Transactions
+- [x] Frontend: the currency beside the amount in the category dialog; rows, the quick-add form and the Transactions
       box show the line's currency with the "≈" figure.
-- [ ] Unit tests (backend and frontend); E2E: plan Rent in dollars, add a hryvnia expense, see what's left in dollars.
-- [ ] Screenshots of the Budget page and the dialog at 375 and 1440 px, light and dark, sent to the owner.
+- [x] Unit tests (backend and frontend); E2E: plan Rent in dollars, add a hryvnia expense, see what's left in dollars.
+- [x] Screenshots of the Budget page and the dialog at 375 and 1440 px, light and dark, sent to the owner.
+
+## Decided while building
+1. **A currency without an NBU rate today** can't be picked for a budget: the dialog says so under the amount and Save
+   stays blocked; the API refuses it too (409). A budget already kept in one counts as nothing in the group's and the
+   total's rules until the rate comes, as a dollar jar does (I-039).
+2. **The dialog's "≈ … at today's NBU rate"** uses the day's rates the app keeps (the same as the quick-add form's
+   exchange); the page's rows and rules use the rates the month comes with.
+3. **The month's currency is sent as no currency**: picking hryvnias again for Rent stores it in the month's currency.
+4. **The quick-add form converts the typed amount** from the account's currency into the budget's at today's NBU rate
+   (a 4 000 ₴ expense against Rent in dollars). Before, it added the typed number as it was, also from a dollar account
+   to a hryvnia budget; that is converted now too.
+5. **In the family's plan** a category in dollars has its split by member in dollars; its group and the month stay in
+   the family's currency.
+
+## Built (2026-12-10)
+Stories (Budget / Budget page): [Rent in dollars](http://localhost:6006/?path=/story/budget-budget-page--rent-in-dollars&nav=false&panel=false&globals=viewport.value:!undefined) ·
+[Rent in dollars, desktop](http://localhost:6006/?path=/story/budget-budget-page--rent-in-dollars-desktop&nav=false&panel=false&globals=viewport.value:!undefined) (tap Rent, or + in a group, for the dialog).
 
 ## Notes
 - Built after F-036 (it changes the family's plan too).

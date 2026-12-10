@@ -12,7 +12,7 @@ import { FAMILY, whoseOf, WhoseMoneyContext } from '../family/whose';
 import { WHO_KEY } from '../family/WhoseProvider';
 import { shiftMonth, thisMonth } from './budget';
 import { AmountLeft } from './BudgetLines';
-import { plannedMonth } from './budgetTestData';
+import { monthWithRentInDollars, plannedMonth } from './budgetTestData';
 import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
 
 const month = thisMonth();
@@ -169,5 +169,30 @@ describe('“left” in the quick-add form in a family (F-036, Q-017 point 7)', 
 
     const line = await screen.findByTestId('amount-left', {}, LOADED);
     expect(line).toHaveTextContent('Transportation: 860 ₴ left, 360 ₴ left after this');
+  });
+});
+
+describe('“left” in the quick-add form for a budget in dollars (I-041)', () => {
+  it('converts a hryvnia expense at today’s rate and shows the left in dollars', async () => {
+    server.use(
+      http.get('/api/budget', () => HttpResponse.json(monthWithRentInDollars(month))),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: month,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.35 }],
+        }),
+      ),
+    );
+    render(
+      <AppProviders queryClient={new QueryClient()} env="test">
+        <AmountLeft categoryId="c-rent" amount={4_135} currency="UAH" date={`${month}-05`} adding />
+      </AppProviders>,
+    );
+
+    const line = await screen.findByTestId('amount-left', {}, LOADED);
+    await waitFor(() => {
+      expect(line).toHaveTextContent('Rent: $150 left, $50 left after this');
+    });
   });
 });

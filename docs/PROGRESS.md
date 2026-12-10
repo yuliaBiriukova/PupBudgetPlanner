@@ -2,6 +2,32 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-10 (I-041: a category's budget in another currency)
+
+**Done**
+- The owner's idea for Q-019 ("we pay rent in dollars, so we plan it in dollars"), planned as I-041 with Claude's
+  proposals; the owner agreed and approved it ("Approved, build it", 2026-12-10). Built on top of F-036 (PR #128), which
+  it changes too.
+- Backend: `category_budgets.currency` and `family_category_budgets.currency` (migration `AddBudgetLineCurrency`); a
+  category's budget keeps its amount in its currency, its spending counted in it at each day's NBU rate; the group's
+  and the total's rules count it at today's rate (`lineRates` on the month), refused only for what a change makes
+  worse; no rate today is a 409. Both plans; *Start from* copies the currency. ADR 0037 has an update, ADR 0040 and
+  Q-019 point to it.
+- Frontend: the currency beside the amount in a category's budget dialog and in New budget, with "≈ … ₴ at today's
+  NBU rate" under it; rows read "$350 of $1 000 ≈ 41 350 ₴"; the quick-add form converts the typed amount from the
+  account's currency; the Transactions box shows the budget's own currency. Stories *Rent in dollars* (phone and
+  desktop).
+- Tests: backend unit tests (domain, builder, family builder, validator, controller; all pass), `budget.test.ts`,
+  `BudgetPage.test.tsx` and `FamilyBudget.test.tsx` (3 runs), and `e2e/budget.spec.ts` (rent planned in dollars, a
+  hryvnia expense converted) with `family-budget.spec.ts` 3 times on phone and desktop, plus the jars, transactions
+  and family views specs. All unit tests, ESLint, Prettier, typecheck and the build pass. The Budget page, the
+  dialogs and the quick-add form checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: the E2E tests' `e2e-…` people and one `e2e-i041-shots-…` person for the screenshots, all removed by the
+  clean-up teardown. Nothing else was made.
+
+**Next**
+- F-037 family jars (design round).
+
 ## 2026-12-09 (F-036: family budget)
 
 **Done**

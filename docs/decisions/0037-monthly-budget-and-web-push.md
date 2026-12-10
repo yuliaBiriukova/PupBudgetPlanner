@@ -63,3 +63,13 @@ job besides the keep-awake ping and the morning clean-up (ADR 0033).
   tests, the server's whole path was checked against FCM with a made-up device, and the notification itself is checked
   by hand on a phone.
 - F-034 (saving jars) adds jars to the month's plan inside the total; the tables leave room for one more kind of line.
+
+## Update (I-041, 2026-12-10): a category's budget in another currency
+
+A category's budget may be kept in another currency than the month's (`category_budgets.currency`, and
+`family_category_budgets.currency` for the family's plan; none: the month's), e.g. rent in dollars. Its line on the
+page is in that currency: what was spent in it is each expense at the NBU rate of its day, one in that currency as it
+is. The group's and the total's rules count it in the month's currency at today's NBU rate (the month sends those rates
+as `lineRates`), refused only for what a change makes worse, as jars in other currencies are (I-039), so the rate
+moving never blocks other lines. Setting one in a currency without a rate today is refused (409). The total and a
+group's own budget stay in the month's currency.

@@ -13,7 +13,7 @@ import {
   withBudget,
 } from './budget';
 import { toMonthBudget } from './budgetApi';
-import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import { monthWithRentInDollars, notPlannedMonth, plannedMonth } from './budgetTestData';
 
 const data = toMonthBudget(plannedMonth('2026-11'));
 
@@ -132,6 +132,51 @@ describe('a month’s lines', () => {
       'Bills',
       'Rent',
     ]);
+  });
+});
+
+describe('a category’s budget in another currency (I-041)', () => {
+  const dollars = toMonthBudget(monthWithRentInDollars('2026-11'));
+
+  it('shows in its currency and counts in its group and the rules at today’s rate', () => {
+    const home = linesOf(dollars).groups.find((g) => g.id === 'g-home');
+    expect(home?.categories.find((c) => c.id === 'c-rent')).toMatchObject({
+      budget: 500,
+      spent: 350,
+      left: 150,
+      currency: 'USD',
+      inMonth: 20_675,
+    });
+    expect(home?.inside).toBe(20_675);
+    expect(planOf(dollars).categories['c-rent']).toBe(20_675);
+    // $600 is 24 810 ₴: more than Home expenses' 23 000
+    const plan = planOf(dollars);
+    expect(
+      newOverflows(
+        plan,
+        withBudget(plan, { kind: 'category', id: 'c-rent' }, 600 * 41.35),
+        dollars,
+      ),
+    ).toEqual([expect.objectContaining({ groupId: 'g-home', budget: 23_000 })]);
+  });
+
+  it('gives the quick-add form its left in its currency', () => {
+    expect(leftFor(linesOf(dollars), 'c-rent')).toEqual({
+      of: 'category',
+      name: 'Rent',
+      budget: 500,
+      left: 150,
+      currency: 'USD',
+    });
+  });
+
+  it('counts as nothing without a rate today, as the API does', () => {
+    expect(planOf({ ...dollars, lineRates: {}, jarRates: {} }).categories['c-rent']).toBe(0);
+    expect(
+      linesOf({ ...dollars, lineRates: {}, jarRates: {} }).groups[0]?.categories.find(
+        (c) => c.id === 'c-rent',
+      )?.inMonth,
+    ).toBeNull();
   });
 });
 

@@ -49,6 +49,11 @@ interface CurrencyPickerProps {
    * for screen readers; the list opens 300 px wide under the pill's end.
    */
   pill?: boolean;
+  /**
+   * Only the code on the button, its name left to screen readers: a narrow field beside an amount (a category's budget,
+   * I-041).
+   */
+  codeOnly?: boolean;
 }
 
 /**
@@ -70,6 +75,7 @@ export function CurrencyPicker({
   disabled,
   sheetTitle,
   pill = false,
+  codeOnly = false,
 }: CurrencyPickerProps) {
   const { t } = useTranslation();
   const currencyName = useCurrencyName();
@@ -222,7 +228,11 @@ export function CurrencyPicker({
         <>
           {hideLabel && <VisuallyHidden>{`${label}: `}</VisuallyHidden>}
           <b>{value}</b>
-          <span className={classes.what}>{currencyName(value)}</span>
+          {codeOnly ? (
+            <span className={classes.what} />
+          ) : (
+            <span className={classes.what}>{currencyName(value)}</span>
+          )}
           {marked && <IconCheck className={classes.check} size={20} stroke={1.7} aria-hidden />}
         </>
       ) : (

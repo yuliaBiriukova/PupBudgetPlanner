@@ -1414,7 +1414,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** An expense category's budget; refused when its group or the total doesn't hold it. */
+        /**
+         * An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
+         *     group or the total doesn't hold it at today's NBU rate.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -2514,7 +2517,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** A Family category's budget, by the signed-in person's copy of the category. */
+        /**
+         * A Family category's budget, by the signed-in person's copy of the category; in another currency than the
+         *     family's when it is given (I-041).
+         */
         put: {
             parameters: {
                 query?: never;
@@ -5052,7 +5058,8 @@ export interface components {
         };
         /**
          * @description A category on the Budget page: its budget this month (none without one) and what was spent on it, in the report
-         *     currency. Hidden categories come only when they have a budget or spending.
+         *     currency, or in Currency when its budget is kept in another one (I-041: "rent in dollars", each
+         *     expense at the NBU rate of its day). Hidden categories come only when they have a budget or spending.
          */
         BudgetCategoryLine: {
             /** Format: uuid */
@@ -5062,6 +5069,7 @@ export interface components {
             budget: null | number | string;
             /** Format: double */
             spent: number | string;
+            currency?: null | string;
         };
         /**
          * @description An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
@@ -5536,7 +5544,8 @@ export interface components {
          *     shown (ADR 0018). Income is the month's income, Jars its plan for jars, in the
          *     plan's order, and Saved its saved money (F-034). JarRates: units of the month's
          *     currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
-         *     without a rate isn't listed.
+         *     without a rate isn't listed. LineRates: the same for the currencies its categories' budgets are
+         *     kept in (I-041); the groups and the total count those budgets at these rates.
          */
         MonthBudget: {
             month: string;
@@ -5554,6 +5563,9 @@ export interface components {
             jars: components["schemas"]["BudgetJarLine"][];
             saved: components["schemas"]["SavedMoney"];
             jarRates: {
+                [key: string]: number | string;
+            };
+            lineRates: {
                 [key: string]: number | string;
             };
         };
@@ -5836,11 +5848,16 @@ export interface components {
             /** Format: double */
             toAmount?: null | number | string;
         };
-        /** @description Sets one budget of Month (`yyyy-MM`); no amount removes it. */
+        /**
+         * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. A category's budget may be kept
+         *     in another Currency than the month's (I-041); none, or the month's, is the month's. The total and
+         *     a group's budget are always in the month's.
+         */
         SetBudgetRequest: {
             month: string;
             /** Format: double */
             amount: null | number | string;
+            currency?: null | string;
         };
         /** @description What the family sees of one of your accounts (F-030). */
         ShareAccountRequest: {
