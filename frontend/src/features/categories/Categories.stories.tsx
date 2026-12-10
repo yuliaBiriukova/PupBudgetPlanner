@@ -4,15 +4,22 @@ import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { CategoriesPage } from './CategoriesPage';
+import { fakeFamilyRoutes } from '../family/familyFakeApi';
 import { fakeCategoriesRoutes } from './categoriesFakeApi';
-import { DEFAULT_CATEGORIES, EDITED_CATEGORIES, NO_CATEGORIES } from './categoriesTestData';
+import {
+  coupleFamily,
+  DEFAULT_CATEGORIES,
+  EDITED_CATEGORIES,
+  familyCategories,
+  NO_CATEGORIES,
+} from './categoriesTestData';
 
 interface ScreenProps {
   /**
    * `categories`: the default set; `edited`: with a hidden category (Netflix) and a hidden group (Car); `failing`:
-   * every change answered with an error.
+   * every change answered with an error. F-035: `family` Olena in a family with Andriy, `joined` just after joining it.
    */
-  data?: 'categories' | 'edited' | 'failing' | 'empty' | 'loading' | 'error';
+  data?: 'categories' | 'edited' | 'failing' | 'empty' | 'loading' | 'error' | 'family' | 'joined';
   /** Ids of the open groups on this device, the last one shown on the desktop; none stored: only the first. */
   open?: string[];
 }
@@ -26,14 +33,19 @@ function CategoriesScreen({ data = 'categories', open }: ScreenProps) {
       ? { '/api/categories': 'pending' }
       : data === 'error'
         ? { '/api/categories': { status: 500 } }
-        : fakeCategoriesRoutes(
-            data === 'empty'
-              ? NO_CATEGORIES
-              : data === 'edited'
-                ? EDITED_CATEGORIES
-                : DEFAULT_CATEGORIES,
-            { fail: data === 'failing' },
-          ),
+        : data === 'family' || data === 'joined'
+          ? {
+              ...fakeFamilyRoutes(coupleFamily()),
+              ...fakeCategoriesRoutes(familyCategories({ joined: data === 'joined' })),
+            }
+          : fakeCategoriesRoutes(
+              data === 'empty'
+                ? NO_CATEGORIES
+                : data === 'edited'
+                  ? EDITED_CATEGORIES
+                  : DEFAULT_CATEGORIES,
+              { fail: data === 'failing' },
+            ),
   );
 
   // In <main>, as in the app shell: the page's header isn't the document's banner. Full screen with the page's own
@@ -258,3 +270,65 @@ export const Loading: Story = { args: { data: 'loading' } };
 export const CouldNotLoad: Story = { args: { data: 'error' } };
 
 export const Empty: Story = { args: { data: 'empty' } };
+
+/**
+ * F-035, in a family with Andriy: a family group's tags in two runs, the family's and only yours, each with its own
+ * + Add; Car is only Olena's (a person mark); Games is hidden only for her ("for you"); Therapy is private (a lock).
+ */
+export const InFamily: Story = { args: { data: 'family', open: ['group-1', 'group-4'] } };
+
+export const InFamilyDark: Story = { ...InFamily, globals: { colorScheme: 'dark' } };
+
+export const InFamilyDesktop: Story = {
+  args: { data: 'family', open: ['group-4'] },
+  globals: desktop,
+};
+
+export const InFamilyDesktopDark: Story = {
+  ...InFamilyDesktop,
+  globals: { ...desktop, colorScheme: 'dark' },
+};
+
+/** After joining: a note on what came with the family (Pets and Cleaning, marked new) and what is kept in step. */
+export const JustJoined: Story = { args: { data: 'joined', open: ['group-3'] } };
+
+/** A Family category's sheet: who has it with Make it mine, Hide for me and Hide for everyone. */
+export const FamilyCategorySheet: Story = {
+  args: { data: 'family' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Salary' }));
+    const sheet = await page(canvasElement).findByRole('dialog', { name: 'Edit category' });
+    await expect(within(sheet).getByText('You and Andriy have it')).toBeVisible();
+    await expect(within(sheet).getByRole('button', { name: 'Hide for me' })).toBeVisible();
+  },
+};
+
+/** Sharing a category only Olena has is asked again, saying a same-named one of Andriy's is linked. */
+export const ShareAsked: Story = {
+  args: { data: 'family', open: ['group-5'] },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', { name: 'English lessons' }),
+    );
+    const sheet = await page(canvasElement).findByRole('dialog', { name: 'Edit category' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Share with family' }));
+    await expect(
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Share “English lessons” with the family?',
+      }),
+    ).toBeVisible();
+  },
+};
+
+/** A new category from the family's run is the family's: the sheet says Andriy gets it too. */
+export const NewFamilyCategory: Story = {
+  args: { data: 'family' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', { name: 'Add a category to Income' }),
+    );
+    await expect(
+      await page(canvasElement).findByRole('dialog', { name: 'New family category' }),
+    ).toBeVisible();
+  },
+};

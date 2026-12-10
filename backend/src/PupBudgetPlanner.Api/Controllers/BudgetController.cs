@@ -85,14 +85,18 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
     public async Task<IActionResult> SetGroup(Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
         Changed(await budgets.SetGroupAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
 
-    /// <summary>An expense category's budget; refused when its group or the total doesn't hold it.</summary>
+    /// <summary>
+    /// An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
+    /// group or the total doesn't hold it at today's NBU rate.
+    /// </summary>
     [HttpPut("categories/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetCategory(
         Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
-        Changed(await budgets.SetCategoryAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+        Changed(await budgets.SetCategoryAsync(
+            UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
     /// What the month plans to set aside into an open jar in its currency (F-034); no amount takes it out of the plan.
@@ -108,21 +112,31 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
     /// <summary>The validators have checked the month already.</summary>
     private static DateOnly MonthOf(string month) => BudgetMonths.Parse(month)!.Value;
 
-    private IActionResult Changed(BudgetResult result)
+    private IActionResult Changed(BudgetResult result) => ResultOf(this, result);
+
+    /// <summary>The answer to a change of a plan, the person's or the family's (F-036).</summary>
+    internal static IActionResult ResultOf(ControllerBase controller, BudgetResult result)
     {
         switch (result.Outcome)
         {
             case BudgetOutcome.Done:
-                return NoContent();
+                return controller.NoContent();
             case BudgetOutcome.AlreadyPlanned:
-                return Problem(statusCode: StatusCodes.Status409Conflict, title: "This month is planned already.");
+                return controller.Problem(statusCode: StatusCodes.Status409Conflict, title: "This month is planned already.");
             case BudgetOutcome.NotPlanned:
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "This month isn't planned.");
+                return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "This month isn't planned.");
             case BudgetOutcome.Overflow:
-                ModelState.AddModelError("amount", OverflowText(result.Overflow!));
-                return ValidationProblem(ModelState);
+                controller.ModelState.AddModelError("amount", OverflowText(result.Overflow!));
+                return controller.ValidationProblem(controller.ModelState);
+            case BudgetOutcome.NoRate:
+                return controller.Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "There is no NBU rate for this currency today. Try again later.");
+            case BudgetOutcome.NoFamily:
+                return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "You aren't in a family.");
             default:
-                return Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such expense group, category or jar.");
+                return controller.Problem(
+                    statusCode: StatusCodes.Status404NotFound, title: "There is no such expense group, category or jar.");
         }
     }
 

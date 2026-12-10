@@ -19,24 +19,51 @@ export interface JarPlace {
   accountAmount: number;
 }
 
-/** One line of a jar's history, newest first; `amount` in the jar's currency, negative when it came out. */
+/**
+ * One line of a jar's history, newest first; `amount` in the jar's currency, negative when it came out. `personId` is
+ * whose account it is on (F-037); another member's Hidden account has no id or name.
+ */
 export interface JarHistoryLine {
   id: string;
   date: string;
   kind: JarMoveKind;
   amount: number;
-  accountId: string;
-  accountName: string;
+  accountId: string | null;
+  accountName: string | null;
   accountCurrency: string;
   accountAmount: number;
   otherJarName: string | null;
   /** `2026-11`, for a month's saved money. */
   month: string | null;
+  personId: string;
+}
+
+/** Someone who saves in a family jar (F-037): their part, and where it lies (another's Hidden account unnamed). */
+export interface JarPerson {
+  id: string;
+  name: string;
+  isYou: boolean;
+  saved: number;
+  places: { accountName: string | null; amount: number }[];
+}
+
+/**
+ * What only a family jar has (F-037): who started it (`started`) or shared it with the family and when, each one's
+ * part (you first), and whether it can be yours again (nobody else has put money in).
+ */
+export interface JarFamily {
+  sharedById: string;
+  started: boolean;
+  sharedOn: string;
+  people: JarPerson[];
+  canBeMine: boolean;
 }
 
 /**
  * A saving jar (F-034) as the page uses it: a goal that sets money aside inside the person's accounts. `by` is the
- * target month (`2027-12`); `saved` what is in it; `plannedThisMonth` what this month's budget plans for it.
+ * target month (`2027-12`); `saved` what is in it; `plannedThisMonth` what this month's budget plans for it. A family
+ * jar (F-037) has `family`: its `saved` and history are everyone's, its plan the family's month, and its `places`
+ * only yours.
  */
 export interface Jar {
   id: string;
@@ -52,6 +79,7 @@ export interface Jar {
   history: JarHistoryLine[];
   plannedThisMonth: number | null;
   setAsideThisMonth: number;
+  family: JarFamily | null;
 }
 
 const toJar = (item: Schemas['JarItem']): Jar => ({
@@ -82,9 +110,28 @@ const toJar = (item: Schemas['JarItem']): Jar => ({
     accountAmount: Number(line.accountAmount),
     otherJarName: line.otherJarName,
     month: line.month,
+    personId: line.personId,
   })),
   plannedThisMonth: item.plannedThisMonth === null ? null : Number(item.plannedThisMonth),
   setAsideThisMonth: Number(item.setAsideThisMonth),
+  family: item.family
+    ? {
+        sharedById: item.family.sharedById,
+        started: item.family.started,
+        sharedOn: item.family.sharedOn,
+        canBeMine: item.family.canBeMine,
+        people: item.family.people.map((person) => ({
+          id: person.id,
+          name: person.name,
+          isYou: person.isYou,
+          saved: Number(person.saved),
+          places: person.places.map((place) => ({
+            accountName: place.accountName,
+            amount: Number(place.amount),
+          })),
+        })),
+      }
+    : null,
 });
 
 /** The person's jars: fetched again after a change to a jar, its money or the month's plan for it. */
@@ -100,7 +147,7 @@ export const jarsQuery = queryOptions({
   },
 });
 
-/** A new jar or the edited one. */
+/** A new jar (`forFamily`: the family's, F-037) or the edited one (whose it is stays). */
 export type SaveJarRequest = Omit<Schemas['SaveJarRequest'], 'goal'> & { goal: number | null };
 
 /**
@@ -146,6 +193,26 @@ export function useSaveJar() {
         ? await apiClient.PUT('/api/jars/{id}', { params: { path: { id } }, body: request })
         : await apiClient.POST('/api/jars', { body: request });
       if (!response.ok || !data) throw await refusalOf(response, "Couldn't save the jar");
+      return toJar(data);
+    },
+    onSettled: refresh,
+  });
+}
+
+/**
+ * Shares a jar of yours with the family (`share`), or makes a family jar yours again (`mine`) while nobody else has
+ * put money in (F-037).
+ */
+export function useJarOwner() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ id, to }: { id: string; to: 'share' | 'mine' }) => {
+      const { data, response } =
+        to === 'share'
+          ? await apiClient.POST('/api/jars/{id}/share', { params: { path: { id } } })
+          : await apiClient.POST('/api/jars/{id}/make-mine', { params: { path: { id } } });
+      if (!response.ok || !data)
+        throw await refusalOf(response, "Couldn't change whose the jar is");
       return toJar(data);
     },
     onSettled: refresh,

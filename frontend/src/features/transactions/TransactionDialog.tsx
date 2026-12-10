@@ -722,6 +722,7 @@ function TransactionForm({
           <AmountLeft
             categoryId={form.categoryId}
             amount={evaluate(form.amount) ?? 0}
+            currency={account?.currency}
             date={form.date}
             adding={request.kind === 'add'}
           />

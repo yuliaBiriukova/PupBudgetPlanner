@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using PupBudgetPlanner.Application.Budgets;
 using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.Budgets;
+using PupBudgetPlanner.Domain;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Domain.Transactions;
+using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Budgets;
@@ -45,54 +47,80 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                 select new BudgetSpending(same.Key.Date, same.Key.Currency, Guid.Empty, same.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
-        // Only the days with money in another currency need their rates (kept once asked for, ADR 0019)
+        // Only the days with money in another currency need their rates (kept once asked for, ADR 0019), and those
+        // with spending in a category whose budget is in another one (I-041)
+        var foreign = plan?.Categories.Where(line => line.Currency is not null && line.Currency != currency)
+            .ToDictionary(line => line.CategoryId, line => line.Currency!) ?? [];
         var ratesOf = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>();
-        foreach (var day in spending.Concat(income).Where(row => row.Currency != currency).Select(row => row.Date)
+        foreach (var day in spending.Concat(income)
+                     .Where(row => row.Currency != currency ||
+                                   (foreign.TryGetValue(row.CategoryId, out var code) && code != row.Currency))
+                     .Select(row => row.Date)
                      .Distinct())
         {
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
         }
 
         var jars = await JarLinesAsync(plan, month, last, cancellationToken);
-        var savedIntoJars = await (
+        var saved = await (
                 from move in dbContext.JarMoves.AsNoTracking()
                 join jar in dbContext.Jars on move.JarId equals jar.Id
-                where jar.UserId == userId && move.Kind == JarMoveKind.SavedMoney && move.Month == month
-                select move.Amount)
-            .SumAsync(cancellationToken);
+                join account in dbContext.Accounts on move.AccountId equals account.Id
+                where account.UserId == userId && move.Kind == JarMoveKind.SavedMoney && move.Month == month
+                select new { Move = move, JarCurrency = jar.Currency, AccountCurrency = account.Currency })
+            .ToListAsync(cancellationToken);
+        // In the month's currency (I-039); a jar and an account both in another one need the rates of the day
+        var savedIntoJars = 0m;
+        foreach (var row in saved)
+        {
+            var day = row.JarCurrency != currency && row.AccountCurrency != currency
+                ? (await rates.RatesOnAsync(row.Move.Date, cancellationToken)).ToUah
+                : new Dictionary<string, decimal>();
+            savedIntoJars += SavedMoneyConversion.InMonthCurrency(
+                row.Move, currency, row.JarCurrency, row.AccountCurrency, day) ?? 0;
+        }
 
+        var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
+        var lineRates = await LineRates.TodayAsync(rates, clock, foreign.Values, currency, cancellationToken);
         return BudgetBuilder.Build(
-            month, currency, groups, plan, startFrom, spending, income, ratesOf, jars, savedIntoJars);
+            month,
+            currency,
+            groups,
+            plan,
+            startFrom,
+            spending,
+            income,
+            ratesOf,
+            jars,
+            Money.Whole(savedIntoJars),
+            jarRates.ByCurrency,
+            lineRates);
+    }
+
+    /// <summary>
+    /// Today's NBU rates for the person's jars in other currencies than <paramref name="currency"/> (I-039). The family's
+    /// jars too (F-037): the month's saved money goes into them as well.
+    /// </summary>
+    private async Task<JarRates> JarRatesAsync(Guid userId, string currency, CancellationToken cancellationToken)
+    {
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
+            .Where(jar => jar.Currency != currency)
+            .Select(jar => new { jar.Id, jar.Currency })
+            .ToListAsync(cancellationToken);
+        return await JarPlanLines.RatesAsync(
+            rates, clock, jars.Select(jar => (jar.Id, jar.Currency)).ToList(), currency, cancellationToken);
     }
 
     /// <summary>The month's plan for jars, in the order they were planned (F-034), with what went in that month.</summary>
-    private async Task<IReadOnlyList<BudgetJarLine>> JarLinesAsync(
-        BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken)
-    {
-        if (plan is null || plan.Jars.Count == 0)
-        {
-            return [];
-        }
-
-        var ids = plan.Jars.Select(line => line.JarId).ToList();
-        var jars = await dbContext.Jars.AsNoTracking().Where(jar => ids.Contains(jar.Id))
-            .ToDictionaryAsync(jar => jar.Id, cancellationToken);
-        var setAside = await dbContext.JarMoves.AsNoTracking()
-            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last)
-            .GroupBy(move => move.JarId)
-            .Select(moves => new { JarId = moves.Key, Amount = moves.Sum(move => move.Amount) })
-            .ToDictionaryAsync(row => row.JarId, row => row.Amount, cancellationToken);
-        return plan.Jars
-            .Where(line => jars.ContainsKey(line.JarId))
-            .OrderBy(line => line.Order)
-            .Select(line =>
-            {
-                var jar = jars[line.JarId];
-                return new BudgetJarLine(
-                    jar.Id, jar.Name, jar.Icon, jar.Color, line.Amount, setAside.GetValueOrDefault(jar.Id), jar.IsClosed);
-            })
-            .ToList();
-    }
+    private Task<IReadOnlyList<BudgetJarLine>> JarLinesAsync(
+        BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
+        JarPlanLines.LinesAsync(
+            dbContext,
+            plan?.Jars.Select(line => new PlannedJar(line.JarId, line.Amount, line.Order)).ToList() ?? [],
+            month,
+            last,
+            cancellationToken);
 
     public async Task<BudgetResult> StartAsync(
         Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken)
@@ -149,22 +177,32 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             plan => plan.SetGroup(groupId, amount),
             cancellationToken);
 
-    public Task<BudgetResult> SetCategoryAsync(
-        Guid userId, DateOnly month, Guid categoryId, decimal? amount, CancellationToken cancellationToken) =>
-        ChangeAsync(
+    public async Task<BudgetResult> SetCategoryAsync(
+        Guid userId,
+        DateOnly month,
+        Guid categoryId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken)
+    {
+        // Kept in another currency only when it is another than the month's (I-041)
+        var report = await ReportCurrencyOfAsync(userId, cancellationToken);
+        var kept = currency == report ? null : currency;
+        return await ChangeAsync(
             userId,
             month,
             shapes => shapes.Any(shape => shape.CategoryIds.Contains(categoryId)),
-            plan => plan.SetCategory(categoryId, amount),
-            cancellationToken);
+            plan => plan.SetCategory(categoryId, amount, kept),
+            cancellationToken,
+            categoryCurrency: amount is null ? null : kept);
+    }
 
     public async Task<BudgetResult> SetJarAsync(
         Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken)
     {
-        // Only an open jar in the month's currency (the report currency) can be planned; one already planned can be
-        // taken out whatever it is now
-        var currency = await ReportCurrencyOfAsync(userId, cancellationToken);
-        var plannable = (await OpenJarsAsync(userId, currency, cancellationToken)).Any(jar => jar.Id == jarId);
+        // An open jar in any currency can be planned, in its own (I-039); one already planned can be taken out
+        // whatever it is now
+        var plannable = (await OpenJarsAsync(userId, null, cancellationToken)).Any(jar => jar.Id == jarId);
         var planned = await dbContext.BudgetMonths.AsNoTracking()
             .AnyAsync(
                 plan => plan.UserId == userId && plan.Month == BudgetMonth.FirstDayOf(month) &&
@@ -175,7 +213,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             month,
             _ => plannable || (amount is null && planned),
             plan => plan.SetJar(jarId, amount),
-            cancellationToken);
+            cancellationToken,
+            jarId);
     }
 
     private async Task<string> ReportCurrencyOfAsync(Guid userId, CancellationToken cancellationToken) =>
@@ -186,7 +225,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
 
     private Task<List<Jar>> OpenJarsAsync(Guid userId, string? currency, CancellationToken cancellationToken) =>
         dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jar.ClosedAt == null && (currency == null || jar.Currency == currency))
+            .Where(jar => jar.UserId == userId && jar.FamilyId == null && jar.ClosedAt == null &&
+                          (currency == null || jar.Currency == currency))
             .ToListAsync(cancellationToken);
 
     public async Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken)
@@ -201,14 +241,18 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
 
     /// <summary>
     /// Changes one line of the month's plan, planning the month (empty) first if it wasn't; refused when it makes a
-    /// level hold more than it may (F-033).
+    /// level hold more than it may (F-033). Jars (I-039) and categories' budgets (I-041) in other currencies count at
+    /// today's NBU rate; planning one without a rate today is refused (<paramref name="categoryCurrency"/>: the currency
+    /// a category's budget is set in).
     /// </summary>
     private async Task<BudgetResult> ChangeAsync(
         Guid userId,
         DateOnly month,
         Func<IReadOnlyList<BudgetGroupShape>, bool> exists,
         Action<BudgetMonth> change,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? jarId = null,
+        string? categoryCurrency = null)
     {
         month = BudgetMonth.FirstDayOf(month);
         var shapes = BudgetBuilder.ShapesOf(await ExpenseGroupsAsync(userId, cancellationToken));
@@ -224,9 +268,27 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             dbContext.BudgetMonths.Add(plan);
         }
 
-        var before = plan.Plan;
+        var currency = await ReportCurrencyOfAsync(userId, cancellationToken);
+        var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
+        var lineRates = await LineRates.TodayAsync(
+            rates,
+            clock,
+            plan.Categories.Select(line => line.Currency).Append(categoryCurrency).OfType<string>(),
+            currency,
+            cancellationToken);
+        var before = plan.PlanAt(jarRates.ForRules, lineRates);
         change(plan);
-        if (plan.Plan.WorseThan(before, shapes) is { } overflow)
+        if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
+        {
+            return new BudgetResult(BudgetOutcome.NoRate);
+        }
+
+        if (categoryCurrency is not null && !lineRates.ContainsKey(categoryCurrency))
+        {
+            return new BudgetResult(BudgetOutcome.NoRate);
+        }
+
+        if (plan.PlanAt(jarRates.ForRules, lineRates).WorseThan(before, shapes) is { } overflow)
         {
             return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }

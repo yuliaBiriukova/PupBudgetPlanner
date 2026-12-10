@@ -1,18 +1,25 @@
 import { Button, TextInput, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconAlertCircle, IconCheck } from '@tabler/icons-react';
-import { useId, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useId, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { currencySign } from '../../shared/format/money';
+import { currencySign, formatMoney } from '../../shared/format/money';
+import { CurrencyPicker } from '../../shared/ui/CurrencyPicker';
 import pillClasses from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
-import { cx } from '../../shared/ui/cx';
+import { accountsQuery } from '../accounts/accountsApi';
+import { yourCurrencies } from '../accounts/accountGroups';
+import { today } from '../transactions/days';
+import { nbuRate } from '../transactions/exchange';
+import { ratesQuery } from '../transactions/transactionsApi';
 import {
   budgetText,
   moneyIn,
   monthName,
   newOverflows,
   parseBudget,
+  rateOf,
   withBudget,
   type MonthLines,
   type Overflow,
@@ -20,6 +27,7 @@ import {
 } from './budget';
 import {
   BudgetRefused,
+  isNoRate,
   useDeletePlan,
   useSetBudget,
   type BudgetTarget,
@@ -27,6 +35,7 @@ import {
 } from './budgetApi';
 import classes from './Budget.module.css';
 import { IssueText } from './parts';
+import { usePlanScope } from './scope';
 
 const bold = { b: <b /> };
 
@@ -57,8 +66,86 @@ function useOverflowText(currency: string) {
 }
 
 /**
+ * Units of the month's currency for one of `currency` at today's NBU rate (I-041): the day's rates the app keeps, else
+ * those the month came with; none without a rate.
+ */
+function useTodayRate(data: MonthBudgetData) {
+  const rates = useQuery(ratesQuery(today()));
+  return (currency: string) =>
+    currency === data.currency
+      ? 1
+      : ((rates.data ? nbuRate(currency, data.currency, rates.data.rates) : null) ??
+        rateOf(data, currency));
+}
+
+/**
+ * A category's budget (I-041): the amount and, beside it, its currency, the month's by default; in another one, what
+ * it comes to in the month's at today's NBU rate under it.
+ */
+function CategoryAmount({
+  data,
+  text,
+  onText,
+  currency,
+  onCurrency,
+  rate,
+  error,
+  autoFocus,
+}: {
+  data: MonthBudgetData;
+  text: string;
+  onText: (text: string) => void;
+  currency: string;
+  onCurrency: (code: string) => void;
+  /** Of `currency` in the month's; none without one today. */
+  rate: number | null;
+  error?: boolean;
+  autoFocus?: boolean;
+}) {
+  const { t } = useTranslation();
+  const accounts = useQuery(accountsQuery);
+  const value = parseBudget(text);
+  const description: ReactNode =
+    currency === data.currency
+      ? undefined
+      : rate == null
+        ? t('budget.dialog.noRate', { currency })
+        : value != null
+          ? t('budget.dialog.inMonth', { amount: formatMoney(value * rate, data.currency) })
+          : undefined;
+  return (
+    <div className={classes.amountRow}>
+      <TextInput
+        label={t('budget.dialog.budgetFor', { month: monthName(data.month) })}
+        value={text}
+        onChange={(event) => {
+          onText(budgetText(parseBudget(event.currentTarget.value)));
+        }}
+        inputMode="numeric"
+        rightSection={currencySign(currency)}
+        className={classes.amountInput}
+        description={description}
+        inputWrapperOrder={['label', 'input', 'description', 'error']}
+        error={(error ?? (currency !== data.currency && rate == null)) ? true : undefined}
+        data-autofocus={autoFocus ?? undefined}
+      />
+      <CurrencyPicker
+        label={t('budget.dialog.currency')}
+        sheetTitle={t('budget.dialog.currency')}
+        value={currency}
+        onChange={onCurrency}
+        currencies={accounts.data?.currencies ?? [data.currency, currency]}
+        yours={accounts.data ? yourCurrencies(accounts.data) : [data.currency]}
+        codeOnly
+      />
+    </div>
+  );
+}
+
+/**
  * One budget's dialog (a sheet on the phone): its amount, what it sits in and what's inside it. Save is blocked with a
- * red line while the amount doesn't fit; Remove budget takes it away.
+ * red line while the amount doesn't fit; Remove budget takes it away. A category's budget can be in another currency
+ * (I-041).
  */
 export function EditBudgetDialog({
   target,
@@ -70,7 +157,7 @@ export function EditBudgetDialog({
   const { t } = useTranslation();
   const money = moneyIn(data.currency);
   const overflowText = useOverflowText(data.currency);
-  const save = useSetBudget(data.month);
+  const save = useSetBudget(data.month, usePlanScope());
   const group =
     target.kind === 'group'
       ? lines.groups.find((g) => g.id === target.id)
@@ -85,12 +172,19 @@ export function EditBudgetDialog({
       : target.kind === 'group'
         ? (plan.groups[target.id] ?? null)
         : target.kind === 'category'
-          ? (plan.categories[target.id] ?? null)
+          ? (category?.budget ?? null)
           : (plan.jars[target.id] ?? null);
+  const rateToday = useTodayRate(data);
   const [text, setText] = useState(budgetText(current));
+  const [currency, setCurrency] = useState(category?.currency ?? data.currency);
   const [tried, setTried] = useState(false);
   const value = parseBudget(text);
-  const issues = newOverflows(plan, withBudget(plan, target, value), data);
+  const rate = rateToday(currency);
+  const noRate = target.kind === 'category' && rate == null;
+  // The rules count a category's budget in the month's currency (I-041)
+  const inMonth = value == null || target.kind !== 'category' ? value : value * (rate ?? 0);
+  const issues = newOverflows(plan, withBudget(plan, target, inMonth), data);
+  const lineMoney = moneyIn(category?.currency ?? data.currency);
   const name =
     target.kind === 'total'
       ? t('budget.dialog.totalTitle', { month: monthName(data.month) })
@@ -99,10 +193,16 @@ export function EditBudgetDialog({
   // The group's other categories' budgets, for how much still fits in this one
   const others = (group?.categories ?? [])
     .filter((c) => c.id !== category?.id)
-    .reduce((sum, c) => sum + (c.budget ?? 0), 0);
+    .reduce((sum, c) => sum + (plan.categories[c.id] ?? 0), 0);
 
   const submit = (amount: number | null) => {
-    save.mutate({ target, amount }, { onSuccess: onClose });
+    // The month's currency is what no currency means (I-041)
+    save.mutate(
+      target.kind === 'category' && currency !== data.currency
+        ? { target, amount, currency }
+        : { target, amount },
+      { onSuccess: onClose },
+    );
   };
 
   return (
@@ -130,7 +230,7 @@ export function EditBudgetDialog({
             loading={save.isPending && save.variables.amount != null}
             onClick={() => {
               setTried(true);
-              if (issues.length > 0) return;
+              if (issues.length > 0 || (noRate && value != null)) return;
               submit(value);
             }}
           >
@@ -139,23 +239,36 @@ export function EditBudgetDialog({
         </div>
       }
     >
-      <TextInput
-        label={t('budget.dialog.budgetFor', { month: monthName(data.month) })}
-        value={text}
-        onChange={(event) => {
-          setText(budgetText(parseBudget(event.currentTarget.value)));
-        }}
-        placeholder={
-          target.kind === 'group' && group && group.inside > 0
-            ? t('budget.dialog.insidePlaceholder', { amount: budgetText(group.inside) })
-            : t('budget.dialog.noBudget')
-        }
-        inputMode="numeric"
-        rightSection={currencySign(data.currency)}
-        className={classes.amountInput}
-        error={(tried && issues.length > 0) || undefined}
-        data-autofocus
-      />
+      {target.kind === 'category' ? (
+        <CategoryAmount
+          data={data}
+          text={text}
+          onText={setText}
+          currency={currency}
+          onCurrency={setCurrency}
+          rate={rate}
+          error={(tried && issues.length > 0) || undefined}
+          autoFocus
+        />
+      ) : (
+        <TextInput
+          label={t('budget.dialog.budgetFor', { month: monthName(data.month) })}
+          value={text}
+          onChange={(event) => {
+            setText(budgetText(parseBudget(event.currentTarget.value)));
+          }}
+          placeholder={
+            target.kind === 'group' && group && group.inside > 0
+              ? t('budget.dialog.insidePlaceholder', { amount: budgetText(group.inside) })
+              : t('budget.dialog.noBudget')
+          }
+          inputMode="numeric"
+          rightSection={currencySign(data.currency)}
+          className={classes.amountInput}
+          error={(tried && issues.length > 0) || undefined}
+          data-autofocus
+        />
+      )}
       {tried &&
         issues.map((issue) => (
           <IssueText key={issue.groupId ?? 'total'}>{overflowText(issue)}</IssueText>
@@ -165,7 +278,7 @@ export function EditBudgetDialog({
         <li>
           <Trans
             i18nKey="budget.dialog.spentSoFar"
-            values={{ amount: money(spent) }}
+            values={{ amount: (target.kind === 'category' ? lineMoney : money)(spent) }}
             components={bold}
           />
         </li>
@@ -233,9 +346,11 @@ export function NewBudgetDialog({
   const { t } = useTranslation();
   const money = moneyIn(data.currency);
   const overflowText = useOverflowText(data.currency);
-  const save = useSetBudget(data.month);
+  const save = useSetBudget(data.month, usePlanScope());
+  const rateToday = useTodayRate(data);
   const [picked, setPicked] = useState<string | null>(categoryId ?? null);
   const [text, setText] = useState('');
+  const [currency, setCurrency] = useState(data.currency);
   const [tried, setTried] = useState(false);
   const pillsId = useId();
   const group = lines.groups.find((g) => g.id === groupId);
@@ -243,10 +358,13 @@ export function NewBudgetDialog({
   const choices = group.categories.filter((c) => c.budget == null);
   const category = choices.find((c) => c.id === picked);
   const value = parseBudget(text);
+  const rate = rateToday(currency);
+  // The rules count it in the month's currency (I-041)
+  const inMonth = value == null ? null : value * (rate ?? 0);
   const issues = picked
-    ? newOverflows(plan, withBudget(plan, { kind: 'category', id: picked }, value), data)
+    ? newOverflows(plan, withBudget(plan, { kind: 'category', id: picked }, inMonth), data)
     : [];
-  const others = group.categories.reduce((sum, c) => sum + (c.budget ?? 0), 0);
+  const others = group.categories.reduce((sum, c) => sum + (plan.categories[c.id] ?? 0), 0);
 
   return (
     <ResponsiveDialog
@@ -262,9 +380,13 @@ export function NewBudgetDialog({
             loading={save.isPending}
             onClick={() => {
               setTried(true);
-              if (!picked || value == null || issues.length > 0) return;
+              if (!picked || value == null || issues.length > 0 || rate == null) return;
               save.mutate(
-                { target: { kind: 'category', id: picked }, amount: value },
+                {
+                  target: { kind: 'category', id: picked },
+                  amount: value,
+                  ...(currency !== data.currency ? { currency } : {}),
+                },
                 { onSuccess: onClose },
               );
             }}
@@ -301,17 +423,17 @@ export function NewBudgetDialog({
           </UnstyledButton>
         ))}
       </div>
-      <TextInput
-        className={cx(classes.amountInput, classes.newField)}
-        label={t('budget.dialog.budgetFor', { month: monthName(data.month) })}
-        value={text}
-        onChange={(event) => {
-          setText(budgetText(parseBudget(event.currentTarget.value)));
-        }}
-        inputMode="numeric"
-        rightSection={currencySign(data.currency)}
-        error={(tried && (issues.length > 0 || (picked != null && value == null))) || undefined}
-      />
+      <div className={classes.newField}>
+        <CategoryAmount
+          data={data}
+          text={text}
+          onText={setText}
+          currency={currency}
+          onCurrency={setCurrency}
+          rate={rate}
+          error={(tried && (issues.length > 0 || (picked != null && value == null))) || undefined}
+        />
+      </div>
       {tried && picked != null && value == null && (
         <IssueText>{t('budget.dialog.typeBudget')}</IssueText>
       )}
@@ -357,7 +479,11 @@ function SaveError({ error }: { error: Error | null }) {
   if (!error) return null;
   return (
     <IssueText>
-      {error instanceof BudgetRefused ? error.message : t('budget.dialog.saveError')}
+      {isNoRate(error)
+        ? t('budget.dialog.noRateSave')
+        : error instanceof BudgetRefused
+          ? error.message
+          : t('budget.dialog.saveError')}
     </IssueText>
   );
 }

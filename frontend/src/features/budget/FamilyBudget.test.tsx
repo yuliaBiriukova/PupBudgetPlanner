@@ -1,0 +1,227 @@
+import { QueryClient } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw/http';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppProviders } from '../../app/AppProviders';
+import { LOADED, renderApp } from '../../test/render';
+import { server } from '../../test/server';
+import { familyOf } from '../family/familyViewsFakeApi';
+import { JARS_IN_FAMILY, OVERVIEW_IN_FAMILY } from '../jars/jarsTestData';
+import { OLENA_ID } from '../family/familyTestData';
+import { FAMILY, whoseOf, WhoseMoneyContext } from '../family/whose';
+import { WHO_KEY } from '../family/WhoseProvider';
+import { shiftMonth, thisMonth } from './budget';
+import { AmountLeft } from './BudgetLines';
+import { monthWithRentInDollars, plannedMonth } from './budgetTestData';
+import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
+
+const month = thisMonth();
+
+/** Olena in a family with Andriy; the API answers both plans and keeps what the page sends. */
+function useFamilyBudget(family: (month: string) => ReturnType<typeof familyMonth>) {
+  const sent: { url: string; body: unknown }[] = [];
+  server.use(
+    http.get('/api/family', () => HttpResponse.json(familyOf('Couple'))),
+    http.get('/api/budget', ({ request }) =>
+      HttpResponse.json(plannedMonth(new URL(request.url).searchParams.get('month') ?? month)),
+    ),
+    http.get('/api/budget/family', ({ request }) =>
+      HttpResponse.json(family(new URL(request.url).searchParams.get('month') ?? month)),
+    ),
+    http.put('/api/budget/*', async ({ request }) => {
+      sent.push({ url: new URL(request.url).pathname, body: await request.json() });
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post('/api/budget/*', async ({ request }) => {
+      sent.push({ url: new URL(request.url).pathname, body: await request.json() });
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('/api/jars', () => HttpResponse.json([])),
+    http.get('/api/push/key', () => HttpResponse.json({ publicKey: null })),
+  );
+  return sent;
+}
+
+describe('the family’s plan on the Budget page (F-036)', () => {
+  beforeEach(() => {
+    localStorage.setItem(WHO_KEY, FAMILY);
+  });
+  afterEach(() => {
+    localStorage.removeItem(WHO_KEY);
+  });
+
+  it('follows the lens: the family’s plan, its bars split by who spent it, and who spent the month', async () => {
+    useFamilyBudget((asked) => familyMonth(asked));
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('family-budget-band', {}, LOADED)).toHaveTextContent(
+      'The family’s plan. Anyone in the family can change it.',
+    );
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('26 900 ₴');
+    const daily = screen.getByRole('region', { name: 'Daily living' });
+    expect(within(daily).getByRole('button', { name: /^Food/ })).toHaveTextContent(
+      '9 860 ₴ of 14 000 ₴You 2 140 ₴Andriy 7 720 ₴',
+    );
+    // Rent is all Andriy's: only his part is named
+    const rent = within(screen.getByRole('region', { name: 'Home expenses' })).getByRole('button', {
+      name: /^Rent/,
+    });
+    expect(rent).toHaveTextContent('Andriy 18 000 ₴');
+    expect(rent).not.toHaveTextContent('You');
+    const who = screen.getByRole('region', { name: 'Who spent it' });
+    expect(who).toHaveTextContent('You5 240 ₴');
+    expect(who).toHaveTextContent('Andriy27 860 ₴');
+    // Not your own plan's parts: no jars or deleting the plan
+    expect(screen.queryByRole('button', { name: /^Delete .*’s plan$/ })).not.toBeInTheDocument();
+  });
+
+  it('changes the family’s plan by your copy of the category', async () => {
+    const sent = useFamilyBudget((asked) => familyMonth(asked));
+    renderApp('/budget');
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Food/ }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Food' });
+    const field = within(dialog).getByRole('textbox');
+    await userEvent.clear(field);
+    await userEvent.type(field, '15000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/family/categories/c-food', body: { month, amount: 15_000 } },
+      ]);
+    });
+  });
+
+  it('plans the family’s jars in the family’s month, without the saved money (F-037)', async () => {
+    const sent = useFamilyBudget((asked) => familyMonth(asked));
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_IN_FAMILY)),
+    );
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    expect(within(jars).queryByRole('button', { name: 'Put into jars' })).not.toBeInTheDocument();
+    await userEvent.click(within(jars).getByRole('button', { name: /^Plan a jar for/ }));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
+    expect(
+      within(dialog)
+        .getAllByRole('radio')
+        .map((radio) => radio.textContent),
+    ).toEqual(['Apartment', 'Italy in September']);
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Italy in September' }));
+    await userEvent.type(within(dialog).getByRole('textbox'), '6000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/family/jars/italy', body: { month, amount: 6_000 } },
+      ]);
+    });
+  });
+
+  it('says whose money isn’t counted because it’s private', async () => {
+    useFamilyBudget((asked) => familyMonth(asked, { andriyKeeps: true }));
+    renderApp('/budget');
+
+    await screen.findByTestId('month-left', {}, LOADED);
+    expect(screen.getByTestId('family-budget-band')).toHaveTextContent(
+      'Some of Andriy’s money is private and isn’t counted.',
+    );
+  });
+
+  it('starts the family’s month from its last plan, for everyone', async () => {
+    const sent = useFamilyBudget((asked) => familyNotPlanned(asked, shiftMonth(asked, -1)));
+    renderApp('/budget');
+
+    expect(await screen.findByRole('heading', { level: 2 }, LOADED)).toHaveTextContent(
+      /^The family’s .* has no budget yet$/,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^Start from/ }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: '/api/budget/family/start', body: { month, copyLast: true } }]);
+    });
+  });
+
+  it('shows your own plan on Me', async () => {
+    useFamilyBudget((asked) => familyMonth(asked));
+    localStorage.removeItem(WHO_KEY);
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('18 518 ₴');
+    expect(screen.queryByTestId('family-budget-band')).not.toBeInTheDocument();
+  });
+});
+
+describe('“left” in the quick-add form in a family (F-036, Q-017 point 7)', () => {
+  const people = familyOf('Couple')?.members ?? [];
+
+  function renderLeft(categoryId: string, family: ReturnType<typeof familyMonth>) {
+    server.use(
+      http.get('/api/budget', () => HttpResponse.json(plannedMonth(month))),
+      http.get('/api/budget/family', () => HttpResponse.json(family)),
+    );
+    render(
+      <AppProviders queryClient={new QueryClient()} env="test">
+        <WhoseMoneyContext.Provider value={whoseOf('me', people, OLENA_ID, () => undefined)}>
+          <AmountLeft categoryId={categoryId} amount={500} date={`${month}-05`} adding />
+        </WhoseMoneyContext.Provider>
+      </AppProviders>,
+    );
+  }
+
+  it('shows yours and the family’s for a category in both plans', async () => {
+    renderLeft('c-food', familyMonth(month));
+
+    const left = await screen.findByText(/for the family/, {}, LOADED);
+    expect(left).toHaveTextContent('Food for the family: 4 140 ₴ left, 3 640 ₴ left after this');
+    expect(screen.getByTestId('amount-left')).toHaveTextContent(
+      'Food, yours: 5 851 ₴ left, 5 351 ₴ left after this',
+    );
+  });
+
+  it('shows only the family’s for a family category without a budget of yours', async () => {
+    renderLeft('c-bills', familyMonth(month));
+
+    const line = await screen.findByTestId('amount-left', {}, LOADED);
+    await waitFor(() => {
+      expect(line).toHaveTextContent('Bills for the family: 1 360 ₴ left, 860 ₴ left after this');
+    });
+    expect(line).not.toHaveTextContent('yours');
+  });
+
+  it('shows your own as before for a category not in the family’s plan', async () => {
+    renderLeft('c-transport', familyMonth(month));
+
+    const line = await screen.findByTestId('amount-left', {}, LOADED);
+    expect(line).toHaveTextContent('Transportation: 860 ₴ left, 360 ₴ left after this');
+  });
+});
+
+describe('“left” in the quick-add form for a budget in dollars (I-041)', () => {
+  it('converts a hryvnia expense at today’s rate and shows the left in dollars', async () => {
+    server.use(
+      http.get('/api/budget', () => HttpResponse.json(monthWithRentInDollars(month))),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: month,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.35 }],
+        }),
+      ),
+    );
+    render(
+      <AppProviders queryClient={new QueryClient()} env="test">
+        <AmountLeft categoryId="c-rent" amount={4_135} currency="UAH" date={`${month}-05`} adding />
+      </AppProviders>,
+    );
+
+    const line = await screen.findByTestId('amount-left', {}, LOADED);
+    await waitFor(() => {
+      expect(line).toHaveTextContent('Rent: $150 left, $50 left after this');
+    });
+  });
+});

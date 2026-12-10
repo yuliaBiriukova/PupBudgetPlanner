@@ -5,8 +5,9 @@ using PupBudgetPlanner.Application.Jars;
 namespace PupBudgetPlanner.Api.Controllers;
 
 /// <summary>
-/// The signed-in person's saving jars (F-034): goals that set money aside inside their accounts. Personal: no
-/// <c>who</c>. The page checks the amounts first and says it in its own words; these texts are for anyone else calling
+/// The signed-in person's saving jars (F-034) and their family's (F-037): goals that set money aside inside their
+/// accounts. No <c>who</c>: a family jar is listed for everyone in the family, and each moves money only on their own
+/// accounts. The page checks the amounts first and says it in its own words; these texts are for anyone else calling
 /// the API.
 /// </summary>
 [ApiController]
@@ -43,6 +44,27 @@ public sealed class JarsController(IJarService jars) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Close(Guid id, CancellationToken cancellationToken) =>
         Changed(await jars.CloseAsync(UserId, id, cancellationToken));
+
+    /// <summary>
+    /// Shares a jar of the signed-in person's with their family, with its money and history (F-037): everyone in it sees
+    /// it and puts money in from their own accounts. The family's month plans it from now on.
+    /// </summary>
+    [HttpPost("{id:guid}/share")]
+    [ProducesResponseType<JarItem>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<JarItem>> Share(Guid id, CancellationToken cancellationToken) =>
+        ItemOf(await jars.ShareAsync(UserId, id, cancellationToken));
+
+    /// <summary>
+    /// A family jar becomes the signed-in person's own again (F-037), only while nobody else has put money in.
+    /// </summary>
+    [HttpPost("{id:guid}/make-mine")]
+    [ProducesResponseType<JarItem>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<JarItem>> MakeMine(Guid id, CancellationToken cancellationToken) =>
+        ItemOf(await jars.MakeOwnAsync(UserId, id, cancellationToken));
 
     /// <summary>
     /// Money into the jar from an account (in the account's currency, converted at today's NBU rate), out of it back to
@@ -86,6 +108,14 @@ public sealed class JarsController(IJarService jars) : ControllerBase
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
                     title: "There is no NBU rate for these currencies today. Try again later.");
+            case JarOutcome.NoFamily:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "You aren't in a family.");
+            case JarOutcome.OthersMoney:
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Someone else has put money in this jar, so it stays the family's.");
+            case JarOutcome.AlreadySo:
+                return Problem(statusCode: StatusCodes.Status409Conflict, title: "The jar is like that already.");
             case JarOutcome.CurrencyFixed:
                 return Invalid("currency", "A jar with money in it keeps its currency.");
             case JarOutcome.NotEnough:
@@ -95,7 +125,7 @@ public sealed class JarsController(IJarService jars) : ControllerBase
             case JarOutcome.TooMuch:
                 return Invalid("parts", "Together the jars get more than the month's saved money.");
             case JarOutcome.WrongCurrency:
-                return Invalid("parts", "The saved money goes into jars and from accounts in the month's currency.");
+                return Invalid("parts", "The saved money goes from an account in the month's currency or the jar's.");
             default:
                 return Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such jar or account.");
         }

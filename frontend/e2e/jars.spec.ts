@@ -36,12 +36,12 @@ async function personWithWallet(request: APIRequestContext, tag: string) {
   return wallet?.id ?? '';
 }
 
-async function newJar(request: APIRequestContext, name: string, goal: number) {
+async function newJar(request: APIRequestContext, name: string, goal: number, currency = 'UAH') {
   const jar = await send(request, 'post', '/api/jars', {
     name,
     icon: 'Car',
     color: 'Blue',
-    currency: 'UAH',
+    currency,
     goal,
     by: null,
     note: null,
@@ -231,4 +231,60 @@ test('jars are planned in the month within its total, and its saved money is spl
   );
   await dialog.getByRole('button', { name: /^History/ }).click();
   await expect(dialog.getByText(`${monthName}’s saved money`)).toBeVisible();
+});
+
+test('a jar in dollars is planned in dollars and gets the month’s saved money (I-039)', async ({
+  page,
+}) => {
+  await personWithWallet(page.request, 'jars-dollars');
+  await newJar(page.request, 'Pillow', 10_000, 'USD');
+  // This month: 30 000 in total, Daily living 10 000 and nothing spent: 10 000 left of the budgets
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { id: string; name: string }[];
+  };
+  const daily = categories.groups.find((g) => g.name === 'Daily living');
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 30_000 });
+  await send(page.request, 'put', `/api/budget/groups/${daily?.id ?? ''}`, {
+    month,
+    amount: 10_000,
+  });
+  // Today's NBU rate, as the page gets it
+  const budget = (await (await page.request.get(`/api/budget?month=${month}`)).json()) as {
+    jarRates: Record<string, number | string>;
+  };
+  const rate = Number(budget.jarRates.USD);
+  expect(rate).toBeGreaterThan(0);
+  const inHryvnias = Math.round(100 * rate);
+
+  // The only jar is in dollars: the card is there all the same
+  await page.goto('/budget');
+  const jars = page.getByRole('region', { name: 'Jars', exact: true });
+  await jars.getByRole('button', { name: `Plan a jar for ${monthName}` }).click();
+  let dialog = page.getByRole('dialog', { name: `Plan a jar for ${monthName}` });
+  await expect(dialog.getByRole('radio', { name: 'Pillow' })).toBeChecked();
+  await dialog.getByLabel(`To set aside in ${monthName}`).fill('100');
+  await expect(dialog).toContainText(`≈ ${money(inHryvnias)} at today’s NBU rate`);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+
+  const pillow = jars.getByTestId('budget-jar-row').filter({ hasText: 'Pillow' });
+  await expect(pillow).toContainText('$100 to go');
+  await expect(pillow).toContainText(`$0 of $100 ≈ ${money(inHryvnias)} set aside`);
+  // In hryvnias it is a part of the total beside the groups
+  const split = page.getByRole('region', { name: /^Where the .* goes$/ });
+  await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(inHryvnias));
+
+  // The saved money is in hryvnias: filled by the plan, from the hryvnia wallet
+  await jars.getByRole('button', { name: 'Put into jars' }).click();
+  dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
+  await dialog.getByRole('button', { name: `Fill by ${monthName}’s plan` }).click();
+  await expect(dialog.getByLabel('Into Pillow')).toHaveValue(String(inHryvnias));
+  await expect(dialog).toContainText('≈ $100 into the jar');
+  await expect(dialog.getByRole('button', { name: /^From: Wallet/ })).toBeVisible();
+  await dialog.getByRole('button', { name: `Put ${money(inHryvnias)} into jars` }).click();
+  await expect(
+    page.getByText(`${money(inHryvnias)} put into jars, ${money(10_000 - inHryvnias)} stays free`),
+  ).toBeVisible();
+  await expect(pillow).toContainText('Set aside');
+  await expect(jars).toContainText(`${money(inHryvnias)} of it is in jars already.`);
 });

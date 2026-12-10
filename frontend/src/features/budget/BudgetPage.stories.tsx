@@ -4,11 +4,23 @@ import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { shiftMonth, thisMonth } from './budget';
 import { BudgetPage } from './BudgetPage';
-import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import {
+  monthWithRentInDollars,
+  monthWithSpendingOutsideThePlan,
+  notPlannedMonth,
+  plannedMonth,
+} from './budgetTestData';
 import { PushPreview, ReminderBanner } from './Reminder';
-import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+import { JARS, JARS_IN_FAMILY, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+import { familyOf } from '../family/familyViewsFakeApi';
+import { OLENA_ID } from '../family/familyTestData';
+import { FAMILY, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
+import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
 
-/** The month with 80 000 in total and three jars planned (the final prototype's): 32 000 within it, beside the groups. */
+/**
+ * The month with 85 000 in total and four jars planned (the final prototype's three, 32 000, and I-039's dollar cushion,
+ * $100 ≈ 4 135 ₴), within it beside the groups.
+ */
 function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof plannedMonth> {
   const jar = (id: string, planned: number, setAside: number) => {
     const item = JARS.find((j) => j.id === id);
@@ -17,6 +29,7 @@ function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof pla
       name: item?.name ?? id,
       icon: item?.icon ?? 'Car',
       color: item?.color ?? 'Blue',
+      currency: item?.currency ?? 'UAH',
       planned,
       setAside,
       isClosed: false,
@@ -24,22 +37,61 @@ function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof pla
   };
   return {
     ...month,
-    total: 80_000,
-    jars: [jar('car', 15_000, 0), jar('carpathians', 5_000, 0), jar('laptop', 12_000, 12_000)],
+    total: 85_000,
+    jars: [
+      jar('car', 15_000, 0),
+      jar('carpathians', 5_000, 0),
+      jar('laptop', 12_000, 12_000),
+      jar('cushion', 100, 40),
+    ],
   };
 }
 
 interface BudgetProps {
   /** `planned`: the final prototype's month; `next`: next month, not planned; `new`: never planned anything. */
   data?: 'planned' | 'next' | 'new' | 'loading' | 'error';
-  /** With saving jars (F-034): three planned in the month, within its total of 80 000. */
+  /** With saving jars (F-034): four planned in the month (one in dollars, I-039), within its total of 85 000. */
   jars?: boolean;
+  /** I-037: Subscriptions (no budget of its own) spent 150 in a category without a budget. */
+  outside?: boolean;
+  /** I-041: Rent planned in dollars, $500, counted in Home expenses at today's rate. */
+  dollars?: boolean;
+  /**
+   * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
+   * money private (`private`), or not planned yet (`notPlanned`).
+   */
+  family?: 'planned' | 'private' | 'notPlanned';
 }
 
 /** The Budget page (F-033) with a fake API. */
-function BudgetScreen({ data = 'planned', jars = false }: BudgetProps) {
+function BudgetScreen({
+  data = 'planned',
+  jars = false,
+  outside = false,
+  dollars = false,
+  family,
+}: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
+    '/api/budget/family':
+      data === 'loading'
+        ? 'pending'
+        : data === 'error'
+          ? { status: 500 }
+          : (_, query) => {
+              const asked = query.get('month') ?? month;
+              return {
+                json:
+                  family === 'notPlanned'
+                    ? familyNotPlanned(asked, shiftMonth(month, -1))
+                    : jars
+                      ? withFamilyJar(familyMonth(asked))
+                      : familyMonth(asked, { andriyKeeps: family === 'private' }),
+              };
+            },
+    'PUT /api/budget/family/{part}': { status: 204 },
+    'PUT /api/budget/family/{part}/{id}': { status: 204 },
+    'POST /api/budget/family/start': { status: 204 },
     '/api/budget':
       data === 'loading'
         ? 'pending'
@@ -52,7 +104,11 @@ function BudgetScreen({ data = 'planned', jars = false }: BudgetProps) {
                   data === 'planned' && asked <= month
                     ? jars
                       ? withJars(plannedMonth(asked))
-                      : plannedMonth(asked)
+                      : outside
+                        ? monthWithSpendingOutsideThePlan(asked)
+                        : dollars
+                          ? monthWithRentInDollars(asked)
+                          : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -60,8 +116,12 @@ function BudgetScreen({ data = 'planned', jars = false }: BudgetProps) {
     'PUT /api/budget/{part}/{id}': { status: 204 },
     'POST /api/budget/start': { status: 204 },
     'DELETE /api/budget': { status: 204 },
-    '/api/jars': { json: jars ? JARS : [] },
+    '/api/jars': { json: jars ? (family ? JARS_IN_FAMILY : JARS) : [] },
     '/api/accounts': { json: OVERVIEW_WITH_JARS },
+    // Today's rates, for a budget in another currency (I-041)
+    '/api/rates': {
+      json: { date: month, status: 'Current', rates: [{ currency: 'USD', rate: 41.35 }] },
+    },
     'POST /api/jars/saved-money': { status: 204 },
     // Storybook has no service worker: the reminder's card stays away, as in a browser without push
     '/api/push/key': { json: { publicKey: null } },
@@ -70,13 +130,40 @@ function BudgetScreen({ data = 'planned', jars = false }: BudgetProps) {
   return (
     <MemoryRouter initialEntries={[`/budget${search}`]}>
       <MockFetch routes={routes}>
-        <main>
-          <BudgetPage />
-        </main>
+        <WhoseMoneyContext.Provider value={family ? FAMILY_LENS : NOBODY_ELSE}>
+          <main>
+            <BudgetPage />
+          </main>
+        </WhoseMoneyContext.Provider>
       </MockFetch>
     </MemoryRouter>
   );
 }
+
+/** The family's month with Italy in September in its plan (F-037): 6 000 planned, 14 000 set aside by both. */
+function withFamilyJar(data: ReturnType<typeof familyMonth>): ReturnType<typeof familyMonth> {
+  return {
+    ...data,
+    month: {
+      ...data.month,
+      jars: [
+        {
+          id: 'italy',
+          name: 'Italy in September',
+          icon: 'Plane',
+          color: 'Orange',
+          currency: 'UAH',
+          planned: 6_000,
+          setAside: 14_000,
+          isClosed: false,
+        },
+      ],
+    },
+  };
+}
+
+/** Olena's lens on Family, in a family with Andriy (F-036). */
+const FAMILY_LENS = whoseOf(FAMILY, familyOf('Couple')?.members ?? [], OLENA_ID, () => undefined);
 
 const desktop = { viewport: { value: 'desktop', isRotated: false } };
 
@@ -103,6 +190,25 @@ export const Phone: Story = {
 
 /** The desktop: the month in a sticky column on the left, the groups on the right. */
 export const Desktop: Story = { globals: desktop };
+
+/**
+ * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,
+ * and the 150 shows apart in a quiet line.
+ */
+export const SpentOutsideThePlan: Story = {
+  args: { outside: true },
+  play: async ({ canvasElement }) => {
+    const subscriptions = within(
+      await within(canvasElement).findByRole('region', { name: 'Subscriptions' }),
+    );
+    await expect(subscriptions.getByRole('button', { name: /^Subscriptions/ })).toHaveTextContent(
+      '500 ₴ of 500 ₴',
+    );
+    await expect(
+      subscriptions.getByText('+ 150 ₴ in categories without a budget'),
+    ).toBeInTheDocument();
+  },
+};
 
 /** A category's dialog with an amount that doesn't fit its group: Save is blocked with what goes over. */
 export const DialogBlocked: Story = {
@@ -141,8 +247,16 @@ export const DeletePlan: Story = {
 export const NotPlanned: Story = { args: { data: 'next' } };
 
 /**
+ * Rent planned in dollars (I-041): its row in dollars with the hryvnias at today's rate; its dialog (or + in a group)
+ * has the currency beside the amount.
+ */
+export const RentInDollars: Story = { args: { dollars: true } };
+
+export const RentInDollarsDesktop: Story = { args: { dollars: true }, globals: desktop };
+
+/**
  * With saving jars (F-034): the month's jars after the groups with a plan, the saved money at the end of their card,
- * and *Jars* as a part of *Where the 80 000 ₴ goes*.
+ * and *Jars* as a part of *Where the 85 000 ₴ goes*.
  */
 export const WithJars: Story = { args: { jars: true } };
 
@@ -168,6 +282,52 @@ export const NeverPlanned: Story = { args: { data: 'new' } };
 export const Loading: Story = { args: { data: 'loading' } };
 
 export const CouldNotLoad: Story = { args: { data: 'error' } };
+
+/**
+ * The family's plan (F-036) on the phone, the lens on Family: a band says anyone in the family can change it; every
+ * bar is split by who spent it, with whose amounts under "… of …", and *Who spent it* after the groups.
+ */
+export const Family: Story = {
+  args: { family: 'planned' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByTestId('family-budget-band')).toHaveTextContent(
+      'The family’s plan.',
+    );
+    await expect(await canvas.findByRole('heading', { name: 'Who spent it' })).toBeInTheDocument();
+  },
+};
+
+/**
+ * The family's jars in the family's plan (F-037): its own Jars card plans the family's jars, without the saved money,
+ * which is each one's own.
+ */
+export const FamilyJars: Story = {
+  args: { family: 'planned', jars: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const jars = await within(canvasElement).findByRole('region', { name: 'Jars' });
+    await expect(within(jars).getByText('Italy in September')).toBeInTheDocument();
+  },
+};
+
+/** The family's plan on the desktop: *Who spent it* first in the month's column. */
+export const FamilyDesktop: Story = { args: { family: 'planned' }, globals: desktop };
+
+/** Andriy keeps some money on a Hidden account: the band says it isn't counted. */
+export const FamilyPrivateMoney: Story = {
+  args: { family: 'private' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(/Some of Andriy’s money is private/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The family's month not planned yet: start it from the family's last plan, for everyone. */
+export const FamilyNotPlanned: Story = { args: { family: 'notPlanned' } };
+
+export const FamilyLoading: Story = { args: { family: 'planned', data: 'loading' } };
 
 /** The banner over the other pages while this month isn't planned (here over an empty page). */
 export const Banner: StoryObj = {

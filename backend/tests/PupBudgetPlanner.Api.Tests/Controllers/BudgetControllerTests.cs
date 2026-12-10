@@ -48,7 +48,7 @@ public sealed class BudgetControllerTests
     [Fact]
     public async Task The_month_asked_for_is_the_signed_in_persons()
     {
-        var month = new MonthBudget("2026-11", "UAH", true, null, 50_000, 120, [], false, 0, [], new SavedMoney(0, 0, 0));
+        var month = new MonthBudget("2026-11", "UAH", true, null, 50_000, 120, [], false, 0, [], new SavedMoney(0, 0, 0), new Dictionary<string, decimal>(), new Dictionary<string, decimal>());
         budgets.MonthAsync(Person, November, Arg.Any<CancellationToken>()).Returns(month);
 
         var result = await controller.Month("2026-11", CancellationToken.None);
@@ -139,12 +139,45 @@ public sealed class BudgetControllerTests
     }
 
     [Fact]
+    public async Task A_jar_in_a_currency_without_a_rate_today_is_a_conflict()
+    {
+        var pillow = Guid.CreateVersion7();
+        budgets.SetJarAsync(Person, November, pillow, 100, Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.NoRate));
+
+        (await controller.SetJar(pillow, new SetBudgetRequest("2026-11", 100), CancellationToken.None))
+            .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+    }
+
+    [Fact]
+    public async Task A_categorys_budget_in_dollars_goes_to_the_service_in_dollars()
+    {
+        var rent = Guid.CreateVersion7();
+        budgets.SetCategoryAsync(Person, November, rent, 1_000, "USD", Arg.Any<CancellationToken>())
+            .Returns(BudgetResult.Done);
+
+        (await controller.SetCategory(rent, new SetBudgetRequest("2026-11", 1_000, "USD"), CancellationToken.None))
+            .Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task No_rate_for_the_budgets_currency_is_a_conflict()
+    {
+        var rent = Guid.CreateVersion7();
+        budgets.SetCategoryAsync(Person, November, rent, 1_000, "USD", Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.NoRate));
+
+        (await controller.SetCategory(rent, new SetBudgetRequest("2026-11", 1_000, "USD"), CancellationToken.None))
+            .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+    }
+
+    [Fact]
     public async Task A_change_saved_is_no_content_and_an_unknown_category_not_found()
     {
         var category = Guid.CreateVersion7();
-        budgets.SetCategoryAsync(Person, November, category, 500, Arg.Any<CancellationToken>())
+        budgets.SetCategoryAsync(Person, November, category, 500, null, Arg.Any<CancellationToken>())
             .Returns(BudgetResult.Done);
-        budgets.SetCategoryAsync(Person, November, Group, 500, Arg.Any<CancellationToken>())
+        budgets.SetCategoryAsync(Person, November, Group, 500, null, Arg.Any<CancellationToken>())
             .Returns(new BudgetResult(BudgetOutcome.NotFound));
 
         (await controller.SetCategory(category, new SetBudgetRequest("2026-11", 500), CancellationToken.None))

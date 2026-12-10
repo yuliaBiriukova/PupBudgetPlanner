@@ -2,6 +2,311 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-10 (F-037: family jars, built)
+
+**Done**
+- The owner approved the final prototype ("prototype for f-037 is approved, build it"). Asked where the family's plan
+  for jars goes, the owner decided: "My jars show in my budget plan and family jars in family budget plan" (Q-018 point
+  5 changed); the month's saved money still goes into family jars too (point 6, Claude's reading).
+- API (ADR 0041): a jar owned by a family (`Jar.FamilyId`, `SharedAt`), each move's person by whose account it is on,
+  each one's part and places (another's Hidden account unnamed), Share with family and Make it mine, the family month's
+  jar lines (`family_jar_budgets`, migration `AddFamilyJars`), leaving with `keepJarParts`, and what happens to family
+  jars when someone is removed, an account is deleted or the family is.
+- App: the family's jars first on the Jars page, the glass in layers with "With Andriy"; the family jar's window (saved
+  together, who put in what, where it lies, history with who); *Mine / The family's* in New jar; *Share with family* and
+  *Make it mine* in the form; the family month's *Jars* card; the leave dialog's choice for your part. Stories for each;
+  the prototype stories deleted.
+- Found by the E2E test and fixed: someone who left still showed in the jar with nothing in it, and a member who hadn't
+  put money in yet didn't show. Now everyone in the family is listed, and someone who left only while they have money in
+  it.
+- Tests: backend 811 unit tests; frontend unit tests (the family jar's page, window, form, the family month's card and
+  the leave dialog); E2E `family-jars.spec.ts` (two people fill one jar, one leaves keeping their part). Screens checked
+  with the design check and screenshots at 375 and 1440 px, light and dark; no new issues (the ones it lists show on the
+  existing jar stories too). jsdom has no `document.fonts`: a stub in `src/test/setup.ts` lets the jar form's note field
+  render in unit tests.
+- Test data: the E2E runs made `e2e-famjars-…@example.com` people, their family and an `E2E Andriy` invite link on the
+  `dev` database; the cleanup teardown removed them after each run. Nothing else was made.
+
+- Owner's review of PR #131: *Share with family* / *Keep it mine* sit on the right of their row, as *Close jar* does
+  (they dropped under the words on a phone).
+
+**Next**
+- The owner reviews the PR. M14 (family planning) is complete with it.
+
+## 2026-12-10 (F-037: family jars, design round 1)
+
+**Done**
+- F-037 started on `feature/F-037-family-jars`. References from Mobbin (PayPal and Cash App pools, Copilot, Monzo, N26,
+  Chime) and a brief in the description file.
+- Three prototype stories in `frontend/src/prototypes/F-037-family-jars/` (*Prototypes / F-037 Family jars*) on the
+  real app as Olena and Andriy: 1 "Layers in the glass", 2 "Two shelves", 3 "Your part, the family's in the lens". Each
+  has the family jar's window (parts, where it lies with a Hidden account unnamed, history with who), New jar with
+  *Mine / The family's*, and *Share with family* in a personal jar's form.
+- Checked with the design check (360–1440 px, light and dark, axe) and screenshots of the window, the form and the lens
+  at 375 and 1440 px, light and dark. No test data was made (Storybook's fake API only).
+
+- The owner picked variant 1 without changes; the final prototype story (*Final prototype*) is variant 1, passing the
+  design check.
+
+**Next**
+- The owner's approval of the final prototype before any code.
+
+## 2026-12-10 (B-031: ASP.NET Core security update)
+
+**Done**
+- CI's Backend and E2E jobs went red on PR #129 with no change of ours: GitHub published GHSA-47j5-f64q-w7xc
+  (CVE-2026-136581, an ASP.NET Core denial of service) for 10.0.0 – 10.0.15, and NuGet's audit warning (NU1902) is an
+  error in our build. The owner approved the fix ("Approved, build it").
+- The Microsoft packages on 10.0.14 (Identity, Google sign-in, OpenAPI, Data Protection, EF Core) moved to 10.0.16
+  together. The restore passes the audit, the build has no warnings, all 782 backend unit tests pass; CI runs E2E.
+- No test data was made.
+
+**Next**
+- Merge develop into I-041 (PR #129) once this is merged, so its CI is green again.
+
+## 2026-12-10 (I-041: a category's budget in another currency)
+
+**Done**
+- The owner's idea for Q-019 ("we pay rent in dollars, so we plan it in dollars"), planned as I-041 with Claude's
+  proposals; the owner agreed and approved it ("Approved, build it", 2026-12-10). Built on top of F-036 (PR #128), which
+  it changes too.
+- Backend: `category_budgets.currency` and `family_category_budgets.currency` (migration `AddBudgetLineCurrency`); a
+  category's budget keeps its amount in its currency, its spending counted in it at each day's NBU rate; the group's
+  and the total's rules count it at today's rate (`lineRates` on the month), refused only for what a change makes
+  worse; no rate today is a 409. Both plans; *Start from* copies the currency. ADR 0037 has an update, ADR 0040 and
+  Q-019 point to it.
+- Frontend: the currency beside the amount in a category's budget dialog and in New budget, with "≈ … ₴ at today's
+  NBU rate" under it; rows read "$350 of $1 000 ≈ 41 350 ₴"; the quick-add form converts the typed amount from the
+  account's currency; the Transactions box shows the budget's own currency. Stories *Rent in dollars* (phone and
+  desktop).
+- Tests: backend unit tests (domain, builder, family builder, validator, controller; all pass), `budget.test.ts`,
+  `BudgetPage.test.tsx` and `FamilyBudget.test.tsx` (3 runs), and `e2e/budget.spec.ts` (rent planned in dollars, a
+  hryvnia expense converted) with `family-budget.spec.ts` 3 times on phone and desktop, plus the jars, transactions
+  and family views specs. All unit tests, ESLint, Prettier, typecheck and the build pass. The Budget page, the
+  dialogs and the quick-add form checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: the E2E tests' `e2e-…` people and one `e2e-i041-shots-…` person for the screenshots, all removed by the
+  clean-up teardown. Nothing else was made.
+
+**Next**
+- F-037 family jars (design round).
+
+## 2026-12-09 (F-036: family budget)
+
+**Done**
+- The owner approved the final prototype (variant 1, "Follow the lens"): "F-036 prototype is approved, build it";
+  recorded in the description file and DESIGN_RULES "Screen decisions".
+- Backend: the family's month (`FamilyBudgetMonth`, its group and category budgets kept by category links) and
+  `family_departures` for members who left (migration `AddFamilyBudgets`); `FamilyBudgetBuilder` maps every member's
+  expenses in Family categories to the link, converts them into the owner's report currency, leaves out Hidden
+  accounts and private categories, counts a member from joining until leaving, and splits each line by member;
+  `api/budget/family` (read, start, total, groups, categories) with F-033's rules by links; the push on the 1st also
+  reminds about the family's month. [ADR 0040](decisions/0040-family-budget-planned-by-links.md).
+- Frontend: the Budget page follows the Whose money lens: Family shows the family's plan with the band, split bars,
+  each member's part and Who spent it; the quick-add form shows "Food, yours" and "Food for the family"; the
+  Transactions budget box and the reminder banner follow the lens. Budget page stories for the family's states; the
+  prototype stories are deleted.
+- Not built: a picker for the family currency (in Q-017, not in the approved prototype); asked as Q-019.
+- Tests: backend unit tests (domain, builder, controller, reminder; all 782 pass), `FamilyBudget.test.tsx` (8, run 3
+  times), `e2e/family-budget.spec.ts` (run 3 times on phone and desktop) and the budget, family, jars and
+  transactions specs. All unit tests, ESLint, Prettier, typecheck and the build pass. The Budget page in Family, the
+  quick-add form's two lines and the Transactions box checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: the E2E tests' `e2e-…` people and their families and invite links, and two `e2e-fambudget-…` people for
+  the screenshots, all removed by the clean-up teardown. Nothing else was made.
+
+**Next**
+- I-041 (owner's idea for Q-019): a category's budget in another currency, planned with its questions; waits for
+  the owner's answers and approval.
+- F-037 family jars (design round).
+
+## 2026-12-09 (I-040: default categories with new names, Gifts in Home expenses)
+
+**Done**
+- The owner approved I-040 as written ("Approved, build it"); recorded in its description file. No screen changes,
+  so no design round.
+- Backend: `DefaultCategories` gives people who sign up from now on Gas (was Fuel), Taxes (Tax), Service & repair in
+  Home expenses (Services) and in Car (Service & repairs), and the expense Gifts in Home expenses after Bank fees
+  (from Daily living). Still 41 categories in 7 groups. Existing accounts keep theirs; no migration. PRODUCT.md
+  "Default categories" lists the new set and notes the F-032 names a mixed family may still have.
+- Tests: `DefaultCategoriesTests`, `CategoriesOverviewTests` and `FamilySetTests` (Daily living now has 8);
+  `categories.spec.ts` reads "Rent, Bills, Home supplies and 7 more". The category E2E specs (`categories`,
+  `family-categories`, `family-privacy`) ran 3 times in a row. All backend tests, unit tests, E2E, ESLint,
+  Prettier, typecheck and the build pass. A new person's Categories page checked in screenshots at 375 and 1440 px,
+  light and dark.
+- Test data: the E2E tests' `e2e-…` people and one `e2e-i040-shots-…` person for the screenshots, all removed by
+  the clean-up teardown. Nothing else was made.
+
+**Next**
+- F-036 family budget (design round).
+
+## 2026-12-09 (I-039: jars in another currency in the month's budget)
+
+**Done**
+- The owner approved I-039 as written ("Approved, build it"); recorded in its description file and DESIGN_RULES
+  "Screen decisions" (Saving jars).
+- Backend: a jar's line in the month's plan is kept in the jar's currency. `BudgetMonth.PlanAt` converts it for the
+  total's rule at today's NBU rate (`BudgetService`, checked when a line is saved; a jar whose currency has no rate today
+  is refused with 409 and otherwise counts as nothing). `MonthBudget` gets `jarRates`, `BudgetJarLine` the jar's
+  currency. The saved-money split takes parts in the month's currency from an account in it or in the jar's, and a jar
+  in another currency gets its part at today's rate; "already in jars" counts back in the month's currency
+  (`SavedMoneyConversion`, domain). ADR 0038 amended; F-034's "only jars in the month's currency" marked replaced.
+- Frontend: the Budget page's Jars card shows jars in any currency; a row reads "$20 of $50 ≈ 2 068 ₴ set aside"; the
+  plan dialog types in the jar's currency with "≈ … ₴ at today's NBU rate" and checks the total in hryvnias; the split
+  says "≈ $30 into the jar" and fills a dollar jar by its plan in hryvnias. API types regenerated; the *With Jars*
+  stories have a dollar jar.
+- Tests: domain (`PlanAt` and the total, `SavedMoneyConversion`), builder and controller tests; unit tests for the
+  rules and two page tests; an E2E test in `jars.spec.ts` (plan a dollar jar, put saved money into it). The changed
+  test files ran 3 times in a row. All backend tests, unit tests, E2E, ESLint, Prettier, typecheck and the build pass.
+  The Budget page, the plan dialog and the split checked in screenshots at 375 and 1440 px, light and dark, and in the
+  Browser pane.
+- Test data: the E2E tests' `e2e-jars-…` people and one `e2e-i039-shots-…` person for the screenshots, all removed by
+  the clean-up teardown. Nothing else was made.
+
+**Next**
+- F-036 family budget (design round), or I-040 (default categories).
+
+## 2026-12-09 (I-038: the Transactions page's Budget box lists more than two budgets)
+
+**Done**
+- The owner approved I-038 as written ("Approved, build it"); recorded in its description file and DESIGN_RULES
+  "Screen decisions" (Monthly budget).
+- Frontend only: `tightest` returns every planned budget below the month's, groups with a budget of their own among
+  the categories, by the share left (overspent first, then 0 left, then the rest; a budget of 0 is guarded). The box
+  lists the first 3 and "+ X more" in the accent; the whole box still opens the Budget page, and screen readers hear
+  "X more budgets, open the Budget page".
+- Tests: two unit tests for the order, two page tests (3 rows and the count; none when all fit), an E2E test in
+  `budget.spec.ts`. The changed test files ran 3 times in a row. All backend tests, unit tests, E2E, ESLint, Prettier,
+  typecheck and the build pass. The Transactions page checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: the E2E tests' `e2e-budget-box-…` people and one `e2e-i038-shots-…` person for the screenshots, all
+  removed by the clean-up teardown. Nothing else was made.
+
+**Next**
+- I-039 (jars in other currencies in the budget), then F-036 family budget (design round).
+
+## 2026-12-09 (I-037: a group without its own budget counts only its planned categories)
+
+**Done**
+- The owner approved I-037 as written ("Approved, build it"); recorded in its description file.
+- Backend: `BudgetBuilder` gives a group without a budget of its own, but with planned categories, only those
+  categories' spending as `Spent`, and what its other categories spent as the new `Unbudgeted` (0 otherwise). A group
+  with its own budget, or with nothing planned, counts all of it as before. The month's spent and the jars' "left of
+  the budgets" are unchanged (`LeftOfBudgets` counts `Spent + Unbudgeted`). F-033's description notes the changed rule;
+  F-036's notes that the family's groups follow it.
+- Frontend: the group's card shows a quiet line "+ 150 ₴ in categories without a budget" under its categories, only
+  when there is some. The quick-add form's left and the Transactions page's budget box need no change (they read a
+  group only with its own budget, or categories). API types regenerated. New story *Spent Outside The Plan*.
+- Tests: two `BudgetBuilderTests` (planned-only group with `LeftOfBudgets` unchanged; own budget unchanged), a page
+  test, and an E2E test in `budget.spec.ts` (a group on plan with spending outside it isn't over). The changed test
+  files ran 3 times in a row. All backend tests, unit tests, E2E, ESLint, Prettier, typecheck and the build pass.
+  The Budget page checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: only the E2E tests' `e2e-budget-…` people, removed by the clean-up teardown after each run. Nothing was
+  made by hand.
+
+**Next**
+- I-038 and I-039 (budget), then F-036 family budget (design round).
+
+## 2026-12-09 (F-035: family categories, built)
+
+**Done**
+- The owner approved the final prototype (Variant 2 "Two runs"): "the prototype for f-035 is approved, build it".
+  Recorded in the description file and DESIGN_RULES "Screen decisions".
+- Backend: linked copies (ADR 0039). Groups and categories get a `FamilyLink`; a copy is the family's while another
+  member's copy has the same link. `FamilySet` (domain) holds the rules: adding, renaming, moving and hiding a Family
+  one for everyone, Hide for me, Share with family (links a same-named one, else adds a copy) and Make it mine, joining
+  (links the same-named ones, adds the rest marked new) and leaving (drops only the leaver's links). The service saves
+  every member's rows in one transaction. The family views merge by the link, so a rename keeps one row. Making a
+  Family one private makes it Mine. Migration `AddFamilyCategories` links what every member already has with the same
+  group and name (Q-016 point 2); it ran on `dev` when the API started.
+- Frontend: on the Categories page each family group's tags come in two runs ("The family's: Andriy has them too" /
+  "Only yours"), each with its own + Add; the person mark on groups only yours; the summary counts them; the sheets'
+  Share / Make it mine rows asked again, Hide for me / for everyone; the note after joining. Prototype stories
+  deleted; real stories added (in a family, phone and desktop, light and dark, the sheets, the joined note).
+- Tests: 19 `FamilySetTests` and API, overview and merge tests; 6 page tests; E2E `family-categories.spec.ts` (one
+  adds a family category, the other picks it in the quick-add form, a rename keeps one row in the family report).
+  The changed tests ran 3 times in a row. All backend, unit and E2E suites, ESLint, Prettier, typecheck and the build
+  pass. Screens checked in screenshots at 375 and 1440 px, light and dark.
+- Test data: only the E2E tests' `e2e-famcat-…` people and their `E2E` invite links, removed by the clean-up teardown
+  after each run. Nothing was made by hand.
+
+**Next**
+- F-036 family budget (after its design round).
+
+## 2026-12-09 (F-035: family categories, design round 1)
+
+**Done**
+- F-035 started on `feature/F-035-family-categories` (In progress).
+- References from Mobbin (Google Maps' shared lists, Medium's lock, Up's "by myself or with …", Apple Music's
+  collaboration row, Buddy and Brex for the couple's categories).
+- Three prototype stories (*Prototypes / F-035 Family categories*): Mine is marked, Two runs, Family | Mine switch. Each
+  has Hide for me / for everyone, Share with family / Make it mine, the private category's warning and the note after
+  joining a family (a control).
+- Checks: the design check on all three (0 issues; it found one button whose name didn't include its text until
+  fixed); the sheets, Hide for me, sharing, the joined note and the Mine set clicked through in the Browser pane at
+  375 and 1440 px, light and dark, and the screenshots looked at. Typecheck, ESLint and Prettier pass. No test data was
+  made.
+
+- The owner picked Variant 2 "Two runs" as it is. The final prototype story is Variant 2, with 8 px more room above
+  the two runs (they sat against the group's title on the desktop); the design check passes on it.
+
+**Next**
+- The owner approves the final prototype; then the build (backend included).
+
+## 2026-12-09 (Plan: budget fixes and default categories, I-037 – I-040)
+
+**Done**
+- The owner reported that on the Budget page the Car group, with only Car insurance planned (1 638 ₴, all spent),
+  reads "9 955 ₴ over its categories' budgets": a group without a budget of its own counts the spending of all its
+  categories against the sum of the planned ones (F-033's rule). Planned on `plan/i037-group-budget-planned-only` as
+  [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md): such a group
+  counts only its planned categories; a group with its own budget still counts all. Priority Medium (Claude's
+  proposal, confirmed by the owner the same day). The owner's answers: the group shows its unplanned spending in one
+  quiet line ("+ 9 955 ₴ in categories without a budget"); the month stays as it is; the jars' "left of the budgets"
+  stays as it is too (money spent in an unplanned category isn't saved).
+- The owner reported that the Transactions page's Budget box shows only two of the planned budgets (F-033's approved
+  design: the two tightest). Planned as
+  [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md):
+  the first few, tightest first as now, groups with a budget of their own among them, and a "+ X more" link to the
+  Budget page, 3 rows, overspent before 0 ₴ left (owner's answers); priority Medium (owner confirmed).
+- The owner reported that a new jar (*Pillow*, in dollars) doesn't appear on the Budget page: F-034 decided while
+  building that only jars in the month's currency can be planned, so with no hryvnia jar the Jars card isn't drawn.
+  Planned as [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md):
+  a jar in any currency can be planned and get the month's saved money; a dollar jar is planned in dollars with the
+  hryvnia figure next to it (owner's answer); priority Medium (owner confirmed).
+- The owner asked to change the default set new people get (F-032): Fuel → Gas, Services (Home expenses) and
+  Service & repairs (Car) → Service & repair, Tax → Taxes, the expense Gifts from Daily living to Home expenses.
+  Planned as [I-040](changes/improvements/I-040-default-categories-update/I-040-default-categories-update.md),
+  priority Low (owner confirmed). The owner's answers: Gifts after Bank fees; new accounts only, no data migration;
+  the same "Service & repair" name in both groups is fine. F-035 links family members' categories by group and name,
+  so a family mixing members from before and after may have both Fuel and Gas (noted in the description file).
+- All four to be built on their own branches after the owner's approval. No code changed; no test data made.
+
+**Next**
+- The owner approves I-037, I-038, I-039 and I-040 for implementation.
+
+## 2026-12-03 (Plan: family categories, budget and jars, F-035 – F-037)
+
+**Done**
+- The owner asked how the family can plan its budget together and keep the same categories (one adds a category, the
+  others get it too), then for family jars. Planned on `plan/family-categories-budget-jars` as a new milestone M14
+  "Family planning", each priority Medium (Claude's proposal), to be built on its own branch after the owner's approval:
+  - [F-035](changes/features/F-035-family-categories/F-035-family-categories.md) Family categories: Family or Mine;
+    linked copies, so leaving keeps a person's categories and transactions as they are; the family views merge by the
+    link.
+  - [F-036](changes/features/F-036-family-budget/F-036-family-budget.md) Family budget (after F-035): Me / Family on
+    the Budget page; Family categories planned in the family's month, Mine ones in the person's own.
+  - [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) Family jars: every member puts money in from their
+    own accounts and takes out only theirs; each one's part shown.
+- Open: Q-016, Q-017, Q-018 with Claude's proposals (who changes what, the family currency, Hidden accounts, leaving
+  the family).
+- 2026-12-05: the owner disagreed with Q-017 point 5. A Family category can have a budget in the family's plan and in
+  a person's own (the family's counts everyone's expenses, the person's only theirs). New points 7 (quick-add shows
+  both "left"s) and 8 (no check between the two) proposed.
+- 2026-12-05: the owner accepted all the other proposals of Q-016 – Q-018 (and Q-017's 7 and 8); moved to Answered.
+  The description files say what was agreed. Not yet approval to build: each feature still needs its references,
+  3 prototype stories and the owner's approval of the final prototype.
+
+**Next**
+- F-035 starts with references and 3 prototype stories, on its own branch.
+
 ## 2026-12-02 (I-036: the calendar's neighbour days, built)
 
 **Done**

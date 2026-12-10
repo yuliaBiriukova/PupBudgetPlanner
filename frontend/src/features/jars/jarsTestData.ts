@@ -1,6 +1,7 @@
 import type { components } from '../../shared/api/schema';
 import { OVERVIEW, TOTAL } from '../accounts/accountsTestData';
 import type { AccountsOverview, AccountsTotal } from '../accounts/accountsApi';
+import { ANDRIY_ID, OLENA_ID } from '../family/familyTestData';
 
 type JarItem = components['schemas']['JarItem'];
 type JarMoveItem = components['schemas']['JarMoveItem'];
@@ -30,6 +31,7 @@ const line = (
   otherJarId: null,
   otherJarName: null,
   month: null,
+  personId: OLENA_ID,
   ...extra,
 });
 
@@ -43,6 +45,24 @@ const place = (account: [string, string], amount: number, currency = 'UAH') => (
   amount,
   accountAmount: amount,
 });
+
+const APARTMENT: JarItem = {
+  id: 'apartment',
+  name: 'Apartment',
+  icon: 'Home',
+  color: 'Teal',
+  currency: 'UAH',
+  goal: 1_200_000,
+  by: null,
+  note: 'The first payment',
+  saved: 100_000,
+  places: [place(DEPOSIT, 100_000)],
+  history: [line('m1', '2025-01-05', 'PutIn', 100_000, DEPOSIT)],
+  plannedThisMonth: null,
+  setAsideThisMonth: 0,
+  closedAt: null,
+  family: null,
+};
 
 export const JARS: JarItem[] = [
   {
@@ -66,23 +86,9 @@ export const JARS: JarItem[] = [
     plannedThisMonth: 15_000,
     setAsideThisMonth: 0,
     closedAt: null,
+    family: null,
   },
-  {
-    id: 'apartment',
-    name: 'Apartment',
-    icon: 'Home',
-    color: 'Teal',
-    currency: 'UAH',
-    goal: 1_200_000,
-    by: null,
-    note: 'The first payment',
-    saved: 100_000,
-    places: [place(DEPOSIT, 100_000)],
-    history: [line('m1', '2025-01-05', 'PutIn', 100_000, DEPOSIT)],
-    plannedThisMonth: null,
-    setAsideThisMonth: 0,
-    closedAt: null,
-  },
+  APARTMENT,
   {
     id: 'carpathians',
     name: 'Summer in the Carpathians',
@@ -101,6 +107,7 @@ export const JARS: JarItem[] = [
     plannedThisMonth: 5_000,
     setAsideThisMonth: 0,
     closedAt: null,
+    family: null,
   },
   {
     id: 'cushion',
@@ -120,6 +127,7 @@ export const JARS: JarItem[] = [
     plannedThisMonth: null,
     setAsideThisMonth: 0,
     closedAt: null,
+    family: null,
   },
   {
     id: 'laptop',
@@ -139,6 +147,7 @@ export const JARS: JarItem[] = [
     plannedThisMonth: 12_000,
     setAsideThisMonth: 12_000,
     closedAt: null,
+    family: null,
   },
 ];
 
@@ -162,3 +171,124 @@ export const OVERVIEW_WITH_JARS: AccountsOverview = {
 
 /** In total, with what of it is in jars at the same rates: 282 000 ₴ and $1 400. */
 export const TOTAL_WITH_JARS: AccountsTotal = { ...TOTAL, inJars: 282_000 + 1_400 * 41.35 };
+
+const SALARY: [string, string] = ['a-privat', 'Salary card'];
+const MONO_WHITE: [string, string] = ['a-mono', 'Mono white'];
+const andriys = (
+  id: string,
+  date: string,
+  amount: number,
+  account: [string, string] | null,
+): JarMoveItem => ({
+  ...line(id, date, 'PutIn', amount, account ?? ['', ''], { personId: ANDRIY_ID }),
+  accountId: account ? account[0] : null,
+  accountName: account ? account[1] : null,
+});
+
+/**
+ * F-037's family jars as Olena sees them, in a family with Andriy (the final prototype): the Apartment, her jar shared
+ * with the family on 1 Nov, 185 000 of 1 200 000 (her 100 000 in the Deposit; Andriy's 60 000 on his Salary card and 25 000
+ * on a Hidden account); Italy in September, which Andriy started, 30 000 of 80 000 (her 12 000 on the Privat card, his
+ * 18 000 on Mono white), 6 000 of it planned in the family's December. The places are only Olena's.
+ */
+export const FAMILY_JARS: JarItem[] = [
+  {
+    ...APARTMENT,
+    saved: 185_000,
+    note: 'The first payment for a two-room flat',
+    history: [
+      andriys('a5', '2026-12-01', 10_000, SALARY),
+      andriys('a4', '2026-11-20', 25_000, null),
+      andriys('a3', '2026-11-02', 50_000, SALARY),
+      line('a1', '2025-01-05', 'PutIn', 100_000, DEPOSIT),
+    ],
+    setAsideThisMonth: 10_000,
+    family: {
+      sharedById: OLENA_ID,
+      started: false,
+      sharedOn: '2026-11-01',
+      canBeMine: false,
+      people: [
+        {
+          id: OLENA_ID,
+          name: 'Olena',
+          isYou: true,
+          saved: 100_000,
+          places: [{ accountName: DEPOSIT[1], amount: 100_000 }],
+        },
+        {
+          id: ANDRIY_ID,
+          name: 'Andriy',
+          isYou: false,
+          saved: 85_000,
+          places: [
+            { accountName: SALARY[1], amount: 60_000 },
+            { accountName: null, amount: 25_000 },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: 'italy',
+    name: 'Italy in September',
+    icon: 'Plane',
+    color: 'Orange',
+    currency: 'UAH',
+    goal: 80_000,
+    by: '2027-08',
+    note: 'Two weeks, Bologna and the sea',
+    saved: 30_000,
+    places: [place(PRIVAT, 12_000)],
+    history: [
+      { ...andriys('i6', '2026-12-03', 8_000, MONO_WHITE) },
+      line('i5', '2026-12-01', 'PutIn', 6_000, PRIVAT),
+      { ...andriys('i4', '2026-11-15', 10_000, MONO_WHITE) },
+      line('i3', '2026-11-15', 'PutIn', 6_000, PRIVAT),
+    ],
+    plannedThisMonth: 6_000,
+    setAsideThisMonth: 14_000,
+    closedAt: null,
+    family: {
+      sharedById: ANDRIY_ID,
+      started: true,
+      sharedOn: '2026-11-14',
+      canBeMine: false,
+      people: [
+        {
+          id: OLENA_ID,
+          name: 'Olena',
+          isYou: true,
+          saved: 12_000,
+          places: [{ accountName: PRIVAT[1], amount: 12_000 }],
+        },
+        {
+          id: ANDRIY_ID,
+          name: 'Andriy',
+          isYou: false,
+          saved: 18_000,
+          places: [{ accountName: MONO_WHITE[1], amount: 18_000 }],
+        },
+      ],
+    },
+  },
+];
+
+/** Olena's jars in a family: the family's two first, then her own four (the Apartment is the family's now). */
+export const JARS_IN_FAMILY: JarItem[] = [
+  ...FAMILY_JARS,
+  ...JARS.filter((jar) => jar.id !== 'apartment'),
+];
+
+/** Her accounts then: Italy's 12 000 sits on the Privat card next to the Carpathians' 12 000. */
+export const OVERVIEW_IN_FAMILY: AccountsOverview = {
+  ...OVERVIEW_WITH_JARS,
+  accounts: OVERVIEW_WITH_JARS.accounts.map((account) =>
+    account.id === 'privat' ? { ...account, inJars: 24_000 } : account,
+  ),
+};
+
+export const TOTAL_IN_FAMILY: AccountsTotal = {
+  ...TOTAL_WITH_JARS,
+  inJars: (TOTAL_WITH_JARS.inJars ?? 0) + 12_000,
+};

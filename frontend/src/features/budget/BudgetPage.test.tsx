@@ -6,8 +6,19 @@ import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
-import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import {
+  monthWithRentInDollars,
+  monthWithSpendingOutsideThePlan,
+  notPlannedMonth,
+  plannedMonth,
+} from './budgetTestData';
+import { formatMoney } from '../../shared/format/money';
+import { OVERVIEW } from '../accounts/accountsTestData';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+
+/** An amount as the page reads to a test: the no-break spaces as plain ones. */
+const shown = (value: number, currency: string) =>
+  formatMoney(value, currency).replace(/\u00a0/g, ' ');
 
 const month = thisMonth();
 const last = shiftMonth(month, -1);
@@ -80,6 +91,26 @@ describe('the Budget page', () => {
     expect(
       within(health).getByRole('button', { name: 'Budget for a category in Health' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows apart what a group without its own budget spent outside its planned categories (I-037)', async () => {
+    useBudget(monthWithSpendingOutsideThePlan);
+    renderApp('/budget');
+
+    const subscriptions = await screen.findByRole('region', { name: 'Subscriptions' }, LOADED);
+    // Its bar and left count only Phone and Music, both on plan: not over
+    const head = within(subscriptions).getByRole('button', { name: /^Subscriptions/ });
+    expect(head).toHaveTextContent('500 ₴ of 500 ₴');
+    expect(head).toHaveTextContent('0 ₴ left');
+    expect(subscriptions).toHaveTextContent('+ 150 ₴ in categories without a budget');
+    // The month counts it all
+    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent('Spent31 632 ₴');
+    // Groups with nothing spent outside their plan have no such line: Daily living has its own budget
+    const daily = screen.getByRole('region', { name: 'Daily living' });
+    expect(within(daily).getByRole('button', { name: /^Daily living/ })).toHaveTextContent(
+      '12 286 ₴ of 22 000 ₴',
+    );
+    expect(daily).not.toHaveTextContent('in categories without a budget');
   });
 
   it('shows under the month on the desktop where the total goes and the spending outside the plan', async () => {
@@ -160,6 +191,54 @@ describe('the Budget page', () => {
     ]);
   });
 
+  it('shows a category’s budget in dollars in dollars, with the hryvnias at today’s rate (I-041)', async () => {
+    useBudget(monthWithRentInDollars);
+    renderApp('/budget');
+
+    const home = await screen.findByRole('region', { name: 'Home expenses' }, LOADED);
+    const rent = within(home).getByRole('button', { name: /^Rent/ });
+    expect(rent).toHaveTextContent(`${shown(150, 'USD')} left`);
+    expect(rent).toHaveTextContent(
+      `${shown(350, 'USD')} of ${shown(500, 'USD')} ≈ ${shown(20_675, 'UAH')}`,
+    );
+  });
+
+  it('plans a category in dollars: the currency beside the amount, the hryvnias under it (I-041)', async () => {
+    const sent = useBudget(plannedMonth);
+    server.use(
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW)),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: month,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.35 }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const home = await screen.findByRole('region', { name: 'Home expenses' }, LOADED);
+    await user.click(
+      within(home).getByRole('button', { name: 'Budget for another Home expenses category' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'New budget in Home expenses' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Bills' }));
+    await user.type(within(dialog).getByRole('textbox'), '100');
+    await user.click(within(dialog).getByRole('button', { name: /^Currency/ }));
+    await user.click(await screen.findByRole('button', { name: /^USD/, hidden: true }, LOADED));
+    expect(
+      await within(dialog).findByText(`≈ ${shown(4_135, 'UAH')} at today’s NBU rate`),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/categories/c-bills', body: { month, amount: 100, currency: 'USD' } },
+      ]);
+    });
+  });
+
   it('starts a month not planned from the last one', async () => {
     const sent = useBudget((asked) => notPlannedMonth(asked, last));
     const user = userEvent.setup();
@@ -180,6 +259,44 @@ describe('the Budget page', () => {
 
     expect(await screen.findByText('Couldn’t load the budget.', {}, LOADED)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+describe('the Transactions page’s Budget box (I-038)', () => {
+  it('lists the first 3 budgets closest to running out, groups among them, and how many more', async () => {
+    useBudget(plannedMonth);
+    const user = userEvent.setup();
+    const { router } = renderApp('/transactions');
+
+    const box = await screen.findByTestId('budget-summary', {}, LOADED);
+    expect(box).toHaveTextContent('18 518 ₴ left');
+    const rows = Array.from(box.querySelectorAll('[data-testid="budget-summary-row"]'));
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent('Eating out607 ₴ over');
+    expect(rows[1]).toHaveTextContent('Rent0 ₴ left');
+    expect(rows[2]).toHaveTextContent('Phone0 ₴ left');
+    // Music, Home expenses, Daily living, Food, Transportation and Entertainment
+    expect(within(box).getByTestId('budget-summary-more')).toHaveTextContent('+ 6 more');
+    expect(within(box).getByText('6 more budgets, open the Budget page')).toBeInTheDocument();
+
+    await user.click(within(box).getByTestId('budget-summary-more'));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/budget');
+    });
+  });
+
+  it('has no “more” when every budget fits', async () => {
+    useBudget((m) => {
+      const planned = plannedMonth(m);
+      const daily = planned.groups.find((g) => g.id === 'g-daily');
+      return { ...planned, groups: daily ? [{ ...daily, budget: null }] : [] };
+    });
+    renderApp('/transactions');
+
+    const box = await screen.findByTestId('budget-summary', {}, LOADED);
+    // The box has drawn its rows: Eating out, Transportation, Food
+    expect(box.querySelectorAll('[data-testid="budget-summary-row"]')).toHaveLength(3);
+    expect(within(box).queryByTestId('budget-summary-more')).toBeNull();
   });
 });
 
@@ -231,6 +348,88 @@ describe('the reminder banner', () => {
     const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
     expect(within(dialog).getByRole('radio', { name: /left of the budgets/ })).toBeChecked();
     expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
+  });
+
+  it('plans a dollar jar in dollars and checks it against the total in hryvnias (I-039)', async () => {
+    // Only the dollar jar is open: before I-039 the card wasn't drawn at all
+    const sent = useBudget(plannedMonth);
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS.filter((jar) => jar.currency === 'USD'))),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    await user.click(await within(jars).findByRole('button', { name: /^Plan a jar for/ }));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
+    expect(within(dialog).getByRole('radio', { name: 'Dollar cushion' })).toBeChecked();
+    const field = within(dialog).getByRole('textbox');
+    // $100 is 4 135 ₴ at 41.35; the total's room is 50 000 − 47 500
+    await user.type(field, '100');
+    expect(dialog).toHaveTextContent('≈ 4 135 ₴ at today’s NBU rate');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(dialog).toHaveTextContent(/1 635 ₴ over \p{L}+’s total of 50 000 ₴/u);
+    expect(sent).toEqual([]);
+
+    await user.clear(field);
+    await user.type(field, '50');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: '/api/budget/jars/cushion', body: { month, amount: 50 } }]);
+    });
+  });
+
+  it('shows a dollar jar’s row in dollars with the hryvnia figure, and puts saved money into it (I-039)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      jars: [
+        {
+          id: 'cushion',
+          name: 'Dollar cushion',
+          icon: 'Coins',
+          color: 'Gray',
+          currency: 'USD',
+          planned: 50,
+          setAside: 20,
+          isClosed: false,
+        },
+      ],
+    }));
+    const parts: unknown[] = [];
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_WITH_JARS)),
+      http.post('/api/jars/saved-money', async ({ request }) => {
+        parts.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    const row = within(jars).getByTestId('budget-jar-row');
+    expect(row).toHaveTextContent('$30 to go');
+    expect(row).toHaveTextContent('$20 of $50 ≈ 2 068 ₴ set aside');
+
+    await user.click(await within(jars).findByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    // The saved money is in hryvnias: $30 to go is 1 241 ₴ (1 240.50 rounded)
+    await user.click(within(dialog).getByRole('button', { name: /^Fill by/ }));
+    expect(within(dialog).getByRole('textbox', { name: 'Into Dollar cushion' })).toHaveValue(
+      '1241',
+    );
+    expect(dialog).toHaveTextContent('≈ $30 into the jar');
+    await user.click(within(dialog).getByRole('button', { name: /^Put .* into jars$/ }));
+    await waitFor(() => {
+      expect(parts).toEqual([
+        {
+          month,
+          way: 'LeftOfBudgets',
+          parts: [{ jarId: 'cushion', accountId: 'mono-usd', amount: 1_241 }],
+        },
+      ]);
+    });
   });
 
   it('offers nothing to put into jars when no way saved anything (F-034)', async () => {

@@ -1,0 +1,177 @@
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test';
+import dayjs from 'dayjs';
+import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
+import { openAddForm } from './add.ts';
+import { antiforgery, BASE_URL, newPerson, signUpThroughApi } from './auth.ts';
+
+// F-036. Olena starts a family and Andriy joins it; they plan the family's month and both spend in it
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** Kyiv's today and its month, as the API counts them. */
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+const month = today.slice(0, 7);
+const monthName = dayjs(`${month}-01`).format('MMMM');
+
+/** The app writes thousands with no-break spaces: `20 000 ₴`. */
+const money = (value: number) =>
+  `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0₴`;
+
+async function send<T>(
+  request: APIRequestContext,
+  method: 'post' | 'put',
+  url: string,
+  data: object,
+): Promise<T | null> {
+  const response = await request[method](url, { headers: await antiforgery(request), data });
+  expect(response.ok(), `${url}: ${String(response.status())}`).toBe(true);
+  return response.status() === 204 ? null : ((await response.json()) as T);
+}
+
+interface Overview {
+  groups: { id: string; name: string; categories: { id: string; name: string }[] }[];
+}
+
+/** A person's Daily living and its Food, the family's from the default sets. */
+async function dailyLiving(request: APIRequestContext) {
+  const overview = (await (await request.get('/api/categories')).json()) as Overview;
+  const group = overview.groups.find((g) => g.name === 'Daily living');
+  return {
+    group: group?.id ?? '',
+    food: group?.categories.find((c) => c.name === 'Food')?.id ?? '',
+  };
+}
+
+/** A wallet, and an expense on Food from it. */
+async function spendOnFood(request: APIRequestContext, amount: number) {
+  const wallet = await send<{ id: string }>(request, 'post', '/api/accounts', {
+    name: 'Wallet',
+    currency: 'UAH',
+    source: 'Cash',
+    sourceName: null,
+    bankName: null,
+    openingBalance: 10_000,
+    openingDate: `${month}-01`,
+    cardStyle: 'Envelope',
+  });
+  await send(request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    accountId: wallet?.id,
+    categoryId: (await dailyLiving(request)).food,
+    amount,
+  });
+}
+
+/** Olena (the page's person) starts a family and Andriy joins it with her link. Returns Andriy's API. */
+async function kovalenko(page: Page) {
+  const olena = { ...newPerson('fambudget-owner'), displayName: 'Olena' };
+  expect((await signUpThroughApi(page.request, olena)).ok()).toBe(true);
+  await send(page.request, 'post', '/api/family', { name: 'E2E Kovalenko' });
+  const link = await send<{ token: string }>(page.request, 'post', '/api/family/invitations', {
+    note: 'E2E Andriy',
+  });
+  const andriyApi = await playwrightRequest.newContext({ baseURL: BASE_URL });
+  const andriy = { ...newPerson('fambudget-member'), displayName: 'Andriy' };
+  expect((await signUpThroughApi(andriyApi, andriy)).ok()).toBe(true);
+  await send(andriyApi, 'post', '/api/family/join', { token: link?.token });
+  return andriyApi;
+}
+
+/** Picks whose money in the shell's lens: the sidebar's row, or the phone's pill and its sheet. */
+async function pickWhose(page: Page, name: RegExp) {
+  await page.getByRole('button', { name: new RegExp(en.whose.lens) }).click();
+  await page.getByRole('button', { name }).click();
+}
+
+test('one plans the family’s month, both spend in it, and both see what is left', async ({
+  page,
+  isMobile,
+  browser,
+}) => {
+  const andriyApi = await kovalenko(page);
+  try {
+    // Olena looks at the family's money: its month isn't planned yet, and she starts it empty
+    await page.goto('/budget');
+    await pickWhose(page, /^.?.?Family/);
+    await expect(
+      page.getByRole('heading', { name: `The family’s ${monthName} has no budget yet` }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: en.budget.empty.startEmpty }).click();
+    await expect(page.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
+
+    // She plans it (as the budget dialogs do): 20 000 in total, Daily living 10 000, Food 3 000
+    const olenas = await dailyLiving(page.request);
+    for (const [url, amount] of [
+      ['/api/budget/family/total', 20_000],
+      [`/api/budget/family/groups/${olenas.group}`, 10_000],
+      [`/api/budget/family/categories/${olenas.food}`, 3_000],
+    ] as const)
+      await send(page.request, 'put', url, { month, amount });
+
+    // Andriy keeps a Food budget of his own too; both spend on Food
+    const andriys = await dailyLiving(andriyApi);
+    await send(andriyApi, 'put', `/api/budget/categories/${andriys.food}`, {
+      month,
+      amount: 2_000,
+    });
+    await spendOnFood(page.request, 400);
+    await spendOnFood(andriyApi, 600);
+
+    // Olena's page counts both: the family's left, and who spent it
+    await page.reload();
+    await expect(page.getByTestId('family-budget-band')).toBeVisible();
+    await expect(page.getByTestId('month-left')).toHaveText(money(19_000));
+    const food = page
+      .getByRole('region', { name: 'Daily living' })
+      .getByTestId('budget-row')
+      .filter({ hasText: 'Food' });
+    await expect(food).toContainText(`${money(2_000)} left`);
+    const whoSpent = page.getByRole('region', { name: en.budget.family.whoSpent });
+    await expect(whoSpent).toContainText(`${en.budget.family.you}${money(400)}`);
+    await expect(whoSpent).toContainText(`Andriy${money(600)}`);
+
+    // Andriy's quick-add form shows his own Food and the family's, and what this expense leaves of each
+    const andriyBrowser = await browser.newContext({
+      baseURL: BASE_URL,
+      storageState: await andriyApi.storageState(),
+      viewport: page.viewportSize(),
+      isMobile,
+      hasTouch: isMobile,
+    });
+    try {
+      const andriy = await andriyBrowser.newPage();
+      await andriy.goto('/');
+      const form = en.transactions.form;
+      const add = await openAddForm(andriy, isMobile);
+      const amount = add.getByLabel(form.amount, { exact: true });
+      if (isMobile) {
+        await amount.click();
+        const keys = add.getByRole('group', { name: form.keys });
+        for (const key of '500') await keys.getByRole('button', { name: key, exact: true }).click();
+      } else {
+        await amount.fill('500');
+      }
+      await add.getByRole('button', { name: form.allCategories }).click();
+      await andriy.getByLabel(form.searchCategories).fill('food');
+      await andriy
+        .getByRole('dialog', { name: form.category })
+        .getByRole('button', { name: 'Food' })
+        .click();
+      await expect(add.getByRole('radio', { name: 'Food' })).toBeChecked();
+      await expect(add.getByTestId('amount-left')).toHaveText(
+        `Food, yours: ${money(1_400)} left, ${money(900)} left after this` +
+          `Food for the family: ${money(2_000)} left, ${money(1_500)} left after this`,
+      );
+    } finally {
+      await andriyBrowser.close();
+    }
+  } finally {
+    await andriyApi.dispose();
+  }
+});

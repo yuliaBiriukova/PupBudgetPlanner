@@ -33,6 +33,15 @@ public sealed class BudgetValidatorTests
         monthValidator.Validate(new BudgetMonthQuery(month)).IsValid.Should().BeFalse();
 
     [Theory]
+    [InlineData(null, true)]
+    [InlineData("USD", true)]
+    [InlineData("UAH", true)]
+    [InlineData("usd", false)]
+    [InlineData("XYZ", false)]
+    public void A_budgets_currency_is_none_or_one_from_the_list(string? currency, bool valid) =>
+        setValidator.Validate(new SetBudgetRequest("2026-11", 1_000, currency)).IsValid.Should().Be(valid);
+
+    [Theory]
     [InlineData(null)]
     [InlineData(1)]
     [InlineData(50_000)]
@@ -71,5 +80,16 @@ public sealed class BudgetValidatorTests
             "Plan December's budget", "Start from November's and change what you need.", "/budget"));
         BudgetReminder.MessageFor(new DateOnly(2026, 12, 1), null).Body
             .Should().Be("Set what you can spend this month and see what's left.");
+    }
+
+    [Fact]
+    public void The_family_reminder_says_the_familys_month_and_which_plan_to_start_from()
+    {
+        var message = BudgetReminder.FamilyMessageFor(new DateOnly(2026, 12, 1), new DateOnly(2026, 11, 1));
+
+        message.Should().Be(new PushMessage(
+            "Plan the family's December",
+            "Start from November's family plan and change what you need.",
+            "/budget"));
     }
 }

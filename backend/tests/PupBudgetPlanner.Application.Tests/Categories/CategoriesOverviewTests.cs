@@ -36,11 +36,10 @@ public sealed class CategoriesOverviewTests
 
         overview.Groups.Select(Line).Should().Equal(
             "Income (Income): Salary, Side income, Gifts, Other",
-            "Home expenses (Expense): Rent, Bills, Home supplies, Electronics, Bank fees, Tax, Delivery, Services, " +
-            "Other",
-            "Daily living (Expense): Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Gifts, " +
-            "Other",
-            "Car (Expense): Fuel, Parking, Service & repairs, Insurance, Other",
+            "Home expenses (Expense): Rent, Bills, Home supplies, Electronics, Bank fees, Gifts, Taxes, Delivery, " +
+            "Service & repair, Other",
+            "Daily living (Expense): Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Other",
+            "Car (Expense): Gas, Parking, Service & repair, Insurance, Other",
             "Health (Expense): Doctor/Dentist, Medicine, Therapy, Other",
             "Entertainment (Expense): Activities, Books, Games, Hobbies, Vacation, Other",
             "Subscriptions (Expense): Music & streaming, Phone, Software, Other");
@@ -94,5 +93,50 @@ public sealed class CategoriesOverviewTests
     public void A_person_without_groups_gets_an_empty_list()
     {
         CategoriesOverview.From(Olena, [], NoTransactions).Groups.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void In_a_family_each_says_whether_it_is_the_familys_with_the_others_transactions_F035()
+    {
+        var andriy = Guid.CreateVersion7();
+        var mine = Group("Daily living");
+        var food = Add(mine, "Food", 1);
+        var piano = Add(mine, "Piano", 2);
+        var theirs = new CategoryGroup
+        {
+            Id = Guid.CreateVersion7(), UserId = andriy, Name = "Daily living", Kind = CategoryKind.Expense, SortOrder = 1,
+        };
+        var theirFood = new Category { Id = Guid.CreateVersion7(), GroupId = theirs.Id, Name = "Food", SortOrder = 1 };
+        var theirPiano = new Category { Id = Guid.CreateVersion7(), GroupId = theirs.Id, Name = "piano", SortOrder = 2 };
+        theirs.Categories.Add(theirFood);
+        theirs.Categories.Add(theirPiano);
+        mine.FamilyLink = theirs.FamilyLink = Guid.CreateVersion7();
+        food.FamilyLink = theirFood.FamilyLink = Guid.CreateVersion7();
+
+        var overview = CategoriesOverview.From(
+            new FamilySet(Olena, [andriy], [mine, theirs]),
+            new Dictionary<Guid, int> { [food.Id] = 2, [theirFood.Id] = 5 },
+            joinedNote: true);
+
+        overview.InFamily.Should().BeTrue();
+        overview.JoinedNote.Should().BeTrue();
+        overview.Groups.Should().ContainSingle().Which.IsFamily.Should().BeTrue();
+        var items = overview.Groups[0].Categories;
+        items[0].Should().Match<CategoryItem>(item =>
+            item.IsFamily && item.TransactionCount == 2 && item.FamilyTransactionCount == 5);
+        items[1].Should().Match<CategoryItem>(item => !item.IsFamily && item.OthersHaveTwin);
+    }
+
+    [Fact]
+    public void Without_a_family_nothing_is_the_familys_and_there_is_no_note_F035()
+    {
+        var mine = Group("Daily living");
+        mine.FamilyLink = Guid.CreateVersion7();
+
+        var overview = CategoriesOverview.From(new FamilySet(Olena, [], [mine]), NoTransactions, joinedNote: true);
+
+        overview.InFamily.Should().BeFalse();
+        overview.JoinedNote.Should().BeFalse();
+        overview.Groups[0].IsFamily.Should().BeFalse();
     }
 }

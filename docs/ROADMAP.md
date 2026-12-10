@@ -22,10 +22,11 @@ Feature details are in [BACKLOG.md](BACKLOG.md) and [changes/](changes/).
 |---|-----------|---------|
 | M7 | Budgets | A monthly budget (a total, groups and categories): plan each month, see what's left on a Budget page, when adding an expense and on Transactions; a reminder on the 1st (F-033, done); saving jars for goals, filled from the month's plan and its savings (F-034, done) |
 | M8 | Email | Resend: email confirmation, password reset, invitations by email |
-| M9 | Privacy & categories | Delete my account (F-027, done); a privacy policy page (F-031, done); a generic default set for new people (F-032, done) |
+| M9 | Privacy & categories | Delete my account (F-027, done); a privacy policy page (F-031, done); a generic default set for new people (F-032, done; names updated in I-040, done) |
 | M10 | Data import | Spreadsheet history 2024–2026, Monefy CSV |
 | M11 | Insights | Dashboard with charts, Excel export |
 | M12 | Localization | Ukrainian UI |
 | M13 | Automation | Monobank API auto-import of card transactions |
+| M14 | Family planning | Family categories every member shares (F-035, done), a family budget for the month (F-036, done), family jars for shared goals (F-037, done) |
 
 Order after the MVP will be agreed when we get there.

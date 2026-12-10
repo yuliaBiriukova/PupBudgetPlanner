@@ -1,0 +1,459 @@
+using Microsoft.EntityFrameworkCore;
+using PupBudgetPlanner.Application.Budgets;
+using PupBudgetPlanner.Application.ExchangeRates;
+using PupBudgetPlanner.Domain.Budgets;
+using PupBudgetPlanner.Domain.Categories;
+using PupBudgetPlanner.Domain.Families;
+using PupBudgetPlanner.Domain.Transactions;
+using PupBudgetPlanner.Infrastructure.Persistence;
+
+namespace PupBudgetPlanner.Infrastructure.Budgets;
+
+/// <summary>
+/// The family's monthly budget (F-036, ADR 0040): kept by the Family groups' and categories' links, so every member
+/// plans the same one through their own copies; its spending is every member's expenses in the Family categories while
+/// they are in the family, less what is on a Hidden account or in a private category (Q-017).
+/// </summary>
+internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateService rates, TimeProvider clock)
+    : IFamilyBudgetService
+{
+    /// <summary>
+    /// The member's family as the plan needs it: its id and members, its currency (the owner's report currency), the
+    /// member's copies of the Family groups with their Family categories, and the shapes the rules check, by links.
+    /// </summary>
+    private sealed record FamilyContext(
+        Family Family,
+        string Currency,
+        IReadOnlyList<CategoryGroup> Groups,
+        IReadOnlyList<BudgetGroupShape> Shapes);
+
+    public async Task<FamilyMonthBudget> MonthAsync(Guid userId, DateOnly month, CancellationToken cancellationToken)
+    {
+        month = BudgetMonth.FirstDayOf(month);
+        var context = await ContextAsync(userId, cancellationToken);
+        if (context is null)
+        {
+            var own = await dbContext.Users.AsNoTracking().Where(user => user.Id == userId)
+                .Select(user => user.ReportCurrency).SingleOrDefaultAsync(cancellationToken) ?? ReportCurrency.Default;
+            return FamilyBudgetBuilder.NoFamily(month, own);
+        }
+
+        var family = context.Family;
+        var plan = await PlanOfAsync(family.Id, month, tracked: false, cancellationToken);
+        var startFrom = plan is null ? await LastPlannedBeforeAsync(family.Id, month, cancellationToken) : null;
+        var last = month.AddMonths(1).AddDays(-1);
+        var links = context.Groups.SelectMany(group => group.Categories).Select(category => category.FamilyLink!.Value)
+            .ToList();
+
+        // Everyone in the family, from the day they joined
+        var spending = new List<FamilySpending>();
+        foreach (var member in family.Members)
+        {
+            var stay = new FamilyStay(Kyiv.DateOf(member.JoinedAt), null);
+            spending.AddRange(FamilyBudgetBuilder.WhileIn(
+                stay, await MemberSpendingAsync(member.UserId, month, last, links, cancellationToken)));
+        }
+
+        // And those who left, until the day they left (Q-017 point 6)
+        var monthStart = new DateTimeOffset(month.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(-1);
+        var departures = await dbContext.FamilyDepartures.AsNoTracking()
+            .Where(departure => departure.FamilyId == family.Id && departure.LeftAt >= monthStart)
+            .ToListAsync(cancellationToken);
+        foreach (var departure in departures)
+        {
+            var stay = new FamilyStay(Kyiv.DateOf(departure.JoinedAt), Kyiv.DateOf(departure.LeftAt));
+            if (stay.Until < month || stay.From > last)
+            {
+                continue;
+            }
+
+            spending.AddRange(FamilyBudgetBuilder.WhileIn(
+                stay, await DepartedSpendingAsync(departure, month, last, links, cancellationToken)));
+        }
+
+        // The days with money in another currency, or spent in a category whose budget is in another one (I-041)
+        var foreign = plan?.Categories.Where(line => line.Currency is not null && line.Currency != context.Currency)
+            .ToDictionary(line => line.CategoryLink, line => line.Currency!) ?? [];
+        var ratesOf = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>();
+        foreach (var day in spending
+                     .Where(row => !row.Kept && (row.Currency != context.Currency ||
+                                                 (foreign.TryGetValue(row.CategoryLink, out var code) &&
+                                                  code != row.Currency)))
+                     .Select(row => row.Date)
+                     .Distinct())
+        {
+            ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
+        }
+
+        var people = await PeopleAsync(userId, family, spending.Select(row => row.PersonId), cancellationToken);
+        var lineRates = await LineRates.TodayAsync(rates, clock, foreign.Values, context.Currency, cancellationToken);
+        // The family's jars (F-037): what the month plans for them and what everyone set aside in them
+        var jars = await JarPlanLines.LinesAsync(
+            dbContext,
+            plan?.Jars.Select(line => new PlannedJar(line.JarId, line.Amount, line.Order)).ToList() ?? [],
+            month,
+            last,
+            cancellationToken);
+        var jarRates = await JarRatesAsync(family.Id, context.Currency, cancellationToken);
+        return FamilyBudgetBuilder.Build(
+            month,
+            context.Currency,
+            context.Groups,
+            plan,
+            startFrom,
+            people,
+            spending,
+            ratesOf,
+            lineRates,
+            jars,
+            jarRates.ByCurrency);
+    }
+
+    /// <summary>Today's NBU rates for the family's jars in other currencies than its own (as I-039 for a person's).</summary>
+    private async Task<JarRates> JarRatesAsync(Guid familyId, string currency, CancellationToken cancellationToken)
+    {
+        var jars = await dbContext.Jars.AsNoTracking()
+            .Where(jar => jar.FamilyId == familyId && jar.Currency != currency)
+            .Select(jar => new { jar.Id, jar.Currency })
+            .ToListAsync(cancellationToken);
+        return await JarPlanLines.RatesAsync(
+            rates, clock, jars.Select(jar => (jar.Id, jar.Currency)).ToList(), currency, cancellationToken);
+    }
+
+    /// <summary>
+    /// One of the family's open jars, in its own currency (F-037); one already planned can be taken out whatever it is
+    /// now. Within the total at today's rate; one without a rate today can't be planned.
+    /// </summary>
+    public async Task<BudgetResult> SetJarAsync(
+        Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken)
+    {
+        var familyId = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .Select(member => (Guid?)member.FamilyId)
+            .SingleOrDefaultAsync(cancellationToken);
+        var plannable = familyId is not null && await dbContext.Jars.AsNoTracking()
+            .AnyAsync(jar => jar.Id == jarId && jar.FamilyId == familyId && jar.ClosedAt == null, cancellationToken);
+        var first = BudgetMonth.FirstDayOf(month);
+        var planned = familyId is not null && await dbContext.FamilyBudgetMonths.AsNoTracking()
+            .AnyAsync(
+                plan => plan.FamilyId == familyId && plan.Month == first && plan.Jars.Any(line => line.JarId == jarId),
+                cancellationToken);
+        return await ChangeAsync(
+            userId,
+            month,
+            _ => plannable || (amount is null && planned)
+                ? (Action<FamilyBudgetMonth>)(plan => plan.SetJar(jarId, amount))
+                : null,
+            cancellationToken,
+            jarId: jarId);
+    }
+
+    /// <summary>
+    /// The family's members in the lens's order (the viewer, then by when they joined), then those who left and spent in
+    /// the month.
+    /// </summary>
+    private async Task<List<FamilyBudgetPerson>> PeopleAsync(
+        Guid userId, Family family, IEnumerable<Guid> spenders, CancellationToken cancellationToken)
+    {
+        var members = family.SeenBy(userId, null) ?? [userId];
+        var departed = spenders.Distinct().Where(id => !members.Contains(id)).ToList();
+        var ids = members.Concat(departed).ToList();
+        var names = await dbContext.Users.AsNoTracking()
+            .Where(user => ids.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
+        return ids.Where(names.ContainsKey)
+            .Select(id => new FamilyBudgetPerson(id, names[id], id == userId, departed.Contains(id)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// A member's expenses from <paramref name="first"/> to <paramref name="until"/> in the Family categories, by link;
+    /// kept when on a Hidden account or in a private category or group (they never reach the others).
+    /// </summary>
+    private async Task<List<FamilySpending>> MemberSpendingAsync(
+        Guid userId, DateOnly first, DateOnly until, IReadOnlyCollection<Guid> links, CancellationToken cancellationToken)
+    {
+        var rows = await (
+                from transaction in dbContext.Transactions.AsNoTracking()
+                where transaction.UserId == userId && transaction.Type == TransactionType.Expense &&
+                      transaction.Date >= first && transaction.Date <= until
+                join category in dbContext.Categories on transaction.CategoryId equals category.Id
+                where category.FamilyLink != null && links.Contains(category.FamilyLink.Value)
+                join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
+                join account in dbContext.Accounts on transaction.AccountId equals account.Id
+                group transaction by new
+                {
+                    transaction.Date,
+                    account.Currency,
+                    Link = category.FamilyLink!.Value,
+                    Kept = account.FamilySees == AccountShare.Hidden || category.IsPrivate || categoryGroup.IsPrivate,
+                }
+                into same
+                select new { same.Key, Amount = same.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken);
+        return rows
+            .Select(row => new FamilySpending(
+                userId, row.Key.Date, row.Key.Currency, row.Key.Link, row.Amount, row.Key.Kept))
+            .ToList();
+    }
+
+    /// <summary>The same for someone who left, by the links their categories had then.</summary>
+    private async Task<List<FamilySpending>> DepartedSpendingAsync(
+        FamilyDeparture departure,
+        DateOnly first,
+        DateOnly until,
+        IReadOnlyCollection<Guid> links,
+        CancellationToken cancellationToken)
+    {
+        var rows = await (
+                from transaction in dbContext.Transactions.AsNoTracking()
+                where transaction.UserId == departure.UserId && transaction.Type == TransactionType.Expense &&
+                      transaction.Date >= first && transaction.Date <= until
+                join had in dbContext.FamilyDepartureCategories on transaction.CategoryId equals had.CategoryId
+                where had.FamilyDepartureId == departure.Id && links.Contains(had.FamilyLink)
+                join category in dbContext.Categories on had.CategoryId equals category.Id
+                join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
+                join account in dbContext.Accounts on transaction.AccountId equals account.Id
+                group transaction by new
+                {
+                    transaction.Date,
+                    account.Currency,
+                    Link = had.FamilyLink,
+                    Kept = account.FamilySees == AccountShare.Hidden || category.IsPrivate || categoryGroup.IsPrivate,
+                }
+                into same
+                select new { same.Key, Amount = same.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken);
+        return rows
+            .Select(row => new FamilySpending(
+                departure.UserId, row.Key.Date, row.Key.Currency, row.Key.Link, row.Amount, row.Key.Kept))
+            .ToList();
+    }
+
+    public async Task<BudgetResult> StartAsync(
+        Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken)
+    {
+        month = BudgetMonth.FirstDayOf(month);
+        var context = await ContextAsync(userId, cancellationToken);
+        if (context is null)
+        {
+            return new BudgetResult(BudgetOutcome.NoFamily);
+        }
+
+        var familyId = context.Family.Id;
+        if (await PlanOfAsync(familyId, month, tracked: false, cancellationToken) is not null)
+        {
+            return new BudgetResult(BudgetOutcome.AlreadyPlanned);
+        }
+
+        FamilyBudgetMonth? from = null;
+        if (copyLast && await LastPlannedBeforeAsync(familyId, month, cancellationToken) is { } last)
+        {
+            from = await PlanOfAsync(familyId, last, tracked: false, cancellationToken);
+        }
+
+        // A copy keeps only the groups and categories that are still the family's
+        var started = FamilyBudgetMonth.Start(familyId, month, clock.GetUtcNow(), from);
+        var groupLinks = context.Shapes.Select(shape => shape.Id).ToHashSet();
+        var categoryLinks = context.Shapes.SelectMany(shape => shape.CategoryIds).ToHashSet();
+        foreach (var gone in started.Groups.Where(group => !groupLinks.Contains(group.GroupLink)).ToList())
+        {
+            started.Groups.Remove(gone);
+        }
+
+        foreach (var gone in started.Categories.Where(category => !categoryLinks.Contains(category.CategoryLink)).ToList())
+        {
+            started.Categories.Remove(gone);
+        }
+
+        // And only the family's jars still open (F-037)
+        var openJars = await dbContext.Jars.AsNoTracking()
+            .Where(jar => jar.FamilyId == familyId && jar.ClosedAt == null)
+            .Select(jar => jar.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var gone in started.Jars.Where(jar => !openJars.Contains(jar.JarId)).ToList())
+        {
+            started.Jars.Remove(gone);
+        }
+
+        dbContext.FamilyBudgetMonths.Add(started);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Someone else in the family planned it at the same moment: whoever plans first plans it for all (Q-017)
+            return new BudgetResult(BudgetOutcome.AlreadyPlanned);
+        }
+
+        return BudgetResult.Done;
+    }
+
+    public Task<BudgetResult> SetTotalAsync(
+        Guid userId, DateOnly month, decimal? amount, CancellationToken cancellationToken) =>
+        ChangeAsync(userId, month, _ => true, plan => plan.SetTotal(amount), cancellationToken);
+
+    public Task<BudgetResult> SetGroupAsync(
+        Guid userId, DateOnly month, Guid groupId, decimal? amount, CancellationToken cancellationToken) =>
+        ChangeAsync(
+            userId,
+            month,
+            context => context.Groups.FirstOrDefault(group => group.Id == groupId)?.FamilyLink is { } link
+                ? plan => plan.SetGroup(link, amount)
+                : null,
+            cancellationToken);
+
+    /// <summary>
+    /// A Family category's budget, kept in <paramref name="currency"/> when it is another than the family's (I-041).
+    /// </summary>
+    public Task<BudgetResult> SetCategoryAsync(
+        Guid userId,
+        DateOnly month,
+        Guid categoryId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken) =>
+        ChangeAsync(
+            userId,
+            month,
+            context => context.Groups.SelectMany(group => group.Categories)
+                .FirstOrDefault(category => category.Id == categoryId)?.FamilyLink is { } link
+                ? plan => plan.SetCategory(link, amount, currency == context.Currency ? null : currency)
+                : null,
+            cancellationToken,
+            amount is null ? null : currency);
+
+    private Task<BudgetResult> ChangeAsync(
+        Guid userId,
+        DateOnly month,
+        Func<IReadOnlyList<CategoryGroup>, bool> exists,
+        Action<FamilyBudgetMonth> change,
+        CancellationToken cancellationToken) =>
+        ChangeAsync(userId, month, context => exists(context.Groups) ? change : null, cancellationToken);
+
+    /// <summary>
+    /// Changes one line of the family's month, planning it (empty) first if it wasn't; refused when it makes a level hold
+    /// more than it may (F-033's rules, by links). <paramref name="changeOf"/> gives the change for the member's Family
+    /// groups, none when the group or category isn't one of them. Categories' budgets in other currencies count at
+    /// today's NBU rate (I-041); setting one in <paramref name="categoryCurrency"/> without a rate today is refused.
+    /// </summary>
+    private async Task<BudgetResult> ChangeAsync(
+        Guid userId,
+        DateOnly month,
+        Func<FamilyContext, Action<FamilyBudgetMonth>?> changeOf,
+        CancellationToken cancellationToken,
+        string? categoryCurrency = null,
+        Guid? jarId = null)
+    {
+        month = BudgetMonth.FirstDayOf(month);
+        var context = await ContextAsync(userId, cancellationToken);
+        if (context is null)
+        {
+            return new BudgetResult(BudgetOutcome.NoFamily);
+        }
+
+        if (changeOf(context) is not { } change)
+        {
+            return new BudgetResult(BudgetOutcome.NotFound);
+        }
+
+        var plan = await PlanOfAsync(context.Family.Id, month, tracked: true, cancellationToken);
+        if (plan is null)
+        {
+            plan = FamilyBudgetMonth.Start(context.Family.Id, month, clock.GetUtcNow());
+            dbContext.FamilyBudgetMonths.Add(plan);
+        }
+
+        var lineRates = await LineRates.TodayAsync(
+            rates,
+            clock,
+            plan.Categories.Select(line => line.Currency).Append(categoryCurrency).OfType<string>(),
+            context.Currency,
+            cancellationToken);
+        if (categoryCurrency is not null && !lineRates.ContainsKey(categoryCurrency))
+        {
+            return new BudgetResult(BudgetOutcome.NoRate);
+        }
+
+        // The family's jars in other currencies at today's rate (F-037, as I-039 for a person's)
+        var jarRates = await JarRatesAsync(context.Family.Id, context.Currency, cancellationToken);
+        var before = plan.PlanAt(lineRates, jarRates.ForRules);
+        change(plan);
+        if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
+        {
+            return new BudgetResult(BudgetOutcome.NoRate);
+        }
+
+        if (plan.PlanAt(lineRates, jarRates.ForRules).WorseThan(before, context.Shapes) is { } overflow)
+        {
+            return new BudgetResult(BudgetOutcome.Overflow, overflow);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return BudgetResult.Done;
+    }
+
+    /// <summary>
+    /// The member's family as the plan needs it; none without a family. A group or category is a Family one when
+    /// another member has a copy with its link (F-035); the plan shows the member's own copies.
+    /// </summary>
+    private async Task<FamilyContext?> ContextAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var familyId = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .Select(member => (Guid?)member.FamilyId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (familyId is null)
+        {
+            return null;
+        }
+
+        var family = await dbContext.Families.AsNoTracking().Include(f => f.Members)
+            .SingleAsync(f => f.Id == familyId, cancellationToken);
+        var currency = await dbContext.Users.AsNoTracking().Where(user => user.Id == family.OwnerId)
+            .Select(user => user.ReportCurrency).SingleOrDefaultAsync(cancellationToken) ?? ReportCurrency.Default;
+
+        var memberIds = family.Members.Select(member => member.UserId).ToList();
+        var groups = await dbContext.CategoryGroups.AsNoTracking()
+            .Where(group => memberIds.Contains(group.UserId) && group.Kind == CategoryKind.Expense)
+            .Include(group => group.Categories)
+            .ToListAsync(cancellationToken);
+        // A link more than one member carries
+        var groupLinks = groups.Where(group => group.FamilyLink != null)
+            .GroupBy(group => group.FamilyLink!.Value)
+            .Where(same => same.Select(group => group.UserId).Distinct().Count() > 1)
+            .Select(same => same.Key)
+            .ToHashSet();
+        var categoryLinks = groups.SelectMany(group => group.Categories.Select(category => (group.UserId, category)))
+            .Where(pair => pair.category.FamilyLink != null)
+            .GroupBy(pair => pair.category.FamilyLink!.Value)
+            .Where(same => same.Select(pair => pair.UserId).Distinct().Count() > 1)
+            .Select(same => same.Key)
+            .ToHashSet();
+
+        var mine = FamilyBudgetBuilder.FamilyGroupsOf(
+            groups.Where(group => group.UserId == userId), groupLinks, categoryLinks);
+        return new FamilyContext(family, currency, mine, FamilyBudgetBuilder.ShapesOf(mine));
+    }
+
+    private async Task<FamilyBudgetMonth?> PlanOfAsync(
+        Guid familyId, DateOnly month, bool tracked, CancellationToken cancellationToken)
+    {
+        var query = dbContext.FamilyBudgetMonths
+            .Where(plan => plan.FamilyId == familyId && plan.Month == month)
+            .Include(plan => plan.Groups)
+            .Include(plan => plan.Categories)
+            .Include(plan => plan.Jars)
+            .AsSplitQuery();
+        return await (tracked ? query : query.AsNoTracking()).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<DateOnly?> LastPlannedBeforeAsync(
+        Guid familyId, DateOnly month, CancellationToken cancellationToken) =>
+        await dbContext.FamilyBudgetMonths.AsNoTracking()
+            .Where(plan => plan.FamilyId == familyId && plan.Month < month)
+            .OrderByDescending(plan => plan.Month)
+            .Select(plan => (DateOnly?)plan.Month)
+            .FirstOrDefaultAsync(cancellationToken);
+}

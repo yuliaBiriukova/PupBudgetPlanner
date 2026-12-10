@@ -1414,7 +1414,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** An expense category's budget; refused when its group or the total doesn't hold it. */
+        /**
+         * An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
+         *     group or the total doesn't hold it at today's NBU rate.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1680,10 +1683,16 @@ export interface paths {
             };
         };
         post?: never;
-        /** Deletes it when no transaction has it, otherwise hides it: its transactions and the reports keep it. */
+        /**
+         * Deletes it when no transaction has it, otherwise hides it: its transactions and the reports keep it. A Family
+         *     one goes for every member (their transactions counted too), or with forMe is hidden only for
+         *     the person (F-035).
+         */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    forMe?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1712,6 +1721,139 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Share with family" (F-035): every member gets it, or theirs of the same name is linked. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{id}/make-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Make it mine" (F-035): only the person's from now on; the others keep their copies. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/joined-note/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closes the note after joining a family: what came with it isn't marked new any more (F-035). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1804,6 +1946,15 @@ export interface paths {
                         "application/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -1877,11 +2028,14 @@ export interface paths {
         post?: never;
         /**
          * Deletes it when empty, hides it when it holds only hidden categories; a group with shown categories, or the only
-         *     one of its kind, stays (409).
+         *     one of its kind, stays (409). A Family one goes for every member, or with forMe is hidden
+         *     only for the person with its categories (F-035).
          */
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    forMe?: boolean;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1919,6 +2073,105 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/groups/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Share with family" on a group, with its categories but the private ones (F-035). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/groups/{id}/make-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Make it mine" on a group, with its categories (F-035). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2018,6 +2271,364 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** month written `yyyy-MM`, from 2000 to next month. */
+        get: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FamilyMonthBudget"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plans the family's month: a copy of its last planned one, or empty. Whoever plans first plans it for all. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartMonthRequest"];
+                    "text/json": components["schemas"]["StartMonthRequest"];
+                    "application/*+json": components["schemas"]["StartMonthRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The family's total for the month; no amount removes it. Refused when the groups would take more. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A Family group's own budget, by the signed-in person's copy of the group. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A Family category's budget, by the signed-in person's copy of the category; in another currency than the
+         *     family's when it is given (I-041).
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/family/jars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * What the family's month plans to set aside into one of its open jars, in the jar's currency (F-037); no amount
+         *     takes it out of the plan. Refused when the groups and jars would take more than the total.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3152,6 +3763,121 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jars/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shares a jar of the signed-in person's with their family, with its money and history (F-037): everyone in it sees
+         *     it and puts money in from their own accounts. The family's month plans it from now on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JarItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jars/{id}/make-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A family jar becomes the signed-in person's own again (F-037), only while nobody else has put money in. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JarItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4463,25 +5189,35 @@ export interface components {
             /** Format: double */
             inJars: null | number | string;
         };
-        /** @description A new category in a group, at int? AddCategoryRequest.Place among its shown ones (0: first; null: at the end). */
+        /**
+         * @description A new category in a group, at int? AddCategoryRequest.Place among its shown ones (0: first; null: at the end).
+         *     bool AddCategoryRequest.ForFamily: every member gets it, in their copy of the (Family) group (F-035).
+         */
         AddCategoryRequest: {
             /** Format: uuid */
             groupId: string;
             name: string;
             /** Format: int32 */
             place: null | number | string;
+            /** @default false */
+            forFamily: boolean;
         };
         /** @description The id of what was added. */
         AddedItem: {
             /** Format: uuid */
             id: string;
         };
-        /** @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end). */
+        /**
+         * @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end).
+         *     bool AddGroupRequest.ForFamily: every member gets it (F-035).
+         */
         AddGroupRequest: {
             kind: components["schemas"]["CategoryKind"];
             name: string;
             /** Format: int32 */
             place: null | number | string;
+            /** @default false */
+            forFamily: boolean;
         };
         /** @description An account's balance before and after a save or a delete, for the notification that counts it. */
         BalanceChange: {
@@ -4500,7 +5236,8 @@ export interface components {
         };
         /**
          * @description A category on the Budget page: its budget this month (none without one) and what was spent on it, in the report
-         *     currency. Hidden categories come only when they have a budget or spending.
+         *     currency, or in Currency when its budget is kept in another one (I-041: "rent in dollars", each
+         *     expense at the NBU rate of its day). Hidden categories come only when they have a budget or spending.
          */
         BudgetCategoryLine: {
             /** Format: uuid */
@@ -4510,10 +5247,13 @@ export interface components {
             budget: null | number | string;
             /** Format: double */
             spent: number | string;
+            currency?: null | string;
         };
         /**
          * @description An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
-         *     in all its categories, with or without a budget of their own.
+         *     against it. With its own budget, or nothing planned, Spent is all its categories' spending; without
+         *     its own budget but with planned categories, only theirs, and Unbudgeted is what the others spent
+         *     (I-037; otherwise 0).
          */
         BudgetGroupLine: {
             /** Format: uuid */
@@ -4524,10 +5264,13 @@ export interface components {
             /** Format: double */
             spent: number | string;
             categories: components["schemas"]["BudgetCategoryLine"][];
+            /** Format: double */
+            unbudgeted: number | string;
         };
         /**
-         * @description A jar in the month's plan (F-034): what the month plans to set aside into it, in the month's currency, and what went
-         *     in during the month, less what came out. A closed jar shows in the months it was planned in before it closed.
+         * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
+         *     what came out, both in the jar's Currency (I-039: a jar in another currency is planned in its own;
+         *     IReadOnlyDictionary&lt;string, decimal&gt; MonthBudget.JarRates converts it). A closed jar shows in the months it was planned in before it closed.
          */
         BudgetJarLine: {
             /** Format: uuid */
@@ -4535,6 +5278,7 @@ export interface components {
             name: string;
             icon: components["schemas"]["JarIcon"];
             color: components["schemas"]["JarColor"];
+            currency: string;
             /** Format: double */
             planned: number | string;
             /** Format: double */
@@ -4550,13 +5294,20 @@ export interface components {
         /**
          * @description The person's whole set (F-015, F-029): the groups in the report's order (income first), hidden ones included and
          *     marked. The quick-add form leaves the hidden ones out; the Categories page shows them quiet, with Show again.
+         *     F-035: bool CategoriesOverview.InFamily someone else is in the person's family, so groups and categories are Family or Mine;
+         *     bool CategoriesOverview.JoinedNote the person joined and hasn't closed the note on what it did to their categories.
          */
         CategoriesOverview: {
             groups: components["schemas"]["CategoryGroupItem"][];
+            /** @default false */
+            inFamily: boolean;
+            /** @default false */
+            joinedNote: boolean;
         };
         /**
          * @description One of the person's category groups with its shown categories in order, then the hidden ones.
          *     bool CategoryGroupItem.IsPrivate: the family sees nothing of the whole group, its categories added later too (F-030).
+         *     bool CategoryGroupItem.IsFamily: every member has it (F-035); bool CategoryGroupItem.HiddenForMe: hidden by "Hide for me".
          */
         CategoryGroupItem: {
             /** Format: uuid */
@@ -4566,11 +5317,18 @@ export interface components {
             isHidden: boolean;
             categories: components["schemas"]["CategoryItem"][];
             isPrivate: boolean;
+            /** @default false */
+            isFamily: boolean;
+            /** @default false */
+            hiddenForMe: boolean;
         };
         /**
          * @description One category in a group. A hidden one (F-029) isn't offered for new transactions; its transactions keep it.
          *     int CategoryItem.TransactionCount says whether removing it deletes it (none) or hides it.
          *     bool CategoryItem.IsPrivate: the other members of the family see nothing of it (F-030).
+         *     F-035: bool CategoryItem.IsFamily every member has it; bool CategoryItem.HiddenForMe hidden by "Hide for me";
+         *     int CategoryItem.FamilyTransactionCount the others' transactions in their copies; bool CategoryItem.OthersHaveTwin another
+         *     member has one of the same name in the group, which sharing links; bool CategoryItem.IsNew came with the family joined.
          */
         CategoryItem: {
             /** Format: uuid */
@@ -4581,6 +5339,19 @@ export interface components {
             transactionCount: number | string;
             /** @default false */
             isPrivate: boolean;
+            /** @default false */
+            isFamily: boolean;
+            /** @default false */
+            hiddenForMe: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            familyTransactionCount: number | string;
+            /** @default false */
+            othersHaveTwin: boolean;
+            /** @default false */
+            isNew: boolean;
         };
         /**
          * @description The report section of a group, and which form (expense or income) offers its categories.
@@ -4693,6 +5464,27 @@ export interface components {
             googleConfirmed: boolean;
         };
         /**
+         * @description Someone whose spending the family's month shows (F-036): everyone in the family, the viewer first and then the others
+         *     in the order they joined, and after them anyone who left during the month and spent in it (HasLeft).
+         */
+        FamilyBudgetPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isYou: boolean;
+            hasLeft: boolean;
+        };
+        /**
+         * @description Who spent what on one line of the family's month (F-036): a group's or category's Id (the viewer's
+         *     copy), and Spent by person, in the order of IReadOnlyList&lt;FamilyBudgetPerson&gt; FamilyMonthBudget.People. A group's adds
+         *     up to its decimal BudgetGroupLine.Spent.
+         */
+        FamilyLineSplit: {
+            /** Format: uuid */
+            id: string;
+            spent: (number | string)[];
+        };
+        /**
          * @description One person in the family. StartedFamily is true for the one who started it ("Started the family
          *     …" rather than "Joined …"). Transactions is what they share of their transactions and
          *     KeepsPrivate whether they keep anything from the others (F-030): the family views say so.
@@ -4708,6 +5500,22 @@ export interface components {
             joinedAt: string;
             transactions: components["schemas"]["TransactionShare"];
             keepsPrivate: boolean;
+        };
+        /**
+         * @description The family's month on the Budget page (F-036): Month as a person's month reads (its groups and
+         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income
+         *     or saved money), who spent it,
+         *     Splits of every group and category and TotalSplit of the month by person, and
+         *     PrivateMoneyOf: the people some of whose money isn't counted, because it is on a Hidden account or
+         *     in a private category (Q-017 point 3). Without a family, InFamily is false and the rest empty.
+         */
+        FamilyMonthBudget: {
+            inFamily: boolean;
+            month: components["schemas"]["MonthBudget"];
+            people: components["schemas"]["FamilyBudgetPerson"][];
+            splits: components["schemas"]["FamilyLineSplit"][];
+            totalSplit: (number | string)[];
+            privateMoneyOf: string[];
         };
         /**
          * @description The signed-in person's family (F-023): its name and everyone in it. The owner's invite links come on their own, from
@@ -4783,6 +5591,20 @@ export interface components {
          */
         JarColor: "Blue" | "Teal" | "Orange" | "Yellow" | "Pink" | "Gray";
         /**
+         * @description What only a family jar has (F-037): who started it (Started) or shared it with the family, and
+         *     when (SharedOn, Kyiv's day), and each one's part (People). CanBeMine:
+         *     nobody but you has put money in, so it can be only yours again (Q-018 point 2).
+         */
+        JarFamilyItem: {
+            /** Format: uuid */
+            sharedById: string;
+            started: boolean;
+            /** Format: date */
+            sharedOn: string;
+            people: components["schemas"]["JarPersonItem"][];
+            canBeMine: boolean;
+        };
+        /**
          * @description The picture on a jar (F-034): one of Tabler's icons, no paw or dog images.
          * @enum {unknown}
          */
@@ -4791,6 +5613,9 @@ export interface components {
          * @description A jar on the Jars page (F-034). By is the target month, `yyyy-MM`. Saved
          *     is what is in it, in its currency. PlannedThisMonth is what this month's budget plans for it
          *     (none when it isn't in the plan) and SetAsideThisMonth what went in this month, less what came out.
+         *     A family jar (F-037) has Family: its Saved and History are
+         *     everyone's, its plan the family's month, and its Places only yours (only you take out what is on
+         *     your accounts).
          */
         JarItem: {
             /** Format: uuid */
@@ -4813,13 +5638,16 @@ export interface components {
             setAsideThisMonth: number | string;
             /** Format: date-time */
             closedAt: null | string;
+            family: null | components["schemas"]["JarFamilyItem"];
         };
         /** @enum {unknown} */
         JarMoveAction: "In" | "Out" | "Move";
         /**
          * @description One line of a jar's history, newest first: Amount in the jar's currency (negative out), and
          *     what it was on the account in its own currency. OtherJarName for a move between jars,
-         *     Month (`yyyy-MM`) for a month's saved money.
+         *     Month (`yyyy-MM`) for a month's saved money. PersonId is whose account it
+         *     is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
+         *     OtherJarName is none for another member's jar of their own.
          */
         JarMoveItem: {
             /** Format: uuid */
@@ -4830,8 +5658,8 @@ export interface components {
             /** Format: double */
             amount: number | string;
             /** Format: uuid */
-            accountId: string;
-            accountName: string;
+            accountId: null | string;
+            accountName: null | string;
             accountCurrency: string;
             /** Format: double */
             accountAmount: number | string;
@@ -4839,6 +5667,8 @@ export interface components {
             otherJarId: null | string;
             otherJarName: null | string;
             month: null | string;
+            /** Format: uuid */
+            personId: string;
         };
         /**
          * @description Why money went into a jar or out of it (F-034): the jar's history names each.
@@ -4857,6 +5687,28 @@ export interface components {
             amount: number | string;
             /** Format: uuid */
             toJarId: null | string;
+        };
+        /**
+         * @description One person's money in a family jar on one of their accounts (F-037); AccountName is none for
+         *     another member's Hidden account (Q-018 point 3: the amount and whose it is, not the account).
+         */
+        JarPartPlaceItem: {
+            accountName: null | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        /**
+         * @description Someone who saves in a family jar (F-037): everyone in the family, you first and then in the order they joined, and
+         *     anyone else who still has money in it. Saved is their part, in the jar's currency.
+         */
+        JarPersonItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isYou: boolean;
+            /** Format: double */
+            saved: number | string;
+            places: components["schemas"]["JarPartPlaceItem"][];
         };
         /**
          * @description A jar's money on one account (F-034): Amount in the jar's currency, AccountAmount
@@ -4901,10 +5753,15 @@ export interface components {
             /** Format: uuid */
             toAccountId: string;
         };
-        /** @description An owner who leaves others behind names who looks after the family next. */
+        /**
+         * @description An owner who leaves others behind names who looks after the family next. KeepJarParts: the
+         *     person's part of each family jar becomes a jar of their own with the same name; otherwise it is freed (Q-018 point 4).
+         */
         LeaveFamilyRequest: {
             /** Format: uuid */
             newOwnerId: null | string;
+            /** @default true */
+            keepJarParts: boolean;
         };
         /**
          * @description One person's month on the Budget page (F-033), in their report currency. Planned: the month has a
@@ -4913,7 +5770,10 @@ export interface components {
          *     expenses, what the total counts against. Spending in other currencies is at the NBU rate of each transaction's day;
          *     RatesMissing: some had no rate and aren't counted. Amounts are kept as they are and rounded when
          *     shown (ADR 0018). Income is the month's income, Jars its plan for jars, in the
-         *     plan's order, and Saved its saved money (F-034).
+         *     plan's order, and Saved its saved money (F-034). JarRates: units of the month's
+         *     currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
+         *     without a rate isn't listed. LineRates: the same for the currencies its categories' budgets are
+         *     kept in (I-041); the groups and the total count those budgets at these rates.
          */
         MonthBudget: {
             month: string;
@@ -4930,6 +5790,12 @@ export interface components {
             income: number | string;
             jars: components["schemas"]["BudgetJarLine"][];
             saved: components["schemas"]["SavedMoney"];
+            jarRates: {
+                [key: string]: number | string;
+            };
+            lineRates: {
+                [key: string]: number | string;
+            };
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
@@ -5130,7 +5996,8 @@ export interface components {
         /**
          * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the groups'
          *     budgets (nothing over counted), Net the month's income minus its expenses (as in the report);
-         *     IntoJars is what went into jars from this month's saved money already.
+         *     IntoJars is what went into jars from this month's saved money already, in the month's currency
+         *     (I-039).
          */
         SavedMoney: {
             /** Format: double */
@@ -5140,7 +6007,10 @@ export interface components {
             /** Format: double */
             intoJars: number | string;
         };
-        /** @description One jar's part of the split: from which account, how much (in the jar's currency, the account's too). */
+        /**
+         * @description One jar's part of the split: from which account, how much, in the month's currency (I-039: a jar or account in
+         *     another currency gets it at today's NBU rate).
+         */
         SavedMoneyPart: {
             /** Format: uuid */
             jarId: string;
@@ -5168,7 +6038,10 @@ export interface components {
             transaction: components["schemas"]["TransactionItem"];
             balances: components["schemas"]["BalanceChange"][];
         };
-        /** @description A new jar or the edited one; By written `yyyy-MM`. */
+        /**
+         * @description A new jar or the edited one; By written `yyyy-MM`. ForFamily: a new jar is
+         *     the family's (F-037); an edit keeps whose it is (Share with family and Make it mine change that).
+         */
         SaveJarRequest: {
             name: string;
             icon: components["schemas"]["JarIcon"];
@@ -5178,6 +6051,8 @@ export interface components {
             goal: null | number | string;
             by: null | string;
             note: null | string;
+            /** @default false */
+            forFamily: boolean;
         };
         /** @description A device's push subscription, as the browser's `PushSubscription.toJSON()` gives it. */
         SavePushSubscriptionRequest: {
@@ -5206,11 +6081,16 @@ export interface components {
             /** Format: double */
             toAmount?: null | number | string;
         };
-        /** @description Sets one budget of Month (`yyyy-MM`); no amount removes it. */
+        /**
+         * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. A category's budget may be kept
+         *     in another Currency than the month's (I-041); none, or the month's, is the month's. The total and
+         *     a group's budget are always in the month's.
+         */
         SetBudgetRequest: {
             month: string;
             /** Format: double */
             amount: null | number | string;
+            currency?: null | string;
         };
         /** @description What the family sees of one of your accounts (F-030). */
         ShareAccountRequest: {

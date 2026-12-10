@@ -57,6 +57,16 @@ public static class BudgetReminder
                 : "Set what you can spend this month and see what's left.",
             Url);
 
+    /// <summary>
+    /// For someone whose own month is planned but whose family's isn't (F-036): "Plan the family's December", "Start from
+    /// November's family plan and change what you need." Whoever plans it first plans it for everyone.
+    /// </summary>
+    public static PushMessage FamilyMessageFor(DateOnly month, DateOnly lastPlanned) =>
+        new(
+            $"Plan the family's {NameOf(month)}",
+            $"Start from {NameOf(lastPlanned)}'s family plan and change what you need.",
+            Url);
+
     private static string NameOf(DateOnly month) => month.ToString("MMMM", CultureInfo.InvariantCulture);
 }
 
@@ -70,7 +80,8 @@ public interface IPushSubscriptionService
 
 /// <summary>
 /// The reminder on the 1st (F-033): a push to every device of the people who haven't planned this month yet, once a
-/// month; a second run the same month reminds nobody again.
+/// month; a second run the same month reminds nobody again. In a family that has planned a month before and not this
+/// one, everyone in it is reminded of the family's month too, once their own is planned (F-036).
 /// </summary>
 public interface IBudgetReminderService
 {

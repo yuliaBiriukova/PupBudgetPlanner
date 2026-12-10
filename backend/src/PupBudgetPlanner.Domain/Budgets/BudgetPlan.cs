@@ -18,14 +18,19 @@ public sealed record BudgetOverflow(Guid? GroupId, decimal Inside, decimal Budge
 
 /// <summary>
 /// A month's plan: the total, the groups' own budgets and the categories' budgets, each optional (F-033), and what it
-/// plans for jars (F-034). Pure, so the rules are tested without a database.
+/// plans for jars (F-034). Pure, so the rules are tested without a database. Every amount is in the month's currency;
+/// <see cref="Foreign"/> keeps, for a category's budget in another currency, the amount as it was planned (I-041).
 /// </summary>
 public sealed record BudgetPlan(
     decimal? Total,
     IReadOnlyDictionary<Guid, decimal> Groups,
     IReadOnlyDictionary<Guid, decimal> Categories,
-    IReadOnlyDictionary<Guid, decimal> Jars)
+    IReadOnlyDictionary<Guid, decimal> Jars,
+    IReadOnlyDictionary<Guid, ForeignBudget>? Foreign = null)
 {
+    /// <summary>A category's budget as planned in another currency; none when it is in the month's.</summary>
+    public ForeignBudget? ForeignOf(Guid categoryId) => Foreign?.GetValueOrDefault(categoryId);
+
     /// <summary>A plan without jars.</summary>
     public BudgetPlan(
         decimal? total, IReadOnlyDictionary<Guid, decimal> groups, IReadOnlyDictionary<Guid, decimal> categories)

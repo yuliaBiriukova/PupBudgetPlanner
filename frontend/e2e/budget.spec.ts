@@ -16,6 +16,8 @@ const lastMonth = dayjs(`${month}-01`).subtract(1, 'month').format('YYYY-MM');
 const monthName = dayjs(`${month}-01`).format('MMMM');
 const lastName = dayjs(`${lastMonth}-01`).format('MMMM');
 
+const NO_BREAK = String.fromCharCode(160);
+
 /** The app writes thousands with no-break spaces: `20 000 ₴`. */
 const money = (value: number) =>
   `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0₴`;
@@ -225,6 +227,168 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await expect(page.getByText(`${lastName}’s plan is deleted.`)).toBeVisible();
   await expect(page.getByRole('heading', { name: `${lastName} has no budget yet` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start empty' })).toBeVisible();
+});
+
+test('a group without its own budget counts only its planned categories (I-037)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The same page on the phone; the flow above runs on both');
+  const ids = await plannedLastMonth(page.request, 'budget-outside');
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { name: string; categories: { id: string; name: string }[] }[];
+  };
+  const other = categories.groups
+    .find((g) => g.name === 'Subscriptions')
+    ?.categories.find((c) => c.id !== ids.phone);
+  expect(other).toBeDefined();
+  // This month: only Phone planned in Subscriptions, all of it spent, and 200 spent in another of its categories
+  expect(
+    (await send(page.request, 'post', '/api/budget/start', { month, copyLast: false })).status(),
+  ).toBe(204);
+  expect(
+    (
+      await send(page.request, 'put', `/api/budget/categories/${ids.phone}`, { month, amount: 300 })
+    ).status(),
+  ).toBe(204);
+  for (const [categoryId, amount] of [
+    [ids.phone, 300],
+    [other?.id, 200],
+  ] as const) {
+    const saved = await send(page.request, 'post', '/api/transactions', {
+      type: 'Expense',
+      date: today,
+      note: null,
+      accountId: ids.wallet,
+      categoryId,
+      amount,
+    });
+    expect(saved.ok()).toBe(true);
+  }
+
+  await page.goto('/budget');
+  const subscriptions = page.getByRole('region', { name: 'Subscriptions' });
+  const head = subscriptions.getByRole('button', { name: /^Subscriptions/ });
+  // On plan, not over: the 200 shows apart in a quiet line
+  await expect(head).toContainText(`${money(0)} left`);
+  await expect(head).toContainText(`${money(300)} of ${money(300)}`);
+  await expect(subscriptions).toContainText(`+ ${money(200)} in categories without a budget`);
+});
+
+test('the Transactions page’s Budget box lists the first 3 budgets and opens the Budget page for the rest (I-038)', async ({
+  page,
+}) => {
+  const ids = await plannedLastMonth(page.request, 'budget-box');
+  // This month from the last (Daily living 10 000, Eating out 3 000), with Food 2 000 and Phone 300, all of Phone spent
+  expect(
+    (await send(page.request, 'post', '/api/budget/start', { month, copyLast: true })).status(),
+  ).toBe(204);
+  for (const [categoryId, amount] of [
+    [ids.food, 2_000],
+    [ids.phone, 300],
+  ] as const)
+    expect(
+      (
+        await send(page.request, 'put', `/api/budget/categories/${categoryId}`, { month, amount })
+      ).status(),
+    ).toBe(204);
+  const saved = await send(page.request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    note: null,
+    accountId: ids.wallet,
+    categoryId: ids.phone,
+    amount: 300,
+  });
+  expect(saved.ok()).toBe(true);
+
+  await page.goto('/transactions');
+  const summary = page.getByTestId('budget-summary');
+  const rows = summary.getByTestId('budget-summary-row');
+  // Phone has nothing left; the rest have all of theirs, in the order of the page: Daily living, Food, then Eating out
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toHaveText(`Phone${money(0)} left`);
+  await expect(rows.nth(1)).toHaveText(`Daily living${money(10_000)} left`);
+  await expect(rows.nth(2)).toHaveText(`Food${money(2_000)} left`);
+  const more = summary.getByTestId('budget-summary-more');
+  await expect(more).toHaveText('+ 1 more1 more budget, open the Budget page');
+  await more.click();
+  await expect(page).toHaveURL(/\/budget$/);
+  await expect(page.getByRole('region', { name: 'Daily living' })).toContainText('Food');
+});
+
+test('rent is planned in dollars: shown in dollars, counted in hryvnias, an expense in hryvnias converted (I-041)', async ({
+  page,
+  isMobile,
+}) => {
+  const ids = await plannedLastMonth(page.request, 'budget-dollars');
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { id: string; name: string; categories: { id: string; name: string }[] }[];
+  };
+  const home = categories.groups.find((group) => group.name === 'Home expenses');
+  const rentId = home?.categories.find((category) => category.name === 'Rent')?.id;
+  // This month: 100 000 in total, Home expenses 60 000
+  for (const [url, amount] of [
+    ['/api/budget/total', 100_000],
+    [`/api/budget/groups/${home?.id ?? ''}`, 60_000],
+  ] as const)
+    expect((await send(page.request, 'put', url, { month, amount })).status()).toBe(204);
+  // The NBU's dollar today, as the API has it (the real NBU locally, the stub in CI)
+  const rates = (await (await page.request.get(`/api/rates?date=${today}`)).json()) as {
+    rates: { currency: string; rate: number }[];
+  };
+  const dollar = rates.rates.find((rate) => rate.currency === 'USD')?.rate ?? NaN;
+  const usd = (value: number) =>
+    `$${String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, NO_BREAK)}`;
+
+  // Rent in dollars from New budget: the currency beside the amount, the hryvnias under it
+  await page.goto('/budget');
+  await page.getByRole('button', { name: 'Budget for a category in Home expenses' }).click();
+  let dialog = page.getByRole('dialog', { name: 'New budget in Home expenses' });
+  await dialog.getByRole('radio', { name: 'Rent' }).click();
+  await dialog.getByLabel(`Budget for ${monthName}`).fill('1000');
+  await dialog.getByRole('button', { name: /^Currency/ }).click();
+  await page.getByRole('searchbox', { name: 'Search currencies' }).fill('usd');
+  await page.getByRole('button', { name: /^USD/ }).first().click();
+  await expect(
+    dialog.getByText(`≈ ${money(Math.round(1_000 * dollar))} at today’s NBU rate`),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  const rent = page
+    .getByRole('region', { name: 'Home expenses' })
+    .getByTestId('budget-row')
+    .filter({ hasText: 'Rent' });
+  await expect(rent).toContainText(`${usd(1_000)} left`);
+  await expect(rent).toContainText(
+    `${usd(0)} of ${usd(1_000)} ≈ ${money(Math.round(1_000 * dollar))}`,
+  );
+
+  // The quick-add form: a hryvnia expense in Rent leaves its dollars at today's rate
+  await page.goto('/transactions');
+  dialog = await openAddForm(page, isMobile);
+  await typeAmount(dialog, isMobile, '8000');
+  await dialog.getByRole('button', { name: form.allCategories }).click();
+  await page.getByLabel(form.searchCategories).fill('rent');
+  await page
+    .getByRole('dialog', { name: form.category })
+    .getByRole('button', { name: 'Rent' })
+    .click();
+  await expect(dialog.getByRole('radio', { name: 'Rent' })).toBeChecked();
+  await expect(dialog.getByTestId('amount-left')).toHaveText(
+    `Rent: ${usd(1_000)} left, ${usd(1_000 - 8_000 / dollar)} left after this`,
+  );
+
+  // Saved, it counts in dollars on the Budget page (each expense at its day's rate)
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    accountId: ids.wallet,
+    categoryId: rentId,
+    amount: 8_000,
+  });
+  await page.goto('/budget');
+  await expect(rent).toContainText(`${usd(1_000 - 8_000 / dollar)} left`);
 });
 
 test('the API keeps each level within the one above it', async ({ request, isMobile }) => {

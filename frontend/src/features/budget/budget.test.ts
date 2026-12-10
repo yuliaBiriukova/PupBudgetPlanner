@@ -13,7 +13,7 @@ import {
   withBudget,
 } from './budget';
 import { toMonthBudget } from './budgetApi';
-import { notPlannedMonth, plannedMonth } from './budgetTestData';
+import { monthWithRentInDollars, notPlannedMonth, plannedMonth } from './budgetTestData';
 
 const data = toMonthBudget(plannedMonth('2026-11'));
 
@@ -42,6 +42,7 @@ describe('a month’s lines', () => {
           name: 'Car',
           icon: 'Car',
           color: 'Blue',
+          currency: 'UAH',
           planned: 2_000,
           setAside: 500,
           isClosed: false,
@@ -56,12 +57,126 @@ describe('a month’s lines', () => {
     expect(planOf({ ...data, jars: [] }).jars).toEqual({});
   });
 
+  it('count a jar in another currency in the month’s at today’s rate, and one without a rate as nothing (I-039)', () => {
+    const cushion = {
+      id: 'j-cushion',
+      name: 'Dollar cushion',
+      icon: 'Coins' as const,
+      color: 'Gray' as const,
+      currency: 'USD',
+      planned: 50,
+      setAside: 0,
+      isClosed: false,
+    };
+    const withCushion = { ...data, jars: [cushion] };
+
+    expect(planOf(withCushion).jars).toEqual({ 'j-cushion': 2_067.5 });
+    expect(linesOf(withCushion).jarsPlanned).toBe(2_067.5);
+    expect(linesOf({ ...withCushion, jarRates: {} }).jarsPlanned).toBe(0);
+  });
+
   it('are empty for a month not planned', () => {
     expect(linesOf(toMonthBudget(notPlannedMonth('2026-12', '2026-11'))).isEmpty).toBe(true);
   });
 
-  it('put the categories closest to running out first', () => {
-    expect(tightest(linesOf(data), 2).map((c) => c.name)).toEqual(['Eating out', 'Rent']);
+  it('put every planned budget closest to running out first, groups with their own among them (I-038)', () => {
+    expect(tightest(linesOf(data)).map((c) => c.name)).toEqual([
+      'Eating out', // over
+      'Rent', // 0 left, in the order of the page
+      'Phone',
+      'Music & streaming',
+      'Home expenses', // the group's own 23 000, 5 000 left
+      'Daily living',
+      'Food',
+      'Transportation',
+      'Entertainment',
+    ]);
+  });
+
+  it('put the most over first, then every overspent one before those with 0 left (I-038)', () => {
+    const month = toMonthBudget({
+      ...plannedMonth('2026-11'),
+      groups: [
+        {
+          id: 'g-car',
+          name: 'Car',
+          budget: 4_000,
+          spent: 5_000,
+          unbudgeted: 0,
+          categories: [
+            { id: 'c-insurance', name: 'Car insurance', budget: 1_638, spent: 1_638 },
+            { id: 'c-fuel', name: 'Fuel', budget: 1_000, spent: 1_100 },
+          ],
+        },
+        {
+          id: 'g-home',
+          name: 'Home expenses',
+          budget: null,
+          spent: 300,
+          unbudgeted: 0,
+          categories: [
+            { id: 'c-bills', name: 'Bills', budget: 0, spent: 0 },
+            { id: 'c-rent', name: 'Rent', budget: 10_000, spent: 300 },
+            { id: 'c-salon', name: 'Salon', budget: 0, spent: 50 },
+          ],
+        },
+      ],
+    });
+
+    // Salon spent in a budget of 0; Car 25 % over; Fuel 10 % over; then 0 left; Home without its own isn't a row
+    expect(tightest(linesOf(month)).map((c) => c.name)).toEqual([
+      'Salon',
+      'Car',
+      'Fuel',
+      'Car insurance',
+      'Bills',
+      'Rent',
+    ]);
+  });
+});
+
+describe('a category’s budget in another currency (I-041)', () => {
+  const dollars = toMonthBudget(monthWithRentInDollars('2026-11'));
+
+  it('shows in its currency and counts in its group and the rules at today’s rate', () => {
+    const home = linesOf(dollars).groups.find((g) => g.id === 'g-home');
+    expect(home?.categories.find((c) => c.id === 'c-rent')).toMatchObject({
+      budget: 500,
+      spent: 350,
+      left: 150,
+      currency: 'USD',
+      inMonth: 20_675,
+    });
+    expect(home?.inside).toBe(20_675);
+    expect(planOf(dollars).categories['c-rent']).toBe(20_675);
+    // $600 is 24 810 ₴: more than Home expenses' 23 000
+    const plan = planOf(dollars);
+    expect(
+      newOverflows(
+        plan,
+        withBudget(plan, { kind: 'category', id: 'c-rent' }, 600 * 41.35),
+        dollars,
+      ),
+    ).toEqual([expect.objectContaining({ groupId: 'g-home', budget: 23_000 })]);
+  });
+
+  it('gives the quick-add form its left in its currency', () => {
+    expect(leftFor(linesOf(dollars), 'c-rent')).toEqual({
+      of: 'category',
+      name: 'Rent',
+      budget: 500,
+      left: 150,
+      currency: 'USD',
+    });
+  });
+
+  it('counts as nothing without a rate today, as the API does', () => {
+    expect(planOf({ ...dollars, lineRates: {}, jarRates: {} }).categories['c-rent']).toBe(0);
+    expect(
+      linesOf({ ...dollars, lineRates: {}, jarRates: {} }).groups[0]?.categories.find(
+        (c) => c.id === 'c-rent',
+      )?.inMonth,
+    ).toBeNull();
   });
 });
 

@@ -19,6 +19,9 @@ internal sealed class CategoryGroupConfiguration : IEntityTypeConfiguration<Cate
         builder.HasOne<AppUser>().WithMany().HasForeignKey(group => group.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(group => new { group.UserId, group.Name }).IsUnique();
 
+        // A Family group's copies in the members' sets (F-035)
+        builder.HasIndex(group => group.FamilyLink);
+
         builder.HasMany(group => group.Categories)
             .WithOne()
             .HasForeignKey(category => category.GroupId)
@@ -32,7 +35,10 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
     {
         builder.Property(category => category.Name).HasMaxLength(Category.NameMaxLength);
 
-        // "Gifts" and "Other" are in two groups: names are unique inside a group only
+        // "Gifts", "Other" and "Service & repair" are in two groups: names are unique inside a group only
         builder.HasIndex(category => new { category.GroupId, category.Name }).IsUnique();
+
+        // A Family category's copies in the members' sets (F-035)
+        builder.HasIndex(category => category.FamilyLink);
     }
 }

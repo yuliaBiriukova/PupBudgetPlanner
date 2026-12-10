@@ -8,7 +8,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { AppTile, InstallSheet } from '../../app/pwa/InstallParts';
 import { monthName, shiftMonth, thisMonth } from './budget';
-import { monthBudgetQuery, useStartMonth } from './budgetApi';
+import { FAMILY, useWhose } from '../family/whose';
+import { familyMonthQuery, monthBudgetQuery, useStartMonth, type PlanScope } from './budgetApi';
 import { NotificationsBlocked, useReminder, useReminderCard, useSetReminder } from './reminderApi';
 import r from './Reminder.module.css';
 
@@ -125,23 +126,26 @@ function readClosed(): string | null {
 /**
  * The reminder in the app (F-033): over every page but Budget while this month isn't planned, for someone who has
  * planned a month before, until it is planned or closed. *Start from October* plans it as a copy of the last planned
- * month and opens the Budget page.
+ * month and opens the Budget page. In a family whose month isn't planned (F-036) it says so once your own is: starting
+ * it plans it for everyone and opens the Budget page on the family's plan.
  */
 export function ReminderBanner() {
   const { t } = useTranslation();
   const month = thisMonth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { data } = useQuery(monthBudgetQuery(month));
-  const start = useStartMonth();
+  const { lens, setWho } = useWhose();
+  const own = useQuery(monthBudgetQuery(month));
+  const ownDue = !!own.data && !own.data.planned && !!own.data.startFrom;
+  const family = useQuery({ ...familyMonthQuery(month), enabled: lens && !!own.data && !ownDue });
+  const scope: PlanScope = ownDue ? 'me' : 'family';
+  const data = ownDue ? own.data : family.data?.inFamily ? family.data.month : undefined;
+  const context = scope === 'family' ? 'family' : undefined;
+  const start = useStartMonth(scope);
   const [closed, setClosed] = useState(readClosed);
-  if (
-    !data ||
-    data.planned ||
-    !data.startFrom ||
-    closed === month ||
-    pathname.startsWith('/budget')
-  )
+  // Closing your own month's banner doesn't close the family's (F-036)
+  const key = `${month}${scope === 'family' ? '-family' : ''}`;
+  if (!data || data.planned || !data.startFrom || closed === key || pathname.startsWith('/budget'))
     return null;
   const from = monthName(data.startFrom);
   return (
@@ -150,7 +154,7 @@ export function ReminderBanner() {
       <p className={r.bannerText}>
         <Trans
           i18nKey="budget.banner.text"
-          values={{ month: monthName(month), from }}
+          values={{ month: monthName(month), from, context }}
           components={{ b: <b /> }}
         />
       </p>
@@ -162,9 +166,10 @@ export function ReminderBanner() {
             { month, copyLast: true },
             {
               onSuccess: () => {
+                if (scope === 'family') setWho(FAMILY);
                 void navigate('/budget');
                 notifications.show({
-                  message: t('budget.empty.started', { month: monthName(month), from }),
+                  message: t('budget.empty.started', { month: monthName(month), from, context }),
                 });
               },
               onError: () => notifications.show({ color: 'red', message: t('budget.empty.error') }),
@@ -180,11 +185,11 @@ export function ReminderBanner() {
         aria-label={t('common.close')}
         onClick={() => {
           try {
-            localStorage.setItem(BANNER_KEY, month);
+            localStorage.setItem(BANNER_KEY, key);
           } catch {
             // Closed for this visit only
           }
-          setClosed(month);
+          setClosed(key);
         }}
       >
         <IconX size={20} stroke={1.7} />

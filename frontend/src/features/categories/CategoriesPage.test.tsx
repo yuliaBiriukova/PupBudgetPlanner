@@ -6,29 +6,52 @@ import { answer } from '../../test/mockRoutes';
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
+import { fakeFamilyRoutes } from '../family/familyFakeApi';
 import type { CategoriesOverview } from './categoriesApi';
 import { fakeCategoriesRoutes } from './categoriesFakeApi';
-import { DEFAULT_CATEGORIES, EDITED_CATEGORIES, NO_CATEGORIES } from './categoriesTestData';
+import {
+  coupleFamily,
+  DEFAULT_CATEGORIES,
+  EDITED_CATEGORIES,
+  familyCategories,
+  NO_CATEGORIES,
+} from './categoriesTestData';
 
 interface Sent {
   method: string;
   path: string;
   body: unknown;
+  /** The query, when there is one (F-035's `?forMe=true`). */
+  query?: string;
 }
 
-/** The categories API with the API's rules, keeping every change; returns the changes sent to it. */
-function categoriesServer(overview: CategoriesOverview = DEFAULT_CATEGORIES) {
-  const routes = fakeCategoriesRoutes(overview);
+/**
+ * The categories API with the API's rules, keeping every change; returns the changes sent to it. With
+ * `inFamily` (F-035) Olena is in a family with Andriy: the family API answers too.
+ */
+function categoriesServer(
+  overview: CategoriesOverview = DEFAULT_CATEGORIES,
+  { inFamily = false }: { inFamily?: boolean } = {},
+) {
+  const routes = {
+    ...(inFamily ? fakeFamilyRoutes(coupleFamily()) : {}),
+    ...fakeCategoriesRoutes(overview),
+  };
   const sent: Sent[] = [];
-  server.use(
-    http.all('/api/categories*', async ({ request }) => {
-      const url = new URL(request.url);
-      const text = request.method === 'GET' ? '' : await request.text();
-      const body = text ? (JSON.parse(text) as unknown) : undefined;
-      if (request.method !== 'GET') sent.push({ method: request.method, path: url.pathname, body });
-      return answer(routes, request.method, url, body);
-    }),
-  );
+  const handle = async ({ request }: { request: Request }) => {
+    const url = new URL(request.url);
+    const text = request.method === 'GET' ? '' : await request.text();
+    const body = text ? (JSON.parse(text) as unknown) : undefined;
+    if (request.method !== 'GET')
+      sent.push({
+        method: request.method,
+        path: url.pathname,
+        body,
+        query: url.search || undefined,
+      });
+    return answer(routes, request.method, url, body);
+  };
+  server.use(http.all('/api/categories*', handle), http.all('/api/family*', handle));
   return sent;
 }
 
@@ -264,7 +287,7 @@ describe('changing a category (F-029)', () => {
       {
         method: 'POST',
         path: '/api/categories',
-        body: { groupId: 'group-1', name: 'Bonus', place: 3 },
+        body: { groupId: 'group-1', name: 'Bonus', place: 3, forFamily: false },
       },
     ]);
   });
@@ -411,7 +434,7 @@ describe('changing a group (F-029)', () => {
     expect(sent[0]).toEqual({
       method: 'POST',
       path: '/api/categories/groups',
-      body: { kind: 'Expense', name: 'Pets', place: 6 },
+      body: { kind: 'Expense', name: 'Pets', place: 6, forFamily: false },
     });
 
     await user.click(await screen.findByRole('button', { name: 'Edit the group Pets' }));
@@ -530,5 +553,127 @@ describe('the Categories page on the desktop', () => {
 
     const sheet = await screen.findByRole('dialog', { name: 'Edit group' });
     expect(within(sheet).getByRole('textbox', { name: 'Name' })).toHaveValue('Income');
+  });
+});
+
+describe('the Categories page in a family (F-035)', () => {
+  it('splits a family group in the family’s run and the one only yours, and marks what only you have', async () => {
+    categoriesServer(familyCategories(), { inFamily: true });
+    renderApp('/categories');
+
+    expect(
+      await screen.findByText('34 categories in 8 groups, 5 only yours', {}, LOADED),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('The family’s: Andriy has them too')[0]).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add a category to Income' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Add a category only for you, in Income' }),
+    ).toHaveTextContent('Add one only for you');
+    // Car is only Olena's: a person mark after its name
+    expect(within(groupRow('Car')).getByLabelText('only yours')).toBeInTheDocument();
+  });
+
+  it('adds a category from the family’s run for everyone', async () => {
+    const sent = categoriesServer(familyCategories(), { inFamily: true });
+    const user = userEvent.setup();
+    renderApp('/categories');
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a category to Income' }, LOADED),
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'New family category' });
+    expect(within(sheet).getByText(/Andriy gets it too/)).toBeVisible();
+    await user.type(within(sheet).getByRole('textbox', { name: 'Name' }), 'Bonus');
+    await user.click(within(sheet).getByRole('button', { name: 'Add' }));
+
+    expect(await screen.findByText('“Bonus” is added for you and Andriy')).toBeInTheDocument();
+    expect(sent[0]).toEqual({
+      method: 'POST',
+      path: '/api/categories',
+      body: { groupId: 'group-1', name: 'Bonus', place: 3, forFamily: true },
+    });
+  });
+
+  it('hides a family category only for you', async () => {
+    const sent = categoriesServer(familyCategories(), { inFamily: true });
+    const user = userEvent.setup();
+    renderApp('/categories');
+
+    await user.click(await screen.findByRole('button', { name: 'Salary' }, LOADED));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit category' });
+    expect(within(sheet).getByText('You and Andriy have it')).toBeVisible();
+    expect(within(sheet).getByText(/You and Andriy have \d+ transactions in it\./)).toBeVisible();
+    await user.click(within(sheet).getByRole('button', { name: 'Hide for me' }));
+    const ask = await screen.findByRole('dialog', { name: 'Hide “Salary” for you?' });
+    await user.click(within(ask).getByRole('button', { name: 'Hide for me' }));
+
+    expect(await screen.findByText('“Salary” is hidden for you')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Salary, hidden only for you' }),
+    ).toHaveTextContent('Salaryfor you');
+    expect(sent[0]).toMatchObject({
+      method: 'DELETE',
+      path: '/api/categories/group-1-1',
+      query: '?forMe=true',
+    });
+  });
+
+  it('shares a category only you have, asked first, and it moves to the family’s run', async () => {
+    const sent = categoriesServer(familyCategories(), { inFamily: true });
+    const user = userEvent.setup();
+    renderApp('/categories');
+
+    await user.click(await screen.findByRole('button', { name: /^Education/ }, LOADED));
+    await user.click(await screen.findByRole('button', { name: 'English lessons' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit category' });
+    expect(within(sheet).getByText('Only you have it')).toBeVisible();
+    await user.click(within(sheet).getByRole('button', { name: 'Share with family' }));
+    const ask = await screen.findByRole('dialog', {
+      name: 'Share “English lessons” with the family?',
+    });
+    expect(within(ask).getByText(/Andriy has one of the same name/)).toBeVisible();
+    await user.click(within(ask).getByRole('button', { name: 'Share' }));
+
+    expect(await screen.findByText('“English lessons” is the family’s now')).toBeInTheDocument();
+    expect(sent[0]).toMatchObject({
+      method: 'POST',
+      path: '/api/categories/group-5-1/share',
+    });
+  });
+
+  it('says what joining brought, marked new, until the note is closed', async () => {
+    const sent = categoriesServer(familyCategories({ joined: true }), { inFamily: true });
+    const user = userEvent.setup();
+    renderApp('/categories');
+
+    const text = await screen.findByText(
+      'You’re in the Kovalenko family now: Cleaning and Pets came with it, marked new.',
+      {},
+      LOADED,
+    );
+    const note = text.closest<HTMLElement>('[role="status"]');
+    if (!note) throw new Error('No note');
+    expect(note).toHaveTextContent('29 of yours are the same as the family’s');
+    await user.click(groupRow('Daily living'));
+    expect(
+      await screen.findByRole('button', { name: 'Pets, new from the family' }),
+    ).toHaveTextContent('Petsnew');
+    await user.click(within(note).getByRole('button', { name: 'Close the note' }));
+
+    // The page has the categories again, without the note
+    await waitFor(() => {
+      expect(screen.getByText('36 categories in 8 groups, 5 only yours')).toBeVisible();
+      expect(sent).toHaveLength(1);
+    });
+    expect(screen.queryByText(/You’re in the Kovalenko family now/)).not.toBeInTheDocument();
+    expect(sent[0]).toMatchObject({ method: 'POST', path: '/api/categories/joined-note/close' });
+  });
+
+  it('shows the page as before without a family', async () => {
+    categoriesServer();
+    renderApp('/categories');
+
+    expect(await screen.findByText('33 categories in 7 groups', {}, LOADED)).toBeVisible();
+    expect(screen.queryByText(/The family’s/)).not.toBeInTheDocument();
   });
 });

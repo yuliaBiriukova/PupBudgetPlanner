@@ -12,25 +12,52 @@ public sealed record JarPlaceItem(
 /// <summary>
 /// One line of a jar's history, newest first: <paramref name="Amount"/> in the jar's currency (negative out), and
 /// what it was on the account in its own currency. <paramref name="OtherJarName"/> for a move between jars,
-/// <paramref name="Month"/> (<c>yyyy-MM</c>) for a month's saved money.
+/// <paramref name="Month"/> (<c>yyyy-MM</c>) for a month's saved money. <paramref name="PersonId"/> is whose account it
+/// is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
+/// <paramref name="OtherJarName"/> is none for another member's jar of their own.
 /// </summary>
 public sealed record JarMoveItem(
     Guid Id,
     DateOnly Date,
     JarMoveKind Kind,
     decimal Amount,
-    Guid AccountId,
-    string AccountName,
+    Guid? AccountId,
+    string? AccountName,
     string AccountCurrency,
     decimal AccountAmount,
     Guid? OtherJarId,
     string? OtherJarName,
-    string? Month);
+    string? Month,
+    Guid PersonId);
+
+/// <summary>
+/// One person's money in a family jar on one of their accounts (F-037); <paramref name="AccountName"/> is none for
+/// another member's Hidden account (Q-018 point 3: the amount and whose it is, not the account).
+/// </summary>
+public sealed record JarPartPlaceItem(string? AccountName, decimal Amount);
+
+/// <summary>
+/// Someone who saves in a family jar (F-037): everyone in the family, you first and then in the order they joined, and
+/// anyone else who still has money in it. <paramref name="Saved"/> is their part, in the jar's currency.
+/// </summary>
+public sealed record JarPersonItem(
+    Guid Id, string Name, bool IsYou, decimal Saved, IReadOnlyList<JarPartPlaceItem> Places);
+
+/// <summary>
+/// What only a family jar has (F-037): who started it (<paramref name="Started"/>) or shared it with the family, and
+/// when (<paramref name="SharedOn"/>, Kyiv's day), and each one's part (<paramref name="People"/>). <paramref name="CanBeMine"/>:
+/// nobody but you has put money in, so it can be only yours again (Q-018 point 2).
+/// </summary>
+public sealed record JarFamilyItem(
+    Guid SharedById, bool Started, DateOnly SharedOn, IReadOnlyList<JarPersonItem> People, bool CanBeMine);
 
 /// <summary>
 /// A jar on the Jars page (F-034). <paramref name="By"/> is the target month, <c>yyyy-MM</c>. <paramref name="Saved"/>
 /// is what is in it, in its currency. <paramref name="PlannedThisMonth"/> is what this month's budget plans for it
 /// (none when it isn't in the plan) and <paramref name="SetAsideThisMonth"/> what went in this month, less what came out.
+/// A family jar (F-037) has <paramref name="Family"/>: its <paramref name="Saved"/> and <paramref name="History"/> are
+/// everyone's, its plan the family's month, and its <paramref name="Places"/> only yours (only you take out what is on
+/// your accounts).
 /// </summary>
 public sealed record JarItem(
     Guid Id,
@@ -46,9 +73,13 @@ public sealed record JarItem(
     IReadOnlyList<JarMoveItem> History,
     decimal? PlannedThisMonth,
     decimal SetAsideThisMonth,
-    DateTimeOffset? ClosedAt);
+    DateTimeOffset? ClosedAt,
+    JarFamilyItem? Family);
 
-/// <summary>A new jar or the edited one; <paramref name="By"/> written <c>yyyy-MM</c>.</summary>
+/// <summary>
+/// A new jar or the edited one; <paramref name="By"/> written <c>yyyy-MM</c>. <paramref name="ForFamily"/>: a new jar is
+/// the family's (F-037); an edit keeps whose it is (Share with family and Make it mine change that).
+/// </summary>
 public sealed record SaveJarRequest(
     string Name,
     JarIcon Icon,
@@ -56,7 +87,8 @@ public sealed record SaveJarRequest(
     string Currency,
     decimal? Goal,
     string? By,
-    string? Note);
+    string? Note,
+    bool ForFamily = false);
 
 public enum JarMoveAction
 {
@@ -86,7 +118,10 @@ public enum SavedMoneyWay
     Net,
 }
 
-/// <summary>One jar's part of the split: from which account, how much (in the jar's currency, the account's too).</summary>
+/// <summary>
+/// One jar's part of the split: from which account, how much, in the month's currency (I-039: a jar or account in
+/// another currency gets it at today's NBU rate).
+/// </summary>
 public sealed record SavedMoneyPart(Guid JarId, Guid AccountId, decimal Amount);
 
 /// <summary>
@@ -120,8 +155,17 @@ public enum JarOutcome
     /// <summary>The split gives out more than the month's saved money.</summary>
     TooMuch,
 
-    /// <summary>The split's account isn't in the jar's currency.</summary>
+    /// <summary>The split's account is in neither the month's currency nor the jar's.</summary>
     WrongCurrency,
+
+    /// <summary>A family jar for someone not in a family (F-037).</summary>
+    NoFamily,
+
+    /// <summary>Make it mine, but someone else has put money in (Q-018 point 2).</summary>
+    OthersMoney,
+
+    /// <summary>Share with family a jar that is the family's already, or Make it mine one that is yours.</summary>
+    AlreadySo,
 }
 
 /// <summary>What a change to a jar came to; <paramref name="Jar"/> is set when it was saved.</summary>
@@ -130,7 +174,10 @@ public sealed record JarResult(JarOutcome Outcome, JarItem? Jar = null)
     public static readonly JarResult Done = new(JarOutcome.Done);
 }
 
-/// <summary>The person's saving jars (F-034): personal, implemented with EF Core in Infrastructure.</summary>
+/// <summary>
+/// The person's saving jars (F-034) and their family's (F-037), implemented with EF Core in Infrastructure. Anyone in
+/// the family changes a family jar; each moves money only on their own accounts.
+/// </summary>
 public interface IJarService
 {
     /// <summary>The open jars, oldest first, with their money and history.</summary>
@@ -151,4 +198,16 @@ public interface IJarService
 
     /// <summary>A month's saved money into jars, from the Budget page.</summary>
     Task<JarResult> PutSavedMoneyAsync(Guid userId, SavedMoneyRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Shares the person's own jar with their family, with its money and history (Q-018 point 2); it leaves their own
+    /// month's plans from this month on, as the family's month plans the family's jars.
+    /// </summary>
+    Task<JarResult> ShareAsync(Guid userId, Guid jarId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A family jar becomes the person's own again, only while nobody else has put money in (Q-018 point 2); it leaves
+    /// the family's plans from this month on.
+    /// </summary>
+    Task<JarResult> MakeOwnAsync(Guid userId, Guid jarId, CancellationToken cancellationToken);
 }

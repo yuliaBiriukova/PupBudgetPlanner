@@ -95,6 +95,14 @@ owner asks for one.
 | [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md) | 🎨 Monthly budget: a total for the month, budgets per group and category, each within the one above; plan each month (prefilled from the last), see what's left on a Budget page, when adding an expense and on Transactions; a reminder on the 1st, banner and push (Q-013; added 2026-11-16) | Medium | Done |
 | [F-034](changes/features/F-034-saving-jars/F-034-saving-jars.md) | 🎨 Saving jars: symbolic jars for goals (car, apartment) that set money aside inside real accounts; planned in the month's budget; the month's saved money can go into a jar (Q-014; added 2026-11-16; after F-033) | Medium | Done |
 
+### M14 — Family planning
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-035](changes/features/F-035-family-categories/F-035-family-categories.md) | 🎨 Family categories: a group or category is Family (every member has it, changes apply to all) or Mine; linked copies, joining adds the family's (Q-016; added 2026-12-03) | Medium | Done |
+| [F-036](changes/features/F-036-family-budget/F-036-family-budget.md) | 🎨 Family budget: Me / Family on the Budget page; the family plans its month in Family categories and sees everyone's spending against it (Q-017; added 2026-12-03; after F-035) | Medium | Done |
+| [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) | 🎨 Family jars: a shared goal every member puts money into from their own accounts, with each one's part (Q-018; added 2026-12-03; planned in the family's month after F-036) | Medium | Done |
+
 ## Improvements
 
 | ID | Improvement | Priority | Status |
@@ -134,6 +142,11 @@ owner asks for one.
 | [I-034](changes/improvements/I-034-no-committed-screenshots/I-034-no-committed-screenshots.md) | Screenshots are looked at and sent in chat, never committed; the ones committed before are deleted (owner, 2026-11-14) | Medium | Done |
 | [I-035](changes/improvements/I-035-calm-error-placeholders/I-035-calm-error-placeholders.md) | A field's placeholder stays grey when the field has an error, instead of turning red and reading as a typed value; app-wide, in the theme (from F-034's UX review; added 2026-11-27) | Low | Todo |
 | [I-036](changes/improvements/I-036-calendar-next-month-days/I-036-calendar-next-month-days.md) | 🎨 The Transactions calendar shows the next month's days in the week (no empty cells at a month's end); a tap on one opens that month on that day (owner, added 2026-11-30) | Medium | Done |
+| [I-037](changes/improvements/I-037-group-budget-planned-only/I-037-group-budget-planned-only.md) | Budget page: a group without a budget of its own counts only its planned categories' spending, so it isn't "over" when no plan was broken; a group with its own budget still counts all (owner, added 2026-12-09) | Medium | Done |
+| [I-038](changes/improvements/I-038-transactions-budget-box-all-planned/I-038-transactions-budget-box-all-planned.md) | Transactions page's Budget box: the first few planned budgets tightest first (groups with their own budget among them) and a "+ X more" link to the Budget page, not only the two tightest (owner, added 2026-12-09) | Medium | Done |
+| [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md) | Jars in another currency (a dollar *Pillow*) can be planned in the month's budget and get its saved money; today the Budget page shows only hryvnia jars, and no Jars card at all without one (owner, added 2026-12-09) | Medium | Done |
+| [I-040](changes/improvements/I-040-default-categories-update/I-040-default-categories-update.md) | Default categories for new people: Fuel → Gas, Services and Service & repairs → Service & repair, Tax → Taxes, the expense Gifts back in Home expenses after Bank fees (owner, added 2026-12-09) | Low | Done |
+| [I-041](changes/improvements/I-041-budget-lines-in-other-currencies/I-041-budget-lines-in-other-currencies.md) | A category's budget in another currency: the New budget dialog's amount gets a currency, the plan's by default (rent planned in dollars), in a person's plan and the family's; instead of a family-currency picker (owner, added 2026-12-09; Q-019) | Medium | Done |
 
 ## Bugfixes
 
@@ -169,3 +182,4 @@ owner asks for one.
 | [B-028](changes/bugfixes/B-028-smoke-test-signed-out/B-028-smoke-test-signed-out.md) | The smoke test "the app opens on Transactions" can't pass on production: it runs signed out there (found by F-026) | Low | Done |
 | [B-029](changes/bugfixes/B-029-settings-switch-height/B-029-settings-switch-height.md) | Settings: the Theme switch is taller than the app's pill switch (71 px, not 52): it stretches to its title's height (found in F-033's prototype, 2026-11-16) | Low | Done (in F-033) |
 | [B-030](changes/bugfixes/B-030-date-dependent-unit-tests/B-030-date-dependent-unit-tests.md) | Unit tests that fail on some dates because they depend on today's date: two since December 2026 (the Jars page's monthly pace, the Reports link to Rent), more in January 2027 and later (Reports, Transactions, report), and a racy Accounts check (found in I-036's checks, 2026-12-02) | High | Done |
+| [B-031](changes/bugfixes/B-031-aspnetcore-security-update/B-031-aspnetcore-security-update.md) | The backend doesn't build: ASP.NET Core Identity 10.0.14 has a known vulnerability (GHSA-47j5-f64q-w7xc), and NuGet's audit warning is an error; the packages move to 10.0.16 (found in I-041's CI, 2026-12-10) | High | Done |

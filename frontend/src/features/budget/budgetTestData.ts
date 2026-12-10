@@ -21,12 +21,16 @@ export function plannedMonth(month: string): MonthBudget {
     income: 52_000,
     jars: [],
     saved: { leftOfBudgets: 16_018, net: 52_000 - 31_482, intoJars: 0 },
+    // I-039: the person's dollar jar at today's rate
+    jarRates: { USD: 41.35 },
+    lineRates: {},
     groups: [
       {
         id: 'g-home',
         name: 'Home expenses',
         budget: 23_000,
         spent: 18_000,
+        unbudgeted: 0,
         categories: [
           { id: 'c-rent', name: 'Rent', budget: 18_000, spent: 18_000 },
           { id: 'c-bills', name: 'Bills', budget: null, spent: 0 },
@@ -37,6 +41,7 @@ export function plannedMonth(month: string): MonthBudget {
         name: 'Daily living',
         budget: 22_000,
         spent: 12_286,
+        unbudgeted: 0,
         categories: [
           { id: 'c-food', name: 'Food', budget: 13_000, spent: 7_149 },
           { id: 'c-clothing', name: 'Clothing', budget: null, spent: 1_890 },
@@ -49,6 +54,7 @@ export function plannedMonth(month: string): MonthBudget {
         name: 'Entertainment',
         budget: 2_000,
         spent: 696,
+        unbudgeted: 0,
         categories: [{ id: 'c-activities', name: 'Activities', budget: null, spent: 696 }],
       },
       {
@@ -56,6 +62,7 @@ export function plannedMonth(month: string): MonthBudget {
         name: 'Subscriptions',
         budget: null,
         spent: 500,
+        unbudgeted: 0,
         categories: [
           { id: 'c-phone', name: 'Phone', budget: 300, spent: 300 },
           { id: 'c-music', name: 'Music & streaming', budget: 200, spent: 200 },
@@ -66,9 +73,37 @@ export function plannedMonth(month: string): MonthBudget {
         name: 'Health',
         budget: null,
         spent: 0,
+        unbudgeted: 0,
         categories: [{ id: 'c-doctor', name: 'Doctor/Dentist', budget: null, spent: 0 }],
       },
     ],
+  };
+}
+
+/**
+ * The planned month with 150 spent on Software, a category without a budget in Subscriptions (a group without its own
+ * budget): the group still reads 500 of 500, and the 150 shows apart under it (I-037). The month and the jars' "left of
+ * the budgets" count it.
+ */
+export function monthWithSpendingOutsideThePlan(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  const spent = Number(planned.spent) + 150;
+  return {
+    ...planned,
+    spent,
+    saved: { ...planned.saved, net: Number(planned.income) - spent },
+    groups: planned.groups.map((group) =>
+      group.id === 'g-subs'
+        ? {
+            ...group,
+            unbudgeted: 150,
+            categories: [
+              ...group.categories,
+              { id: 'c-software', name: 'Software', budget: null, spent: 150 },
+            ],
+          }
+        : group,
+    ),
   };
 }
 
@@ -85,5 +120,29 @@ export function notPlannedMonth(month: string, startFrom: string | null): MonthB
       budget: null,
       categories: group.categories.map((category) => ({ ...category, budget: null })),
     })),
+  };
+}
+
+/**
+ * The planned month with Rent planned in dollars (I-041): $500, $350 spent (each expense at its day's rate), counted in
+ * Home expenses at today's 41.35 ₴: 20 675 ₴.
+ */
+export function monthWithRentInDollars(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  return {
+    ...planned,
+    lineRates: { USD: 41.35 },
+    groups: planned.groups.map((group) =>
+      group.id === 'g-home'
+        ? {
+            ...group,
+            categories: group.categories.map((category) =>
+              category.id === 'c-rent'
+                ? { ...category, budget: 500, spent: 350, currency: 'USD' }
+                : category,
+            ),
+          }
+        : group,
+    ),
   };
 }

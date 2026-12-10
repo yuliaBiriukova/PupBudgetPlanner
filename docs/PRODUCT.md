@@ -62,6 +62,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 - A monthly budget (a total, groups and categories): what's left this month, a reminder on the 1st (M7, F-033, done
   2026-11-16).
 - Saving jars: symbolic jars for goals that set money aside inside real accounts (M7, F-034, done 2026-11-27).
+- Family planning (M14): categories the family shares (F-035), a family budget (F-036), family jars (F-037).
 - Export of reports to Excel.
 - Automatic import of card transactions from the Monobank personal API.
 - Transfer fees as part of a transfer.
@@ -108,15 +109,16 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 
 ## Default categories
 
-A generic set every person gets when they sign up, family included (F-032, agreed with the owner 2026-11-16).
+A generic set every person gets when they sign up, family included (F-032, agreed with the owner 2026-11-16;
+names and Gifts' place changed in I-040, 2026-12-09).
 Every group ends with "Other". People add, rename and remove their own in Categories (F-029).
 
 | Group | Categories |
 |-------|-----------|
 | Income | Salary, Side income, Gifts, Other |
-| Home expenses | Rent, Bills, Home supplies, Electronics, Bank fees, Tax, Delivery, Services, Other |
-| Daily living | Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Gifts, Other |
-| Car | Fuel, Parking, Service & repairs, Insurance, Other |
+| Home expenses | Rent, Bills, Home supplies, Electronics, Bank fees, Gifts, Taxes, Delivery, Service & repair, Other |
+| Daily living | Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Other |
+| Car | Gas, Parking, Service & repair, Insurance, Other |
 | Health | Doctor/Dentist, Medicine, Therapy, Other |
 | Entertainment | Activities, Books, Games, Hobbies, Vacation, Other |
 | Subscriptions | Music & streaming, Phone, Software, Other |
@@ -124,3 +126,7 @@ Every group ends with "Other". People add, rename and remove their own in Catego
 > Until F-032 the default was the 2026 spreadsheet's set (Yulia's and Vlad's sheets merged), with some personal
 > categories (Bank commission, English / Piano lessons, Driving, Spotify, Emergency). Accounts made before F-032
 > keep the set they got; nothing in them was changed.
+>
+> Until I-040 the set had Tax and Services in Home expenses, Gifts in Daily living, Fuel and Service & repairs in
+> Car. Accounts made before I-040 keep those names; in a family mixing members from before and after, a pair like
+> Fuel and Gas shows as two "Only yours" categories until one is renamed and shared (F-035).

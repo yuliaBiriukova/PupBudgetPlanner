@@ -344,7 +344,8 @@ ones are *Jars / Jars page*, *Budget / Budget page* (*With jars*, *Saved money s
 
 Decided while building (nothing the screens show differently from the prototype, except where said):
 1. **Only jars in the month's currency** (the report currency) can be planned in the month and get its saved money:
-   the plan's amounts are in it (the prototype kept to hryvnia jars).
+   the plan's amounts are in it (the prototype kept to hryvnia jars). *Replaced by I-039 (2026-12-09): a jar in any
+   currency is planned in its own and gets saved money at today's NBU rate.*
 2. **Saved money is given out once:** what went into jars from a month's saved money is taken off what the split
    may still give, and the card and the split say "… of it is in jars already" (new line).
 3. **Taking out** from a jar whose money went in from another currency gives back the account amount's share, so

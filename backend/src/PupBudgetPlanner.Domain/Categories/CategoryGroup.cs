@@ -26,5 +26,11 @@ public sealed class CategoryGroup
     /// </summary>
     public bool IsPrivate { get; set; }
 
+    /// <summary>The same for the copies of a Family group in every member's set (F-035); null for a Mine one.</summary>
+    public Guid? FamilyLink { get; set; }
+
+    /// <summary>Hidden by "Hide for me", with its categories: the family's other copies stay shown (F-035).</summary>
+    public bool IsHiddenForMeOnly { get; set; }
+
     public ICollection<Category> Categories { get; } = [];
 }

@@ -27,6 +27,7 @@ const jar = (id: string, extra: Partial<Jar> = {}): Jar => ({
   history: [],
   plannedThisMonth: null,
   setAsideThisMonth: 0,
+  family: null,
   ...extra,
 });
 

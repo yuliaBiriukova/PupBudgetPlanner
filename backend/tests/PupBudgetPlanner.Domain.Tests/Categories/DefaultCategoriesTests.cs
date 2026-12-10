@@ -2,7 +2,7 @@ using PupBudgetPlanner.Domain.Categories;
 
 namespace PupBudgetPlanner.Domain.Tests.Categories;
 
-/// <summary>The default set every new person gets (F-013, F-032, PRODUCT.md "Default categories").</summary>
+/// <summary>The default set every new person gets (F-013, F-032, I-040, PRODUCT.md "Default categories").</summary>
 public sealed class DefaultCategoriesTests
 {
     private static readonly Guid Olena = Guid.CreateVersion7();
@@ -17,9 +17,10 @@ public sealed class DefaultCategoriesTests
                     group.Categories.OrderBy(category => category.SortOrder).Select(category => category.Name)))
             .Should().Equal(
                 "Income (Income): Salary, Side income, Gifts, Other",
-                "Home expenses (Expense): Rent, Bills, Home supplies, Electronics, Bank fees, Tax, Delivery, Services, Other",
-                "Daily living (Expense): Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Gifts, Other",
-                "Car (Expense): Fuel, Parking, Service & repairs, Insurance, Other",
+                "Home expenses (Expense): Rent, Bills, Home supplies, Electronics, Bank fees, Gifts, Taxes, Delivery, " +
+                "Service & repair, Other",
+                "Daily living (Expense): Food, Toiletries, Clothing, Eating out, Transportation, Self-care, Sport, Other",
+                "Car (Expense): Gas, Parking, Service & repair, Insurance, Other",
                 "Health (Expense): Doctor/Dentist, Medicine, Therapy, Other",
                 "Entertainment (Expense): Activities, Books, Games, Hobbies, Vacation, Other",
                 "Subscriptions (Expense): Music & streaming, Phone, Software, Other");

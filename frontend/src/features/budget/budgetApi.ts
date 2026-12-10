@@ -4,29 +4,42 @@ import type { components } from '../../shared/api/schema';
 
 type Schemas = components['schemas'];
 
-/** A category on the Budget page: its budget this month (none without one) and what was spent on it. */
+/**
+ * A category on the Budget page: its budget this month (none without one) and what was spent on it; in `currency` when
+ * its budget is kept in another one than the month's (I-041: rent in dollars), otherwise (none) in the month's.
+ */
 export interface BudgetCategory {
   id: string;
   name: string;
   budget: number | null;
   spent: number;
+  currency: string | null;
 }
 
-/** An expense group: its own budget (none when it counts with its categories' sum) and all its categories' spending. */
+/**
+ * An expense group: its own budget (none when it counts with its categories' sum) and the spending counted against it:
+ * all its categories', but only the planned ones' in a group without its own budget, whose others' is `unbudgeted`
+ * (I-037; 0 otherwise).
+ */
 export interface BudgetGroup {
   id: string;
   name: string;
   budget: number | null;
   spent: number;
+  unbudgeted: number;
   categories: BudgetCategory[];
 }
 
-/** A jar in the month's plan (F-034): what the month plans for it and what went in during the month. */
+/**
+ * A jar in the month's plan (F-034): what the month plans for it and what went in during the month, both in the jar's
+ * `currency` (I-039: a dollar jar is planned in dollars; `MonthBudgetData.jarRates` converts it).
+ */
 export interface BudgetJar {
   id: string;
   name: string;
   icon: Schemas['JarIcon'];
   color: Schemas['JarColor'];
+  currency: string;
   planned: number;
   setAside: number;
   isClosed: boolean;
@@ -61,7 +74,17 @@ export interface MonthBudgetData {
   /** The month's plan for jars, in the plan's order (F-034). */
   jars: BudgetJar[];
   saved: SavedMoneyData;
+  /**
+   * Units of the month's currency for one unit of each other currency the person's jars are in, at today's NBU rate
+   * (I-039): `{ USD: 41.35 }`. A currency without a rate isn't listed.
+   */
+  jarRates: Record<string, number>;
+  /** The same for the currencies its categories' budgets are kept in (I-041). */
+  lineRates: Record<string, number>;
 }
+
+const rates = (data: Record<string, number | string>) =>
+  Object.fromEntries(Object.entries(data).map(([currency, rate]) => [currency, Number(rate)]));
 
 const amount = (value: number | string) => Number(value);
 const optional = (value: number | string | null) => (value === null ? null : Number(value));
@@ -78,11 +101,13 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     name: group.name,
     budget: optional(group.budget),
     spent: amount(group.spent),
+    unbudgeted: amount(group.unbudgeted),
     categories: group.categories.map((category) => ({
       id: category.id,
       name: category.name,
       budget: optional(category.budget),
       spent: amount(category.spent),
+      currency: category.currency ?? null,
     })),
   })),
   ratesMissing: data.ratesMissing,
@@ -92,6 +117,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     name: jar.name,
     icon: jar.icon,
     color: jar.color,
+    currency: jar.currency,
     planned: amount(jar.planned),
     setAside: amount(jar.setAside),
     isClosed: jar.isClosed,
@@ -101,10 +127,67 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     net: amount(data.saved.net),
     intoJars: amount(data.saved.intoJars),
   },
+  jarRates: rates(data.jarRates),
+  lineRates: rates(data.lineRates),
 });
 
 /** Every month's budget: fetched again after a budget or a transaction changes, or the report currency. */
 export const budgetKey = ['budget'] as const;
+
+/** Whose plan a change is for (F-036): the person's own, or the family's, which anyone in it plans. */
+export type PlanScope = 'me' | 'family';
+
+/** Someone whose spending the family's month shows: everyone in it, you first; then anyone who left and spent in it. */
+export interface FamilyBudgetPerson {
+  id: string;
+  name: string;
+  isYou: boolean;
+  hasLeft: boolean;
+}
+
+/**
+ * The family's month (F-036): `month` reads as a person's (its groups and categories your copies of the Family ones, in
+ * the family's currency), `splits` who spent what on each group and category by id and `totalSplit` on the whole month,
+ * in the order of `people`; `privateMoneyOf` the people some of whose money isn't counted (a Hidden account or a private
+ * category). `inFamily` is false for someone not in a family.
+ */
+export interface FamilyMonthData {
+  inFamily: boolean;
+  month: MonthBudgetData;
+  people: FamilyBudgetPerson[];
+  splits: Record<string, number[]>;
+  totalSplit: number[];
+  privateMoneyOf: string[];
+}
+
+export const toFamilyMonth = (data: Schemas['FamilyMonthBudget']): FamilyMonthData => ({
+  inFamily: data.inFamily,
+  month: toMonthBudget(data.month),
+  people: data.people.map((person) => ({
+    id: person.id,
+    name: person.name,
+    isYou: person.isYou,
+    hasLeft: person.hasLeft,
+  })),
+  splits: Object.fromEntries(data.splits.map((split) => [split.id, split.spent.map(amount)])),
+  totalSplit: data.totalSplit.map(amount),
+  privateMoneyOf: data.privateMoneyOf,
+});
+
+/** The family's month (`2026-12`), under the budget's key: a change to either plan or a transaction fetches it again. */
+export const familyMonthQuery = (month: string) =>
+  queryOptions({
+    queryKey: [...budgetKey, 'family', month],
+    queryFn: async ({ signal }): Promise<FamilyMonthData> => {
+      const { data, response } = await apiClient.GET('/api/budget/family', {
+        params: { query: { month } },
+        signal,
+      });
+      if (!response.ok || !data)
+        throw new Error(`Couldn't load the family's budget: ${String(response.status)}`);
+      return toFamilyMonth(data);
+    },
+  });
 
 /** One month (`2026-11`). */
 export const monthBudgetQuery = (month: string) =>
@@ -134,7 +217,15 @@ export type BudgetTarget =
  */
 export class BudgetRefused extends Error {}
 
+/** The API's 409 for a currency without an NBU rate today (I-039, I-041); the page shows its own words. */
+const noRateText = 'no-rate';
+
+/** The refusal for a currency without a rate today. */
+export const isNoRate = (error: Error | null) =>
+  error instanceof BudgetRefused && error.message === noRateText;
+
 async function refusalOf(response: Response, fallback: string): Promise<Error> {
+  if (response.status === 409) return new BudgetRefused(noRateText);
   if (response.status === 400) {
     const problem = (await response.json().catch(() => null)) as {
       errors?: Record<string, string[]>;
@@ -145,13 +236,57 @@ async function refusalOf(response: Response, fallback: string): Promise<Error> {
   return new Error(`${fallback}: ${String(response.status)}`);
 }
 
-/** Sets or (no amount) removes one budget of `month`; the month is planned (empty) first if it wasn't. */
-export function useSetBudget(month: string) {
+/**
+ * The family's plan (F-036): its total, a Family group's or a Family category's budget, by your copy's id; a family
+ * jar's line (F-037).
+ */
+async function setFamilyBudget(
+  target: BudgetTarget,
+  body: { month: string; amount: number | null; currency?: string | null },
+) {
+  const { response } =
+    target.kind === 'total'
+      ? await apiClient.PUT('/api/budget/family/total', { body })
+      : target.kind === 'group'
+        ? await apiClient.PUT('/api/budget/family/groups/{id}', {
+            params: { path: { id: target.id } },
+            body,
+          })
+        : target.kind === 'category'
+          ? await apiClient.PUT('/api/budget/family/categories/{id}', {
+              params: { path: { id: target.id } },
+              body,
+            })
+          : await apiClient.PUT('/api/budget/family/jars/{id}', {
+              params: { path: { id: target.id } },
+              body,
+            });
+  return response;
+}
+
+/**
+ * Sets or (no amount) removes one budget of `month`, in your own plan or the family's (`scope`, F-036); the month is
+ * planned (empty) first if it wasn't. A category's budget may be in another `currency` than the month's (I-041).
+ */
+export function useSetBudget(month: string, scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ target, amount }: { target: BudgetTarget; amount: number | null }) => {
-      const body = { month, amount };
+    mutationFn: async ({
+      target,
+      amount,
+      currency,
+    }: {
+      target: BudgetTarget;
+      amount: number | null;
+      currency?: string;
+    }) => {
+      const body = currency ? { month, amount, currency } : { month, amount };
+      if (scope === 'family') {
+        const response = await setFamilyBudget(target, body);
+        if (!response.ok) throw await refusalOf(response, "Couldn't save the budget");
+        return;
+      }
       const { response } =
         target.kind === 'total'
           ? await apiClient.PUT('/api/budget/total', { body })
@@ -179,15 +314,19 @@ export function useSetBudget(month: string) {
   });
 }
 
-/** Plans a month not planned yet: as a copy of the last planned one (`copyLast`), or empty. */
-export function useStartMonth() {
+/**
+ * Plans a month not planned yet: as a copy of the last planned one (`copyLast`), or empty; your own or the family's
+ * (`scope`, F-036: whoever plans it first plans it for everyone).
+ */
+export function useStartMonth(scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({ month, copyLast }: { month: string; copyLast: boolean }) => {
-      const { response } = await apiClient.POST('/api/budget/start', {
-        body: { month, copyLast },
-      });
+      const { response } = await apiClient.POST(
+        scope === 'family' ? '/api/budget/family/start' : '/api/budget/start',
+        { body: { month, copyLast } },
+      );
       // Planned already (another device or tab): what's there is what the page shows next
       if (!response.ok && response.status !== 409)
         throw new Error(`Couldn't plan the month: ${String(response.status)}`);

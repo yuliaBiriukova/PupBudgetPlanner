@@ -31,6 +31,8 @@ const defaultHandlers = [
       income: 0,
       jars: [],
       saved: { leftOfBudgets: 0, net: 0, intoJars: 0 },
+      jarRates: {},
+      lineRates: {},
     }),
   ),
   // No saving jars (F-034), unless a test says otherwise; the Budget page asks for them, and the accounts' free money
