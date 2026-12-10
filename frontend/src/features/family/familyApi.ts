@@ -95,12 +95,22 @@ export function useRemoveFromFamily() {
   });
 }
 
-/** Leave; an owner with others names who looks after the family next, an owner alone deletes it. */
+/**
+ * Leave; an owner with others names who looks after the family next, an owner alone deletes it. `keepJarParts`: your
+ * part of the family's jars becomes jars of your own with the same names, otherwise it is freed (F-037).
+ */
 export function useLeaveFamily() {
-  return useFamilyChange(async (newOwnerId: string | null) => {
-    const { response } = await apiClient.POST('/api/family/leave', { body: { newOwnerId } });
-    check(response);
-  });
+  const queryClient = useQueryClient();
+  return useFamilyChange(
+    async ({ newOwnerId, keepJarParts }: { newOwnerId: string | null; keepJarParts: boolean }) => {
+      const { response } = await apiClient.POST('/api/family/leave', {
+        body: { newOwnerId, keepJarParts },
+      });
+      check(response);
+      // The family's jars leave your list (or come with you as your own)
+      await queryClient.invalidateQueries({ queryKey: ['jars'] });
+    },
+  );
 }
 
 /** Join the family of an invite link. 409: already in a family; 410: the link doesn't work. */

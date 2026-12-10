@@ -2572,6 +2572,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget/family/jars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * What the family's month plans to set aside into one of its open jars, in the jar's currency (F-037); no amount
+         *     takes it out of the plan. Refused when the groups and jars would take more than the total.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBudgetRequest"];
+                    "text/json": components["schemas"]["SetBudgetRequest"];
+                    "application/*+json": components["schemas"]["SetBudgetRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/family": {
         parameters: {
             query?: never;
@@ -3700,6 +3763,121 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jars/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shares a jar of the signed-in person's with their family, with its money and history (F-037): everyone in it sees
+         *     it and puts money in from their own accounts. The family's month plans it from now on.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JarItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jars/{id}/make-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A family jar becomes the signed-in person's own again (F-037), only while nobody else has put money in. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JarItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5325,7 +5503,8 @@ export interface components {
         };
         /**
          * @description The family's month on the Budget page (F-036): Month as a person's month reads (its groups and
-         *     categories the viewer's copies of the Family ones, in the family's currency; no income or jars), who spent it,
+         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income
+         *     or saved money), who spent it,
          *     Splits of every group and category and TotalSplit of the month by person, and
          *     PrivateMoneyOf: the people some of whose money isn't counted, because it is on a Hidden account or
          *     in a private category (Q-017 point 3). Without a family, InFamily is false and the rest empty.
@@ -5412,6 +5591,20 @@ export interface components {
          */
         JarColor: "Blue" | "Teal" | "Orange" | "Yellow" | "Pink" | "Gray";
         /**
+         * @description What only a family jar has (F-037): who started it (Started) or shared it with the family, and
+         *     when (SharedOn, Kyiv's day), and each one's part (People). CanBeMine:
+         *     nobody but you has put money in, so it can be only yours again (Q-018 point 2).
+         */
+        JarFamilyItem: {
+            /** Format: uuid */
+            sharedById: string;
+            started: boolean;
+            /** Format: date */
+            sharedOn: string;
+            people: components["schemas"]["JarPersonItem"][];
+            canBeMine: boolean;
+        };
+        /**
          * @description The picture on a jar (F-034): one of Tabler's icons, no paw or dog images.
          * @enum {unknown}
          */
@@ -5420,6 +5613,9 @@ export interface components {
          * @description A jar on the Jars page (F-034). By is the target month, `yyyy-MM`. Saved
          *     is what is in it, in its currency. PlannedThisMonth is what this month's budget plans for it
          *     (none when it isn't in the plan) and SetAsideThisMonth what went in this month, less what came out.
+         *     A family jar (F-037) has Family: its Saved and History are
+         *     everyone's, its plan the family's month, and its Places only yours (only you take out what is on
+         *     your accounts).
          */
         JarItem: {
             /** Format: uuid */
@@ -5442,13 +5638,16 @@ export interface components {
             setAsideThisMonth: number | string;
             /** Format: date-time */
             closedAt: null | string;
+            family: null | components["schemas"]["JarFamilyItem"];
         };
         /** @enum {unknown} */
         JarMoveAction: "In" | "Out" | "Move";
         /**
          * @description One line of a jar's history, newest first: Amount in the jar's currency (negative out), and
          *     what it was on the account in its own currency. OtherJarName for a move between jars,
-         *     Month (`yyyy-MM`) for a month's saved money.
+         *     Month (`yyyy-MM`) for a month's saved money. PersonId is whose account it
+         *     is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
+         *     OtherJarName is none for another member's jar of their own.
          */
         JarMoveItem: {
             /** Format: uuid */
@@ -5459,8 +5658,8 @@ export interface components {
             /** Format: double */
             amount: number | string;
             /** Format: uuid */
-            accountId: string;
-            accountName: string;
+            accountId: null | string;
+            accountName: null | string;
             accountCurrency: string;
             /** Format: double */
             accountAmount: number | string;
@@ -5468,6 +5667,8 @@ export interface components {
             otherJarId: null | string;
             otherJarName: null | string;
             month: null | string;
+            /** Format: uuid */
+            personId: string;
         };
         /**
          * @description Why money went into a jar or out of it (F-034): the jar's history names each.
@@ -5486,6 +5687,28 @@ export interface components {
             amount: number | string;
             /** Format: uuid */
             toJarId: null | string;
+        };
+        /**
+         * @description One person's money in a family jar on one of their accounts (F-037); AccountName is none for
+         *     another member's Hidden account (Q-018 point 3: the amount and whose it is, not the account).
+         */
+        JarPartPlaceItem: {
+            accountName: null | string;
+            /** Format: double */
+            amount: number | string;
+        };
+        /**
+         * @description Someone who saves in a family jar (F-037): everyone in the family, you first and then in the order they joined, and
+         *     anyone else who still has money in it. Saved is their part, in the jar's currency.
+         */
+        JarPersonItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isYou: boolean;
+            /** Format: double */
+            saved: number | string;
+            places: components["schemas"]["JarPartPlaceItem"][];
         };
         /**
          * @description A jar's money on one account (F-034): Amount in the jar's currency, AccountAmount
@@ -5530,10 +5753,15 @@ export interface components {
             /** Format: uuid */
             toAccountId: string;
         };
-        /** @description An owner who leaves others behind names who looks after the family next. */
+        /**
+         * @description An owner who leaves others behind names who looks after the family next. KeepJarParts: the
+         *     person's part of each family jar becomes a jar of their own with the same name; otherwise it is freed (Q-018 point 4).
+         */
         LeaveFamilyRequest: {
             /** Format: uuid */
             newOwnerId: null | string;
+            /** @default true */
+            keepJarParts: boolean;
         };
         /**
          * @description One person's month on the Budget page (F-033), in their report currency. Planned: the month has a
@@ -5810,7 +6038,10 @@ export interface components {
             transaction: components["schemas"]["TransactionItem"];
             balances: components["schemas"]["BalanceChange"][];
         };
-        /** @description A new jar or the edited one; By written `yyyy-MM`. */
+        /**
+         * @description A new jar or the edited one; By written `yyyy-MM`. ForFamily: a new jar is
+         *     the family's (F-037); an edit keeps whose it is (Share with family and Make it mine change that).
+         */
         SaveJarRequest: {
             name: string;
             icon: components["schemas"]["JarIcon"];
@@ -5820,6 +6051,8 @@ export interface components {
             goal: null | number | string;
             by: null | string;
             note: null | string;
+            /** @default false */
+            forFamily: boolean;
         };
         /** @description A device's push subscription, as the browser's `PushSubscription.toJSON()` gives it. */
         SavePushSubscriptionRequest: {

@@ -8,13 +8,16 @@ import {
   IconShare,
   IconUserMinus,
 } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../shared/format/date';
+import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
+import { jarsQuery } from '../jars/jarsApi';
 import people from '../people/People.module.css';
 import classes from './Family.module.css';
 import {
@@ -229,7 +232,11 @@ export function RemoveDialog({
   );
 }
 
-/** Leave the family. An owner with others names who looks after it now; an owner alone deletes it. */
+/**
+ * Leave the family. An owner with others names who looks after it now; an owner alone deletes it. With money in the
+ * family's jars, you choose what becomes of your part (F-037, Q-018 point 4): jars of your own with the same names, or
+ * free; the last one in keeps the jars as their own.
+ */
 export function LeaveDialog({
   family,
   opened,
@@ -245,7 +252,17 @@ export function LeaveDialog({
   const others = family.members.filter((m) => !m.isYou);
   const [heir, setHeir] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [keepJars, setKeepJars] = useState(true);
+  const jars = useQuery({ ...jarsQuery, enabled: opened });
   const alone = others.length === 0;
+  // Your part of the family's jars: only what lies on your accounts
+  const parts = (jars.data ?? []).flatMap((jar) => {
+    const amount = jar.places.reduce((sum, place) => sum + place.amount, 0);
+    return jar.family && amount > 0
+      ? [{ name: jar.name, money: formatMoney(amount, jar.currency) }]
+      : [];
+  });
+  const jarsId = useId();
   const deletes = alone && family.isOwner;
   const name = family.name;
   const pickId = useId();
@@ -254,6 +271,7 @@ export function LeaveDialog({
     onClose();
     setHeir(null);
     setMissing(false);
+    setKeepJars(true);
   };
 
   return (
@@ -279,17 +297,20 @@ export function LeaveDialog({
                 setMissing(true);
                 return;
               }
-              leave.mutate(family.isOwner ? heir : null, {
-                onSuccess: () => {
-                  notifications.show({
-                    message: deletes
-                      ? t('family.leave.deleted', { name })
-                      : t('family.leave.left', { name }),
-                  });
-                  close();
+              leave.mutate(
+                { newOwnerId: family.isOwner ? heir : null, keepJarParts: keepJars },
+                {
+                  onSuccess: () => {
+                    notifications.show({
+                      message: deletes
+                        ? t('family.leave.deleted', { name })
+                        : t('family.leave.left', { name }),
+                    });
+                    close();
+                  },
+                  onError: () => notifications.show({ color: 'red', message: t('family.failed') }),
                 },
-                onError: () => notifications.show({ color: 'red', message: t('family.failed') }),
-              });
+              );
             }}
           >
             {deletes ? t('family.leave.deleteButton') : t('family.leave.button')}
@@ -335,7 +356,37 @@ export function LeaveDialog({
               )}
             </div>
           )}
+          {parts.length > 0 && (
+            <div className={classes.heir}>
+              <p className={classes.heirLabel} id={jarsId}>
+                {t('family.leave.jarsLabel')}
+              </p>
+              <p className={cx(people.dialogText, people.dim, classes.first)}>
+                {t('family.leave.jarsText', {
+                  parts: namesList(parts.map((part) => `${part.name} ${part.money}`)),
+                })}
+              </p>
+              <div className={pills.pills} role="radiogroup" aria-labelledby={jarsId}>
+                {[true, false].map((keep) => (
+                  <UnstyledButton
+                    key={String(keep)}
+                    className={pills.pill}
+                    role="radio"
+                    aria-checked={keepJars === keep}
+                    onClick={() => {
+                      setKeepJars(keep);
+                    }}
+                  >
+                    {keep ? t('family.leave.jarsKeep') : t('family.leave.jarsFree')}
+                  </UnstyledButton>
+                ))}
+              </div>
+            </div>
+          )}
         </>
+      )}
+      {alone && (jars.data ?? []).some((jar) => jar.family) && (
+        <p className={cx(people.dialogText, people.dim)}>{t('family.leave.jarsLast')}</p>
       )}
     </ResponsiveDialog>
   );

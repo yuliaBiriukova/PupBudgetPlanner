@@ -7,6 +7,7 @@ import { AppProviders } from '../../app/AppProviders';
 import { LOADED, renderApp } from '../../test/render';
 import { server } from '../../test/server';
 import { familyOf } from '../family/familyViewsFakeApi';
+import { JARS_IN_FAMILY, OVERVIEW_IN_FAMILY } from '../jars/jarsTestData';
 import { OLENA_ID } from '../family/familyTestData';
 import { FAMILY, whoseOf, WhoseMoneyContext } from '../family/whose';
 import { WHO_KEY } from '../family/WhoseProvider';
@@ -89,6 +90,34 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     await waitFor(() => {
       expect(sent).toEqual([
         { url: '/api/budget/family/categories/c-food', body: { month, amount: 15_000 } },
+      ]);
+    });
+  });
+
+  it('plans the family’s jars in the family’s month, without the saved money (F-037)', async () => {
+    const sent = useFamilyBudget((asked) => familyMonth(asked));
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_IN_FAMILY)),
+    );
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    expect(within(jars).queryByRole('button', { name: 'Put into jars' })).not.toBeInTheDocument();
+    await userEvent.click(within(jars).getByRole('button', { name: /^Plan a jar for/ }));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
+    expect(
+      within(dialog)
+        .getAllByRole('radio')
+        .map((radio) => radio.textContent),
+    ).toEqual(['Apartment', 'Italy in September']);
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Italy in September' }));
+    await userEvent.type(within(dialog).getByRole('textbox'), '6000');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/family/jars/italy', body: { month, amount: 6_000 } },
       ]);
     });
   });

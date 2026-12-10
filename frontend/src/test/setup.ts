@@ -18,6 +18,11 @@ class ResizeObserverStub {
   disconnect = vi.fn();
 }
 window.ResizeObserver = ResizeObserverStub;
+// No web fonts load in jsdom: a growing textarea (the jar form's note) listens for them
+if (!('fonts' in document))
+  Object.defineProperty(document, 'fonts', {
+    value: { ready: Promise.resolve(), addEventListener: vi.fn(), removeEventListener: vi.fn() },
+  });
 // jsdom has no layout, so nothing to scroll into view
 Element.prototype.scrollIntoView = vi.fn();
 

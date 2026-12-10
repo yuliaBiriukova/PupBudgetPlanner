@@ -28,6 +28,8 @@ import { cx } from '../../shared/ui/cx';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { yourCurrencies } from '../accounts/accountGroups';
+import { listOf } from '../family/privacy';
+import { useWhose } from '../family/whose';
 import { accountsQuery } from '../accounts/accountsApi';
 import { evaluate } from '../transactions/amount';
 import { AmountDisplay } from '../transactions/AmountDisplay';
@@ -44,11 +46,13 @@ import {
   progress,
   reached,
   thisMonth,
+  yourPart,
 } from './jars';
 import {
   JarRefused,
   jarsQuery,
   useCloseJar,
+  useJarOwner,
   useMoveJarMoney,
   useSaveJar,
   type Jar,
@@ -59,6 +63,14 @@ import {
 import classes from './Jars.module.css';
 import { monthLong, monthYear, useGoalText } from './jarTexts';
 import { JarAccountField, JarField, type AccountOption } from './MoveFields';
+import { FamilySplit, FamilyWhere, FamilyWhoPut, Initials } from './FamilyJarParts';
+import {
+  useFamilyHistoryText,
+  useFamilyStartText,
+  useInitialOf,
+  useOthersNames,
+} from './familyJarTexts';
+import type { JarFamily } from './jarsApi';
 
 export function JarIcon({ jar, size = 20 }: { jar: Pick<Jar, 'icon' | 'color'>; size?: number }) {
   const Glyph = JAR_ICONS[jar.icon];
@@ -153,6 +165,7 @@ export function JarDialog({
   const whereId = useId();
   const listId = useId();
   if (!jar) return null;
+  const family = jar.family;
   const pace = perMonth(jar, jar.saved);
   const done = reached(jar, jar.saved);
   const money = (amount: number) => formatMoney(amount, jar.currency);
@@ -184,7 +197,7 @@ export function JarDialog({
           <Button
             variant="quiet"
             leftSection={<IconMinus size={20} stroke={1.7} />}
-            disabled={jar.saved <= 0}
+            disabled={(family ? yourPart(jar) : jar.saved) <= 0}
             onClick={() => {
               onMove(jar, 'out');
             }}
@@ -213,11 +226,17 @@ export function JarDialog({
         </div>
       }
     >
-      <div className={classes.dialogBody}>
+      <div className={classes.dialogBody} style={family ? jarStyle(jar.color) : undefined}>
         <div>
-          <p className={classes.label}>{t('jars.window.saved')}</p>
+          <p className={classes.label}>
+            {family ? t('jars.family.savedTogether') : t('jars.window.saved')}
+          </p>
           <p className={cx(classes.hero, classes.num)}>{money(jar.saved)}</p>
-          <JarBar jar={jar} fresh={fresh === jar.id} />
+          {family ? (
+            <FamilySplit jar={jar} family={family} />
+          ) : (
+            <JarBar jar={jar} fresh={fresh === jar.id} />
+          )}
           <p className={classes.goalLine}>
             <span className={done ? classes.reached : undefined}>
               {done && <IconCheck size={16} stroke={1.7} aria-hidden />}
@@ -231,12 +250,15 @@ export function JarDialog({
           </p>
           {pace !== null && jar.by !== null && (
             <p className={classes.pace}>
-              {t('jars.window.pace', { amount: money(pace), month: monthYear(jar.by) })}
+              {t(family ? 'jars.family.pace' : 'jars.window.pace', {
+                amount: money(pace),
+                month: monthYear(jar.by),
+              })}
             </p>
           )}
           {jar.plannedThisMonth !== null && (
             <p className={classes.pace}>
-              {t('jars.window.plan', {
+              {t(family ? 'jars.family.plan' : 'jars.window.plan', {
                 month: monthLong(thisMonth()),
                 done: money(jar.setAsideThisMonth),
                 planned: money(jar.plannedThisMonth),
@@ -246,62 +268,162 @@ export function JarDialog({
           {jar.note && <p className={classes.note}>{jar.note}</p>}
         </div>
 
-        {jar.places.length > 0 && (
-          <section aria-labelledby={whereId}>
-            <h3 id={whereId} className={classes.subhead}>
-              {t('jars.window.where')}
-            </h3>
-            <ul className={classes.rows}>
-              {jar.places.map((place) => (
-                <li key={place.accountId} className={classes.row}>
-                  <span className={classes.rowMain}>{place.accountName}</span>
-                  <span className={classes.num}>{money(place.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {family && <FamilyWhoPut jar={jar} family={family} />}
+
+        {family ? (
+          <FamilyWhere jar={jar} family={family} />
+        ) : (
+          jar.places.length > 0 && (
+            <section aria-labelledby={whereId}>
+              <h3 id={whereId} className={classes.subhead}>
+                {t('jars.window.where')}
+              </h3>
+              <ul className={classes.rows}>
+                {jar.places.map((place) => (
+                  <li key={place.accountId} className={classes.row}>
+                    <span className={classes.rowMain}>{place.accountName}</span>
+                    <span className={classes.num}>{money(place.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
         )}
 
-        {jar.history.length > 0 && (
-          <section>
-            <h3 className={classes.foldHeading}>
-              <UnstyledButton
-                className={classes.fold}
-                aria-expanded={historyOpen}
-                aria-controls={listId}
-                onClick={() => {
-                  setHistoryOpen(!historyOpen);
-                }}
-              >
-                <IconHistory size={20} stroke={1.7} aria-hidden />
-                <span className={classes.foldTitle}>{t('jars.window.history')}</span>
-                <span className={classes.foldCount}>{jar.history.length}</span>
-                <IconChevronDown
-                  size={20}
-                  stroke={1.7}
-                  className={classes.foldChevron}
-                  aria-hidden
-                />
-              </UnstyledButton>
-            </h3>
-            <ul id={listId} className={classes.rows} hidden={!historyOpen}>
-              {jar.history.map((line) => (
-                <li key={line.id} className={classes.row}>
-                  <span className={classes.rowMain}>
-                    {historyText(line, jar)}
-                    <span className={classes.rowDate}>{formatDate(line.date)}</span>
-                  </span>
-                  <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
-                    {line.amount > 0 ? '+' : '−'}
-                    {money(Math.abs(line.amount))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {family ? (
+          <FamilyHistory
+            jar={jar}
+            family={family}
+            open={historyOpen}
+            onToggle={() => {
+              setHistoryOpen(!historyOpen);
+            }}
+          />
+        ) : (
+          jar.history.length > 0 && (
+            <section>
+              <h3 className={classes.foldHeading}>
+                <UnstyledButton
+                  className={classes.fold}
+                  aria-expanded={historyOpen}
+                  aria-controls={listId}
+                  onClick={() => {
+                    setHistoryOpen(!historyOpen);
+                  }}
+                >
+                  <IconHistory size={20} stroke={1.7} aria-hidden />
+                  <span className={classes.foldTitle}>{t('jars.window.history')}</span>
+                  <span className={classes.foldCount}>{jar.history.length}</span>
+                  <IconChevronDown
+                    size={20}
+                    stroke={1.7}
+                    className={classes.foldChevron}
+                    aria-hidden
+                  />
+                </UnstyledButton>
+              </h3>
+              <ul id={listId} className={classes.rows} hidden={!historyOpen}>
+                {jar.history.map((line) => (
+                  <li key={line.id} className={classes.row}>
+                    <span className={classes.rowMain}>
+                      {historyText(line, jar)}
+                      <span className={classes.rowDate}>{formatDate(line.date)}</span>
+                    </span>
+                    <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
+                      {line.amount > 0 ? '+' : '−'}
+                      {money(Math.abs(line.amount))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
         )}
+
+        {family && <OnlyYours jar={jar} />}
       </div>
     </ResponsiveDialog>
+  );
+}
+
+/** A family jar's history (F-037): each line with whose it is, and who started or shared the jar at the bottom. */
+function FamilyHistory({
+  jar,
+  family,
+  open,
+  onToggle,
+}: {
+  jar: Jar;
+  family: JarFamily;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation();
+  const text = useFamilyHistoryText(family);
+  const startText = useFamilyStartText(family);
+  const initialOf = useInitialOf(family);
+  const listId = useId();
+  const money = (amount: number) => formatMoney(amount, jar.currency);
+  const initial = (personId: string) => {
+    const name = initialOf(personId);
+    return name ? <Initials names={[name]} /> : null;
+  };
+  return (
+    <section>
+      <h3 className={classes.foldHeading}>
+        <UnstyledButton
+          className={classes.fold}
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={onToggle}
+        >
+          <IconHistory size={20} stroke={1.7} aria-hidden />
+          <span className={classes.foldTitle}>{t('jars.window.history')}</span>
+          <span className={classes.foldCount}>{jar.history.length + 1}</span>
+          <IconChevronDown size={20} stroke={1.7} className={classes.foldChevron} aria-hidden />
+        </UnstyledButton>
+      </h3>
+      <ul id={listId} className={classes.rows} hidden={!open}>
+        {jar.history.map((line) => (
+          <li key={line.id} className={classes.row}>
+            <span className={cx(classes.rowMain, classes.rowWho)}>
+              {initial(line.personId)}
+              <span>
+                {text(line, jar)}
+                <span className={classes.rowDate}>{formatDate(line.date)}</span>
+              </span>
+            </span>
+            <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
+              {line.amount > 0 ? '+' : '−'}
+              {money(Math.abs(line.amount))}
+            </span>
+          </li>
+        ))}
+        <li className={classes.row}>
+          <span className={cx(classes.rowMain, classes.rowWho)}>
+            {initial(family.sharedById)}
+            <span>
+              {startText(jar)}
+              <span className={classes.rowDate}>{formatDate(family.sharedOn)}</span>
+            </span>
+          </span>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+/** Under a family jar's window: you take out only your own part, the others' stays theirs. */
+function OnlyYours({ jar }: { jar: Jar }) {
+  const { t } = useTranslation();
+  const names = useOthersNames();
+  return (
+    <p className={classes.onlyYours}>
+      {t('jars.family.onlyYours', {
+        amount: formatMoney(yourPart(jar), jar.currency),
+        names: names(jar),
+      })}
+    </p>
   );
 }
 
@@ -487,11 +609,11 @@ export function MoveDialog({
           }}
           data={[
             { value: 'in', label: t('jars.move.kindIn') },
-            { value: 'out', label: t('jars.move.kindOut'), disabled: jar.saved <= 0 },
+            { value: 'out', label: t('jars.move.kindOut'), disabled: yourPart(jar) <= 0 },
             {
               value: 'move',
               label: t('jars.move.kindMove'),
-              disabled: jar.saved <= 0 || others.length === 0,
+              disabled: yourPart(jar) <= 0 || others.length === 0,
             },
           ]}
         />
@@ -559,9 +681,29 @@ export function JarFormDialog({
   /** Asks before the jar is closed. */
   onCloseJar?: (jar: Jar) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const accounts = useQuery(accountsQuery);
   const save = useSaveJar();
+  const owner = useJarOwner();
+  const { lens, people } = useWhose();
+  const othersNames = (
+    jar?.family
+      ? jar.family.people
+      : people.map((member) => ({
+          name: member.displayName,
+          isYou: member.isYou,
+        }))
+  )
+    .filter((person) => !person.isYou)
+    .map((person) => person.name);
+  const names = listOf(othersNames, i18n.language);
+  // New: Mine or the family's (F-037); a jar of yours: shared with the family when it is saved
+  const [forFamily, setForFamily] = useState(false);
+  const family = jar?.family ?? null;
+  const sharing = jar !== undefined && family === null && forFamily;
+  const othersPart = family
+    ? family.people.filter((person) => !person.isYou).reduce((sum, p) => sum + p.saved, 0)
+    : 0;
   const [name, setName] = useState(jar?.name ?? '');
   const [icon, setIcon] = useState<JarIconName>(jar?.icon ?? 'Plane');
   const [color, setColor] = useState<JarColor>(jar?.color ?? 'Blue');
@@ -591,12 +733,34 @@ export function JarFormDialog({
           goal: goalAmount,
           by: by ? by.slice(0, 7) : null,
           note: note.trim() || null,
+          forFamily: jar === undefined && forFamily,
         },
       },
       {
         onSuccess: (saved) => {
+          if (sharing) {
+            owner.mutate(
+              { id: saved.id, to: 'share' },
+              {
+                onSuccess: () => {
+                  notifications.show({
+                    message: t('jars.form.shared', { name: saved.name, names }),
+                  });
+                  onClose();
+                },
+                onError: () => {
+                  notifications.show({ color: 'red', message: t('jars.form.error') });
+                },
+              },
+            );
+            return;
+          }
           notifications.show({
-            message: jar ? t('jars.form.saved') : t('jars.form.added', { name: saved.name }),
+            message: jar
+              ? t('jars.form.saved')
+              : forFamily
+                ? t('jars.form.addedFamily', { name: saved.name })
+                : t('jars.form.added', { name: saved.name }),
           });
           onClose();
         },
@@ -620,13 +784,32 @@ export function JarFormDialog({
           <Button variant="quiet" onClick={onClose}>
             {t('jars.cancel')}
           </Button>
-          <Button onClick={submit} loading={save.isPending}>
-            {jar ? t('jars.form.save') : t('jars.form.add')}
+          <Button onClick={submit} loading={save.isPending || owner.isPending}>
+            {sharing ? t('jars.form.saveShare') : jar ? t('jars.form.save') : t('jars.form.add')}
           </Button>
         </div>
       }
     >
       <div className={classes.form}>
+        {!jar && lens && (
+          <div>
+            <SegmentedControl
+              aria-label={t('jars.form.whose')}
+              fullWidth
+              value={forFamily ? 'family' : 'mine'}
+              onChange={(value) => {
+                setForFamily(value === 'family');
+              }}
+              data={[
+                { value: 'mine', label: t('jars.form.mine') },
+                { value: 'family', label: t('jars.form.theFamilys') },
+              ]}
+            />
+            <p className={cx(classes.hint, classes.whoseHint)}>
+              {forFamily ? t('jars.form.familyHint', { names }) : t('jars.form.mineHint')}
+            </p>
+          </div>
+        )}
         <TextInput
           label={t('jars.form.name')}
           placeholder={t('jars.form.namePlaceholder')}
@@ -731,22 +914,86 @@ export function JarFormDialog({
           }}
         />
         {jar && (
-          <div className={classes.formEnd}>
-            <div>
-              <p className={classes.subhead}>{t('jars.form.closeTitle')}</p>
-              <p className={classes.hint}>
-                {t('jars.form.closeText')}
-                {jar.saved > 0 && ` ${t('jars.form.closeFree')}`}
-              </p>
+          <div className={classes.whose}>
+            {family ? (
+              <div className={classes.whoseRow}>
+                <div>
+                  <p className={classes.subhead}>{t('jars.form.savesIn', { names })}</p>
+                  <p className={classes.hint}>
+                    {t('jars.form.savesInHint')}
+                    {othersPart > 0 &&
+                      ` ${t('jars.form.othersHave', { names, amount: formatMoney(othersPart, jar.currency) })}`}
+                  </p>
+                </div>
+                <Button
+                  variant="quiet"
+                  disabled={!family.canBeMine}
+                  loading={owner.isPending}
+                  onClick={() => {
+                    owner.mutate(
+                      { id: jar.id, to: 'mine' },
+                      {
+                        onSuccess: () => {
+                          notifications.show({
+                            message: t('jars.form.madeMine', { name: jar.name }),
+                          });
+                          onClose();
+                        },
+                        onError: () => {
+                          notifications.show({ color: 'red', message: t('jars.form.error') });
+                        },
+                      },
+                    );
+                  }}
+                >
+                  {t('jars.form.makeMine')}
+                </Button>
+              </div>
+            ) : (
+              lens && (
+                <div className={classes.whoseRow}>
+                  <div>
+                    <p className={classes.subhead}>
+                      {sharing ? t('jars.form.willShare', { names }) : t('jars.form.onlyYou')}
+                    </p>
+                    <p className={classes.hint}>
+                      {sharing
+                        ? t('jars.form.willShareHint', {
+                            amount: formatMoney(jar.saved, jar.currency),
+                          })
+                        : t('jars.form.onlyYouHint', { names })}
+                    </p>
+                  </div>
+                  <Button
+                    variant="quiet"
+                    onClick={() => {
+                      setForFamily(!sharing);
+                    }}
+                  >
+                    {sharing ? t('jars.form.keepMine') : t('jars.form.share')}
+                  </Button>
+                </div>
+              )
+            )}
+            <div className={classes.formEnd}>
+              <div>
+                <p className={classes.subhead}>{t('jars.form.closeTitle')}</p>
+                <p className={classes.hint}>
+                  {t('jars.form.closeText')}
+                  {family
+                    ? ` ${t('jars.form.closeFamily')}`
+                    : jar.saved > 0 && ` ${t('jars.form.closeFree')}`}
+                </p>
+              </div>
+              <Button
+                variant="danger-quiet"
+                onClick={() => {
+                  onCloseJar?.(jar);
+                }}
+              >
+                {t('jars.window.close')}
+              </Button>
             </div>
-            <Button
-              variant="danger-quiet"
-              onClick={() => {
-                onCloseJar?.(jar);
-              }}
-            >
-              {t('jars.window.close')}
-            </Button>
           </div>
         )}
       </div>
@@ -804,9 +1051,11 @@ export function CloseJarDialog({
       }
     >
       <p className={classes.confirmText}>
-        {shown.saved > 0
-          ? `${t('jars.close.free', { amount: formatMoney(shown.saved, shown.currency) })} `
-          : ''}
+        {shown.family
+          ? `${t('jars.close.freeFamily')} `
+          : shown.saved > 0
+            ? `${t('jars.close.free', { amount: formatMoney(shown.saved, shown.currency) })} `
+            : ''}
         {t('jars.close.text')}
       </p>
     </ResponsiveDialog>

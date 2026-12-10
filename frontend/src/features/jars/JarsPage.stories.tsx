@@ -3,11 +3,24 @@ import { MemoryRouter } from 'react-router';
 import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { JarsPage } from './JarsPage';
-import { JARS, OVERVIEW_WITH_JARS, TOTAL_WITH_JARS } from './jarsTestData';
+import { familyOf } from '../family/familyViewsFakeApi';
+import { OLENA_ID } from '../family/familyTestData';
+import { ME, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
+import {
+  JARS,
+  JARS_IN_FAMILY,
+  OVERVIEW_IN_FAMILY,
+  OVERVIEW_WITH_JARS,
+  TOTAL_IN_FAMILY,
+  TOTAL_WITH_JARS,
+} from './jarsTestData';
 
 interface JarsProps {
-  /** `jars`: the final prototype's five jars; `none`: someone without jars yet. */
-  data?: 'jars' | 'none' | 'loading' | 'error';
+  /**
+   * `jars`: the final prototype's five jars; `none`: someone without jars yet; `family`: F-037, Olena in a family with
+   * Andriy, the family's two jars first.
+   */
+  data?: 'jars' | 'none' | 'family' | 'loading' | 'error';
 }
 
 /** The Jars page (F-034) with a fake API: Olena's accounts and jars. */
@@ -18,10 +31,15 @@ function JarsScreen({ data = 'jars' }: JarsProps) {
         ? 'pending'
         : data === 'error'
           ? { status: 500 }
-          : { json: data === 'none' ? [] : JARS },
-    '/api/accounts': { json: OVERVIEW_WITH_JARS },
+          : { json: data === 'none' ? [] : data === 'family' ? JARS_IN_FAMILY : JARS },
+    '/api/accounts': { json: data === 'family' ? OVERVIEW_IN_FAMILY : OVERVIEW_WITH_JARS },
     '/api/accounts/total': {
-      json: data === 'none' ? { ...TOTAL_WITH_JARS, inJars: 0 } : TOTAL_WITH_JARS,
+      json:
+        data === 'none'
+          ? { ...TOTAL_WITH_JARS, inJars: 0 }
+          : data === 'family'
+            ? TOTAL_IN_FAMILY
+            : TOTAL_WITH_JARS,
     },
     '/api/rates': {
       json: { date: '2026-10-30', status: 'Current', rates: [{ currency: 'USD', rate: 41.35 }] },
@@ -30,17 +48,24 @@ function JarsScreen({ data = 'jars' }: JarsProps) {
     'PUT /api/jars/{id}': { json: JARS[0] },
     'POST /api/jars/{id}/moves': { json: JARS[0] },
     'POST /api/jars/{id}/close': { status: 204 },
+    'POST /api/jars/{id}/share': { json: JARS[0] },
+    'POST /api/jars/{id}/make-mine': { json: JARS[0] },
   };
   return (
     <MemoryRouter initialEntries={['/jars']}>
       <MockFetch routes={routes}>
-        <main>
-          <JarsPage />
-        </main>
+        <WhoseMoneyContext.Provider value={data === 'family' ? IN_FAMILY : NOBODY_ELSE}>
+          <main>
+            <JarsPage />
+          </main>
+        </WhoseMoneyContext.Provider>
       </MockFetch>
     </MemoryRouter>
   );
 }
+
+/** Olena in a family with Andriy, her own money in the lens (F-037). */
+const IN_FAMILY = whoseOf(ME, familyOf('Couple')?.members ?? [], OLENA_ID, () => undefined);
 
 const desktop = { viewport: { value: 'desktop', isRotated: false } };
 
@@ -109,3 +134,61 @@ export const Empty: Story = { args: { data: 'none' } };
 export const Loading: Story = { args: { data: 'loading' } };
 
 export const CouldNotLoad: Story = { args: { data: 'error' } };
+
+/** F-037 on the phone: the family's jars first, each glass in layers (yours at the bottom) and "With Andriy". */
+export const InFamily: Story = {
+  args: { data: 'family' },
+  play: async ({ canvasElement }) => {
+    const [apartment] = await within(canvasElement).findAllByTestId('jar-tile');
+    await expect(apartment).toHaveTextContent('With Andriy');
+  },
+};
+
+export const InFamilyDesktop: Story = { args: { data: 'family' }, globals: desktop };
+
+/** A family jar opened: saved together, who put in what, where it lies (a Hidden account unnamed), the history. */
+export const FamilyJarWindow: Story = {
+  args: { data: 'family' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const [apartment] = await within(canvasElement).findAllByTestId('jar-tile');
+    if (apartment) await userEvent.click(apartment);
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'Apartment',
+    });
+    await userEvent.click(within(dialog).getByRole('button', { name: /History/ }));
+    await expect(within(dialog).getByText('Who put in what')).toBeInTheDocument();
+  },
+};
+
+/** New jar in a family: Mine or the family's. */
+export const NewFamilyJar: Story = {
+  args: { data: 'family' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByTestId('jar-tile');
+    const [button] = canvas.getAllByRole('button', { name: 'New jar' });
+    if (button) await userEvent.click(button);
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'New jar',
+    });
+    await userEvent.click(within(dialog).getByText('The family’s'));
+  },
+};
+
+/** A jar of yours edited in a family: Share with family, then Save and share. */
+export const ShareWithFamily: Story = {
+  args: { data: 'family' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const tiles = await within(canvasElement).findAllByTestId('jar-tile');
+    const car = tiles.find((tile) => tile.textContent.startsWith('Car'));
+    if (car) await userEvent.click(car);
+    const jar = await body.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Edit Car' }));
+    const form = await body.findByRole('dialog', { name: 'Edit Car' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Share with family' }));
+  },
+};
