@@ -1,4 +1,4 @@
-import { Button, Skeleton, Title, UnstyledButton } from '@mantine/core';
+import { Button, Skeleton, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconAlertCircle, IconCheck, IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { type CSSProperties } from 'react';
@@ -9,7 +9,8 @@ import { accountsQuery, accountsTotalQueryOf } from '../accounts/accountsApi';
 import tx from '../transactions/TransactionsPage.module.css';
 import { JarMoney } from './JarMoney';
 import { useGoalText } from './jarTexts';
-import { glassFill, JAR_ICONS, jarStyle, reached } from './jars';
+import { FamilyWith } from './FamilyJarParts';
+import { JAR_ICONS, jarStyle, layersOf, reached } from './jars';
 import { jarsQuery, type Jar } from './jarsApi';
 import classes from './Jars.module.css';
 import { useJarDialogs } from './useJarDialogs';
@@ -17,7 +18,8 @@ import { useJarDialogs } from './useJarDialogs';
 /**
  * The Jars page (F-034, final prototype): Jars after Budget in the menu; on top what is set aside and what is free to
  * spend, in the report currency; the jars drawn on a shelf, each with Put in under it, and a dashed New jar; under them,
- * where the jar money lies. Personal: whose money the rest of the app shows doesn't change it.
+ * where the jar money lies. Personal: whose money the rest of the app shows doesn't change it. The family's jars
+ * (F-037) come first, as the API lists them; what is set aside and free stays your own money.
  */
 export function JarsPage() {
   const { t } = useTranslation();
@@ -131,11 +133,15 @@ export function JarsPage() {
   );
 }
 
-/** One jar on the shelf: the glass filled to the progress (a quarter without a goal), its name and amounts. */
+/**
+ * One jar on the shelf: the glass filled to the progress (a quarter without a goal), its name and amounts. A family jar
+ * (F-037) is filled in layers, your part at the bottom, and says under its goal who else saves in it.
+ */
 function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (jar: Jar) => void }) {
+  const { t } = useTranslation();
   const goalText = useGoalText();
   const Glyph = JAR_ICONS[jar.icon];
-  const fill = glassFill(jar);
+  const { you, fill } = layersOf(jar);
   const done = reached(jar, jar.saved);
   return (
     <UnstyledButton
@@ -149,10 +155,12 @@ function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (ja
         className={classes.glass}
         data-fresh={fresh ? true : undefined}
         data-empty={fill === 0 ? true : undefined}
+        data-family={jar.family ? true : undefined}
         style={
           {
             ...jarStyle(jar.color),
             '--fill': `${String(fill * 100)}%`,
+            '--you': `${String(you * 100)}%`,
           } as CSSProperties
         }
         aria-hidden
@@ -164,13 +172,20 @@ function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (ja
           </span>
         </span>
       </span>
-      <span className={classes.tileName}>{jar.name}</span>
+      <span className={classes.tileName}>
+        {jar.name}
+        {jar.family && <VisuallyHidden>{t('jars.family.label')}</VisuallyHidden>}
+      </span>
       <span className={cx(classes.tileAmount, classes.num)}>
         {formatMoney(jar.saved, jar.currency)}
       </span>
-      <span className={cx(classes.tileGoal, done && classes.reached)}>
-        {done && <IconCheck size={16} stroke={1.7} aria-hidden />}
-        {goalText(jar)}
+      {/* The goal, and for a family jar who else saves in it: one row of the shelf's grid */}
+      <span className={classes.goalCell}>
+        <span className={cx(classes.tileGoal, done && classes.reached)}>
+          {done && <IconCheck size={16} stroke={1.7} aria-hidden />}
+          {goalText(jar)}
+        </span>
+        {jar.family && <FamilyWith jar={jar} />}
       </span>
     </UnstyledButton>
   );

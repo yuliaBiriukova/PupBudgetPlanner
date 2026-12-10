@@ -11,7 +11,7 @@ import {
   plannedMonth,
 } from './budgetTestData';
 import { PushPreview, ReminderBanner } from './Reminder';
-import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+import { JARS, JARS_IN_FAMILY, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
 import { OLENA_ID } from '../family/familyTestData';
 import { FAMILY, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
@@ -84,7 +84,9 @@ function BudgetScreen({
                 json:
                   family === 'notPlanned'
                     ? familyNotPlanned(asked, shiftMonth(month, -1))
-                    : familyMonth(asked, { andriyKeeps: family === 'private' }),
+                    : jars
+                      ? withFamilyJar(familyMonth(asked))
+                      : familyMonth(asked, { andriyKeeps: family === 'private' }),
               };
             },
     'PUT /api/budget/family/{part}': { status: 204 },
@@ -114,7 +116,7 @@ function BudgetScreen({
     'PUT /api/budget/{part}/{id}': { status: 204 },
     'POST /api/budget/start': { status: 204 },
     'DELETE /api/budget': { status: 204 },
-    '/api/jars': { json: jars ? JARS : [] },
+    '/api/jars': { json: jars ? (family ? JARS_IN_FAMILY : JARS) : [] },
     '/api/accounts': { json: OVERVIEW_WITH_JARS },
     // Today's rates, for a budget in another currency (I-041)
     '/api/rates': {
@@ -136,6 +138,28 @@ function BudgetScreen({
       </MockFetch>
     </MemoryRouter>
   );
+}
+
+/** The family's month with Italy in September in its plan (F-037): 6 000 planned, 14 000 set aside by both. */
+function withFamilyJar(data: ReturnType<typeof familyMonth>): ReturnType<typeof familyMonth> {
+  return {
+    ...data,
+    month: {
+      ...data.month,
+      jars: [
+        {
+          id: 'italy',
+          name: 'Italy in September',
+          icon: 'Plane',
+          color: 'Orange',
+          currency: 'UAH',
+          planned: 6_000,
+          setAside: 14_000,
+          isClosed: false,
+        },
+      ],
+    },
+  };
 }
 
 /** Olena's lens on Family, in a family with Andriy (F-036). */
@@ -271,6 +295,19 @@ export const Family: Story = {
       'The family’s plan.',
     );
     await expect(await canvas.findByRole('heading', { name: 'Who spent it' })).toBeInTheDocument();
+  },
+};
+
+/**
+ * The family's jars in the family's plan (F-037): its own Jars card plans the family's jars, without the saved money,
+ * which is each one's own.
+ */
+export const FamilyJars: Story = {
+  args: { family: 'planned', jars: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const jars = await within(canvasElement).findByRole('region', { name: 'Jars' });
+    await expect(within(jars).getByText('Italy in September')).toBeInTheDocument();
   },
 };
 

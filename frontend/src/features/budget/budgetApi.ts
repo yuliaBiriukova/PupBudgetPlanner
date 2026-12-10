@@ -236,7 +236,10 @@ async function refusalOf(response: Response, fallback: string): Promise<Error> {
   return new Error(`${fallback}: ${String(response.status)}`);
 }
 
-/** The family's plan (F-036): its total, a Family group's or a Family category's budget, by your copy's id. */
+/**
+ * The family's plan (F-036): its total, a Family group's or a Family category's budget, by your copy's id; a family
+ * jar's line (F-037).
+ */
 async function setFamilyBudget(
   target: BudgetTarget,
   body: { month: string; amount: number | null; currency?: string | null },
@@ -249,10 +252,15 @@ async function setFamilyBudget(
             params: { path: { id: target.id } },
             body,
           })
-        : await apiClient.PUT('/api/budget/family/categories/{id}', {
-            params: { path: { id: target.id } },
-            body,
-          });
+        : target.kind === 'category'
+          ? await apiClient.PUT('/api/budget/family/categories/{id}', {
+              params: { path: { id: target.id } },
+              body,
+            })
+          : await apiClient.PUT('/api/budget/family/jars/{id}', {
+              params: { path: { id: target.id } },
+              body,
+            });
   return response;
 }
 

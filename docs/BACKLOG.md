@@ -101,7 +101,7 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-035](changes/features/F-035-family-categories/F-035-family-categories.md) | 🎨 Family categories: a group or category is Family (every member has it, changes apply to all) or Mine; linked copies, joining adds the family's (Q-016; added 2026-12-03) | Medium | Done |
 | [F-036](changes/features/F-036-family-budget/F-036-family-budget.md) | 🎨 Family budget: Me / Family on the Budget page; the family plans its month in Family categories and sees everyone's spending against it (Q-017; added 2026-12-03; after F-035) | Medium | Done |
-| [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) | 🎨 Family jars: a shared goal every member puts money into from their own accounts, with each one's part (Q-018; added 2026-12-03; planned in the family's month after F-036) | Medium | Todo |
+| [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) | 🎨 Family jars: a shared goal every member puts money into from their own accounts, with each one's part (Q-018; added 2026-12-03; planned in the family's month after F-036) | Medium | Done |
 
 ## Improvements
 

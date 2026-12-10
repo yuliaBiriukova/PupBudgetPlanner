@@ -30,6 +30,7 @@ import {
   type MonthBudgetData,
 } from '../budget/budgetApi';
 import { Bar } from '../budget/parts';
+import { usePlanScope } from '../budget/scope';
 import { JarIcon } from './JarParts';
 import { monthYear } from './jarTexts';
 import { accountsFor, perMonth, splitByPlan } from './jars';
@@ -52,7 +53,8 @@ function withMonthAmount(t: TFunction, data: MonthBudgetData, currency: string, 
  * The month's jars on the Budget page (F-034), a card like a group's after the groups with something planned or spent:
  * its head what is still to go of everything planned for jars, then a row per jar in the plan (set aside of planned,
  * its bar), + to plan another, and the month's saved money at its end. A row opens its plan. Nothing for someone
- * without jars.
+ * without jars. Your own month plans your own jars; the family's month (F-037) the family's jars, without the saved
+ * money, which is each one's own.
  */
 export function JarsPlan({
   data,
@@ -64,6 +66,7 @@ export function JarsPlan({
   plan: Plan;
 }) {
   const { t } = useTranslation();
+  const scope = usePlanScope();
   const jars = useQuery(jarsQuery);
   // The split's account fields need the accounts: loaded with the card (for someone with jars), not when it opens
   useQuery({ ...accountsQuery, enabled: (jars.data?.length ?? 0) > 0 });
@@ -73,7 +76,10 @@ export function JarsPlan({
   // A jar in any currency can be planned, in its own (I-039); one whose currency has no rate today can't be checked
   // against the total
   const unplanned = (jars.data ?? []).filter(
-    (jar) => rateOf(data, jar.currency) !== null && !data.jars.some((line) => line.id === jar.id),
+    (jar) =>
+      (scope === 'family') === (jar.family !== null) &&
+      rateOf(data, jar.currency) !== null &&
+      !data.jars.some((line) => line.id === jar.id),
   );
   if (data.jars.length === 0 && unplanned.length === 0) return null;
   const sum = lines.jarsPlanned;
@@ -150,7 +156,7 @@ export function JarsPlan({
             {t('jars.budget.planJar', { month: name })}
           </UnstyledButton>
         )}
-        <SavedCard data={data} jars={jars.data ?? []} />
+        {scope === 'me' && <SavedCard data={data} jars={jars.data ?? []} />}
       </div>
       {open && (
         <PlanJarDialog
@@ -194,7 +200,7 @@ function PlanJarDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const save = useSetBudget(data.month);
+  const save = useSetBudget(data.month, usePlanScope());
   const [pickedId, setPickedId] = useState(line?.id ?? choices[0]?.id);
   const picked = line ? jar : choices.find((j) => j.id === pickedId);
   const [text, setText] = useState(budgetText(line?.planned));

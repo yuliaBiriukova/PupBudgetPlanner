@@ -170,3 +170,25 @@ export function splitByPlan(
   }
   return out;
 }
+
+/** Your part of a jar (F-037): all of a jar of yours, your own money in a family jar. */
+export function yourPart(jar: Pick<Jar, 'saved' | 'family'>): number {
+  if (!jar.family) return jar.saved;
+  return jar.family.people.find((person) => person.isYou)?.saved ?? 0;
+}
+
+/** The others who save in a family jar (F-037), in the family's order; none for a jar of yours. */
+export const othersIn = (jar: Pick<Jar, 'family'>) =>
+  jar.family?.people.filter((person) => !person.isYou) ?? [];
+
+/**
+ * A family jar's glass in layers (F-037, final prototype): `you` is how high your part fills it, `fill` the whole as
+ * `glassFill` draws it; your part is the whole fill's share of what is saved.
+ */
+export function layersOf(jar: Pick<Jar, 'goal' | 'saved' | 'family'>): {
+  you: number;
+  fill: number;
+} {
+  const fill = glassFill(jar);
+  return { you: jar.saved > 0 ? (fill * yourPart(jar)) / jar.saved : 0, fill };
+}

@@ -45,6 +45,7 @@ decision — write a new ADR that supersedes it.
 | [0038](0038-saving-jars.md) | Saving jars: money set aside inside real accounts as a history of moves (in the jar's currency and the account's), free money worked out on each read; jars planned in the month within its total, not spending; the month's saved money two ways | Accepted |
 | [0039](0039-family-categories-linked-copies.md) | Family categories as linked copies in every member's set: a shared link on groups and categories, Family while another member carries it; changes to all copies in one save; Hide for me; joining links or adds; family views merge by the link | Accepted |
 | [0040](0040-family-budget-planned-by-links.md) | Family budget: one plan per family and month, kept by category links; every member's expenses mapped to the link and converted to the owner's report currency (a category's budget may be in its own, I-041); Hidden and private left out; departures keep a leaver's expenses until they left | Accepted |
+| [0041](0041-family-jars.md) | Family jars: a jar owned by the family (`family_id`), each move its account owner's, so each one's part is what lies on their accounts; another's Hidden account unnamed; Share with family / Make it mine; the family's month plans the family's jars; leaving keeps one's part as an own jar or frees it | Accepted |
 
 Template for new ADRs:
 

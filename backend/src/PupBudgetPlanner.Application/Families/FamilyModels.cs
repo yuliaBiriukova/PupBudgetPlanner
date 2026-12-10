@@ -32,8 +32,11 @@ public sealed record StartFamilyRequest(string Name);
 
 public sealed record RenameFamilyRequest(string Name);
 
-/// <summary>An owner who leaves others behind names who looks after the family next.</summary>
-public sealed record LeaveFamilyRequest(Guid? NewOwnerId);
+/// <summary>
+/// An owner who leaves others behind names who looks after the family next. <paramref name="KeepJarParts"/>: the
+/// person's part of each family jar becomes a jar of their own with the same name; otherwise it is freed (Q-018 point 4).
+/// </summary>
+public sealed record LeaveFamilyRequest(Guid? NewOwnerId, bool KeepJarParts = true);
 
 /// <summary>Join the family of the invite link with this token.</summary>
 public sealed record JoinFamilyRequest(string Token);

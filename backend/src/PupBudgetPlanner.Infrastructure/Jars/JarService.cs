@@ -4,6 +4,7 @@ using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Application.Jars;
 using PupBudgetPlanner.Domain.Accounts;
 using PupBudgetPlanner.Domain.ExchangeRates;
+using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
@@ -14,16 +15,29 @@ internal sealed class JarService(
 {
     public async Task<IReadOnlyList<JarItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var jars = await dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jar.ClosedAt == null)
-            .OrderBy(jar => jar.CreatedAt)
+        // The family's first (F-037), then the person's own, each oldest first
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
+            .Where(jar => jar.ClosedAt == null)
+            .OrderBy(jar => jar.FamilyId == null)
+            .ThenBy(jar => jar.CreatedAt)
             .ToListAsync(cancellationToken);
-        return await ItemsAsync(userId, jars, cancellationToken);
+        return await ItemsAsync(userId, familyId, jars, cancellationToken);
     }
 
     public async Task<JarResult> CreateAsync(Guid userId, SaveJarRequest request, CancellationToken cancellationToken)
     {
-        var jar = Jar.Create(userId, DetailsOf(request), clock.GetUtcNow());
+        Guid? familyId = null;
+        if (request.ForFamily)
+        {
+            familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+            if (familyId is null)
+            {
+                return new JarResult(JarOutcome.NoFamily);
+            }
+        }
+
+        var jar = Jar.Create(userId, DetailsOf(request), clock.GetUtcNow(), familyId);
         dbContext.Jars.Add(jar);
         await dbContext.SaveChangesAsync(cancellationToken);
         return await SavedAsync(userId, jar, cancellationToken);
@@ -63,26 +77,85 @@ internal sealed class JarService(
         }
 
         jar.Close(clock.GetUtcNow());
-        // This month's plan and later ones no longer set money aside for it; earlier months keep what they planned
-        var today = Kyiv.Today(clock);
-        var thisMonth = new DateOnly(today.Year, today.Month, 1);
-        var plans = await dbContext.BudgetMonths
-            .Where(plan => plan.UserId == userId && plan.Month >= thisMonth)
-            .Include(plan => plan.Jars)
-            .ToListAsync(cancellationToken);
-        foreach (var plan in plans)
-        {
-            plan.SetJar(jar.Id, null);
-        }
-
+        // This month's plans and later ones no longer set money aside for it, a person's and the family's; earlier months
+        // keep what they planned
+        await FamilyJars.UnplanAsync(dbContext, jar.Id, clock, personal: true, family: true, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         return JarResult.Done;
+    }
+
+    public async Task<JarResult> ShareAsync(Guid userId, Guid jarId, CancellationToken cancellationToken)
+    {
+        var jar = await FindAsync(userId, jarId, cancellationToken);
+        if (jar is null)
+        {
+            return new JarResult(JarOutcome.NotFound);
+        }
+
+        if (jar.IsClosed)
+        {
+            return new JarResult(JarOutcome.Closed);
+        }
+
+        if (jar.IsFamily)
+        {
+            return new JarResult(JarOutcome.AlreadySo);
+        }
+
+        if (await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken) is not { } familyId)
+        {
+            return new JarResult(JarOutcome.NoFamily);
+        }
+
+        // The family's month plans it from now on, not the person's own (the owner, 2026-12-10)
+        jar.ShareWith(familyId, clock.GetUtcNow());
+        await FamilyJars.UnplanAsync(dbContext, jar.Id, clock, personal: true, family: false, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await SavedAsync(userId, jar, cancellationToken);
+    }
+
+    public async Task<JarResult> MakeOwnAsync(Guid userId, Guid jarId, CancellationToken cancellationToken)
+    {
+        var jar = await FindAsync(userId, jarId, cancellationToken);
+        if (jar is null)
+        {
+            return new JarResult(JarOutcome.NotFound);
+        }
+
+        if (jar.IsClosed)
+        {
+            return new JarResult(JarOutcome.Closed);
+        }
+
+        if (!jar.IsFamily)
+        {
+            return new JarResult(JarOutcome.AlreadySo);
+        }
+
+        var rows = await (
+                from move in dbContext.JarMoves.AsNoTracking()
+                join account in dbContext.Accounts on move.AccountId equals account.Id
+                where move.JarId == jar.Id
+                select new { Move = move, account.UserId })
+            .ToListAsync(cancellationToken);
+        var ownerOf = rows.Select(row => (row.Move.AccountId, row.UserId)).Distinct()
+            .ToDictionary(pair => pair.AccountId, pair => pair.UserId);
+        if (!JarParts.OnlyOf(rows.Select(row => row.Move), ownerOf, userId))
+        {
+            return new JarResult(JarOutcome.OthersMoney);
+        }
+
+        jar.MakeOwn(userId);
+        await FamilyJars.UnplanAsync(dbContext, jar.Id, clock, personal: false, family: true, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await SavedAsync(userId, jar, cancellationToken);
     }
 
     public async Task<JarResult> MoveAsync(
         Guid userId, Guid jarId, JarMoveRequest request, CancellationToken cancellationToken)
     {
         var jar = await FindAsync(userId, jarId, cancellationToken);
+        // Only the person's own accounts: a family jar's other parts stay with their owners (Q-018)
         var account = await dbContext.Accounts.AsNoTracking()
             .SingleOrDefaultAsync(a => a.Id == request.AccountId && a.UserId == userId, cancellationToken);
         if (jar is null || account is null)
@@ -180,8 +253,10 @@ internal sealed class JarService(
 
         var jarIds = request.Parts.Select(part => part.JarId).ToList();
         var accountIds = request.Parts.Select(part => part.AccountId).ToList();
-        var jars = await dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jarIds.Contains(jar.Id))
+        // The family's jars too (Q-018 point 6): the money comes from the person's own accounts
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
+            .Where(jar => jarIds.Contains(jar.Id))
             .ToDictionaryAsync(jar => jar.Id, cancellationToken);
         var accounts = await dbContext.Accounts.AsNoTracking()
             .Where(account => account.UserId == userId && accountIds.Contains(account.Id))
@@ -245,16 +320,29 @@ internal sealed class JarService(
         request.By is null ? null : BudgetMonths.Parse(request.By),
         request.Note);
 
-    /// <summary>Only the person's own jars: someone else's id is as good as a made-up one.</summary>
-    private Task<Jar?> FindAsync(Guid userId, Guid jarId, CancellationToken cancellationToken) =>
-        dbContext.Jars.SingleOrDefaultAsync(jar => jar.Id == jarId && jar.UserId == userId, cancellationToken);
+    /// <summary>
+    /// Only the person's own jars and their family's (F-037): anyone else's id is as good as a made-up one.
+    /// </summary>
+    private async Task<Jar?> FindAsync(Guid userId, Guid jarId, CancellationToken cancellationToken)
+    {
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        return await FamilyJars.SeenBy(dbContext.Jars, userId, familyId)
+            .SingleOrDefaultAsync(jar => jar.Id == jarId, cancellationToken);
+    }
 
-    private async Task<JarResult> SavedAsync(Guid userId, Jar jar, CancellationToken cancellationToken) =>
-        new(JarOutcome.Done, (await ItemsAsync(userId, [jar], cancellationToken))[0]);
+    private async Task<JarResult> SavedAsync(Guid userId, Jar jar, CancellationToken cancellationToken)
+    {
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        return new(JarOutcome.Done, (await ItemsAsync(userId, familyId, [jar], cancellationToken))[0]);
+    }
 
-    /// <summary>The jars as the page shows them: money, where it lies, history and this month's plan.</summary>
+    /// <summary>
+    /// The jars as the page shows them: money, where it lies, history and this month's plan; a family jar with each one's
+    /// part (F-037). The places are only the viewer's accounts: only they take out what is on them. Another member's
+    /// Hidden account (F-030) is never named.
+    /// </summary>
     private async Task<IReadOnlyList<JarItem>> ItemsAsync(
-        Guid userId, IReadOnlyList<Jar> jars, CancellationToken cancellationToken)
+        Guid userId, Guid? familyId, IReadOnlyList<Jar> jars, CancellationToken cancellationToken)
     {
         var ids = jars.Select(jar => jar.Id).ToList();
         var moves = await dbContext.JarMoves.AsNoTracking()
@@ -264,21 +352,37 @@ internal sealed class JarService(
         var accounts = await dbContext.Accounts.AsNoTracking()
             .Where(account => accountIds.Contains(account.Id))
             .ToDictionaryAsync(account => account.Id, cancellationToken);
+        var ownerOf = accounts.Values.ToDictionary(account => account.Id, account => account.UserId);
+        // The other jar of a move is named only when the viewer sees it too
         var otherIds = moves.Select(move => move.OtherJarId).OfType<Guid>().Distinct().ToList();
-        var otherNames = await dbContext.Jars.AsNoTracking()
+        var otherNames = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
             .Where(jar => otherIds.Contains(jar.Id))
             .ToDictionaryAsync(jar => jar.Id, jar => jar.Name, cancellationToken);
 
         var today = Kyiv.Today(clock);
         var thisMonth = new DateOnly(today.Year, today.Month, 1);
+        // A person's own jar is planned in their own month, a family jar in the family's (the owner, 2026-12-10)
         var planned = await dbContext.BudgetMonths.AsNoTracking()
             .Where(plan => plan.UserId == userId && plan.Month == thisMonth)
             .SelectMany(plan => plan.Jars)
             .ToDictionaryAsync(line => line.JarId, line => line.Amount, cancellationToken);
+        var familyPlanned = familyId is null
+            ? new Dictionary<Guid, decimal>()
+            : await dbContext.FamilyBudgetMonths.AsNoTracking()
+                .Where(plan => plan.FamilyId == familyId && plan.Month == thisMonth)
+                .SelectMany(plan => plan.Jars)
+                .ToDictionaryAsync(line => line.JarId, line => line.Amount, cancellationToken);
+        var people = jars.Any(jar => jar.IsFamily)
+            ? await PeopleAsync(userId, familyId, jars, ownerOf.Values, cancellationToken)
+            : [];
 
         return jars.Select(jar =>
             {
                 var own = moves.Where(move => move.JarId == jar.Id).ToList();
+                var mine = own.Where(move => ownerOf.GetValueOrDefault(move.AccountId) == userId).ToList();
+                decimal? plan = jar.IsFamily
+                    ? familyPlanned.TryGetValue(jar.Id, out var forFamily) ? forFamily : null
+                    : planned.TryGetValue(jar.Id, out var forMe) ? forMe : null;
                 return new JarItem(
                     jar.Id,
                     jar.Name,
@@ -289,7 +393,7 @@ internal sealed class JarService(
                     jar.TargetMonth is { } by ? BudgetBuilder.MonthText(by) : null,
                     jar.Note,
                     JarMoney.SavedIn(own),
-                    JarMoney.PlacesOf(own)
+                    JarMoney.PlacesOf(mine)
                         .Where(place => accounts.ContainsKey(place.AccountId))
                         .Select(place =>
                         {
@@ -298,28 +402,108 @@ internal sealed class JarService(
                                 account.Id, account.Name, account.Currency, place.Amount, place.AccountAmount);
                         })
                         .ToList(),
-                    own.OrderByDescending(move => move.Date).ThenByDescending(move => move.CreatedAt)
+                    own.Where(move => accounts.ContainsKey(move.AccountId))
+                        .OrderByDescending(move => move.Date).ThenByDescending(move => move.CreatedAt)
                         .ThenBy(move => move.Kind)
-                        .Select(move => HistoryLine(move, accounts[move.AccountId], otherNames))
+                        .Select(move => HistoryLine(move, accounts[move.AccountId], userId, jar.Currency, otherNames))
                         .ToList(),
-                    planned.TryGetValue(jar.Id, out var plan) ? plan : null,
+                    plan,
                     own.Where(move => move.Date >= thisMonth).Sum(move => move.Amount),
-                    jar.ClosedAt);
+                    jar.ClosedAt,
+                    jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null);
             })
             .ToList();
     }
 
-    private static JarMoveItem HistoryLine(JarMove move, Account account, IReadOnlyDictionary<Guid, string> otherNames) =>
-        new(
+    /// <summary>
+    /// Who saves in the family's jars: the family, the viewer first and the others in the order they joined (members),
+    /// then anyone else whose accounts have money in them or who started or shared one, with their names.
+    /// </summary>
+    private async Task<IReadOnlyList<(Guid Id, string Name, bool IsMember)>> PeopleAsync(
+        Guid userId,
+        Guid? familyId,
+        IReadOnlyList<Jar> jars,
+        IEnumerable<Guid> owners,
+        CancellationToken cancellationToken)
+    {
+        var members = familyId is null
+            ? []
+            : (await dbContext.Families.AsNoTracking().Include(family => family.Members)
+                .SingleAsync(family => family.Id == familyId, cancellationToken))
+            .SeenBy(userId, null) ?? [];
+        var ids = members.Concat(owners).Concat(jars.Where(jar => jar.IsFamily).Select(jar => jar.UserId))
+            .Distinct().ToList();
+        var names = await dbContext.Users.AsNoTracking()
+            .Where(user => ids.Contains(user.Id))
+            .ToDictionaryAsync(user => user.Id, user => user.DisplayName, cancellationToken);
+        return ids.Select(id => (id, names.GetValueOrDefault(id) ?? string.Empty, members.Contains(id))).ToList();
+    }
+
+    /// <summary>
+    /// A family jar's own part (F-037): who started or shared it, each one's part with where it lies, and whether it can
+    /// be the viewer's own again. Everyone in the family is listed, also before they put money in; someone who left only
+    /// while they still have money in it (leaving moves their part out, so it adds up to nothing).
+    /// </summary>
+    private static JarFamilyItem FamilyOf(
+        Jar jar,
+        Guid userId,
+        IReadOnlyList<JarMove> moves,
+        IReadOnlyDictionary<Guid, Guid> ownerOf,
+        Dictionary<Guid, Account> accounts,
+        IReadOnlyList<(Guid Id, string Name, bool IsMember)> people)
+    {
+        var parts = JarParts.Of(moves, ownerOf).ToDictionary(part => part.PersonId);
+        var listed = people
+            .Where(person =>
+                person.Id == userId
+                || person.IsMember
+                || (parts.TryGetValue(person.Id, out var part) && part.Amount != 0))
+            .Select(person =>
+            {
+                var part = parts.GetValueOrDefault(person.Id);
+                return new JarPersonItem(
+                    person.Id,
+                    person.Name,
+                    person.Id == userId,
+                    part?.Amount ?? 0,
+                    (part?.Places ?? [])
+                        .Select(place => new JarPartPlaceItem(
+                            NameFor(accounts[place.AccountId], userId), place.Amount))
+                        .ToList());
+            })
+            .ToList();
+        return new JarFamilyItem(
+            jar.UserId,
+            jar.StartedAsFamily,
+            Kyiv.DateOf(jar.SharedAt ?? jar.CreatedAt),
+            listed,
+            JarParts.OnlyOf(moves, ownerOf, userId));
+    }
+
+    /// <summary>An account's name as the viewer may see it: none for another member's Hidden account (Q-018 point 3).</summary>
+    private static string? NameFor(Account account, Guid viewerId) =>
+        account.UserId != viewerId && account.FamilySees == AccountShare.Hidden ? null : account.Name;
+
+    private static JarMoveItem HistoryLine(
+        JarMove move,
+        Account account,
+        Guid viewerId,
+        string jarCurrency,
+        IReadOnlyDictionary<Guid, string> otherNames)
+    {
+        var named = NameFor(account, viewerId) is not null;
+        return new JarMoveItem(
             move.Id,
             move.Date,
             move.Kind,
             move.Amount,
-            account.Id,
-            account.Name,
-            account.Currency,
-            move.AccountAmount,
+            named ? account.Id : null,
+            named ? account.Name : null,
+            named ? account.Currency : jarCurrency,
+            named ? move.AccountAmount : move.Amount,
             move.OtherJarId,
             move.OtherJarId is { } other ? otherNames.GetValueOrDefault(other) : null,
-            move.Month is { } month ? BudgetBuilder.MonthText(month) : null);
+            move.Month is { } month ? BudgetBuilder.MonthText(month) : null,
+            account.UserId);
+    }
 }

@@ -223,7 +223,7 @@ function PlannedMonth({
   onMonth,
 }: {
   data: MonthBudgetData;
-  /** The family's month (F-036): whose the spending is, and no jars, reminder or deleting. */
+  /** The family's month (F-036): whose the spending is, its own jars (F-037), and no reminder or deleting. */
   family?: FamilyMonthData;
   onMonth: (month: string) => void;
 }) {
@@ -307,8 +307,8 @@ function PlannedMonth({
               onOpen={setOpen}
             />
           ))}
-          {/* The month's jars (F-034), after every group (owner's review of PR #116); not in the family's plan */}
-          {!family && <JarsPlan data={data} lines={lines} plan={plan} />}
+          {/* The month's jars (F-034), after every group (owner's review of PR #116); the family's in its plan (F-037) */}
+          <JarsPlan data={data} lines={lines} plan={plan} />
           {/* The phone and tablet: after the groups, so it doesn't push them down */}
           {/* The two panels after the groups on the phone and tablet too (owner's review of PR #115) */}
           {!wide && (

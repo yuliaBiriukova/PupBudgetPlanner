@@ -5,7 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
-import { JARS, OVERVIEW_WITH_JARS, TOTAL_WITH_JARS } from './jarsTestData';
+import { familyOf } from '../family/familyViewsFakeApi';
+import {
+  JARS,
+  JARS_IN_FAMILY,
+  OVERVIEW_IN_FAMILY,
+  OVERVIEW_WITH_JARS,
+  TOTAL_IN_FAMILY,
+  TOTAL_WITH_JARS,
+} from './jarsTestData';
 
 /** A jar on the shelf, by the start of its name. */
 async function tileOf(name: string) {
@@ -162,5 +170,140 @@ describe('the Jars page', () => {
     expect((await tileOf('Oil change')).querySelector('[data-empty]')).not.toBeNull();
     expect((await tileOf('Rainy day')).querySelector('[data-empty]')).not.toBeNull();
     expect((await tileOf('Car')).querySelector('[data-empty]')).toBeNull();
+  });
+});
+
+/** Olena in a family with Andriy, with the family's two jars first (F-037); keeps what the page sends. */
+function familyJarsServer() {
+  const sent = jarsServer();
+  server.use(
+    http.get('/api/family', () => HttpResponse.json(familyOf('Couple'))),
+    http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
+    // The menu's budget reminder asks for the family's month too
+    http.get('/api/budget/family', () => new HttpResponse(null, { status: 503 })),
+    http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_IN_FAMILY)),
+    http.get('/api/accounts/total', () => HttpResponse.json(TOTAL_IN_FAMILY)),
+    http.post('/api/jars', async ({ request }) => {
+      const body = (await request.json()) as { name: string };
+      sent.push({ url: '/api/jars', body });
+      return HttpResponse.json({ ...JARS[0], id: 'new', name: body.name });
+    }),
+    http.put('/api/jars/:id', async ({ request, params }) => {
+      sent.push({ url: `/api/jars/${String(params.id)}`, body: await request.json() });
+      return HttpResponse.json(JARS_IN_FAMILY.find((jar) => jar.id === params.id));
+    }),
+    http.post('/api/jars/:id/share', ({ params }) => {
+      sent.push({ url: `/api/jars/${String(params.id)}/share`, body: null });
+      return HttpResponse.json(JARS_IN_FAMILY.find((jar) => jar.id === params.id));
+    }),
+  );
+  return sent;
+}
+
+describe('the family’s jars on the Jars page (F-037)', () => {
+  it('shows the family’s jars first, with who else saves in them', async () => {
+    familyJarsServer();
+    renderApp('/jars');
+
+    const tiles = await screen.findAllByTestId('jar-tile', {}, LOADED);
+    expect(tiles.map((tile) => tile.textContent.split('₴')[0])).toEqual([
+      expect.stringMatching(/^Apartment, the family’s jar/),
+      expect.stringMatching(/^Italy in September, the family’s jar/),
+      expect.stringMatching(/^Car/),
+      expect.stringMatching(/^Summer in the Carpathians/),
+      expect.stringMatching(/^Dollar cushion/),
+      expect.stringMatching(/^New laptop/),
+    ]);
+    expect(tiles[0]).toHaveTextContent('With Andriy');
+    expect(tiles[2]).not.toHaveTextContent('With');
+  });
+
+  it('opens a family jar: saved together, each one’s part, where it lies and who did what', async () => {
+    familyJarsServer();
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    await user.click(await tileOf('Apartment'));
+    const dialog = await screen.findByRole('dialog', { name: 'Apartment' });
+    expect(within(dialog).getByText('Saved together')).toBeVisible();
+    expect(within(dialog).getByText('Who put in what').closest('section')).toHaveTextContent(
+      /You54%100 000 ₴Andriy46%85 000 ₴/,
+    );
+    const where = within(dialog).getByText('Where it lies').closest('section');
+    expect(where).toHaveTextContent('Deposit for the new apartment');
+    expect(where).toHaveTextContent('Salary card, Andriy’s');
+    expect(where).toHaveTextContent('A hidden account of Andriy’s');
+    expect(dialog).toHaveTextContent(
+      'You can take out only your 100 000 ₴: Andriy’s money stays on their own accounts',
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: /History/ }));
+    const lines = within(dialog)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^AAndriy put in from Salary card/),
+        expect.stringMatching(/^AAndriy put in20 Nov/),
+        expect.stringMatching(/^OYou put in from Deposit for the new apartment/),
+        expect.stringMatching(/^OYou shared Apartment with the family/),
+      ]),
+    );
+  });
+
+  it('adds a jar for the family', async () => {
+    const sent = familyJarsServer();
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    await tileOf('Apartment');
+    const [newJar] = screen.getAllByRole('button', { name: 'New jar' });
+    if (newJar) await user.click(newJar);
+    const dialog = await screen.findByRole('dialog', { name: 'New jar' });
+    expect(within(dialog).getByText('Only you see it and put money in.')).toBeVisible();
+    await user.click(within(dialog).getByText('The family’s'));
+    expect(
+      within(dialog).getByText('Andriy sees it too and puts money in from their own accounts.'),
+    ).toBeVisible();
+    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Sofa');
+    await user.click(within(dialog).getByRole('button', { name: 'Add jar' }));
+
+    expect(await screen.findByText('Sofa added for the family')).toBeInTheDocument();
+    expect(sent.map((item) => item.url)).toEqual(['/api/jars']);
+    expect(sent[0]?.body).toMatchObject({ name: 'Sofa', forFamily: true });
+  });
+
+  it('shares a jar of yours with the family, and keeps a family jar the family’s while others have money in it', async () => {
+    const sent = familyJarsServer();
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    await user.click(await tileOf('Car'));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Car' })).getByRole('button', {
+        name: 'Edit Car',
+      }),
+    );
+    const form = await screen.findByRole('dialog', { name: 'Edit Car' });
+    expect(within(form).getByText('Only you save in it')).toBeVisible();
+    await user.click(within(form).getByRole('button', { name: 'Share with family' }));
+    expect(within(form).getByText('Andriy will save in it too')).toBeVisible();
+    await user.click(within(form).getByRole('button', { name: 'Save and share' }));
+
+    expect(await screen.findByText('Car is the family’s now: Andriy sees it')).toBeInTheDocument();
+    expect(sent.map((item) => item.url)).toEqual(['/api/jars/car', '/api/jars/car/share']);
+    expect(sent[0]?.body).toMatchObject({ forFamily: false });
+
+    await user.keyboard('{Escape}');
+    await user.click(await tileOf('Apartment'));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Apartment' })).getByRole('button', {
+        name: 'Edit Apartment',
+      }),
+    );
+    const family = await screen.findByRole('dialog', { name: 'Edit Apartment' });
+    expect(within(family).getByText('You and Andriy save in it')).toBeVisible();
+    expect(within(family).getByText(/Andriy has 85 000 ₴ in it/)).toBeVisible();
+    expect(within(family).getByRole('button', { name: 'Make it mine' })).toBeDisabled();
   });
 });

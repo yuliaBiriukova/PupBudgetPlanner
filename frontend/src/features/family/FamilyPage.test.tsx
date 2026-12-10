@@ -7,6 +7,7 @@ import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server, testUser } from '../../test/server';
 import type { Family } from './familyApi';
+import { JARS_IN_FAMILY } from '../jars/jarsTestData';
 import { fakeFamilyRoutes } from './familyFakeApi';
 import {
   ANDRIY_ID,
@@ -25,7 +26,7 @@ interface Sent {
 }
 
 /** The family API with the API's rules, keeping every change; returns the changes sent to it. */
-function familyServer(start: Family | null, { signedIn = true } = {}) {
+function familyServer(start: Family | null, { signedIn = true, jars = [] as unknown[] } = {}) {
   const routes = fakeFamilyRoutes(start, { links: { [KOVALENKO_TOKEN]: KOVALENKO_PREVIEW } });
   const sent: Sent[] = [];
   let user = signedIn ? testUser : null;
@@ -50,6 +51,7 @@ function familyServer(start: Family | null, { signedIn = true } = {}) {
     }),
     http.all('/api/family*', respond),
     http.get('/api/invitations/:token', respond),
+    http.get('/api/jars', () => HttpResponse.json(jars)),
   );
   return sent;
 }
@@ -273,7 +275,11 @@ describe('the Family page', () => {
 
     expect(await screen.findByText('You left the Kovalenko family.')).toBeInTheDocument();
     expect(sent).toEqual([
-      { method: 'POST', path: '/api/family/leave', body: { newOwnerId: ANDRIY_ID } },
+      {
+        method: 'POST',
+        path: '/api/family/leave',
+        body: { newOwnerId: ANDRIY_ID, keepJarParts: true },
+      },
     ]);
     expect(await screen.findByRole('heading', { name: 'Start a family' })).toBeInTheDocument();
   });
@@ -295,7 +301,32 @@ describe('the Family page', () => {
 
     expect(await screen.findByText('You left the Kovalenko family.')).toBeInTheDocument();
     expect(sent).toEqual([
-      { method: 'POST', path: '/api/family/leave', body: { newOwnerId: null } },
+      { method: 'POST', path: '/api/family/leave', body: { newOwnerId: null, keepJarParts: true } },
+    ]);
+  });
+
+  it('asks someone leaving with money in the family’s jars whether it stays in jars of their own', async () => {
+    const sent = familyServer(membersFamily(), { jars: JARS_IN_FAMILY });
+    const user = userEvent.setup();
+    renderApp('/family');
+
+    await user.click(await screen.findByRole('button', { name: 'Leave family' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Leave the Kovalenko family?' });
+    const choice = await within(dialog).findByRole('radiogroup', {
+      name: 'Your money in the family’s jars',
+    });
+    expect(within(dialog).getByText(/You have Apartment/)).toBeInTheDocument();
+    expect(within(choice).getByRole('radio', { name: 'Keep it in jars of my own' })).toBeChecked();
+    await user.click(within(choice).getByRole('radio', { name: 'Make it free to spend' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Leave family' }));
+
+    expect(await screen.findByText('You left the Kovalenko family.')).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        method: 'POST',
+        path: '/api/family/leave',
+        body: { newOwnerId: null, keepJarParts: false },
+      },
     ]);
   });
 
