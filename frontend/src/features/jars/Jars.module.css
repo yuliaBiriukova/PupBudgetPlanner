@@ -875,12 +875,16 @@
   border-top: 1px solid var(--pup-color-rule);
 }
 
+/* Laid out as the Close jar row under it: the words on the left, the button on the right (owner's review of PR #131) */
 .whoseRow {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 12px;
   align-items: center;
   justify-content: space-between;
+}
+
+.whoseRow > button {
+  flex: none;
 }
 
 .whoseRow p {

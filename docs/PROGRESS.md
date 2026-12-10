@@ -27,6 +27,9 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - Test data: the E2E runs made `e2e-famjars-…@example.com` people, their family and an `E2E Andriy` invite link on the
   `dev` database; the cleanup teardown removed them after each run. Nothing else was made.
 
+- Owner's review of PR #131: *Share with family* / *Keep it mine* sit on the right of their row, as *Close jar* does
+  (they dropped under the words on a phone).
+
 **Next**
 - The owner reviews the PR. M14 (family planning) is complete with it.
 
