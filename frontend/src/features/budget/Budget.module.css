@@ -500,3 +500,11 @@
 .slimUp {
   flex: none;
 }
+
+/* A category's budget and its currency side by side (I-041); the picker as wide as a code and its chevron */
+.amountRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: 12px;
+  align-items: start;
+}

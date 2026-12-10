@@ -4,12 +4,16 @@ import type { components } from '../../shared/api/schema';
 
 type Schemas = components['schemas'];
 
-/** A category on the Budget page: its budget this month (none without one) and what was spent on it. */
+/**
+ * A category on the Budget page: its budget this month (none without one) and what was spent on it; in `currency` when
+ * its budget is kept in another one than the month's (I-041: rent in dollars), otherwise (none) in the month's.
+ */
 export interface BudgetCategory {
   id: string;
   name: string;
   budget: number | null;
   spent: number;
+  currency: string | null;
 }
 
 /**
@@ -75,7 +79,12 @@ export interface MonthBudgetData {
    * (I-039): `{ USD: 41.35 }`. A currency without a rate isn't listed.
    */
   jarRates: Record<string, number>;
+  /** The same for the currencies its categories' budgets are kept in (I-041). */
+  lineRates: Record<string, number>;
 }
+
+const rates = (data: Record<string, number | string>) =>
+  Object.fromEntries(Object.entries(data).map(([currency, rate]) => [currency, Number(rate)]));
 
 const amount = (value: number | string) => Number(value);
 const optional = (value: number | string | null) => (value === null ? null : Number(value));
@@ -98,6 +107,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
       name: category.name,
       budget: optional(category.budget),
       spent: amount(category.spent),
+      currency: category.currency ?? null,
     })),
   })),
   ratesMissing: data.ratesMissing,
@@ -117,9 +127,8 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     net: amount(data.saved.net),
     intoJars: amount(data.saved.intoJars),
   },
-  jarRates: Object.fromEntries(
-    Object.entries(data.jarRates).map(([currency, rate]) => [currency, amount(rate)]),
-  ),
+  jarRates: rates(data.jarRates),
+  lineRates: rates(data.lineRates),
 });
 
 /** Every month's budget: fetched again after a budget or a transaction changes, or the report currency. */
@@ -208,7 +217,15 @@ export type BudgetTarget =
  */
 export class BudgetRefused extends Error {}
 
+/** The API's 409 for a currency without an NBU rate today (I-039, I-041); the page shows its own words. */
+const noRateText = 'no-rate';
+
+/** The refusal for a currency without a rate today. */
+export const isNoRate = (error: Error | null) =>
+  error instanceof BudgetRefused && error.message === noRateText;
+
 async function refusalOf(response: Response, fallback: string): Promise<Error> {
+  if (response.status === 409) return new BudgetRefused(noRateText);
   if (response.status === 400) {
     const problem = (await response.json().catch(() => null)) as {
       errors?: Record<string, string[]>;
@@ -222,7 +239,7 @@ async function refusalOf(response: Response, fallback: string): Promise<Error> {
 /** The family's plan (F-036): its total, a Family group's or a Family category's budget, by your copy's id. */
 async function setFamilyBudget(
   target: BudgetTarget,
-  body: { month: string; amount: number | null },
+  body: { month: string; amount: number | null; currency?: string | null },
 ) {
   const { response } =
     target.kind === 'total'
@@ -241,14 +258,22 @@ async function setFamilyBudget(
 
 /**
  * Sets or (no amount) removes one budget of `month`, in your own plan or the family's (`scope`, F-036); the month is
- * planned (empty) first if it wasn't.
+ * planned (empty) first if it wasn't. A category's budget may be in another `currency` than the month's (I-041).
  */
 export function useSetBudget(month: string, scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ target, amount }: { target: BudgetTarget; amount: number | null }) => {
-      const body = { month, amount };
+    mutationFn: async ({
+      target,
+      amount,
+      currency,
+    }: {
+      target: BudgetTarget;
+      amount: number | null;
+      currency?: string;
+    }) => {
+      const body = currency ? { month, amount, currency } : { month, amount };
       if (scope === 'family') {
         const response = await setFamilyBudget(target, body);
         if (!response.ok) throw await refusalOf(response, "Couldn't save the budget");

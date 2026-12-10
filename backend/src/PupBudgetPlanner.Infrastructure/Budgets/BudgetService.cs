@@ -47,9 +47,15 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                 select new BudgetSpending(same.Key.Date, same.Key.Currency, Guid.Empty, same.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
-        // Only the days with money in another currency need their rates (kept once asked for, ADR 0019)
+        // Only the days with money in another currency need their rates (kept once asked for, ADR 0019), and those
+        // with spending in a category whose budget is in another one (I-041)
+        var foreign = plan?.Categories.Where(line => line.Currency is not null && line.Currency != currency)
+            .ToDictionary(line => line.CategoryId, line => line.Currency!) ?? [];
         var ratesOf = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>();
-        foreach (var day in spending.Concat(income).Where(row => row.Currency != currency).Select(row => row.Date)
+        foreach (var day in spending.Concat(income)
+                     .Where(row => row.Currency != currency ||
+                                   (foreign.TryGetValue(row.CategoryId, out var code) && code != row.Currency))
+                     .Select(row => row.Date)
                      .Distinct())
         {
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
@@ -75,6 +81,7 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         }
 
         var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
+        var lineRates = await LineRates.TodayAsync(rates, clock, foreign.Values, currency, cancellationToken);
         return BudgetBuilder.Build(
             month,
             currency,
@@ -86,7 +93,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             ratesOf,
             jars,
             Money.Whole(savedIntoJars),
-            jarRates.ByCurrency);
+            jarRates.ByCurrency,
+            lineRates);
     }
 
     /// <summary>
@@ -228,14 +236,25 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             plan => plan.SetGroup(groupId, amount),
             cancellationToken);
 
-    public Task<BudgetResult> SetCategoryAsync(
-        Guid userId, DateOnly month, Guid categoryId, decimal? amount, CancellationToken cancellationToken) =>
-        ChangeAsync(
+    public async Task<BudgetResult> SetCategoryAsync(
+        Guid userId,
+        DateOnly month,
+        Guid categoryId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken)
+    {
+        // Kept in another currency only when it is another than the month's (I-041)
+        var report = await ReportCurrencyOfAsync(userId, cancellationToken);
+        var kept = currency == report ? null : currency;
+        return await ChangeAsync(
             userId,
             month,
             shapes => shapes.Any(shape => shape.CategoryIds.Contains(categoryId)),
-            plan => plan.SetCategory(categoryId, amount),
-            cancellationToken);
+            plan => plan.SetCategory(categoryId, amount, kept),
+            cancellationToken,
+            categoryCurrency: amount is null ? null : kept);
+    }
 
     public async Task<BudgetResult> SetJarAsync(
         Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken)
@@ -280,8 +299,9 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
 
     /// <summary>
     /// Changes one line of the month's plan, planning the month (empty) first if it wasn't; refused when it makes a
-    /// level hold more than it may (F-033). Jars in other currencies count at today's NBU rate (I-039); planning one
-    /// without a rate today is refused.
+    /// level hold more than it may (F-033). Jars (I-039) and categories' budgets (I-041) in other currencies count at
+    /// today's NBU rate; planning one without a rate today is refused (<paramref name="categoryCurrency"/>: the currency
+    /// a category's budget is set in).
     /// </summary>
     private async Task<BudgetResult> ChangeAsync(
         Guid userId,
@@ -289,7 +309,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         Func<IReadOnlyList<BudgetGroupShape>, bool> exists,
         Action<BudgetMonth> change,
         CancellationToken cancellationToken,
-        Guid? jarId = null)
+        Guid? jarId = null,
+        string? categoryCurrency = null)
     {
         month = BudgetMonth.FirstDayOf(month);
         var shapes = BudgetBuilder.ShapesOf(await ExpenseGroupsAsync(userId, cancellationToken));
@@ -305,15 +326,27 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             dbContext.BudgetMonths.Add(plan);
         }
 
-        var jarRates = await JarRatesAsync(userId, await ReportCurrencyOfAsync(userId, cancellationToken), cancellationToken);
-        var before = plan.PlanAt(jarRates.ForRules);
+        var currency = await ReportCurrencyOfAsync(userId, cancellationToken);
+        var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
+        var lineRates = await LineRates.TodayAsync(
+            rates,
+            clock,
+            plan.Categories.Select(line => line.Currency).Append(categoryCurrency).OfType<string>(),
+            currency,
+            cancellationToken);
+        var before = plan.PlanAt(jarRates.ForRules, lineRates);
         change(plan);
         if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
         }
 
-        if (plan.PlanAt(jarRates.ForRules).WorseThan(before, shapes) is { } overflow)
+        if (categoryCurrency is not null && !lineRates.ContainsKey(categoryCurrency))
+        {
+            return new BudgetResult(BudgetOutcome.NoRate);
+        }
+
+        if (plan.PlanAt(jarRates.ForRules, lineRates).WorseThan(before, shapes) is { } overflow)
         {
             return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }

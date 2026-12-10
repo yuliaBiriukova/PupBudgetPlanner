@@ -24,6 +24,7 @@ export function familyMonth(month: string, { andriyKeeps = false } = {}): Family
     jars: [],
     saved: { leftOfBudgets: 0, net: 0, intoJars: 0 },
     jarRates: {},
+    lineRates: {},
     groups: [
       {
         id: 'g-home',

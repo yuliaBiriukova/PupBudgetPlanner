@@ -46,7 +46,10 @@ public sealed class BudgetMonth
         {
             started.Categories.Add(new CategoryBudget
             {
-                BudgetMonthId = started.Id, CategoryId = category.CategoryId, Amount = category.Amount,
+                BudgetMonthId = started.Id,
+                CategoryId = category.CategoryId,
+                Amount = category.Amount,
+                Currency = category.Currency,
             });
         }
 
@@ -63,18 +66,24 @@ public sealed class BudgetMonth
 
     public static DateOnly FirstDayOf(DateOnly day) => new(day.Year, day.Month, 1);
 
-    /// <summary>The plan as the rules see it, every jar in the month's currency.</summary>
+    /// <summary>The plan as the rules see it, every jar and category in the month's currency.</summary>
     public BudgetPlan Plan => PlanAt(new Dictionary<Guid, decimal>());
 
     /// <summary>
     /// The plan as the rules see it, a jar in another currency converted by its <paramref name="jarRates"/> (units of the
-    /// month's currency for one of the jar's, I-039); a jar without one is in the month's currency.
+    /// month's currency for one of the jar's, I-039); a jar without one is in the month's currency. A category's budget
+    /// in another currency (I-041) is converted by <paramref name="lineRates"/> (units of the month's currency for one
+    /// of each other currency, by code), counting as nothing without one.
     /// </summary>
-    public BudgetPlan PlanAt(IReadOnlyDictionary<Guid, decimal> jarRates) => new(
+    public BudgetPlan PlanAt(
+        IReadOnlyDictionary<Guid, decimal> jarRates, IReadOnlyDictionary<string, decimal>? lineRates = null) => new(
         Total,
         Groups.ToDictionary(group => group.GroupId, group => group.Amount),
-        Categories.ToDictionary(category => category.CategoryId, category => category.Amount),
-        Jars.ToDictionary(jar => jar.JarId, jar => jar.Amount * jarRates.GetValueOrDefault(jar.JarId, 1m)));
+        Categories.ToDictionary(
+            category => category.CategoryId,
+            category => CategoryBudget.InMonth(category.Amount, category.Currency, lineRates)),
+        Jars.ToDictionary(jar => jar.JarId, jar => jar.Amount * jarRates.GetValueOrDefault(jar.JarId, 1m)),
+        CategoryBudget.ForeignOf(Categories.Select(category => (category.CategoryId, category.Amount, category.Currency))));
 
     /// <summary>Sets what the month plans for a jar (F-034); none takes the jar out of the plan.</summary>
     public void SetJar(Guid jarId, decimal? amount)
@@ -133,8 +142,11 @@ public sealed class BudgetMonth
         }
     }
 
-    /// <summary>Sets a category's budget; none removes it.</summary>
-    public void SetCategory(Guid categoryId, decimal? amount)
+    /// <summary>
+    /// Sets a category's budget, in <paramref name="currency"/> when it is another than the month's (I-041; none: the
+    /// month's); no amount removes it.
+    /// </summary>
+    public void SetCategory(Guid categoryId, decimal? amount, string? currency = null)
     {
         var current = Categories.FirstOrDefault(category => category.CategoryId == categoryId);
         if (amount is null)
@@ -151,12 +163,13 @@ public sealed class BudgetMonth
         {
             Categories.Add(new CategoryBudget
             {
-                BudgetMonthId = Id, CategoryId = categoryId, Amount = Money.Whole(amount.Value),
+                BudgetMonthId = Id, CategoryId = categoryId, Amount = Money.Whole(amount.Value), Currency = currency,
             });
         }
         else
         {
             current.Amount = Money.Whole(amount.Value);
+            current.Currency = currency;
         }
     }
 }
@@ -191,5 +204,34 @@ public sealed class CategoryBudget
 
     public Guid CategoryId { get; init; }
 
+    /// <summary>In <see cref="Currency"/>.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>
+    /// The currency the budget is kept in when it is another than the month's ("rent in dollars", I-041); none: the
+    /// month's.
+    /// </summary>
+    public string? Currency { get; set; }
+
+    /// <summary>
+    /// An amount kept in <paramref name="currency"/> in the month's currency by <paramref name="lineRates"/>: as it is
+    /// in the month's own (no currency, or no rate needed), nothing in a currency without a rate.
+    /// </summary>
+    internal static decimal InMonth(decimal amount, string? currency, IReadOnlyDictionary<string, decimal>? lineRates) =>
+        currency is null ? amount
+        : lineRates is not null && lineRates.TryGetValue(currency, out var rate) ? amount * rate
+        : lineRates is null ? amount
+        : 0;
+
+    /// <summary>The lines kept in another currency than the month's, by their key; none when there are none.</summary>
+    internal static IReadOnlyDictionary<Guid, ForeignBudget>? ForeignOf(
+        IEnumerable<(Guid Key, decimal Amount, string? Currency)> lines)
+    {
+        var foreign = lines.Where(line => line.Currency is not null)
+            .ToDictionary(line => line.Key, line => new ForeignBudget(line.Amount, line.Currency!));
+        return foreign.Count == 0 ? null : foreign;
+    }
 }
+
+/// <summary>A category's budget as it is kept in another currency than the month's (I-041): <c>$1 000</c>.</summary>
+public sealed record ForeignBudget(decimal Amount, string Currency);

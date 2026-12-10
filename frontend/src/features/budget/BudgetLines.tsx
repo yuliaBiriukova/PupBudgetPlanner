@@ -5,20 +5,37 @@ import { Link } from 'react-router';
 import { cx } from '../../shared/ui/cx';
 import { useWhose } from '../family/whose';
 import { leftFor, linesOf, moneyIn, thisMonth, tightest, type LeftFor } from './budget';
+import { today } from '../transactions/days';
+import { nbuRate } from '../transactions/exchange';
+import { ratesQuery } from '../transactions/transactionsApi';
 import { familyMonthQuery, monthBudgetQuery, type PlanScope } from './budgetApi';
 import classes from './Budget.module.css';
 import { Bar } from './parts';
 import f from './FamilyBudget.module.css';
 import r from './Reminder.module.css';
 
-/** `1 095 ₴ left` or `607 ₴ over`. */
+/** `1 095 ₴ left` or `607 ₴ over`; in another currency when given (a budget in dollars, I-041). */
 function useLeftText(currency: string) {
   const { t } = useTranslation();
-  const money = moneyIn(currency);
-  return (left: number) =>
-    left < 0
+  return (left: number, inCurrency: string = currency) => {
+    const money = moneyIn(inCurrency);
+    return left < 0
       ? t('budget.amount.over', { amount: money(-left) })
       : t('budget.amount.left', { amount: money(left) });
+  };
+}
+
+/**
+ * The typed amount, in the account's `from` currency, in a budget's `to` (I-041: a hryvnia expense against rent in
+ * dollars) at today's NBU rate; as it is when either is unknown or there is no rate.
+ */
+function useInCurrency() {
+  const rates = useQuery(ratesQuery(today()));
+  return (amount: number, from: string | undefined, to: string) => {
+    if (!from || from === to || !rates.data) return amount;
+    const rate = nbuRate(from, to, rates.data.rates);
+    return rate == null ? amount : amount * rate;
+  };
 }
 
 /**
@@ -31,11 +48,14 @@ function useLeftText(currency: string) {
 export function AmountLeft({
   categoryId,
   amount,
+  currency,
   date,
   adding,
 }: {
   categoryId: string | null;
   amount: number;
+  /** The account's currency: the amount is converted for a budget in another one (I-041). */
+  currency?: string;
   /** The form's day: its month's budget. */
   date: string;
   adding: boolean;
@@ -45,8 +65,12 @@ export function AmountLeft({
   const { lens } = useWhose();
   const { data } = useQuery(monthBudgetQuery(month));
   const family = useQuery({ ...familyMonthQuery(month), enabled: lens });
+  const inCurrency = useInCurrency();
   if (!categoryId) return null;
-  const adds = adding ? Math.max(0, amount) : 0;
+  const typed = adding ? Math.max(0, amount) : 0;
+  /** What this one adds to a plan's line, in its currency. */
+  const addsTo = (left: LeftFor, planCurrency: string) =>
+    inCurrency(typed, currency, left.currency ?? planCurrency);
   const familyData = lens && family.data?.inFamily ? family.data.month : undefined;
   const theirs = familyData?.planned ? leftFor(linesOf(familyData), categoryId) : null;
   const own = data?.planned ? leftFor(linesOf(data), categoryId) : null;
@@ -63,11 +87,16 @@ export function AmountLeft({
           <LeftLine
             whose={t('budget.family.formYours', { name: mine.name })}
             left={mine}
-            adds={adds}
-            currency={data.currency}
+            adds={addsTo(mine, data.currency)}
+            currency={mine.currency ?? data.currency}
           />
         )}
-        <LeftLine whose={familyName} left={theirs} adds={adds} currency={familyData.currency} />
+        <LeftLine
+          whose={familyName}
+          left={theirs}
+          adds={addsTo(theirs, familyData.currency)}
+          currency={theirs.currency ?? familyData.currency}
+        />
       </div>
     );
   }
@@ -80,7 +109,12 @@ export function AmountLeft({
         : t('budget.form.total');
   return (
     <div className={r.leftLine} aria-live="polite" data-testid="amount-left">
-      <LeftLine whose={whose} left={own} adds={adds} currency={data.currency} />
+      <LeftLine
+        whose={whose}
+        left={own}
+        adds={addsTo(own, data.currency)}
+        currency={own.currency ?? data.currency}
+      />
     </div>
   );
 }
@@ -180,7 +214,7 @@ export function BudgetSummary({ month, scope = 'me' }: { month: string; scope?: 
         <span key={c.id} className={r.summaryRow} data-testid="budget-summary-row">
           <span>{c.name}</span>
           <span className={cx(classes.num, (c.left ?? 0) < 0 ? classes.over : classes.dim)}>
-            {leftText(c.left ?? 0)}
+            {leftText(c.left ?? 0, c.currency ?? lines.currency)}
           </span>
         </span>
       ))}

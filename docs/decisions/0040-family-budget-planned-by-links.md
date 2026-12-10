@@ -34,7 +34,8 @@ own ids. The page and the quick-add form then work as for a person's plan; each 
   (`family_departure_categories`), since leaving clears their links (ADR 0039). Their expenses until the day they left
   still count, shown as "(left the family)".
 - **Currency** (point 2): the family owner's report currency. A picker for a separate family currency was in Q-017
-  but not in the approved prototype, so it isn't built (Q-019).
+  but not in the approved prototype, so it isn't built; instead a category's budget can be kept in its own currency
+  (Q-019, I-041: "rent in dollars"), as in a person's plan (ADR 0037).
 
 **Changing it.** Anyone in the family plans and changes it (point 1), through `api/budget/family` (start, total,
 groups, categories), with F-033's rules on what may hold more than what, checked by links. The first change of a month

@@ -5,9 +5,10 @@ namespace PupBudgetPlanner.Application.Budgets;
 
 /// <summary>
 /// A category on the Budget page: its budget this month (none without one) and what was spent on it, in the report
-/// currency. Hidden categories come only when they have a budget or spending.
+/// currency, or in <paramref name="Currency"/> when its budget is kept in another one (I-041: "rent in dollars", each
+/// expense at the NBU rate of its day). Hidden categories come only when they have a budget or spending.
 /// </summary>
-public sealed record BudgetCategoryLine(Guid Id, string Name, decimal? Budget, decimal Spent);
+public sealed record BudgetCategoryLine(Guid Id, string Name, decimal? Budget, decimal Spent, string? Currency = null);
 
 /// <summary>
 /// An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
@@ -55,7 +56,8 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// shown (ADR 0018). <paramref name="Income"/> is the month's income, <paramref name="Jars"/> its plan for jars, in the
 /// plan's order, and <paramref name="Saved"/> its saved money (F-034). <paramref name="JarRates"/>: units of the month's
 /// currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
-/// without a rate isn't listed.
+/// without a rate isn't listed. <paramref name="LineRates"/>: the same for the currencies its categories' budgets are
+/// kept in (I-041); the groups and the total count those budgets at these rates.
 /// </summary>
 public sealed record MonthBudget(
     string Month,
@@ -69,10 +71,15 @@ public sealed record MonthBudget(
     decimal Income,
     IReadOnlyList<BudgetJarLine> Jars,
     SavedMoney Saved,
-    IReadOnlyDictionary<string, decimal> JarRates);
+    IReadOnlyDictionary<string, decimal> JarRates,
+    IReadOnlyDictionary<string, decimal> LineRates);
 
-/// <summary>Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it.</summary>
-public sealed record SetBudgetRequest(string Month, decimal? Amount);
+/// <summary>
+/// Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it. A category's budget may be kept
+/// in another <paramref name="Currency"/> than the month's (I-041); none, or the month's, is the month's. The total and
+/// a group's budget are always in the month's.
+/// </summary>
+public sealed record SetBudgetRequest(string Month, decimal? Amount, string? Currency = null);
 
 /// <summary>
 /// Plans <paramref name="Month"/>: with <paramref name="CopyLast"/> as a copy of the last planned month before it (all
@@ -96,7 +103,10 @@ public enum BudgetOutcome
     /// <summary>The month has no plan to delete.</summary>
     NotPlanned,
 
-    /// <summary>No NBU rate today for the jar's currency, to check it against the month's total (I-039).</summary>
+    /// <summary>
+    /// No NBU rate today for the jar's (I-039) or the category budget's (I-041) currency, to check it against the levels
+    /// above.
+    /// </summary>
     NoRate,
 
     /// <summary>The person isn't in a family, so there is no family's budget (F-036).</summary>
@@ -126,8 +136,14 @@ public interface IBudgetService
     Task<BudgetResult> SetGroupAsync(
         Guid userId, DateOnly month, Guid groupId, decimal? amount, CancellationToken cancellationToken);
 
+    /// <summary>A category's budget, in <paramref name="currency"/> when another than the month's (I-041).</summary>
     Task<BudgetResult> SetCategoryAsync(
-        Guid userId, DateOnly month, Guid categoryId, decimal? amount, CancellationToken cancellationToken);
+        Guid userId,
+        DateOnly month,
+        Guid categoryId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// What the month plans for an open jar, in the jar's currency (F-034, I-039); within the total at today's rate.

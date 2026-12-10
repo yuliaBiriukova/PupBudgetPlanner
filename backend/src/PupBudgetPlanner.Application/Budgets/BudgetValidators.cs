@@ -3,6 +3,7 @@ using FluentValidation;
 using PupBudgetPlanner.Application.Accounts;
 using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain;
+using PupBudgetPlanner.Domain.Accounts;
 
 namespace PupBudgetPlanner.Application.Budgets;
 
@@ -46,6 +47,8 @@ public sealed class SetBudgetRequestValidator : AbstractValidator<SetBudgetReque
             .WithMessage("The budget is too big.")
             .OverridePropertyName(nameof(SetBudgetRequest.Amount))
             .When(r => r.Amount is not null);
+        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.")
+            .When(r => r.Currency is not null);
     }
 }
 

@@ -6,8 +6,19 @@ import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
-import { monthWithSpendingOutsideThePlan, notPlannedMonth, plannedMonth } from './budgetTestData';
+import {
+  monthWithRentInDollars,
+  monthWithSpendingOutsideThePlan,
+  notPlannedMonth,
+  plannedMonth,
+} from './budgetTestData';
+import { formatMoney } from '../../shared/format/money';
+import { OVERVIEW } from '../accounts/accountsTestData';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+
+/** An amount as the page reads to a test: the no-break spaces as plain ones. */
+const shown = (value: number, currency: string) =>
+  formatMoney(value, currency).replace(/\u00a0/g, ' ');
 
 const month = thisMonth();
 const last = shiftMonth(month, -1);
@@ -178,6 +189,54 @@ describe('the Budget page', () => {
     expect(sent).toEqual([
       { url: '/api/budget/categories/c-eating', body: { month, amount: 3_000 } },
     ]);
+  });
+
+  it('shows a category’s budget in dollars in dollars, with the hryvnias at today’s rate (I-041)', async () => {
+    useBudget(monthWithRentInDollars);
+    renderApp('/budget');
+
+    const home = await screen.findByRole('region', { name: 'Home expenses' }, LOADED);
+    const rent = within(home).getByRole('button', { name: /^Rent/ });
+    expect(rent).toHaveTextContent(`${shown(150, 'USD')} left`);
+    expect(rent).toHaveTextContent(
+      `${shown(350, 'USD')} of ${shown(500, 'USD')} ≈ ${shown(20_675, 'UAH')}`,
+    );
+  });
+
+  it('plans a category in dollars: the currency beside the amount, the hryvnias under it (I-041)', async () => {
+    const sent = useBudget(plannedMonth);
+    server.use(
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW)),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: month,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.35 }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const home = await screen.findByRole('region', { name: 'Home expenses' }, LOADED);
+    await user.click(
+      within(home).getByRole('button', { name: 'Budget for another Home expenses category' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'New budget in Home expenses' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Bills' }));
+    await user.type(within(dialog).getByRole('textbox'), '100');
+    await user.click(within(dialog).getByRole('button', { name: /^Currency/ }));
+    await user.click(await screen.findByRole('button', { name: /^USD/, hidden: true }, LOADED));
+    expect(
+      await within(dialog).findByText(`≈ ${shown(4_135, 'UAH')} at today’s NBU rate`),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/categories/c-bills', body: { month, amount: 100, currency: 'USD' } },
+      ]);
+    });
   });
 
   it('starts a month not planned from the last one', async () => {

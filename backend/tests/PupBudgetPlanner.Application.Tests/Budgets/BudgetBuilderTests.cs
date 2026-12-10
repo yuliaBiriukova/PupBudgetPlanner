@@ -232,4 +232,58 @@ public sealed class BudgetBuilderTests
         budget.JarRates.Should().Equal(jarRates);
         budget.Saved.IntoJars.Should().Be(4_135);
     }
+
+    [Fact]
+    public void A_categorys_budget_in_dollars_shows_in_dollars_with_whats_spent_at_each_days_rate()
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(30_000);
+        plan.SetCategory(Spotify.Id, 50, "USD");
+        var spending = new BudgetSpending[]
+        {
+            new(November2, "UAH", Spotify.Id, 415),
+            new(November2, "USD", Spotify.Id, 5),
+        };
+        var today = new Dictionary<string, decimal> { ["USD"] = 42m };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, plan, null, spending, [], Rates, [], 0, null, today);
+
+        var subscriptions = budget.Groups.Single(group => group.Id == Subscriptions.Id);
+        subscriptions.Categories.Should().ContainSingle().Which.Should()
+            .Be(new BudgetCategoryLine(Spotify.Id, "Spotify", 50, 15, "USD"));
+        // The group and the month count in hryvnias, the budget at today's rate
+        subscriptions.Spent.Should().Be(415 + 5 * 41.5m);
+        budget.Spent.Should().Be(415 + 5 * 41.5m);
+        budget.LineRates.Should().Equal(today);
+        budget.Saved.LeftOfBudgets.Should().Be(Money(50 * 42 - (415 + 5 * 41.5m)));
+        budget.RatesMissing.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Spending_in_a_dollar_budget_on_a_day_without_rates_is_left_out_and_said_so()
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetCategory(Food.Id, 300, "USD");
+
+        var budget = BudgetBuilder.Build(
+            November,
+            "UAH",
+            Groups,
+            plan,
+            null,
+            [new BudgetSpending(November3, "UAH", Food.Id, 4_200)],
+            [],
+            Rates,
+            [],
+            0,
+            null,
+            new Dictionary<string, decimal> { ["USD"] = 42m });
+
+        budget.Groups.Single(group => group.Id == DailyLiving.Id).Categories
+            .Single(category => category.Id == Food.Id).Should().BeEquivalentTo(new { Budget = 300m, Spent = 0m, Currency = "USD" });
+        budget.RatesMissing.Should().BeTrue();
+    }
+
+    private static decimal Money(decimal amount) => PupBudgetPlanner.Domain.Money.Whole(amount);
 }

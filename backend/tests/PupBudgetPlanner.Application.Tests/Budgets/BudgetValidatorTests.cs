@@ -33,6 +33,15 @@ public sealed class BudgetValidatorTests
         monthValidator.Validate(new BudgetMonthQuery(month)).IsValid.Should().BeFalse();
 
     [Theory]
+    [InlineData(null, true)]
+    [InlineData("USD", true)]
+    [InlineData("UAH", true)]
+    [InlineData("usd", false)]
+    [InlineData("XYZ", false)]
+    public void A_budgets_currency_is_none_or_one_from_the_list(string? currency, bool valid) =>
+        setValidator.Validate(new SetBudgetRequest("2026-11", 1_000, currency)).IsValid.Should().Be(valid);
+
+    [Theory]
     [InlineData(null)]
     [InlineData(1)]
     [InlineData(50_000)]

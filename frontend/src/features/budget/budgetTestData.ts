@@ -23,6 +23,7 @@ export function plannedMonth(month: string): MonthBudget {
     saved: { leftOfBudgets: 16_018, net: 52_000 - 31_482, intoJars: 0 },
     // I-039: the person's dollar jar at today's rate
     jarRates: { USD: 41.35 },
+    lineRates: {},
     groups: [
       {
         id: 'g-home',
@@ -119,5 +120,29 @@ export function notPlannedMonth(month: string, startFrom: string | null): MonthB
       budget: null,
       categories: group.categories.map((category) => ({ ...category, budget: null })),
     })),
+  };
+}
+
+/**
+ * The planned month with Rent planned in dollars (I-041): $500, $350 spent (each expense at its day's rate), counted in
+ * Home expenses at today's 41.35 ₴: 20 675 ₴.
+ */
+export function monthWithRentInDollars(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  return {
+    ...planned,
+    lineRates: { USD: 41.35 },
+    groups: planned.groups.map((group) =>
+      group.id === 'g-home'
+        ? {
+            ...group,
+            categories: group.categories.map((category) =>
+              category.id === 'c-rent'
+                ? { ...category, budget: 500, spent: 350, currency: 'USD' }
+                : category,
+            ),
+          }
+        : group,
+    ),
   };
 }

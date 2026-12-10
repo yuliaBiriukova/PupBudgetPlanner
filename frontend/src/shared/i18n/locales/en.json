@@ -1125,6 +1125,7 @@
     },
     "line": {
       "of": "{{spent}} of {{budget}}",
+      "ofAbout": "{{spent}} of {{budget}} ≈ {{about}}",
       "noBudget": "No budget",
       "sumNote": "its categories’ budgets",
       "unbudgeted": "+ {{amount}} in categories without a budget",
@@ -1185,7 +1186,11 @@
       "overGroup": "Its categories add up to {{inside}}, {{over}} more than {{group}}’s {{budget}}.",
       "overTotal": "The groups add up to {{inside}}, {{over}} more than the month’s {{budget}}.",
       "overTotalJars": "The groups and jars add up to {{inside}}, {{over}} more than the month’s {{budget}}.",
-      "saveError": "Couldn’t save the budget. Check the connection and try again."
+      "saveError": "Couldn’t save the budget. Check the connection and try again.",
+      "currency": "Currency",
+      "inMonth": "≈ {{amount}} at today’s NBU rate",
+      "noRate": "No NBU rate for {{currency}} today: pick another currency or try later.",
+      "noRateSave": "There is no NBU rate for this currency today. Try again later."
     },
     "banner": {
       "text": "<b>{{month}} has no budget yet.</b> Start from {{from}}’s plan and change what you need.",

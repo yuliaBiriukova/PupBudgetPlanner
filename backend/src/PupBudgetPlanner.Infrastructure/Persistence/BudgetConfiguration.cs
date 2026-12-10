@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PupBudgetPlanner.Domain.Accounts;
 using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Families;
@@ -48,6 +49,7 @@ internal sealed class CategoryBudgetConfiguration : IEntityTypeConfiguration<Cat
         builder.ToTable("category_budgets");
         builder.HasKey(category => new { category.BudgetMonthId, category.CategoryId });
         builder.Property(category => category.Amount).HasPrecision(18, 2);
+        builder.Property(category => category.Currency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
 
         // A deleted category (only one without transactions can be, F-029) takes its budgets with it
         builder.HasOne<Category>().WithMany().HasForeignKey(category => category.CategoryId)
@@ -94,6 +96,7 @@ internal sealed class FamilyCategoryBudgetConfiguration : IEntityTypeConfigurati
         builder.ToTable("family_category_budgets");
         builder.HasKey(category => new { category.FamilyBudgetMonthId, category.CategoryLink });
         builder.Property(category => category.Amount).HasPrecision(18, 2);
+        builder.Property(category => category.Currency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
     }
 }
 

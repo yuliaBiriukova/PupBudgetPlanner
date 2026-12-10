@@ -11,16 +11,23 @@ interface PickerProps {
   settings?: boolean;
   /** The Reports page's look: a filter pill with the code (F-022). */
   pill?: boolean;
+  /** Beside a budget's amount (I-041): narrow, the code only. */
+  codeOnly?: boolean;
 }
 
 /** A currency field with its list (F-016): a dropdown on the desktop, a sheet on the phone. */
-function Picker({ value: start = 'UAH', settings = false, pill = false }: PickerProps) {
+function Picker({
+  value: start = 'UAH',
+  settings = false,
+  pill = false,
+  codeOnly = false,
+}: PickerProps) {
   const [value, setValue] = useState(start);
   const other = !['UAH', 'USD', 'EUR'].includes(value);
   return (
     <div
       style={{
-        maxWidth: 480,
+        maxWidth: codeOnly ? 150 : 480,
         padding: 16,
         display: pill ? 'flex' : undefined,
         justifyContent: 'flex-end',
@@ -37,6 +44,7 @@ function Picker({ value: start = 'UAH', settings = false, pill = false }: Picker
         yours={['UAH', 'PLN', 'USD']}
         sheetTitle={settings ? 'Report currency' : 'Currency'}
         pill={pill}
+        codeOnly={codeOnly}
       />
     </div>
   );
@@ -56,6 +64,20 @@ type Story = StoryObj<typeof meta>;
 
 /** As in the account form. */
 export const Field: Story = {};
+
+/** Narrow, beside a category budget's amount (I-041): the code only. */
+export const CodeOnly: Story = { args: { codeOnly: true, value: 'USD' } };
+
+/** Its list on the desktop: as wide as the pill's, under the field's right edge, not squeezed to the field (I-041). */
+export const CodeOnlyOpen: Story = {
+  args: { codeOnly: true, value: 'USD' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /Currency/ }));
+    const search = await screen.findByLabelText('Search currencies');
+    await expect(search.closest('[role="dialog"]')?.getBoundingClientRect().width).toBe(300);
+  },
+};
 
 export const SettingsPlaceholder: Story = { args: { settings: true } };
 
