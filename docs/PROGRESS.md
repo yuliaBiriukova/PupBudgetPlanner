@@ -2,6 +2,19 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-10 (B-031: ASP.NET Core security update)
+
+**Done**
+- CI's Backend and E2E jobs went red on PR #129 with no change of ours: GitHub published GHSA-47j5-f64q-w7xc
+  (CVE-2026-136581, an ASP.NET Core denial of service) for 10.0.0 – 10.0.15, and NuGet's audit warning (NU1902) is an
+  error in our build. The owner approved the fix ("Approved, build it").
+- The Microsoft packages on 10.0.14 (Identity, Google sign-in, OpenAPI, Data Protection, EF Core) moved to 10.0.16
+  together. The restore passes the audit, the build has no warnings, all 782 backend unit tests pass; CI runs E2E.
+- No test data was made.
+
+**Next**
+- Merge develop into I-041 (PR #129) once this is merged, so its CI is green again.
+
 ## 2026-12-10 (I-041: a category's budget in another currency)
 
 **Done**
