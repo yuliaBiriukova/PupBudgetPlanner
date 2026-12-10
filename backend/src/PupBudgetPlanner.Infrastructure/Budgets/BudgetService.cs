@@ -4,9 +4,9 @@ using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain;
 using PupBudgetPlanner.Domain.Categories;
-using PupBudgetPlanner.Domain.ExchangeRates;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Domain.Transactions;
+using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Budgets;
@@ -66,7 +66,7 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                 from move in dbContext.JarMoves.AsNoTracking()
                 join jar in dbContext.Jars on move.JarId equals jar.Id
                 join account in dbContext.Accounts on move.AccountId equals account.Id
-                where jar.UserId == userId && move.Kind == JarMoveKind.SavedMoney && move.Month == month
+                where account.UserId == userId && move.Kind == JarMoveKind.SavedMoney && move.Month == month
                 select new { Move = move, JarCurrency = jar.Currency, AccountCurrency = account.Currency })
             .ToListAsync(cancellationToken);
         // In the month's currency (I-039); a jar and an account both in another one need the rates of the day
@@ -98,88 +98,29 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
     }
 
     /// <summary>
-    /// Today's NBU rates for the person's jars in other currencies than <paramref name="currency"/> (I-039): units of it
-    /// for one of each, by currency and by jar; a jar whose currency has no rate is in <see cref="JarRates.Missing"/>.
+    /// Today's NBU rates for the person's jars in other currencies than <paramref name="currency"/> (I-039). The family's
+    /// jars too (F-037): the month's saved money goes into them as well.
     /// </summary>
     private async Task<JarRates> JarRatesAsync(Guid userId, string currency, CancellationToken cancellationToken)
     {
-        var jars = await dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jar.Currency != currency)
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
+            .Where(jar => jar.Currency != currency)
             .Select(jar => new { jar.Id, jar.Currency })
             .ToListAsync(cancellationToken);
-        if (jars.Count == 0)
-        {
-            return new JarRates(new Dictionary<string, decimal>(), new Dictionary<Guid, decimal>(), new HashSet<Guid>());
-        }
-
-        var day = (await rates.RatesOnAsync(Kyiv.Today(clock), cancellationToken)).ToUah;
-        var byCurrency = new Dictionary<string, decimal>();
-        foreach (var other in jars.Select(jar => jar.Currency).Distinct())
-        {
-            if (Conversion.Rate(other, currency, day) is { } rate)
-            {
-                byCurrency[other] = rate;
-            }
-        }
-
-        return new JarRates(
-            byCurrency,
-            jars.Where(jar => byCurrency.ContainsKey(jar.Currency))
-                .ToDictionary(jar => jar.Id, jar => byCurrency[jar.Currency]),
-            jars.Where(jar => !byCurrency.ContainsKey(jar.Currency)).Select(jar => jar.Id).ToHashSet());
-    }
-
-    /// <param name="ByCurrency">Units of the month's currency for one of each other currency.</param>
-    /// <param name="ByJar">The same by jar; for the total's rule.</param>
-    /// <param name="Missing">Jars in a currency without a rate today.</param>
-    private sealed record JarRates(
-        IReadOnlyDictionary<string, decimal> ByCurrency,
-        IReadOnlyDictionary<Guid, decimal> ByJar,
-        IReadOnlySet<Guid> Missing)
-    {
-        /// <summary>
-        /// For the total's rule: a jar without a rate counts as nothing both before and after a change, so it neither
-        /// blocks other lines nor slips in (planning it is refused, <see cref="BudgetOutcome.NoRate"/>).
-        /// </summary>
-        public IReadOnlyDictionary<Guid, decimal> ForRules =>
-            ByJar.Concat(Missing.Select(id => KeyValuePair.Create(id, 0m))).ToDictionary();
+        return await JarPlanLines.RatesAsync(
+            rates, clock, jars.Select(jar => (jar.Id, jar.Currency)).ToList(), currency, cancellationToken);
     }
 
     /// <summary>The month's plan for jars, in the order they were planned (F-034), with what went in that month.</summary>
-    private async Task<IReadOnlyList<BudgetJarLine>> JarLinesAsync(
-        BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken)
-    {
-        if (plan is null || plan.Jars.Count == 0)
-        {
-            return [];
-        }
-
-        var ids = plan.Jars.Select(line => line.JarId).ToList();
-        var jars = await dbContext.Jars.AsNoTracking().Where(jar => ids.Contains(jar.Id))
-            .ToDictionaryAsync(jar => jar.Id, cancellationToken);
-        var setAside = await dbContext.JarMoves.AsNoTracking()
-            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last)
-            .GroupBy(move => move.JarId)
-            .Select(moves => new { JarId = moves.Key, Amount = moves.Sum(move => move.Amount) })
-            .ToDictionaryAsync(row => row.JarId, row => row.Amount, cancellationToken);
-        return plan.Jars
-            .Where(line => jars.ContainsKey(line.JarId))
-            .OrderBy(line => line.Order)
-            .Select(line =>
-            {
-                var jar = jars[line.JarId];
-                return new BudgetJarLine(
-                    jar.Id,
-                    jar.Name,
-                    jar.Icon,
-                    jar.Color,
-                    jar.Currency,
-                    line.Amount,
-                    setAside.GetValueOrDefault(jar.Id),
-                    jar.IsClosed);
-            })
-            .ToList();
-    }
+    private Task<IReadOnlyList<BudgetJarLine>> JarLinesAsync(
+        BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
+        JarPlanLines.LinesAsync(
+            dbContext,
+            plan?.Jars.Select(line => new PlannedJar(line.JarId, line.Amount, line.Order)).ToList() ?? [],
+            month,
+            last,
+            cancellationToken);
 
     public async Task<BudgetResult> StartAsync(
         Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken)
@@ -284,7 +225,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
 
     private Task<List<Jar>> OpenJarsAsync(Guid userId, string? currency, CancellationToken cancellationToken) =>
         dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jar.ClosedAt == null && (currency == null || jar.Currency == currency))
+            .Where(jar => jar.UserId == userId && jar.FamilyId == null && jar.ClosedAt == null &&
+                          (currency == null || jar.Currency == currency))
             .ToListAsync(cancellationToken);
 
     public async Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken)

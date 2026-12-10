@@ -16,7 +16,7 @@ public sealed class JarsControllerTests
     private static readonly Guid Account = Guid.CreateVersion7();
 
     private static readonly JarItem Car = new(
-        JarId, "Car", JarIcon.Car, JarColor.Blue, "UAH", 400_000, "2027-12", null, 5_000, [], [], null, 5_000, null);
+        JarId, "Car", JarIcon.Car, JarColor.Blue, "UAH", 400_000, "2027-12", null, 5_000, [], [], null, 5_000, null, null);
 
     private static readonly SaveJarRequest Request = new("Car", JarIcon.Car, JarColor.Blue, "UAH", 400_000, "2027-12", null);
 
@@ -117,5 +117,28 @@ public sealed class JarsControllerTests
 
         result.Should().BeAssignableTo<ObjectResult>().Which.Value.Should().BeOfType<ValidationProblemDetails>()
             .Which.Errors.Should().ContainKey("parts");
+    }
+
+    [Fact]
+    public async Task A_jar_shared_with_the_family_is_answered_as_it_is_now()
+    {
+        jars.ShareAsync(Person, JarId, Arg.Any<CancellationToken>()).Returns(new JarResult(JarOutcome.Done, Car));
+
+        var result = await controller.Share(JarId, CancellationToken.None);
+
+        result.Result.Should().BeOfType<OkObjectResult>().Which.Value.Should().Be(Car);
+    }
+
+    [Theory]
+    [InlineData(JarOutcome.NoFamily)]
+    [InlineData(JarOutcome.OthersMoney)]
+    [InlineData(JarOutcome.AlreadySo)]
+    public async Task Whose_a_jar_is_changes_only_when_it_can(JarOutcome outcome)
+    {
+        jars.MakeOwnAsync(Person, JarId, Arg.Any<CancellationToken>()).Returns(new JarResult(outcome));
+
+        var result = await controller.MakeMine(JarId, CancellationToken.None);
+
+        result.Result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
     }
 }

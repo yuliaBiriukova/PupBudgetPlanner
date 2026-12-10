@@ -87,8 +87,65 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
         var people = await PeopleAsync(userId, family, spending.Select(row => row.PersonId), cancellationToken);
         var lineRates = await LineRates.TodayAsync(rates, clock, foreign.Values, context.Currency, cancellationToken);
+        // The family's jars (F-037): what the month plans for them and what everyone set aside in them
+        var jars = await JarPlanLines.LinesAsync(
+            dbContext,
+            plan?.Jars.Select(line => new PlannedJar(line.JarId, line.Amount, line.Order)).ToList() ?? [],
+            month,
+            last,
+            cancellationToken);
+        var jarRates = await JarRatesAsync(family.Id, context.Currency, cancellationToken);
         return FamilyBudgetBuilder.Build(
-            month, context.Currency, context.Groups, plan, startFrom, people, spending, ratesOf, lineRates);
+            month,
+            context.Currency,
+            context.Groups,
+            plan,
+            startFrom,
+            people,
+            spending,
+            ratesOf,
+            lineRates,
+            jars,
+            jarRates.ByCurrency);
+    }
+
+    /// <summary>Today's NBU rates for the family's jars in other currencies than its own (as I-039 for a person's).</summary>
+    private async Task<JarRates> JarRatesAsync(Guid familyId, string currency, CancellationToken cancellationToken)
+    {
+        var jars = await dbContext.Jars.AsNoTracking()
+            .Where(jar => jar.FamilyId == familyId && jar.Currency != currency)
+            .Select(jar => new { jar.Id, jar.Currency })
+            .ToListAsync(cancellationToken);
+        return await JarPlanLines.RatesAsync(
+            rates, clock, jars.Select(jar => (jar.Id, jar.Currency)).ToList(), currency, cancellationToken);
+    }
+
+    /// <summary>
+    /// One of the family's open jars, in its own currency (F-037); one already planned can be taken out whatever it is
+    /// now. Within the total at today's rate; one without a rate today can't be planned.
+    /// </summary>
+    public async Task<BudgetResult> SetJarAsync(
+        Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken)
+    {
+        var familyId = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .Select(member => (Guid?)member.FamilyId)
+            .SingleOrDefaultAsync(cancellationToken);
+        var plannable = familyId is not null && await dbContext.Jars.AsNoTracking()
+            .AnyAsync(jar => jar.Id == jarId && jar.FamilyId == familyId && jar.ClosedAt == null, cancellationToken);
+        var first = BudgetMonth.FirstDayOf(month);
+        var planned = familyId is not null && await dbContext.FamilyBudgetMonths.AsNoTracking()
+            .AnyAsync(
+                plan => plan.FamilyId == familyId && plan.Month == first && plan.Jars.Any(line => line.JarId == jarId),
+                cancellationToken);
+        return await ChangeAsync(
+            userId,
+            month,
+            _ => plannable || (amount is null && planned)
+                ? (Action<FamilyBudgetMonth>)(plan => plan.SetJar(jarId, amount))
+                : null,
+            cancellationToken,
+            jarId: jarId);
     }
 
     /// <summary>
@@ -209,6 +266,16 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             started.Categories.Remove(gone);
         }
 
+        // And only the family's jars still open (F-037)
+        var openJars = await dbContext.Jars.AsNoTracking()
+            .Where(jar => jar.FamilyId == familyId && jar.ClosedAt == null)
+            .Select(jar => jar.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var gone in started.Jars.Where(jar => !openJars.Contains(jar.JarId)).ToList())
+        {
+            started.Jars.Remove(gone);
+        }
+
         dbContext.FamilyBudgetMonths.Add(started);
         try
         {
@@ -276,7 +343,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         DateOnly month,
         Func<FamilyContext, Action<FamilyBudgetMonth>?> changeOf,
         CancellationToken cancellationToken,
-        string? categoryCurrency = null)
+        string? categoryCurrency = null,
+        Guid? jarId = null)
     {
         month = BudgetMonth.FirstDayOf(month);
         var context = await ContextAsync(userId, cancellationToken);
@@ -308,9 +376,16 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             return new BudgetResult(BudgetOutcome.NoRate);
         }
 
-        var before = plan.PlanAt(lineRates);
+        // The family's jars in other currencies at today's rate (F-037, as I-039 for a person's)
+        var jarRates = await JarRatesAsync(context.Family.Id, context.Currency, cancellationToken);
+        var before = plan.PlanAt(lineRates, jarRates.ForRules);
         change(plan);
-        if (plan.PlanAt(lineRates).WorseThan(before, context.Shapes) is { } overflow)
+        if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
+        {
+            return new BudgetResult(BudgetOutcome.NoRate);
+        }
+
+        if (plan.PlanAt(lineRates, jarRates.ForRules).WorseThan(before, context.Shapes) is { } overflow)
         {
             return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }
@@ -369,6 +444,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             .Where(plan => plan.FamilyId == familyId && plan.Month == month)
             .Include(plan => plan.Groups)
             .Include(plan => plan.Categories)
+            .Include(plan => plan.Jars)
             .AsSplitQuery();
         return await (tracked ? query : query.AsNoTracking()).SingleOrDefaultAsync(cancellationToken);
     }

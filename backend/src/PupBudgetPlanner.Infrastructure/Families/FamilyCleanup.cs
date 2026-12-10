@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Invitations;
+using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Families;
@@ -64,6 +65,8 @@ internal static class FamilyCleanup
         await dbContext.Invitations
             .Where(WaitingOf(family.Id, now))
             .ExecuteUpdateAsync(set => set.SetProperty(i => i.CancelledAt, now), cancellationToken);
+        // Jars still the family's are closed, so none comes back to someone by surprise (F-037)
+        await FamilyJars.CloseAllAsync(dbContext, family.Id, now, cancellationToken);
         dbContext.Families.Remove(family);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -85,6 +88,8 @@ internal static class FamilyCleanup
             if (family.Lose(userIds))
             {
                 await dbContext.SaveChangesAsync(cancellationToken);
+                // The family's jars one of them started stay with the family (F-037)
+                await FamilyJars.HandOverAsync(dbContext, family.Id, userIds, family.OwnerId, cancellationToken);
             }
             else
             {

@@ -273,4 +273,32 @@ public sealed class FamilyBudgetBuilderTests
         month.Splits.Single(split => split.Id == Home.Id).Spent.Should().Equal(4_200m, 10_500m);
         month.Month.LineRates.Should().ContainKey("USD");
     }
+
+    [Fact]
+    public void The_familys_month_shows_its_jars_with_what_everyone_set_aside_and_their_rates()
+    {
+        var apartment = new BudgetJarLine(
+            Guid.CreateVersion7(), "Apartment", Domain.Jars.JarIcon.Home, Domain.Jars.JarColor.Blue, "UAH", 20_000,
+            16_000, false);
+        var italy = new BudgetJarLine(
+            Guid.CreateVersion7(), "Italy", Domain.Jars.JarIcon.Plane, Domain.Jars.JarColor.Orange, "EUR", 300, 0, false);
+        var plan = FamilyBudgetMonth.Start(Guid.CreateVersion7(), December, DateTimeOffset.UtcNow);
+
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            plan,
+            null,
+            People,
+            [],
+            Rates,
+            null,
+            [apartment, italy],
+            new Dictionary<string, decimal> { ["EUR"] = 48.1m });
+
+        month.Month.Jars.Should().Equal(apartment, italy);
+        month.Month.JarRates.Should().ContainKey("EUR").WhoseValue.Should().Be(48.1m);
+        month.Month.Saved.Should().Be(new SavedMoney(0, 0, 0));
+    }
 }

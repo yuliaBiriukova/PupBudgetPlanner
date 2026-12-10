@@ -17,7 +17,7 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -547,6 +547,34 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("family_group_budgets", (string)null);
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyJarBudget", b =>
+                {
+                    b.Property<Guid>("FamilyBudgetMonthId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_budget_month_id");
+
+                    b.Property<Guid>("JarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("jar_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.HasKey("FamilyBudgetMonthId", "JarId")
+                        .HasName("pk_family_jar_budgets");
+
+                    b.HasIndex("JarId")
+                        .HasDatabaseName("ix_family_jar_budgets_jar_id");
+
+                    b.ToTable("family_jar_budgets", (string)null);
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.GroupBudget", b =>
                 {
                     b.Property<Guid>("BudgetMonthId")
@@ -895,6 +923,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnName("currency")
                         .IsFixedLength();
 
+                    b.Property<Guid?>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
                     b.Property<decimal?>("Goal")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -917,6 +949,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("note");
 
+                    b.Property<DateTimeOffset?>("SharedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("shared_at");
+
                     b.Property<DateOnly?>("TargetMonth")
                         .HasColumnType("date")
                         .HasColumnName("target_month");
@@ -927,6 +963,9 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_jars");
+
+                    b.HasIndex("FamilyId")
+                        .HasDatabaseName("ix_jars_family_id");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_jars_user_id");
@@ -1433,6 +1472,23 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_family_group_budgets_family_budget_months_family_budget_mon");
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyJarBudget", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Budgets.FamilyBudgetMonth", null)
+                        .WithMany("Jars")
+                        .HasForeignKey("FamilyBudgetMonthId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_jar_budgets_family_budget_months_family_budget_month");
+
+                    b.HasOne("PupBudgetPlanner.Domain.Jars.Jar", null)
+                        .WithMany()
+                        .HasForeignKey("JarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_family_jar_budgets_jars_jar_id");
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.GroupBudget", b =>
                 {
                     b.HasOne("PupBudgetPlanner.Domain.Budgets.BudgetMonth", null)
@@ -1537,6 +1593,12 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("PupBudgetPlanner.Domain.Jars.Jar", b =>
                 {
+                    b.HasOne("PupBudgetPlanner.Domain.Families.Family", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_jars_families_family_id");
+
                     b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -1564,7 +1626,7 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.HasOne("PupBudgetPlanner.Domain.Jars.Jar", null)
                         .WithMany()
                         .HasForeignKey("OtherJarId")
-                        .OnDelete(DeleteBehavior.NoAction)
+                        .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_jar_moves_jars_other_jar_id");
                 });
 
@@ -1621,6 +1683,8 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Navigation("Categories");
 
                     b.Navigation("Groups");
+
+                    b.Navigation("Jars");
                 });
 
             modelBuilder.Entity("PupBudgetPlanner.Domain.Budgets.FamilyDeparture", b =>

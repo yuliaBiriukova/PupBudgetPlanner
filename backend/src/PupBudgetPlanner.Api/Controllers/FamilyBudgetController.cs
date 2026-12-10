@@ -81,6 +81,18 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
             await budgets.SetCategoryAsync(
                 UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
+    /// <summary>
+    /// What the family's month plans to set aside into one of its open jars, in the jar's currency (F-037); no amount
+    /// takes it out of the plan. Refused when the groups and jars would take more than the total.
+    /// </summary>
+    [HttpPut("jars/{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetJar(Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
+        BudgetController.ResultOf(
+            this, await budgets.SetJarAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+
     /// <summary>The validators have checked the month already.</summary>
     private static DateOnly MonthOf(string month) => BudgetMonths.Parse(month)!.Value;
 }

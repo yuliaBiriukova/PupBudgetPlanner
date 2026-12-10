@@ -25,6 +25,9 @@ public sealed class FamilyBudgetMonth
 
     public ICollection<FamilyCategoryBudget> Categories { get; } = [];
 
+    /// <summary>What the month plans to set aside into the family's jars (F-037), within the total, as a person's month.</summary>
+    public ICollection<FamilyJarBudget> Jars { get; } = [];
+
     /// <summary>A month planned now, empty or with <paramref name="from"/>'s amounts.</summary>
     public static FamilyBudgetMonth Start(Guid familyId, DateOnly month, DateTimeOffset now, FamilyBudgetMonth? from = null)
     {
@@ -55,6 +58,14 @@ public sealed class FamilyBudgetMonth
             });
         }
 
+        foreach (var jar in from?.Jars ?? [])
+        {
+            started.Jars.Add(new FamilyJarBudget
+            {
+                FamilyBudgetMonthId = started.Id, JarId = jar.JarId, Amount = jar.Amount, Order = jar.Order,
+            });
+        }
+
         return started;
     }
 
@@ -63,17 +74,46 @@ public sealed class FamilyBudgetMonth
 
     /// <summary>
     /// The same with a category's budget in another currency (I-041) converted by <paramref name="lineRates"/> (units of
-    /// the family's currency for one of each other, by code), counting as nothing without one; none: as kept.
+    /// the family's currency for one of each other, by code), counting as nothing without one; none: as kept. A jar in
+    /// another currency is converted by <paramref name="jarRates"/> (by jar), as in a person's month (I-039).
     /// </summary>
-    public BudgetPlan PlanAt(IReadOnlyDictionary<string, decimal>? lineRates) => new(
+    public BudgetPlan PlanAt(
+        IReadOnlyDictionary<string, decimal>? lineRates, IReadOnlyDictionary<Guid, decimal>? jarRates = null) => new(
         Total,
         Groups.ToDictionary(group => group.GroupLink, group => group.Amount),
         Categories.ToDictionary(
             category => category.CategoryLink,
             category => CategoryBudget.InMonth(category.Amount, category.Currency, lineRates)),
-        new Dictionary<Guid, decimal>(),
+        Jars.ToDictionary(jar => jar.JarId, jar => jar.Amount * (jarRates?.GetValueOrDefault(jar.JarId, 1m) ?? 1m)),
         CategoryBudget.ForeignOf(
             Categories.Select(category => (category.CategoryLink, category.Amount, category.Currency))));
+
+    /// <summary>Sets what the month plans for a family jar, in its currency (F-037); none takes it out of the plan.</summary>
+    public void SetJar(Guid jarId, decimal? amount)
+    {
+        var current = Jars.FirstOrDefault(jar => jar.JarId == jarId);
+        if (amount is null)
+        {
+            if (current is not null)
+            {
+                Jars.Remove(current);
+            }
+        }
+        else if (current is null)
+        {
+            Jars.Add(new FamilyJarBudget
+            {
+                FamilyBudgetMonthId = Id,
+                JarId = jarId,
+                Amount = Money.Whole(amount.Value),
+                Order = Jars.Count == 0 ? 0 : Jars.Max(jar => jar.Order) + 1,
+            });
+        }
+        else
+        {
+            current.Amount = Money.Whole(amount.Value);
+        }
+    }
 
     /// <summary>Sets the month's total, whole (ADR 0018); none removes it.</summary>
     public void SetTotal(decimal? amount) => Total = amount is { } value ? Money.Whole(value) : null;
@@ -156,4 +196,17 @@ public sealed class FamilyCategoryBudget
 
     /// <summary>Another currency than the family's it is kept in (I-041); none: the family's.</summary>
     public string? Currency { get; set; }
+}
+
+/// <summary>What the family's month plans to set aside into a family jar (F-037), in the jar's currency.</summary>
+public sealed class FamilyJarBudget
+{
+    public Guid FamilyBudgetMonthId { get; init; }
+
+    public Guid JarId { get; init; }
+
+    public decimal Amount { get; set; }
+
+    /// <summary>Where it comes in the plan: the order it was planned in.</summary>
+    public int Order { get; init; }
 }

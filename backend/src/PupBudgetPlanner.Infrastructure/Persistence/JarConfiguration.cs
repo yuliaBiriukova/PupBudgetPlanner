@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PupBudgetPlanner.Domain.Accounts;
 using PupBudgetPlanner.Domain.Budgets;
+using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Infrastructure.Identity;
 
@@ -21,10 +22,17 @@ internal sealed class JarConfiguration : IEntityTypeConfiguration<Jar>
         builder.Property(jar => jar.Color).HasConversion<string>().HasMaxLength(EnumMaxLength);
         builder.Property(jar => jar.Goal).HasPrecision(18, 2);
         builder.Ignore(jar => jar.IsClosed);
+        builder.Ignore(jar => jar.IsFamily);
+        builder.Ignore(jar => jar.StartedAsFamily);
+        builder.Ignore(jar => jar.Details);
 
-        // A person's jars go with their account
+        // A person's jars go with their account (a family jar is handed to someone still in the family first, F-037)
         builder.HasOne<AppUser>().WithMany().HasForeignKey(jar => jar.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(jar => jar.UserId);
+
+        // A family's jars (F-037): before a family is deleted its jars are kept by the last one or closed
+        builder.HasOne<Family>().WithMany().HasForeignKey(jar => jar.FamilyId).OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(jar => jar.FamilyId);
     }
 }
 
@@ -44,8 +52,9 @@ internal sealed class JarMoveConfiguration : IEntityTypeConfiguration<JarMove>
         builder.HasOne<Account>().WithMany().HasForeignKey(move => move.AccountId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(move => move.AccountId);
 
-        // The other jar of a move between jars: only named, kept when it closes
-        builder.HasOne<Jar>().WithMany().HasForeignKey(move => move.OtherJarId).OnDelete(DeleteBehavior.NoAction);
+        // The other jar of a move between jars: only named, kept when it closes; forgotten when it is deleted with its
+        // person, as another member's jar can be since F-037
+        builder.HasOne<Jar>().WithMany().HasForeignKey(move => move.OtherJarId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -58,6 +67,21 @@ internal sealed class JarBudgetConfiguration : IEntityTypeConfiguration<JarBudge
         builder.Property(jar => jar.Amount).HasPrecision(18, 2);
 
         builder.HasOne<BudgetMonth>().WithMany(plan => plan.Jars).HasForeignKey(jar => jar.BudgetMonthId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Jar>().WithMany().HasForeignKey(jar => jar.JarId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(jar => jar.JarId);
+    }
+}
+
+internal sealed class FamilyJarBudgetConfiguration : IEntityTypeConfiguration<FamilyJarBudget>
+{
+    public void Configure(EntityTypeBuilder<FamilyJarBudget> builder)
+    {
+        builder.ToTable("family_jar_budgets");
+        builder.HasKey(jar => new { jar.FamilyBudgetMonthId, jar.JarId });
+        builder.Property(jar => jar.Amount).HasPrecision(18, 2);
+
+        builder.HasOne<FamilyBudgetMonth>().WithMany(plan => plan.Jars).HasForeignKey(jar => jar.FamilyBudgetMonthId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Jar>().WithMany().HasForeignKey(jar => jar.JarId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(jar => jar.JarId);
