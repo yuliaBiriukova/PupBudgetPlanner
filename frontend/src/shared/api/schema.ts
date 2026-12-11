@@ -6019,8 +6019,8 @@ export interface components {
             cardStyle: components["schemas"]["CardStyle"];
         };
         /**
-         * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the groups'
-         *     budgets (nothing over counted), Net the month's income minus its expenses (as in the report);
+         * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the month's
+         *     budget, the total less all the month's spending and never below zero (B-032), Net the month's income minus its expenses (as in the report);
          *     IntoJars is what went into jars from this month's saved money already, in the month's currency
          *     (I-039).
          */

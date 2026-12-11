@@ -42,8 +42,8 @@ public sealed record BudgetJarLine(
     bool IsClosed);
 
 /// <summary>
-/// The month's saved money two ways (F-034), whole: <paramref name="LeftOfBudgets"/> is what's left of the groups'
-/// budgets (nothing over counted), <paramref name="Net"/> the month's income minus its expenses (as in the report);
+/// The month's saved money two ways (F-034), whole: <paramref name="LeftOfBudgets"/> is what's left of the month's
+/// budget, the total less all the month's spending and never below zero (B-032), <paramref name="Net"/> the month's income minus its expenses (as in the report);
 /// <paramref name="IntoJars"/> is what went into jars from this month's saved money already, in the month's currency
 /// (I-039).
 /// </summary>
