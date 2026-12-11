@@ -1149,6 +1149,8 @@
       "spent": "Spent",
       "changeTotal": "Change budget",
       "share": "{{share}} % of the budget spent",
+      "shareWithJars": "{{share}} % of the budget spent or put into jars",
+      "intoJars": "{{amount}} into jars",
       "unplanned": "<b>{{amount}}</b> of the budget isn’t in any group.",
       "leftShort": "{{amount}} left",
       "overShort": "{{amount}} over",
@@ -1439,7 +1441,9 @@
       "net": "income minus expenses",
       "already": "{{amount}} of it is in jars already.",
       "put": "Put into jars",
-      "nothing": "Nothing to put into jars: more was spent than is left or came in."
+      "nothing": "Nothing to put into jars: more was spent than is left or came in.",
+      "nothingFamily": "Nothing to put into jars: nothing is left of the family’s budget.",
+      "nothingMore": "Nothing more to put into jars: what was saved is in jars already."
     },
     "split": {
       "title": "{{month}}’s saved money into jars",
@@ -1454,7 +1458,7 @@
       "free": "Stays free",
       "putAmount": "Put {{amount}} into jars",
       "tooMuch": "{{over}} more than the {{saved}} saved: lower an amount.",
-      "hint": "Money put into jars isn’t spent: it stays on the account, set aside for the jar. {{month}}’s spending and budgets don’t change.",
+      "hint": "Money put into jars isn’t spent: it stays on the account, set aside for the jar. It comes out of what’s left of {{month}}, not its spending.",
       "done": "{{given}} put into jars, {{free}} stays free",
       "error": "Couldn’t put the money into jars. Check the connection and try again."
     },

@@ -39,6 +39,8 @@ function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof pla
   return {
     ...month,
     total: 85_000,
+    // I-043: what was set aside this month (12 000 ₴ and $40 ≈ 1 654 ₴) comes out of what's left of it
+    saved: { ...month.saved, leftOfBudgets: 85_000 - Number(month.spent), intoJars: 13_654 },
     jars: [
       jar('car', 15_000, 0),
       jar('carpathians', 5_000, 0),
@@ -152,6 +154,8 @@ function withFamilyJar(data: ReturnType<typeof familyMonth>): ReturnType<typeof 
     ...data,
     month: {
       ...data.month,
+      // I-043: the 14 000 set aside this month is the family's month's jar money
+      saved: { ...data.month.saved, intoJars: 14_000 },
       jars: [
         {
           id: 'italy',
@@ -348,8 +352,8 @@ export const Family: Story = {
 };
 
 /**
- * The family's jars in the family's plan (F-037): its own Jars card plans the family's jars, without the saved money,
- * which is each one's own.
+ * The family's jars in the family's plan (F-037): its own Jars card plans the family's jars, and the family's saved
+ * money, what's left of its budget, goes into them (I-043). The 14 000 put in comes out of the month's left.
  */
 export const FamilyJars: Story = {
   args: { family: 'planned', jars: true },
@@ -357,8 +361,14 @@ export const FamilyJars: Story = {
   play: async ({ canvasElement }) => {
     const jars = await within(canvasElement).findByRole('region', { name: 'Jars' });
     await expect(within(jars).getByText('Italy in September')).toBeInTheDocument();
+    await expect(within(jars).getByRole('region', { name: 'Saved money' })).toHaveTextContent(
+      'left of the budgets',
+    );
   },
 };
+
+/** The family's jars on the phone (I-043): its saved money card. */
+export const FamilyJarsPhone: Story = { args: { family: 'planned', jars: true } };
 
 /** The family's plan on the desktop: *Who spent it* first in the month's column. */
 export const FamilyDesktop: Story = { args: { family: 'planned' }, globals: desktop };

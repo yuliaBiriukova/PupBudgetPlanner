@@ -5,6 +5,7 @@ import {
   type APIRequestContext,
   type Page,
 } from '@playwright/test';
+import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { antiforgery, BASE_URL, newPerson, signUpThroughApi } from './auth.ts';
 
 // F-037. Olena starts a family jar, Andriy joins her family and puts money in it from his own account; when he leaves,
@@ -133,6 +134,71 @@ test('two people fill one family jar, each from their own account, and each keep
     await page.reload();
     await expect(tile).toContainText(money(5_000));
     await expect(tile).not.toContainText('With Andriy');
+  } finally {
+    await andriyApi.dispose();
+  }
+});
+
+test('the family’s month counts the money put into its jars, and its saved money goes into them (I-043)', async ({
+  page,
+}) => {
+  const { andriyApi, andriysWallet } = await kovalenko(page);
+  try {
+    // The family's month of 20 000, and a family jar
+    await send(page.request, 'post', '/api/budget/family/start', {
+      month,
+      copyLast: false,
+      total: 20_000,
+    });
+    const sofa = await send<{ id: string }>(page.request, 'post', '/api/jars', {
+      name: 'Sofa',
+      icon: 'Home',
+      color: 'Blue',
+      currency: 'UAH',
+      goal: 40_000,
+      by: null,
+      note: null,
+      forFamily: true,
+    });
+    // Andriy puts 3 000 into it by hand: the family's month's jar money, not his own month's
+    await send(andriyApi, 'post', `/api/jars/${sofa?.id ?? ''}/moves`, {
+      action: 'In',
+      accountId: andriysWallet,
+      amount: 3_000,
+      toJarId: null,
+    });
+
+    // Olena looks at the family's money: 17 000 left, 3 000 of it into jars
+    await page.goto('/budget');
+    await page.getByRole('button', { name: new RegExp(en.whose.lens) }).click();
+    await page.getByRole('button', { name: /^.?.?Family/ }).click();
+    await expect(page.getByTestId('family-budget-band')).toBeVisible();
+    const left = page.getByTestId('month-left');
+    await expect(left).toHaveText(money(17_000));
+    await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(3_000)} into jars`);
+
+    // The family's saved money: what's left of its budget, no income − expenses; 5 000 of it into the Sofa
+    const saved = page.getByRole('region', { name: 'Saved money' });
+    await expect(saved).toContainText(`${money(20_000)}left of the budgets`);
+    await expect(saved).toContainText(`${money(3_000)} of it is in jars already.`);
+    await expect(saved).not.toContainText('income minus expenses');
+    await saved.getByRole('button', { name: 'Put into jars' }).click();
+    const dialog = page.getByRole('dialog', { name: /saved money into jars$/ });
+    await dialog.getByLabel('Into Sofa').fill('5000');
+    await dialog.getByRole('button', { name: `Put ${money(5_000)} into jars` }).click();
+    await expect(
+      page.getByText(`${money(5_000)} put into jars, ${money(12_000)} stays free`),
+    ).toBeVisible();
+    await expect(left).toHaveText(money(12_000));
+    await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(8_000)} into jars`);
+
+    // Neither counts in Olena's or Andriy's own month
+    for (const request of [page.request, andriyApi]) {
+      const own = (await (await request.get(`/api/budget?month=${month}`)).json()) as {
+        saved: { intoJars: number };
+      };
+      expect(own.saved.intoJars).toBe(0);
+    }
   } finally {
     await andriyApi.dispose();
   }

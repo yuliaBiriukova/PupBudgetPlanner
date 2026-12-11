@@ -105,7 +105,12 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    (F-021).
 8. **Jars are not accounts and not spending** (F-034). Money put into a jar stays on its account: the balance,
    reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
-   aside for jars within its total, but money put into jars doesn't count as spent.
+   aside for jars within its total, but money put into jars doesn't count as spent. It does come out of what's left
+   of the month (I-043): the month's left is its budget − spent − the money put into jars by hand during it (*Put in*
+   less *Take out*, never below zero) and its saved money put into jars; spending past that shows the month over.
+   A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
+   the family's month the family's jars; the family's month has saved money too, what's left of its budget, which goes
+   into the family's jars.
 9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept
    in a currency, the report currency by default (a salary in dollars, rent in dollars). Changing the report currency
    changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at

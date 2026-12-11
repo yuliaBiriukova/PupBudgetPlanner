@@ -209,7 +209,8 @@ export function BudgetSummary({ month, scope = 'me' }: { month: string; scope?: 
           </span>
         )}
       </span>
-      {total.budget != null && <Bar spent={total.spent} budget={total.budget} />}
+      {/* The month's jar money takes its part of the bar (I-043) */}
+      {total.budget != null && <Bar spent={total.spent + total.intoJars} budget={total.budget} />}
       {rows.slice(0, SUMMARY_ROWS).map((c) => (
         <span key={c.id} className={r.summaryRow} data-testid="budget-summary-row">
           <span>{c.name}</span>

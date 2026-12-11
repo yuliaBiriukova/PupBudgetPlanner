@@ -72,4 +72,15 @@ public sealed class JarValidatorTests
             .IsValid.Should().BeFalse();
         savedValidator.Validate(new SavedMoneyRequest("2027-02", SavedMoneyWay.Net, [part])).IsValid.Should().BeFalse();
     }
+
+    [Fact]
+    public void The_familys_saved_money_is_only_whats_left_of_its_budget()
+    {
+        var part = new SavedMoneyPart(Car, Account, 3_000);
+
+        savedValidator.Validate(new SavedMoneyRequest("2026-11", SavedMoneyWay.LeftOfBudgets, [part], Family: true))
+            .IsValid.Should().BeTrue();
+        savedValidator.Validate(new SavedMoneyRequest("2026-11", SavedMoneyWay.Net, [part], Family: true))
+            .IsValid.Should().BeFalse();
+    }
 }

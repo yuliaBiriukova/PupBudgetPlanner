@@ -121,7 +121,58 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     });
   });
 
-  it('plans the family’s jars in the family’s month, without the saved money (F-037)', async () => {
+  it('puts the family’s saved money into the family’s jars, what’s left of its budget only (I-043)', async () => {
+    useFamilyBudget((asked) => familyMonth(asked));
+    const posted: unknown[] = [];
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_IN_FAMILY)),
+      http.post('/api/jars/saved-money', async ({ request }) => {
+        posted.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    const saved = within(jars).getByRole('region', { name: 'Saved money' });
+    // 60 000 − 33 100 left of the family's budget; no income, so no income minus expenses
+    expect(saved).toHaveTextContent('26 900 ₴left of the budgets');
+    expect(saved).not.toHaveTextContent('income minus expenses');
+    await user.click(within(saved).getByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    const ways = within(dialog).getAllByRole('radio');
+    expect(ways).toHaveLength(1);
+    expect(ways[0]).toHaveTextContent('26 900 ₴left of the budgets');
+    // Only the family's jars
+    expect(
+      within(dialog)
+        .getAllByRole('textbox')
+        .map((box) => box.getAttribute('aria-label')),
+    ).toEqual(['Into Apartment', 'Into Italy in September']);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Into Apartment' }), '5000');
+    await user.click(within(dialog).getByRole('button', { name: /^Put .* into jars$/ }));
+
+    await waitFor(() => {
+      expect(posted).toEqual([
+        {
+          month,
+          way: 'LeftOfBudgets',
+          parts: [
+            {
+              jarId: expect.any(String) as unknown,
+              accountId: expect.any(String) as unknown,
+              amount: 5_000,
+            },
+          ],
+          family: true,
+        },
+      ]);
+    });
+  });
+
+  it('plans the family’s jars in the family’s month (F-037)', async () => {
     const sent = useFamilyBudget((asked) => familyMonth(asked));
     server.use(
       http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
@@ -130,7 +181,6 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     renderApp('/budget');
 
     const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
-    expect(within(jars).queryByRole('button', { name: 'Put into jars' })).not.toBeInTheDocument();
     await userEvent.click(within(jars).getByRole('button', { name: /^Plan a jar for/ }));
     const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
     expect(

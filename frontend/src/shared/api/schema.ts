@@ -5517,8 +5517,8 @@ export interface components {
         };
         /**
          * @description The family's month on the Budget page (F-036): Month as a person's month reads (its groups and
-         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income
-         *     or saved money), who spent it,
+         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income,
+         *     and its saved money only what's left of its budget, I-043), who spent it,
          *     Splits of every group and category and TotalSplit of the month by person, and
          *     PrivateMoneyOf: the people some of whose money isn't counted, because it is on a Hidden account or
          *     in a private category (Q-017 point 3). Without a family, InFamily is false and the rest empty.
@@ -6020,9 +6020,12 @@ export interface components {
         };
         /**
          * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the month's
-         *     budget, the total less all the month's spending and never below zero (B-032), Net the month's income minus its expenses (as in the report);
-         *     IntoJars is what went into jars from this month's saved money already, in the month's currency
-         *     (I-039).
+         *     budget, the total less all the month's spending and never below zero (B-032), Net the month's
+         *     income minus its expenses (as in the report; 0 for the family's month, which has no income). IntoJars
+         *     is the month's jar money (I-043), in the month's currency (I-039): what was put into jars by hand during the month
+         *     (less what was taken out, never below zero) and the month's saved money put into jars already. It comes out of what's
+         *     left of the month, so the month's left is its total − spent − IntoJars, and only
+         *     LeftOfBudgets − IntoJars can still go into jars.
          */
         SavedMoney: {
             /** Format: double */
@@ -6046,12 +6049,16 @@ export interface components {
         };
         /**
          * @description Month's (`yyyy-MM`) saved money split across jars; what isn't given out stays free. Together
-         *             the parts and what went in from that month's saved money before may not be more than Way's amount.
+         *             the parts and the month's jar money (I-043) may not be more than Way's amount. With
+         *             Family, the family's month's saved money (I-043): only what's left of its budget, only into the
+         *             family's jars, from the person's own accounts.
          */
         SavedMoneyRequest: {
             month: string;
             way: components["schemas"]["SavedMoneyWay"];
             parts: components["schemas"]["SavedMoneyPart"][];
+            /** @default false */
+            family: boolean;
         };
         /**
          * @description Which of the month's two kinds of saved money is split (F-034).

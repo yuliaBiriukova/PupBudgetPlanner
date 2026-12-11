@@ -43,9 +43,12 @@ public sealed record BudgetJarLine(
 
 /// <summary>
 /// The month's saved money two ways (F-034), whole: <paramref name="LeftOfBudgets"/> is what's left of the month's
-/// budget, the total less all the month's spending and never below zero (B-032), <paramref name="Net"/> the month's income minus its expenses (as in the report);
-/// <paramref name="IntoJars"/> is what went into jars from this month's saved money already, in the month's currency
-/// (I-039).
+/// budget, the total less all the month's spending and never below zero (B-032), <paramref name="Net"/> the month's
+/// income minus its expenses (as in the report; 0 for the family's month, which has no income). <paramref name="IntoJars"/>
+/// is the month's jar money (I-043), in the month's currency (I-039): what was put into jars by hand during the month
+/// (less what was taken out, never below zero) and the month's saved money put into jars already. It comes out of what's
+/// left of the month, so the month's left is its total − spent − <paramref name="IntoJars"/>, and only
+/// <paramref name="LeftOfBudgets"/> − <paramref name="IntoJars"/> can still go into jars.
 /// </summary>
 public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal IntoJars);
 

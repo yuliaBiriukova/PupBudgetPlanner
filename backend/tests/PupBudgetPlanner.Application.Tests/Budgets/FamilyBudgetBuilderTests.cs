@@ -332,4 +332,27 @@ public sealed class FamilyBudgetBuilderTests
         month.Month.JarRates.Should().ContainKey("EUR").WhoseValue.Should().Be(48.1m);
         month.Month.Saved.Should().Be(new SavedMoney(0, 0, 0));
     }
+
+    [Fact]
+    public void The_familys_saved_money_is_whats_left_of_its_budget_less_its_jar_money()
+    {
+        // I-043: 60 000 planned, 27 860 spent by both, 10 000 put into family jars this month
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            Planned(),
+            null,
+            People,
+            [
+                new FamilySpending(Olena.Id, December2, "UAH", GroceriesLink, 2_140),
+                new FamilySpending(Andriy.Id, December2, "UAH", GroceriesLink, 7_720),
+                new FamilySpending(Andriy.Id, December3, "UAH", RentLink, 18_000),
+            ],
+            Rates,
+            intoJars: 10_000);
+
+        // No income, so no income − expenses way
+        month.Month.Saved.Should().Be(new SavedMoney(60_000 - 27_860, 0, 10_000));
+    }
 }

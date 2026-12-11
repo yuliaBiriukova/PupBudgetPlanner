@@ -77,6 +77,43 @@ public sealed class JarTests
         JarMoney.AccountShareOf(place, 12_405).Should().Be(300);
     }
 
+    private static (JarMove Move, decimal InMonth) Of(
+        JarMoveKind kind, DateOnly date, decimal amount, DateOnly? month = null) =>
+        (JarMove.Of(Guid.Empty, Deposit, date, kind, amount, amount, Now, month: month), amount);
+
+    [Fact]
+    public void The_months_jar_money_is_put_in_less_taken_out_and_its_own_saved_money()
+    {
+        var november = new DateOnly(2026, 11, 1);
+        var moves = new[]
+        {
+            Of(JarMoveKind.PutIn, new DateOnly(2026, 11, 3), 15_000),
+            Of(JarMoveKind.TakeOut, new DateOnly(2026, 11, 20), -2_000),
+            // November's saved money, put in on the 2nd of December, is November's
+            Of(JarMoveKind.SavedMoney, new DateOnly(2026, 12, 2), 4_000, november),
+            // Between jars, another month's put in and another month's saved money don't count
+            Of(JarMoveKind.MovedIn, new DateOnly(2026, 11, 5), 7_000),
+            Of(JarMoveKind.MovedOut, new DateOnly(2026, 11, 5), -7_000),
+            Of(JarMoveKind.PutIn, new DateOnly(2026, 10, 31), 9_000),
+            Of(JarMoveKind.PutIn, new DateOnly(2026, 12, 1), 9_000),
+            Of(JarMoveKind.SavedMoney, new DateOnly(2026, 11, 2), 3_000, november.AddMonths(-1)),
+        };
+
+        JarMoney.PutInDuring(november, moves).Should().Be(15_000 - 2_000 + 4_000);
+    }
+
+    [Fact]
+    public void Taking_out_old_savings_doesnt_make_the_months_jar_money_less_than_nothing()
+    {
+        var november = new DateOnly(2026, 11, 1);
+
+        JarMoney.PutInDuring(
+                november,
+                [Of(JarMoveKind.PutIn, new DateOnly(2026, 11, 3), 1_000),
+                    Of(JarMoveKind.TakeOut, new DateOnly(2026, 11, 4), -5_000)])
+            .Should().Be(0);
+    }
+
     [Fact]
     public void Moves_are_whole()
     {
