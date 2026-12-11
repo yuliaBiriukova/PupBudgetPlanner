@@ -168,8 +168,6 @@ public static class BudgetBuilder
 
         var earned = income.Sum(InCurrency);
 
-        // What's left of each group's budget in the month's currency, for the saved money (F-034)
-        var leftOf = new Dictionary<Guid, decimal>();
         var lines = groups
             .Where(group => group.Kind == CategoryKind.Expense)
             .OrderBy(group => group.SortOrder)
@@ -199,11 +197,6 @@ public static class BudgetBuilder
                 var planned = group.Categories.Where(category => budgets?.Categories.ContainsKey(category.Id) == true)
                     .Sum(category => spent.GetValueOrDefault(category.Id));
                 var measured = own is null && categories.Any(line => line.Budget is not null) ? planned : all;
-                // A group's saved money (F-034): its budget, or without one its categories' sum, less all it spent
-                // (I-037: money spent in an unplanned category isn't saved)
-                var inside = categories.Sum(line => budgets?.Categories.GetValueOrDefault(line.Id) ?? 0);
-                var counted = own ?? inside;
-                leftOf[group.Id] = counted > 0 ? Math.Max(0, counted - all) : 0;
                 if (budgets?.ForeignGroupOf(group.Id) is { } kept && kept.Currency != currency)
                 {
                     // I-042: a group's own budget in another currency counts all its spending in it
@@ -226,7 +219,9 @@ public static class BudgetBuilder
 
         // I-042: a total in another currency shows in it, with all the month's spending in it
         var foreignTotal = budgets?.ForeignTotal is { } total && total.Currency != currency ? total : null;
-        var shown = lines.Select(line => line.Id).ToHashSet();
+        // B-032: what's left of the month is its budget (at today's rate when kept in another currency, I-042) less all
+        // it spent, over a group's budget or outside the plan too; never below zero
+        var leftOfMonth = budgets?.Total is { } monthTotal ? Math.Max(0, monthTotal - spent.Values.Sum()) : 0;
         return new MonthBudget(
             MonthText(month),
             currency,
@@ -239,7 +234,7 @@ public static class BudgetBuilder
             earned,
             jars,
             new SavedMoney(
-                budgets is null ? 0 : Money.Whole(leftOf.Where(pair => shown.Contains(pair.Key)).Sum(pair => pair.Value)),
+                Money.Whole(leftOfMonth),
                 Money.Whole(earned - spent.Values.Sum()),
                 savedIntoJars),
             jarRates ?? new Dictionary<string, decimal>(),

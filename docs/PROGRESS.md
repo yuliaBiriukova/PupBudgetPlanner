@@ -2,6 +2,25 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-11 (B-032)
+
+**Done**
+- [B-032](changes/bugfixes/B-032-saved-money-ignores-overspending/B-032-saved-money-ignores-overspending.md): the
+  month's saved money "left of the budgets" is now the month's budget less all its spending, never below zero, in the
+  report currency (approved 2026-12-11). Before, each group's leftover was added up, so overspending in one group and
+  spending outside the plan were ignored. A month that spent 14 000 of its 13 000 offered 4 000 for jars; now it
+  says 0 ₴ and "Nothing to put into jars", and the API refuses it. Income minus expenses is unchanged. ADR 0038 has
+  an update, PRODUCT.md business rule 11. The family's month still has no saved money (I-043 adds it).
+- Tests: a `BudgetBuilderTests` regression test (failed with 4 000 before the fix) and one for spending in unplanned
+  categories; the earlier saved-money tests follow the new rule. E2E `jars.spec.ts`: amounts updated and a new test
+  for the bug (card and API). Backend 836, frontend unit 514, E2E all passing (`jars.spec.ts` 3 times in a row; the
+  PWA spec against `vite preview`). Screenshots of the *Saved money* card at 375 and 1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot spec made `e2e-…@example.com` people against the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-043 (jar money out of the month's left, the family's saved money), or I-046's design round.
+
 ## 2026-12-11 (I-044)
 
 **Done**

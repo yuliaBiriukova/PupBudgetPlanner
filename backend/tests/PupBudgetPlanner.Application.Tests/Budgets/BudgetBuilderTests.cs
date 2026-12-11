@@ -133,7 +133,7 @@ public sealed class BudgetBuilderTests
     }
 
     [Fact]
-    public void Saved_money_is_whats_left_of_the_budgets_and_income_minus_expenses()
+    public void Saved_money_is_whats_left_of_the_months_budget_and_income_minus_expenses()
     {
         var spending = new BudgetSpending[]
         {
@@ -153,12 +153,12 @@ public sealed class BudgetBuilderTests
 
         budget.Income.Should().Be(52_000 + 4_150);
         budget.Jars.Should().Equal(car);
-        // Daily living's 20 000 less its 1 400; Subscriptions has no budget, so nothing is left of it
-        budget.Saved.Should().Be(new SavedMoney(18_600, 52_000 + 4_150 - 1_815, 2_000));
+        // B-032: the month's 30 000 less all it spent, Subscriptions' 415 ₴ outside the plan too
+        budget.Saved.Should().Be(new SavedMoney(30_000 - 1_815, 52_000 + 4_150 - 1_815, 2_000));
     }
 
     [Fact]
-    public void A_group_over_its_budget_leaves_nothing_and_takes_nothing_from_the_others()
+    public void A_group_over_its_budget_takes_from_whats_left_of_the_month()
     {
         var plan = Planned();
         plan.SetGroup(Subscriptions.Id, 300, "UAH");
@@ -166,8 +166,59 @@ public sealed class BudgetBuilderTests
 
         var budget = BudgetBuilder.Build(November, "UAH", Groups, plan, null, spending, [], Rates, [], 0);
 
-        budget.Saved.LeftOfBudgets.Should().Be(15_000);
+        budget.Saved.LeftOfBudgets.Should().Be(30_000 - 5_500);
         budget.Saved.Net.Should().Be(-5_500);
+    }
+
+    /// <summary>
+    /// B-032: Food 10 000 and Car 3 000 of a 13 000 month; 6 000 on Food, 5 000 on Car and 3 000 on Entertainment,
+    /// which has no budget. Food's 4 000 left is not saved: the month spent 14 000 of its 13 000.
+    /// </summary>
+    [Fact]
+    public void Overspending_and_spending_outside_the_plan_leave_nothing_saved()
+    {
+        var food = new Category { Id = Guid.CreateVersion7(), Name = "Groceries", SortOrder = 1 };
+        var fuel = new Category { Id = Guid.CreateVersion7(), Name = "Fuel", SortOrder = 1 };
+        var cinema = new Category { Id = Guid.CreateVersion7(), Name = "Cinema", SortOrder = 1 };
+        CategoryGroup[] groups =
+        [
+            GroupOf("Food", CategoryKind.Expense, 1, food),
+            GroupOf("Car", CategoryKind.Expense, 2, fuel),
+            GroupOf("Entertainment", CategoryKind.Expense, 3, cinema),
+        ];
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(13_000, "UAH");
+        plan.SetGroup(groups[0].Id, 10_000, "UAH");
+        plan.SetGroup(groups[1].Id, 3_000, "UAH");
+        var spending = new BudgetSpending[]
+        {
+            new(November2, "UAH", food.Id, 6_000),
+            new(November2, "UAH", fuel.Id, 5_000),
+            new(November2, "UAH", cinema.Id, 3_000),
+        };
+
+        var budget = BudgetBuilder.Build(November, "UAH", groups, plan, null, spending, [], Rates, [], 0);
+
+        budget.Saved.LeftOfBudgets.Should().Be(0);
+    }
+
+    [Fact]
+    public void Whats_left_of_the_month_is_its_budget_less_all_its_spending_wherever_it_went()
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(13_000, "UAH");
+        plan.SetCategory(Food.Id, 10_000, "UAH");
+        var spending = new BudgetSpending[]
+        {
+            new(November2, "UAH", Food.Id, 6_000),
+            new(November2, "UAH", EatingOut.Id, 1_000),
+            new(November2, "USD", Spotify.Id, 10),
+        };
+
+        var budget = BudgetBuilder.Build(November, "UAH", Groups, plan, null, spending, [], Rates, [], 0);
+
+        // Nothing is planned in Subscriptions and Eating out: their spending counts all the same
+        budget.Saved.LeftOfBudgets.Should().Be(13_000 - 6_000 - 1_000 - 415);
     }
 
     [Fact]
@@ -184,6 +235,7 @@ public sealed class BudgetBuilderTests
     public void A_group_without_its_own_budget_counts_only_its_planned_categories()
     {
         var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(1_000, "UAH");
         plan.SetCategory(Food.Id, 1_000, "UAH");
         var spending = new BudgetSpending[]
         {
@@ -207,6 +259,7 @@ public sealed class BudgetBuilderTests
     public void A_group_with_its_own_budget_still_counts_all_its_categories()
     {
         var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(2_000, "UAH");
         plan.SetGroup(DailyLiving.Id, 2_000, "UAH");
         plan.SetCategory(Food.Id, 1_000, "UAH");
         var spending = new BudgetSpending[] { new(November2, "UAH", Food.Id, 600), new(November2, "UAH", EatingOut.Id, 400) };
@@ -256,7 +309,7 @@ public sealed class BudgetBuilderTests
         subscriptions.Spent.Should().Be(415 + 5 * 41.5m);
         budget.Spent.Should().Be(415 + 5 * 41.5m);
         budget.LineRates.Should().Equal(today);
-        budget.Saved.LeftOfBudgets.Should().Be(Money(50 * 42 - (415 + 5 * 41.5m)));
+        budget.Saved.LeftOfBudgets.Should().Be(Money(30_000 - (415 + 5 * 41.5m)));
         budget.RatesMissing.Should().BeFalse();
     }
 
@@ -314,6 +367,7 @@ public sealed class BudgetBuilderTests
     public void A_groups_budget_in_dollars_shows_in_dollars_and_its_saved_money_in_hryvnias()
     {
         var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(300, "USD");
         plan.SetGroup(DailyLiving.Id, 300, "USD");
         plan.SetCategory(Food.Id, 4_200, "UAH");
         var spending = new BudgetSpending[]
@@ -332,9 +386,8 @@ public sealed class BudgetBuilderTests
         daily.Categories.Single(category => category.Id == Food.Id).Should()
             .BeEquivalentTo(new { Budget = 4_200m, Spent = 4_150m, Currency = (string?)null });
         budget.LineRates.Should().Equal(today);
+        // B-032: the total in dollars at today's rate, less the spending in hryvnias
         budget.Saved.LeftOfBudgets.Should().Be(300 * 42 - 4_150 - 830);
-        budget.TotalCurrency.Should().BeNull();
-        budget.TotalSpent.Should().BeNull();
     }
 
     [Fact]
@@ -351,7 +404,8 @@ public sealed class BudgetBuilderTests
         budget.TotalCurrency.Should().Be("UAH");
         budget.Groups.Single(group => group.Id == DailyLiving.Id).Should()
             .BeEquivalentTo(new { Budget = 20_000m, Currency = "UAH" });
-        budget.Saved.LeftOfBudgets.Should().Be(500);
+        // B-032: the 30 000 ₴ total at today's rate
+        budget.Saved.LeftOfBudgets.Should().Be(750);
     }
 
     private static decimal Money(decimal amount) => PupBudgetPlanner.Domain.Money.Whole(amount);

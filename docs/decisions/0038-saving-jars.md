@@ -65,3 +65,11 @@ month's currency),
 - The reminder on the 1st is unchanged: the saved money is offered on the Budget page, by a past month's *… is over*
   card at the end of its Jars card.
 - A shared family jar is left for later.
+
+## Update (B-032, 2026-12-11): saved money is what's left of the month's budget
+
+"Left of the budgets" added each group's leftover floored at zero, so one group's overspending never took from
+another's leftover and spending in groups with nothing planned wasn't counted: a month that spent 14 000 of its
+13 000 could put 4 000 into jars. Now it is the month's total less all the month's spending, never below zero, in the
+report currency (a total kept in another currency at today's NBU rate, I-042). Every planned month has a total
+(I-044). Income minus expenses is unchanged.

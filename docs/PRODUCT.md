@@ -116,6 +116,9 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     group's, category's or jar's budget can't plan a month without it. The slip says how much came in against it
     ("Income so far: 32 000 ₴ of 45 000 ₴"); income above it doesn't change it ("2 000 ₴ more than planned"), the
     extra shows in saved money. The family's month the same, with what the family expects to earn together.
+11. **Saved money is never money already spent** (B-032). The month's saved money "left of the budgets" is its budget
+    less everything it spent, over a group's budget or outside the plan included, never below zero. The other way,
+    income minus expenses, is as in the report. Only what one of them saved can go into jars.
 
 ## Default categories
 
