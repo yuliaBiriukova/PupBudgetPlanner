@@ -537,3 +537,25 @@
   gap: 12px;
   align-items: start;
 }
+
+/* ---------- The month's budget (I-044) ---------- */
+/* What it is, under its field, quiet as a field's description */
+.totalHint {
+  margin: 4px 0 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The slip's income line: what came in stands out as the slip's other figures, the extra in its green */
+.incomeLine b {
+  color: var(--pup-card-on-solid);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.incomeMore {
+  color: var(--pup-slip-received);
+  white-space: nowrap;
+}

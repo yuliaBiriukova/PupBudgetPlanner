@@ -52,9 +52,30 @@ public sealed class SetBudgetRequestValidator : AbstractValidator<SetBudgetReque
     }
 }
 
+/// <summary>
+/// Starting empty needs the month's budget, what you expect to earn (I-044); starting from last month takes its budget,
+/// so none is given.
+/// </summary>
 public sealed class StartMonthRequestValidator : AbstractValidator<StartMonthRequest>
 {
-    public StartMonthRequestValidator(TimeProvider clock) => RuleFor(r => r.Month).ValidMonth(clock);
+    public StartMonthRequestValidator(TimeProvider clock)
+    {
+        RuleFor(r => r.Month).ValidMonth(clock);
+        RuleFor(r => r.Total).NotNull().WithMessage("Enter what you expect to earn this month.")
+            .When(r => !r.CopyLast);
+        RuleFor(r => r.Total).Null().WithMessage("Starting from last month takes its budget.")
+            .When(r => r.CopyLast);
+        RuleFor(r => r.Total!.Value).Cascade(CascadeMode.Stop)
+            .Must(amount => Money.Whole(amount) > 0).WithMessage("The budget must be more than zero.")
+            .Must(amount => Money.Whole(amount) <= SaveAccountRequestValidator.MaxAmount)
+            .WithMessage("The budget is too big.")
+            .OverridePropertyName(nameof(StartMonthRequest.Total))
+            .When(r => r.Total is not null);
+        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.")
+            .When(r => r.Currency is not null);
+        RuleFor(r => r.Currency).Null().WithMessage("Starting from last month takes its budget's currency.")
+            .When(r => r.CopyLast);
+    }
 }
 
 /// <summary>The month the Budget page asks for.</summary>

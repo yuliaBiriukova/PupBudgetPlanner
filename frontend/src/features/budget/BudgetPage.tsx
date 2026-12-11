@@ -26,7 +26,12 @@ import {
   type MonthBudgetData,
 } from './budgetApi';
 import classes from './Budget.module.css';
-import { DeletePlanDialog, EditBudgetDialog, NewBudgetDialog } from './BudgetDialogs';
+import {
+  DeletePlanDialog,
+  EditBudgetDialog,
+  NewBudgetDialog,
+  StartMonthDialog,
+} from './BudgetDialogs';
 import { Bar } from './parts';
 import { OutsidePlan, PlanSplit } from './MonthColumn';
 import { SlipWithBar } from './BudgetSlip';
@@ -120,7 +125,7 @@ function MonthView({
 
   return (
     <div className={classes.page}>
-      {/* Every state has the slip (owner's review of PR #115); a planned month's is in PlannedMonth, with Change total */}
+      {/* Every state has the slip (owner's review of PR #115); a planned month's is in PlannedMonth, with Change budget */}
       {!data?.planned && (
         <SlipWithBar
           month={month}
@@ -163,7 +168,10 @@ function MonthView({
   );
 }
 
-/** A month never planned: start from the last planned one, or empty. */
+/**
+ * A month never planned: start from the last planned one (its budget too, the text says how much), or empty, which asks
+ * first for the month's budget, what you expect to earn (I-044).
+ */
 function NotPlanned({ data }: { data: MonthBudgetData }) {
   const { t } = useTranslation();
   const scope = usePlanScope();
@@ -172,9 +180,14 @@ function NotPlanned({ data }: { data: MonthBudgetData }) {
   const start = useStartMonth(scope);
   const name = monthName(data.month);
   const from = data.startFrom && monthName(data.startFrom);
-  const startWith = (copyLast: boolean) => {
+  const [asking, setAsking] = useState(false);
+  const budget =
+    data.startFromTotal == null
+      ? ''
+      : moneyIn(data.startFromCurrency ?? data.currency)(data.startFromTotal);
+  const copyLast = () => {
     start.mutate(
-      { month: data.month, copyLast },
+      { month: data.month, copyLast: true },
       {
         onSuccess: () => {
           if (from)
@@ -190,29 +203,34 @@ function NotPlanned({ data }: { data: MonthBudgetData }) {
     <div className={classes.empty}>
       <h2 className={classes.emptyTitle}>{t('budget.empty.title', { month: name, context })}</h2>
       <p className={classes.emptyText}>
-        {from ? t('budget.empty.textFrom', { from, context }) : t('budget.empty.text', { context })}
+        {from
+          ? t('budget.empty.textFrom', { from, budget, context })
+          : t('budget.empty.text', { context })}
       </p>
       <div className={classes.emptyButtons}>
         {from && (
-          <Button
-            loading={start.isPending && start.variables.copyLast}
-            onClick={() => {
-              startWith(true);
-            }}
-          >
+          <Button loading={start.isPending} onClick={copyLast}>
             {t('budget.empty.startFrom', { from })}
           </Button>
         )}
         <Button
           variant={from ? 'quiet' : 'filled'}
-          loading={start.isPending && !start.variables.copyLast}
+          aria-haspopup="dialog"
           onClick={() => {
-            startWith(false);
+            setAsking(true);
           }}
         >
           {t('budget.empty.startEmpty')}
         </Button>
       </div>
+      <StartMonthDialog
+        key={String(asking)}
+        data={data}
+        opened={asking}
+        onClose={() => {
+          setAsking(false);
+        }}
+      />
     </div>
   );
 }
@@ -277,6 +295,7 @@ function PlannedMonth({
       <SlipWithBar
         month={data.month}
         lines={lines}
+        income={data.income}
         ratesMissing={data.ratesMissing}
         onMonth={onMonth}
         onEditTotal={() => {

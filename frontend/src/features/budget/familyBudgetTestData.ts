@@ -76,6 +76,7 @@ export function familyNotPlanned(month: string, from: string | null): FamilyMont
       ...planned.month,
       planned: false,
       startFrom: from,
+      startFromTotal: from == null ? null : Number(planned.month.total),
       total: null,
       groups: planned.month.groups.map((group) => ({
         ...group,

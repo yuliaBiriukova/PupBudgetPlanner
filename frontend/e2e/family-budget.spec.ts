@@ -103,19 +103,25 @@ test('one plans the family’s month, both spend in it, and both see what is lef
       page.getByRole('heading', { name: `The family’s ${monthName} has no budget yet` }),
     ).toBeVisible();
     await page.getByRole('button', { name: en.budget.empty.startEmpty }).click();
+    // Starting empty asks first for what the family expects to earn together (I-044)
+    const plan = page.getByRole('dialog', { name: `Plan the family’s ${monthName}` });
+    await expect(plan).toContainText(en.budget.dialog.totalHint_family);
+    await plan.getByLabel(en.budget.dialog.totalLabel).fill('20000');
+    await plan.getByRole('button', { name: `Start ${monthName}` }).click();
+    await expect(plan).toBeHidden();
     await expect(page.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
 
-    // She plans it (as the budget dialogs do): 20 000 in total, Daily living 10 000, Food 3 000
+    // She plans it (as the budget dialogs do): 20 000 expected, Daily living 10 000, Food 3 000
     const olenas = await dailyLiving(page.request);
     for (const [url, amount] of [
-      ['/api/budget/family/total', 20_000],
       [`/api/budget/family/groups/${olenas.group}`, 10_000],
       [`/api/budget/family/categories/${olenas.food}`, 3_000],
     ] as const)
       await send(page.request, 'put', url, { month, amount });
 
-    // Andriy keeps a Food budget of his own too; both spend on Food
+    // Andriy keeps a Food budget of his own too, in his own month (planned with its budget, I-044); both spend on Food
     const andriys = await dailyLiving(andriyApi);
+    await send(andriyApi, 'put', '/api/budget/total', { month, amount: 15_000 });
     await send(andriyApi, 'put', `/api/budget/categories/${andriys.food}`, {
       month,
       amount: 2_000,

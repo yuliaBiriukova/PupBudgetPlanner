@@ -15,6 +15,7 @@ public sealed class BudgetValidatorTests
 
     private readonly SetBudgetRequestValidator setValidator = new(Clock);
     private readonly BudgetMonthQueryValidator monthValidator = new(Clock);
+    private readonly StartMonthRequestValidator startValidator = new(Clock);
 
     [Theory]
     [InlineData("2026-11")]
@@ -57,6 +58,33 @@ public sealed class BudgetValidatorTests
         var result = setValidator.Validate(new SetBudgetRequest("2026-11", (decimal)amount));
 
         result.Errors.Should().ContainSingle().Which.PropertyName.Should().Be("Amount");
+    }
+
+    [Fact]
+    public void Starting_empty_needs_what_you_expect_to_earn()
+    {
+        var result = startValidator.Validate(new StartMonthRequest("2026-12", false));
+
+        result.Errors.Should().ContainSingle().Which.ErrorMessage.Should()
+            .Be("Enter what you expect to earn this month.");
+    }
+
+    [Theory]
+    [InlineData(45_000, null, true)]
+    [InlineData(1_300, "USD", true)]
+    [InlineData(0, null, false)]
+    [InlineData(-100, null, false)]
+    [InlineData(45_000, "XYZ", false)]
+    public void Starting_empty_takes_a_budget_above_zero_in_a_currency_from_the_list(
+        int total, string? currency, bool valid) =>
+        startValidator.Validate(new StartMonthRequest("2026-12", false, total, currency)).IsValid.Should().Be(valid);
+
+    [Fact]
+    public void Starting_from_last_month_takes_its_budget_and_no_other()
+    {
+        startValidator.Validate(new StartMonthRequest("2026-12", true)).IsValid.Should().BeTrue();
+        startValidator.Validate(new StartMonthRequest("2026-12", true, 45_000)).IsValid.Should().BeFalse();
+        startValidator.Validate(new StartMonthRequest("2026-12", true, null, "USD")).IsValid.Should().BeFalse();
     }
 
     [Theory]

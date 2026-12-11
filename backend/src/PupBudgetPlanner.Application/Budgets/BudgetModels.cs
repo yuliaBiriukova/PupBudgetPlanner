@@ -62,7 +62,9 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// kept in (I-041), the groups' and the total's (I-042); the groups and the total count those budgets at these rates.
 /// <paramref name="Total"/> is in <paramref name="TotalCurrency"/> when it is kept in another currency than the month's
 /// (I-042: a salary in dollars), and <paramref name="TotalSpent"/> is then all the month's expenses in it, each at the NBU
-/// rate of its day; none: the month's currency and <paramref name="Spent"/>.
+/// rate of its day; none: the month's currency and <paramref name="Spent"/>. A month not planned has the budget of the
+/// month it starts from (<paramref name="StartFromTotal"/>, which "Start from …" copies, I-044), in
+/// <paramref name="StartFromCurrency"/> when that is kept in another currency than the month's.
 /// </summary>
 public sealed record MonthBudget(
     string Month,
@@ -79,7 +81,9 @@ public sealed record MonthBudget(
     IReadOnlyDictionary<string, decimal> JarRates,
     IReadOnlyDictionary<string, decimal> LineRates,
     string? TotalCurrency = null,
-    decimal? TotalSpent = null);
+    decimal? TotalSpent = null,
+    decimal? StartFromTotal = null,
+    string? StartFromCurrency = null);
 
 /// <summary>
 /// Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it. The total's, a group's and a
@@ -90,9 +94,11 @@ public sealed record SetBudgetRequest(string Month, decimal? Amount, string? Cur
 
 /// <summary>
 /// Plans <paramref name="Month"/>: with <paramref name="CopyLast"/> as a copy of the last planned month before it (all
-/// three levels and the jars), otherwise empty.
+/// three levels and the jars, its budget too), otherwise empty with <paramref name="Total"/>, the month's budget, what
+/// the person (or the family) expects to earn, kept in <paramref name="Currency"/> (none: the report currency, the
+/// family's for the family's plan). Every planned month has its budget (I-044).
 /// </summary>
-public sealed record StartMonthRequest(string Month, bool CopyLast);
+public sealed record StartMonthRequest(string Month, bool CopyLast, decimal? Total = null, string? Currency = null);
 
 public enum BudgetOutcome
 {
@@ -118,6 +124,12 @@ public enum BudgetOutcome
 
     /// <summary>The person isn't in a family, so there is no family's budget (F-036).</summary>
     NoFamily,
+
+    /// <summary>
+    /// The change would leave a planned month without its budget (I-044): removing it, starting from a month that had
+    /// none, or planning a line of a month not planned yet.
+    /// </summary>
+    BudgetRequired,
 }
 
 public sealed record BudgetResult(BudgetOutcome Outcome, BudgetOverflow? Overflow = null)
@@ -133,7 +145,17 @@ public interface IBudgetService
 {
     Task<MonthBudget> MonthAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);
 
-    Task<BudgetResult> StartAsync(Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken);
+    /// <summary>
+    /// Plans a month not planned yet: a copy of the last planned one, or empty with <paramref name="total"/> in
+    /// <paramref name="currency"/> (I-044).
+    /// </summary>
+    Task<BudgetResult> StartAsync(
+        Guid userId,
+        DateOnly month,
+        bool copyLast,
+        decimal? total,
+        string? currency,
+        CancellationToken cancellationToken);
 
     /// <summary>Deletes the month's plan: its total, group and category budgets (owner's review of PR #115).</summary>
     Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);

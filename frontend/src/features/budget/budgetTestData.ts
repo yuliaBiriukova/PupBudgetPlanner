@@ -114,6 +114,8 @@ export function notPlannedMonth(month: string, startFrom: string | null): MonthB
     ...planned,
     planned: false,
     startFrom,
+    // I-044: the budget Start from … copies
+    startFromTotal: startFrom == null ? null : 50_000,
     total: null,
     groups: planned.groups.map((group) => ({
       ...group,

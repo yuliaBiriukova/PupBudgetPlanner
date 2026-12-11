@@ -103,11 +103,33 @@ public sealed class FamilyBudgetControllerTests
     [Fact]
     public async Task Starting_a_month_someone_else_planned_first_is_a_conflict()
     {
-        budgets.StartAsync(Person, December, true, Arg.Any<CancellationToken>())
+        budgets.StartAsync(Person, December, true, null, null, Arg.Any<CancellationToken>())
             .Returns(new BudgetResult(BudgetOutcome.AlreadyPlanned));
 
         var result = await controller.Start(new StartMonthRequest("2026-12", true), CancellationToken.None);
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+    }
+
+    [Fact]
+    public async Task Starting_the_familys_month_empty_takes_what_the_family_expects_to_earn()
+    {
+        budgets.StartAsync(Person, December, false, 90_000, null, Arg.Any<CancellationToken>())
+            .Returns(BudgetResult.Done);
+
+        var result = await controller.Start(new StartMonthRequest("2026-12", false, 90_000), CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task Copying_a_family_month_without_a_budget_says_it_is_needed()
+    {
+        budgets.StartAsync(Person, December, true, null, null, Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.BudgetRequired));
+
+        var result = await controller.Start(new StartMonthRequest("2026-12", true), CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
     }
 }

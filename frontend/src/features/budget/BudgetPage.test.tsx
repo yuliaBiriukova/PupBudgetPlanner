@@ -58,8 +58,12 @@ describe('the Budget page', () => {
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(within(slip).getByRole('heading', { level: 1 })).toHaveTextContent(month.slice(0, 4));
     expect(slip).toHaveTextContent('Spent31 482 ₴');
-    expect(slip).toHaveTextContent('2 500 ₴ of the total isn’t in any group.');
-    expect(within(slip).getByRole('button', { name: 'Change total' })).toBeInTheDocument();
+    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t in any group.');
+    expect(within(slip).getByRole('button', { name: 'Change budget' })).toBeInTheDocument();
+    // I-044: the income against the budget, under the bar; 52 000 came in of the 50 000 expected
+    expect(within(slip).getByTestId('month-income')).toHaveTextContent(
+      'Income 52 000 ₴, 2 000 ₴ more than planned',
+    );
     const daily = screen.getByRole('region', { name: 'Daily living' });
     expect(within(daily).getByRole('button', { name: /^Eating out/ })).toHaveTextContent(
       '607 ₴ over',
@@ -274,8 +278,8 @@ describe('the Budget page', () => {
     const user = userEvent.setup();
     renderApp('/budget');
 
-    await user.click(await screen.findByRole('button', { name: 'Change total' }, LOADED));
-    const dialog = await screen.findByRole('dialog', { name: /in total$/ });
+    await user.click(await screen.findByRole('button', { name: 'Change budget' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /’s budget$/ });
     const amount = within(dialog).getByRole('textbox');
     await user.clear(amount);
     await user.type(amount, '1000');
@@ -308,11 +312,64 @@ describe('the Budget page', () => {
 
     const start = await screen.findByRole('button', { name: /^Start from/ }, LOADED);
     expect(screen.getByRole('button', { name: 'Start empty' })).toBeInTheDocument();
+    // It copies last month's budget too, and says how much (I-044)
+    expect(
+      screen.getByText(/the same budget \(50 000 ₴\), groups and categories/),
+    ).toBeInTheDocument();
     // The slip in this state too, with what was spent (owner's review of PR #115)
     expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent('Spent31 482 ₴');
     await user.click(start);
     expect(await screen.findByText(/starts from .*’s plan/)).toBeInTheDocument();
     expect(sent).toEqual([{ url: '/api/budget/start', body: { month, copyLast: true } }]);
+  });
+
+  it('starts a month empty with what you expect to earn, never without it (I-044)', async () => {
+    const sent = useBudget((asked) => notPlannedMonth(asked, last));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await user.click(await screen.findByRole('button', { name: 'Start empty' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan / });
+    const field = within(dialog).getByRole('textbox', { name: 'Month’s budget' });
+    // Empty, no hint (owner: "all should be empty"), and what it is under it
+    expect(field).toHaveValue('');
+    expect(dialog).toHaveTextContent('What you expect to earn this month.');
+    const start = within(dialog).getByRole('button', { name: /^Start / });
+    await user.click(start);
+    expect(
+      await within(dialog).findByText('Enter what you expect to earn this month.'),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([]);
+
+    await user.type(field, '45000');
+    await user.click(start);
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/start', body: { month, copyLast: false, total: 45_000 } },
+      ]);
+    });
+  });
+
+  it('changes the month’s budget but never removes it, and says how much came in so far (I-044)', async () => {
+    const sent = useBudget((asked) => ({ ...plannedMonth(asked), income: 32_000 }));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    // The loaded month's slip (the one shown while loading has none)
+    expect(await screen.findByTestId('month-income', {}, LOADED)).toHaveTextContent(
+      'Income so far: 32 000 ₴ of 50 000 ₴',
+    );
+    await user.click(screen.getByRole('button', { name: 'Change budget' }));
+    const dialog = await screen.findByRole('dialog', { name: /’s budget$/ });
+    // Saved as its last figure: no Remove budget, and emptied it isn't saved
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Remove budget' })).not.toBeInTheDocument();
+    await user.clear(within(dialog).getByRole('textbox', { name: 'Month’s budget' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await within(dialog).findByText('Enter what you expect to earn this month.'),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([]);
   });
 
   it('says when the budget couldn’t be loaded', async () => {
@@ -430,7 +487,7 @@ describe('the reminder banner', () => {
     await user.type(field, '100');
     expect(dialog).toHaveTextContent('≈ 4 135 ₴ at today’s NBU rate');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(dialog).toHaveTextContent(/1 635 ₴ over \p{L}+’s total of 50 000 ₴/u);
+    expect(dialog).toHaveTextContent(/1 635 ₴ over \p{L}+’s budget of 50 000 ₴/u);
     expect(sent).toEqual([]);
 
     await user.clear(field);

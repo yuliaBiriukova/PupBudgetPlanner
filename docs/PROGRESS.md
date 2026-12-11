@@ -2,6 +2,29 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-11 (I-044)
+
+**Done**
+- [I-044](changes/improvements/I-044-month-budget-required/I-044-month-budget-required.md): every planned month has
+  its budget, what you expect to earn. Design round: Mobbin references (GoPay, Origin, YNAB, Monarch, Buddy), 3
+  prototype stories, the owner's mix ("V2 sheet + V1 line"), final prototype approved on 2026-12-11 ("Approved,
+  build it"). The prototype stories are deleted.
+- *Start from November* copies its budget and says how much; *Start empty* opens *Plan December* (a sheet on the
+  phone): *Month’s budget* and its currency, empty, required. *Change budget* (was *Change total*) has no *Remove*.
+  Under the slip's bar: "Income so far: 32 000 ₴ of 45 000 ₴", above the budget "Income 52 000 ₴, 2 000 ₴ more than
+  planned". The texts say budget, not total. The family's month the same.
+- API: starting empty takes the total (and its currency); removing it, or planning a month by a group's, category's
+  or jar's budget alone, is refused (400). PRODUCT.md business rule 10; F-033's criterion and DESIGN_RULES follow.
+- Tests: backend validator and controller tests (start with a budget, a month without it refused); frontend unit
+  tests (start empty asks for the budget, no *Remove*, the income line, the family's start); E2E `budget.spec.ts`
+  (start empty through the sheet, income above the budget, the API rules), `family-budget.spec.ts`, `jars.spec.ts`.
+  Screenshots of the sheet, the slip and *Change budget* in the app at 360, 375 and 1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot test made `e2e-…@example.com` people against the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- B-032 (honest saved money), which counts saved money against this budget.
+
 ## 2026-12-11 (Plan: I-046)
 
 **Done**

@@ -111,6 +111,11 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at
    the NBU rate of its day; the levels are checked against each other at today's NBU rate. The month's saved money, the
    Transactions box and the quick-add line stay in the report currency, a dollar total counted at today's rate.
+10. **Every planned month has its budget: what you expect to earn** (I-044). A month is planned only with it:
+    *Start from* a month copies its budget, *Start empty* asks for it first. It can be changed, never removed, and a
+    group's, category's or jar's budget can't plan a month without it. The slip says how much came in against it
+    ("Income so far: 32 000 ₴ of 45 000 ₴"); income above it doesn't change it ("2 000 ₴ more than planned"), the
+    extra shows in saved money. The family's month the same, with what the family expects to earn together.
 
 ## Default categories
 

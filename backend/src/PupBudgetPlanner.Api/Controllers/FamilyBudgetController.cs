@@ -38,7 +38,10 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
         return Ok(await budgets.MonthAsync(UserId, BudgetMonths.Parse(month)!.Value, cancellationToken));
     }
 
-    /// <summary>Plans the family's month: a copy of its last planned one, or empty. Whoever plans first plans it for all.</summary>
+    /// <summary>
+    /// Plans the family's month: a copy of its last planned one, or empty with its budget, what the family expects to
+    /// earn together (I-044). Whoever plans first plans it for all.
+    /// </summary>
     [HttpPost("start")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -46,7 +49,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Start(StartMonthRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.StartAsync(UserId, MonthOf(request.Month), request.CopyLast, cancellationToken));
+            this,
+            await budgets.StartAsync(
+                UserId, MonthOf(request.Month), request.CopyLast, request.Total, request.Currency, cancellationToken));
 
     /// <summary>The family's total for the month; no amount removes it. Refused when the groups would take more.</summary>
     [HttpPut("total")]

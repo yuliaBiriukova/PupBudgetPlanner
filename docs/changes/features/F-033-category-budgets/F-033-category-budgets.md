@@ -19,7 +19,8 @@ Asked by the owner on 2026-11-16 as the new M7 (in place of Quality); it was "bu
 - [x] A person plans each month's budget on three levels, each optional: a **total for the month**, a budget for
       each expense **group** and for each expense **category**. A new month's plan starts prefilled with last
       month's amounts (all three levels); the person changes what they need and saves. Amounts can be changed or
-      removed during the month.
+      removed during the month. *Since [I-044](../../improvements/I-044-month-budget-required/I-044-month-budget-required.md):
+      the month's total (its budget, what you expect to earn) is required, changed but not removed.*
 - [x] **Each level fits within the one above it:**
   - a **group's** budget may not be smaller than the sum of its categories' budgets (Daily living 15,000 with
     Food 10,000 and Eating out 3,000 is fine; Eating out 6,000 is not);
