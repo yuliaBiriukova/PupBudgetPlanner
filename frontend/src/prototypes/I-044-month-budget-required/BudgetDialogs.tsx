@@ -373,15 +373,15 @@ export function EditBudgetDialog({
         )}
         {target.kind === 'total' && (
           <li>
-            <Trans
-              i18nKey={
-                lines.jarsPlanned > 0
-                  ? 'budget.dialog.groupsAndJarsTake'
-                  : 'budget.dialog.groupsTake'
-              }
-              values={{ amount: money(lines.planned), jars: money(lines.jarsPlanned) }}
-              components={bold}
-            />
+            {/* I-044's final prototype says budget, not total */}
+            The groups take <b>{money(lines.planned)}</b>
+            {lines.jarsPlanned > 0 && (
+              <>
+                {' '}
+                and the jars <b>{money(lines.jarsPlanned)}</b>
+              </>
+            )}
+            . The budget can’t be smaller.
           </li>
         )}
       </ul>

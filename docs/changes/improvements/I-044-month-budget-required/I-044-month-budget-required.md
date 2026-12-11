@@ -70,7 +70,16 @@ In all three: *Start from November* copies its budget (the text says how much); 
 budget* (was *Change total*) has no *Remove*; the field reads *Month’s budget* with "What you expect to earn this month."
 under it (the whole name in the label wrapped on a phone and pushed the field out of line with *Currency*). Income above
 the budget: "Income 52 000 ₴, 2 000 ₴ more than planned" (‹ to November).
-Chosen variant: — · Final prototype approved: —
+Chosen variant: variant 2's sheet with variant 1's line (owner, 2026-12-11: "V2 sheet + V1 line").
+- [Final prototype](http://localhost:6006/?path=/story/prototypes-i-044-month-s-budget-required--final&nav=false&panel=false&globals=viewport.value:!undefined): *Start from November* copies its budget (the text says how much); *Start empty* opens
+  *Plan December* (a sheet on the phone): *Month’s budget* and its currency, empty, "What you expect to earn this
+  month." under it, *Cancel* and *Start December*; without a figure, "Enter what you expect to earn this month." in red.
+  The slip of a planned month: a quiet line under the bar, "Income so far: 32 000 ₴ of 45 000 ₴" (a past month
+  "Income"), above the budget "Income 52 000 ₴, 2 000 ₴ more than planned" with the extra in the slip's green; no
+  second bar. *Change budget* (was *Change total*) opens *December’s budget* with the same field and no *Remove*. The
+  texts say budget, not total ("… of the budget isn’t in any group", "The budget can’t be smaller.").
+
+Final prototype approved: —
 
 ## Tests
 - Unit: start without a total refused; the income line.

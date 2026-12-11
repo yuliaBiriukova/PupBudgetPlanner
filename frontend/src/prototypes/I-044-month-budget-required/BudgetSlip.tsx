@@ -288,11 +288,17 @@ function Figures({
         {lines.unplanned != null && lines.unplanned > 0 && (
           <>
             {' '}
-            <Trans
-              i18nKey="budget.slip.unplanned"
-              values={{ amount: money(lines.unplanned) }}
-              components={{ b: <b /> }}
-            />
+            {variant === 4 ? (
+              <>
+                <b>{money(lines.unplanned)}</b> of the budget isn’t in any group.
+              </>
+            ) : (
+              <Trans
+                i18nKey="budget.slip.unplanned"
+                values={{ amount: money(lines.unplanned) }}
+                components={{ b: <b /> }}
+              />
+            )}
           </>
         )}
       </p>

@@ -5,7 +5,10 @@ import { createContext, useContext } from 'react';
  * empty opens a dialog; the income as a second bar on the slip), 3 earn first (the page asks what you expect to earn
  * before anything else; the slip leads with it).
  */
-export type Variant = 1 | 2 | 3;
+export type Variant = 1 | 2 | 3 | 4;
+
+/** The final prototype (owner, 2026-12-11): variant 2's sheet with variant 1's line on the slip. */
+export const FINAL: Variant = 4;
 
 export interface Prototype {
   variant: Variant;

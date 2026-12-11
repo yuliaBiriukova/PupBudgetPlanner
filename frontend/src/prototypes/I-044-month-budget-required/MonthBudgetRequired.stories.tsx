@@ -10,7 +10,7 @@ import { WHO_KEY } from '../../features/family/WhoseProvider';
 import { MockFetch } from '../../test/mockFetch';
 import { BudgetPage } from './BudgetPage';
 import { LAST_TOTAL, monthBudgetRoutes } from './monthBudgetData';
-import { PrototypeContext, type Variant } from './variant';
+import { FINAL, PrototypeContext, type Variant } from './variant';
 
 /**
  * I-044 The month's budget is required, three directions on the real app as Olena: this month isn't planned yet, last
@@ -112,8 +112,20 @@ export const Variant3: Story = {
   args: { variant: 3 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole('textbox', { name: /Month’s budget/ }),
-    ).toBeVisible();
+    await expect(await canvas.findByRole('textbox', { name: /Month’s budget/ })).toBeVisible();
+  },
+};
+
+/**
+ * Final prototype (owner, 2026-12-11: "V2 sheet + V1 line"): *Start empty* opens *Plan December* (a sheet on the
+ * phone) with the budget field; on the slip the quiet line under the bar, "Income so far: 32 000 ₴ of 45 000 ₴", and
+ * no second bar. The texts say budget, not total ("… of the budget isn't in any group").
+ */
+export const Final: Story = {
+  name: 'Final prototype',
+  args: { variant: FINAL },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole('button', { name: 'Start empty' })).toBeVisible();
   },
 };

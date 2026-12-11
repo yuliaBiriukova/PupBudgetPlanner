@@ -233,7 +233,7 @@ function AskOnStart({ data }: { data: MonthBudgetData }) {
           Start empty
         </Button>
       </div>
-      {variant === 2 && (
+      {(variant === 2 || variant === 4) && (
         <ResponsiveDialog
           opened={asking}
           onClose={() => {
