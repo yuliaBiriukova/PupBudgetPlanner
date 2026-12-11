@@ -106,6 +106,11 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 8. **Jars are not accounts and not spending** (F-034). Money put into a jar stays on its account: the balance,
    reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
    aside for jars within its total, but money put into jars doesn't count as spent.
+9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept
+   in a currency, the report currency by default (a salary in dollars, rent in dollars). Changing the report currency
+   changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at
+   the NBU rate of its day; the levels are checked against each other at today's NBU rate. The month's saved money, the
+   Transactions box and the quick-add line stay in the report currency, a dollar total counted at today's rate.
 
 ## Default categories
 

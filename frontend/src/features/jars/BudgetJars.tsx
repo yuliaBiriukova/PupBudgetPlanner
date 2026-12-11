@@ -220,7 +220,8 @@ function PlanJarDialog({
         data,
       )
     : [];
-  const total = data.total ?? 0;
+  // In the month's currency, a total kept in another one at today's rate (I-042)
+  const total = lines.total.budget ?? 0;
   const room = total - lines.planned - lines.jarsPlanned + inMonth(line?.planned ?? 0);
   const pace = picked ? perMonth(picked, picked.saved, data.month) : null;
   const setAside = line?.setAside ?? 0;

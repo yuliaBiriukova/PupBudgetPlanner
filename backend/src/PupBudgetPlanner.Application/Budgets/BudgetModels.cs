@@ -14,7 +14,8 @@ public sealed record BudgetCategoryLine(Guid Id, string Name, decimal? Budget, d
 /// An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
 /// against it. With its own budget, or nothing planned, <paramref name="Spent"/> is all its categories' spending; without
 /// its own budget but with planned categories, only theirs, and <paramref name="Unbudgeted"/> is what the others spent
-/// (I-037; otherwise 0).
+/// (I-037; otherwise 0). Its own budget and what was spent against it are in <paramref name="Currency"/> when the budget
+/// is kept in another currency than the month's (I-042, each expense at the NBU rate of its day); none: the month's.
 /// </summary>
 public sealed record BudgetGroupLine(
     Guid Id,
@@ -22,7 +23,8 @@ public sealed record BudgetGroupLine(
     decimal? Budget,
     decimal Spent,
     IReadOnlyList<BudgetCategoryLine> Categories,
-    decimal Unbudgeted);
+    decimal Unbudgeted,
+    string? Currency = null);
 
 /// <summary>
 /// A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
@@ -57,7 +59,10 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// plan's order, and <paramref name="Saved"/> its saved money (F-034). <paramref name="JarRates"/>: units of the month's
 /// currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
 /// without a rate isn't listed. <paramref name="LineRates"/>: the same for the currencies its categories' budgets are
-/// kept in (I-041); the groups and the total count those budgets at these rates.
+/// kept in (I-041), the groups' and the total's (I-042); the groups and the total count those budgets at these rates.
+/// <paramref name="Total"/> is in <paramref name="TotalCurrency"/> when it is kept in another currency than the month's
+/// (I-042: a salary in dollars), and <paramref name="TotalSpent"/> is then all the month's expenses in it, each at the NBU
+/// rate of its day; none: the month's currency and <paramref name="Spent"/>.
 /// </summary>
 public sealed record MonthBudget(
     string Month,
@@ -72,12 +77,14 @@ public sealed record MonthBudget(
     IReadOnlyList<BudgetJarLine> Jars,
     SavedMoney Saved,
     IReadOnlyDictionary<string, decimal> JarRates,
-    IReadOnlyDictionary<string, decimal> LineRates);
+    IReadOnlyDictionary<string, decimal> LineRates,
+    string? TotalCurrency = null,
+    decimal? TotalSpent = null);
 
 /// <summary>
-/// Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it. A category's budget may be kept
-/// in another <paramref name="Currency"/> than the month's (I-041); none, or the month's, is the month's. The total and
-/// a group's budget are always in the month's.
+/// Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it. The total's, a group's and a
+/// category's budget are kept in <paramref name="Currency"/> (I-041, I-042); none: the report currency (the family's
+/// currency for the family's plan). A jar's is always in the jar's.
 /// </summary>
 public sealed record SetBudgetRequest(string Month, decimal? Amount, string? Currency = null);
 
@@ -131,12 +138,20 @@ public interface IBudgetService
     /// <summary>Deletes the month's plan: its total, group and category budgets (owner's review of PR #115).</summary>
     Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);
 
-    Task<BudgetResult> SetTotalAsync(Guid userId, DateOnly month, decimal? amount, CancellationToken cancellationToken);
+    /// <summary>The month's total, in <paramref name="currency"/> (none: the report currency, I-042).</summary>
+    Task<BudgetResult> SetTotalAsync(
+        Guid userId, DateOnly month, decimal? amount, string? currency, CancellationToken cancellationToken);
 
+    /// <summary>A group's own budget, in <paramref name="currency"/> (none: the report currency, I-042).</summary>
     Task<BudgetResult> SetGroupAsync(
-        Guid userId, DateOnly month, Guid groupId, decimal? amount, CancellationToken cancellationToken);
+        Guid userId,
+        DateOnly month,
+        Guid groupId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken);
 
-    /// <summary>A category's budget, in <paramref name="currency"/> when another than the month's (I-041).</summary>
+    /// <summary>A category's budget, in <paramref name="currency"/> (none: the report currency, I-041).</summary>
     Task<BudgetResult> SetCategoryAsync(
         Guid userId,
         DateOnly month,

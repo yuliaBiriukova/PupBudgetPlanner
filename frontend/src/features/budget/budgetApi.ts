@@ -24,10 +24,12 @@ export interface BudgetCategory {
 export interface BudgetGroup {
   id: string;
   name: string;
+  /** In `currency` when its own budget is kept in another one than the month's (I-042), with `spent`. */
   budget: number | null;
   spent: number;
   unbudgeted: number;
   categories: BudgetCategory[];
+  currency: string | null;
 }
 
 /**
@@ -58,7 +60,8 @@ export interface SavedMoneyData {
 /**
  * One month of the person's budget (F-033) as the API sends it, amounts as numbers. `planned` is false for a month
  * never planned, whose `startFrom` names the last planned month before it (`2026-10`). `spent` is all the month's
- * expenses, in the report currency `currency`.
+ * expenses, in the report currency `currency`. The total is in `totalCurrency` when it is kept in another one (I-042:
+ * a salary in dollars), and `totalSpent` is then all the month's expenses in it, each at the NBU rate of its day.
  */
 export interface MonthBudgetData {
   month: string;
@@ -66,6 +69,8 @@ export interface MonthBudgetData {
   planned: boolean;
   startFrom: string | null;
   total: number | null;
+  totalCurrency: string | null;
+  totalSpent: number | null;
   spent: number;
   groups: BudgetGroup[];
   ratesMissing: boolean;
@@ -79,7 +84,7 @@ export interface MonthBudgetData {
    * (I-039): `{ USD: 41.35 }`. A currency without a rate isn't listed.
    */
   jarRates: Record<string, number>;
-  /** The same for the currencies its categories' budgets are kept in (I-041). */
+  /** The same for the currencies its categories' (I-041), groups' and total's (I-042) budgets are kept in. */
   lineRates: Record<string, number>;
 }
 
@@ -95,6 +100,8 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
   planned: data.planned,
   startFrom: data.startFrom,
   total: optional(data.total),
+  totalCurrency: data.totalCurrency ?? null,
+  totalSpent: optional(data.totalSpent ?? null),
   spent: amount(data.spent),
   groups: data.groups.map((group) => ({
     id: group.id,
@@ -102,6 +109,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     budget: optional(group.budget),
     spent: amount(group.spent),
     unbudgeted: amount(group.unbudgeted),
+    currency: group.currency ?? null,
     categories: group.categories.map((category) => ({
       id: category.id,
       name: category.name,
@@ -266,7 +274,8 @@ async function setFamilyBudget(
 
 /**
  * Sets or (no amount) removes one budget of `month`, in your own plan or the family's (`scope`, F-036); the month is
- * planned (empty) first if it wasn't. A category's budget may be in another `currency` than the month's (I-041).
+ * planned (empty) first if it wasn't. The total's, a group's (I-042) and a category's (I-041) budget may be in another
+ * `currency` than the month's.
  */
 export function useSetBudget(month: string, scope: PlanScope = 'me') {
   const queryClient = useQueryClient();

@@ -1124,6 +1124,8 @@
       "left": "Left of {{total}}",
       "over": "Over of {{total}}",
       "notSpent": "Not spent of {{total}}",
+      "keptTotal": "{{total}} ≈ {{inMonth}}",
+      "leftAbout": "≈ {{amount}}",
       "daysToGo_one": "Today is the last day.",
       "daysToGo_other": "{{count}} days to go.",
       "noCarry": "What’s left doesn’t carry over to the next month."

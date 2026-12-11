@@ -146,3 +146,22 @@ export function monthWithRentInDollars(month: string): MonthBudget {
     ),
   };
 }
+
+/**
+ * The planned month with its total kept in dollars (I-042: a salary in dollars): $1 300, 53 755 ₴ at today's 41.35 ₴,
+ * $760 spent against it (each expense at its day's rate); and Daily living's own budget in dollars, $600 (24 810 ₴),
+ * $300 spent. The groups take 23 000 + 24 810 + 2 000 + 500 = 50 310 ₴.
+ */
+export function monthInDollars(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  return {
+    ...planned,
+    total: 1_300,
+    totalCurrency: 'USD',
+    totalSpent: 760,
+    lineRates: { USD: 41.35 },
+    groups: planned.groups.map((group) =>
+      group.id === 'g-daily' ? { ...group, budget: 600, spent: 300, currency: 'USD' } : group,
+    ),
+  };
+}

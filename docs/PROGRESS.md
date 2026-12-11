@@ -13,6 +13,32 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 **Next**
 - I-046's design round when it is picked: references, 3 prototype stories, the owner's choice and approval.
 
+## 2026-12-11 (I-042)
+
+**Done**
+- [I-042](changes/improvements/I-042-month-budget-currency/I-042-month-budget-currency.md): the month's total and a
+  group's own budget can be kept in another currency (a salary in dollars), as a category's since I-041. Approved by
+  the owner on 2026-12-11 ("Approved, build it"), no prototype round.
+- Every amount of a plan now keeps its currency (`total_currency`, `group_budgets.currency`, `category_budgets.currency`
+  and the family's tables; migration `KeepBudgetCurrencies` filled them with the owner's report currency). Changing the
+  report currency changes no plan.
+- The rules count a plan in the report currency at today's NBU rate; an overflow of a level kept in dollars is said in
+  dollars. The slip shows a dollar total in dollars ("Left of $1 300 ≈ 53 755 ₴"), what's left big in the report
+  currency (22 273 ₴) with "≈ $540" beside it (under it on a narrow slip), and spent in the report currency (owner's review); the saved money, the Transactions box and
+  the quick-add line stay in the report currency too. The family's month works the same, *Who spent it* in the
+  report currency. The total's and a group's amount line up with the currency beside them (owner's review).
+- ADR 0037 has an update; ADR 0040, PRODUCT.md (business rule 9), ARCHITECTURE.md and DESIGN_RULES follow.
+- Tests: backend Domain 196, Application 316, Api 232, Infrastructure 81; frontend unit tests for the budget, jars and
+  transactions features; E2E `budget.spec.ts` (new: a month planned in dollars, the report currency changed),
+  `family-budget.spec.ts`, `jars.spec.ts`. Screenshots of the new *Salary in dollars* story, the total's and a group's
+  dialog at 375 and 1440 px, light and dark.
+- Test data: the E2E runs made `e2e-…@example.com` people against the `dev` database, removed by the clean-up
+  teardown after each run. Nothing was made by hand. The migration ran on `dev` when the API started.
+
+**Next**
+- I-044 (the month's budget required): its final prototype first. Then B-032, which counts saved money against this
+  total.
+
 ## 2026-12-11 (Plan: budget flow review follow-ups)
 
 **Done**

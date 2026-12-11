@@ -47,14 +47,12 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                 select new BudgetSpending(same.Key.Date, same.Key.Currency, Guid.Empty, same.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
-        // Only the days with money in another currency need their rates (kept once asked for, ADR 0019), and those
-        // with spending in a category whose budget is in another one (I-041)
-        var foreign = plan?.Categories.Where(line => line.Currency is not null && line.Currency != currency)
-            .ToDictionary(line => line.CategoryId, line => line.Currency!) ?? [];
+        // Only the days with money in another currency need their rates (kept once asked for, ADR 0019), and, when a
+        // budget is kept in another one (I-041, I-042), those with spending in a third
+        var foreign = plan?.LineCurrencies.Where(code => code != currency).ToList() ?? [];
         var ratesOf = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>();
         foreach (var day in spending.Concat(income)
-                     .Where(row => row.Currency != currency ||
-                                   (foreign.TryGetValue(row.CategoryId, out var code) && code != row.Currency))
+                     .Where(row => row.Currency != currency || foreign.Any(code => code != row.Currency))
                      .Select(row => row.Date)
                      .Distinct())
         {
@@ -81,7 +79,7 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         }
 
         var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
-        var lineRates = await LineRates.TodayAsync(rates, clock, foreign.Values, currency, cancellationToken);
+        var lineRates = await LineRates.TodayAsync(rates, clock, foreign, currency, cancellationToken);
         return BudgetBuilder.Build(
             month,
             currency,
@@ -164,18 +162,37 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         return BudgetResult.Done;
     }
 
-    public Task<BudgetResult> SetTotalAsync(
-        Guid userId, DateOnly month, decimal? amount, CancellationToken cancellationToken) =>
-        ChangeAsync(userId, month, _ => true, plan => plan.SetTotal(amount), cancellationToken);
+    public async Task<BudgetResult> SetTotalAsync(
+        Guid userId, DateOnly month, decimal? amount, string? currency, CancellationToken cancellationToken)
+    {
+        // Kept with its currency, the report currency by default (I-042)
+        var kept = currency ?? await ReportCurrencyOfAsync(userId, cancellationToken);
+        return await ChangeAsync(
+            userId,
+            month,
+            _ => true,
+            plan => plan.SetTotal(amount, kept),
+            cancellationToken,
+            lineCurrency: amount is null ? null : kept);
+    }
 
-    public Task<BudgetResult> SetGroupAsync(
-        Guid userId, DateOnly month, Guid groupId, decimal? amount, CancellationToken cancellationToken) =>
-        ChangeAsync(
+    public async Task<BudgetResult> SetGroupAsync(
+        Guid userId,
+        DateOnly month,
+        Guid groupId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken)
+    {
+        var kept = currency ?? await ReportCurrencyOfAsync(userId, cancellationToken);
+        return await ChangeAsync(
             userId,
             month,
             shapes => shapes.Any(shape => shape.Id == groupId),
-            plan => plan.SetGroup(groupId, amount),
-            cancellationToken);
+            plan => plan.SetGroup(groupId, amount, kept),
+            cancellationToken,
+            lineCurrency: amount is null ? null : kept);
+    }
 
     public async Task<BudgetResult> SetCategoryAsync(
         Guid userId,
@@ -185,16 +202,14 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         string? currency,
         CancellationToken cancellationToken)
     {
-        // Kept in another currency only when it is another than the month's (I-041)
-        var report = await ReportCurrencyOfAsync(userId, cancellationToken);
-        var kept = currency == report ? null : currency;
+        var kept = currency ?? await ReportCurrencyOfAsync(userId, cancellationToken);
         return await ChangeAsync(
             userId,
             month,
             shapes => shapes.Any(shape => shape.CategoryIds.Contains(categoryId)),
             plan => plan.SetCategory(categoryId, amount, kept),
             cancellationToken,
-            categoryCurrency: amount is null ? null : kept);
+            lineCurrency: amount is null ? null : kept);
     }
 
     public async Task<BudgetResult> SetJarAsync(
@@ -241,9 +256,9 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
 
     /// <summary>
     /// Changes one line of the month's plan, planning the month (empty) first if it wasn't; refused when it makes a
-    /// level hold more than it may (F-033). Jars (I-039) and categories' budgets (I-041) in other currencies count at
-    /// today's NBU rate; planning one without a rate today is refused (<paramref name="categoryCurrency"/>: the currency
-    /// a category's budget is set in).
+    /// level hold more than it may (F-033). Jars (I-039) and the total's, groups' and categories' budgets (I-041, I-042)
+    /// in other currencies count at today's NBU rate, in the report currency; planning one without a rate today is
+    /// refused (<paramref name="lineCurrency"/>: the currency the budget is set in).
     /// </summary>
     private async Task<BudgetResult> ChangeAsync(
         Guid userId,
@@ -252,7 +267,7 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         Action<BudgetMonth> change,
         CancellationToken cancellationToken,
         Guid? jarId = null,
-        string? categoryCurrency = null)
+        string? lineCurrency = null)
     {
         month = BudgetMonth.FirstDayOf(month);
         var shapes = BudgetBuilder.ShapesOf(await ExpenseGroupsAsync(userId, cancellationToken));
@@ -273,22 +288,22 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         var lineRates = await LineRates.TodayAsync(
             rates,
             clock,
-            plan.Categories.Select(line => line.Currency).Append(categoryCurrency).OfType<string>(),
+            plan.LineCurrencies.Append(lineCurrency).OfType<string>(),
             currency,
             cancellationToken);
-        var before = plan.PlanAt(jarRates.ForRules, lineRates);
+        var before = plan.PlanAt(currency, jarRates.ForRules, lineRates);
         change(plan);
         if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
         }
 
-        if (categoryCurrency is not null && !lineRates.ContainsKey(categoryCurrency))
+        if (lineCurrency is not null && !lineRates.ContainsKey(lineCurrency))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
         }
 
-        if (plan.PlanAt(jarRates.ForRules, lineRates).WorseThan(before, shapes) is { } overflow)
+        if (plan.PlanAt(currency, jarRates.ForRules, lineRates).WorseThan(before, shapes) is { } overflow)
         {
             return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }
