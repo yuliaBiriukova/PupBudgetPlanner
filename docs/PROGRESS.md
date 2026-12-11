@@ -2,6 +2,17 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-11 (Plan: I-046)
+
+**Done**
+- [I-046](changes/improvements/I-046-where-it-goes-spending/I-046-where-it-goes-spending.md) added to the backlog
+  (Medium, 🎨): *Where the … goes* splits the total only by the groups' budgets, so with nothing planned in groups it
+  read "Not in any group, 100 %" after 1 000 ₴ was spent in Daily living (owner, while checking I-042). Three options
+  for the design round are in its description. Nothing built.
+
+**Next**
+- I-046's design round when it is picked: references, 3 prototype stories, the owner's choice and approval.
+
 ## 2026-12-11 (Plan: budget flow review follow-ups)
 
 **Done**

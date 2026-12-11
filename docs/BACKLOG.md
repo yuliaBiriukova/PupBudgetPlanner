@@ -152,6 +152,7 @@ owner asks for one.
 | [I-043](changes/improvements/I-043-jar-money-in-month-left/I-043-jar-money-in-month-left.md) | Money planned for or put into jars comes out of what's left of the month, so spending it again shows the month over; the family's month gets *Put into jars* too (budget flow review; added 2026-12-11) | Medium | Todo |
 | [I-044](changes/improvements/I-044-month-budget-required/I-044-month-budget-required.md) | 🎨 The month's budget is required, named as what you expect to earn, with "Income so far" under it (budget flow review; added 2026-12-11) | Medium | Todo |
 | [I-045](changes/improvements/I-045-delete-family-plan/I-045-delete-family-plan.md) | Delete the family's month plan, as a person's: anyone in the family can (owner, budget flow review; added 2026-12-11) | Low | Todo |
+| [I-046](changes/improvements/I-046-where-it-goes-spending/I-046-where-it-goes-spending.md) | 🎨 *Where the … goes* on the Budget page says what was spent in each group, not only what is planned: with nothing planned in groups it read "Not in any group, 100 %" after spending (owner, added 2026-12-11) | Medium | Todo |
 
 ## Bugfixes
 
