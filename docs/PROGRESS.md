@@ -2,6 +2,29 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-11 (Plan: budget flow review follow-ups)
+
+**Done**
+- Reviewed the budget planning flow as built (F-033, F-034, F-036, F-037, I-037 – I-041): a diagram and eight findings,
+  sent to the owner as a page (not in the repo). The owner kept findings 5 (Start from copies the plan, not the
+  spending), 7 (an expense in a Family category counts in both plans) and 8 (anyone changes the family's plan) as they
+  are.
+- Planned the rest on `plan/budget-flow-gaps`, nothing built:
+  - [I-042](changes/improvements/I-042-month-budget-currency/I-042-month-budget-currency.md) (High): the month's budget in
+    its own currency, categories still defaulting to the report currency; plans keep their currencies, so a report
+    currency change no longer rewrites them.
+  - [B-032](changes/bugfixes/B-032-saved-money-ignores-overspending/B-032-saved-money-ignores-overspending.md) (High):
+    "left of budgets" becomes the total − all spending.
+  - [I-043](changes/improvements/I-043-jar-money-in-month-left/I-043-jar-money-in-month-left.md) (Medium): jar money
+    comes out of the month's left (owner: putting 15 000 into a jar and spending 10 000 more is going over).
+  - [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) (Medium, 🎨): pay an expense from a jar.
+  - [I-044](changes/improvements/I-044-month-budget-required/I-044-month-budget-required.md) (Medium, 🎨): the month's
+    budget required, as what you expect to earn.
+- No test data was made.
+
+**Next**
+- The owner reviews the plan and answers each change's questions; suggested order I-042, I-044, B-032, I-043, F-038.
+
 ## 2026-12-10 (F-037: family jars, built)
 
 **Done**
