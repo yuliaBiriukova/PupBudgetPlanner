@@ -8,7 +8,7 @@
 | Status | Todo |
 | Branch | `feature/F-038-pay-from-a-jar` |
 | Design | 🎨 3 prototype stories required (the quick-add form's *From jar*, the Budget page's "Paid from jars" line, the jar's history) |
-| Approved | — |
+| Approved | — (questions answered 2026-12-11; the final prototype comes first) |
 
 ## Goal
 
@@ -26,13 +26,16 @@ proposal on 2026-12-11.
       line of its own, "Paid from jars: 12 000 ₴ (Vacation)".
 - [ ] Reports don't change: it is still an expense in its category and lowers the account's balance (business rule 2).
 - [ ] The jar's history says "Paid: Vacation in Turkey, 12 000 ₴" with the expense's date.
-- [ ] Family jars (F-037): a member pays from their own part.
+- [ ] Family jars (F-037): a member pays only from their own part (for now).
+- [ ] An expense bigger than the jar's money on the account: the jar's part comes from the jar, the rest counts against
+      the budget; the Transactions row has a small jar icon.
 
-## Questions for the owner
-| # | Question | Claude's proposal |
+## Answers (owner, 2026-12-11)
+| # | Question | Answer |
 |---|---|---|
 | 1 | An expense bigger than what the jar holds on the account | The jar's part is taken from the jar, the rest counts against the budget as usual |
-| 2 | Transactions list: mark such expenses? | A small jar icon on the row |
+| 2 | Transactions list: mark such expenses? | Yes, a small jar icon on the row |
+| 3 | Family jars | A member pays only from their own part, for now |
 
 ## Tasks
 - [ ] References (budgeting apps that spend from goals / pots / sinking funds), noted under Design.

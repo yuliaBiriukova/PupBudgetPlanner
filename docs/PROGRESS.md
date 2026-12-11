@@ -22,8 +22,16 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
     budget required, as what you expect to earn.
 - No test data was made.
 
+- The owner answered every change's questions (recorded in each description file) and asked for one more change:
+  [I-045](changes/improvements/I-045-delete-family-plan/I-045-delete-family-plan.md) (Low, to confirm): delete the
+  family's month plan, anyone in the family. B-032's root cause and fix are approved; I-042 needs no prototype round.
+  Owner's answers that changed the plan: the saved money, Transactions box and quick-add line stay in the report
+  currency with a dollar total; no special case for plans made earlier (there are none); *Start empty* has no hint;
+  the family's month gets *Put into jars* too.
+
 **Next**
-- The owner reviews the plan and answers each change's questions; suggested order I-042, I-044, B-032, I-043, F-038.
+- The owner confirms I-043's point 3 and I-045's priority, then approves; build order I-042, I-044, B-032, I-043,
+  F-038, I-045.
 
 ## 2026-12-10 (F-037: family jars, built)
 

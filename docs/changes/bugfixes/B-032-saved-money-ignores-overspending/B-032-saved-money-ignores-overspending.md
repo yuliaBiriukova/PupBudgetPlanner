@@ -7,7 +7,7 @@
 | Status | Todo |
 | Branch | `bugfix/B-032-saved-money-ignores-overspending` |
 | Found in | budget flow review, 2026-12-11, `develop` (F-034, I-037) |
-| Approved | — (the owner agreed with the fix in chat, 2026-12-11: "I agree"; to confirm when the work starts) |
+| Approved | 2026-12-11 — the root cause and the fix below (owner: "approve") |
 
 ## Steps to reproduce
 1. Plan a month: Food 10 000, Car 3 000, total 13 000; no budget for Entertainment.
@@ -27,15 +27,16 @@ overspending never takes from another's leftover; groups with nothing planned ad
 not used.
 
 ## Fix
-Saved money "left of budgets" = the month's total − all the month's spending, never below zero, in the total's
-currency (I-042). A month without a total (from before I-044): what the groups take (as on the page) − all the month's
-spending, never below zero. "Income − expenses" stays as it is.
+Saved money "left of budgets" = the month's total − all the month's spending, never below zero, in the report
+currency (I-042: a total in another currency at today's NBU rate). Every month has a total (I-044); there is no case
+for a month without one (owner, 2026-12-11: no plans to keep). "Income − expenses" stays as it is. In the family's
+plan too (I-043 adds its saved money).
 
 ## Tests
 - Regression test that fails before the fix and passes after it: `BudgetBuilderTests`, the example above gives 0.
-- Unit: a month under its total gives total − spending; a month without a total.
+- Unit: a month under its total gives total − spending.
 - E2E: the saved money in `jars.spec.ts` / `budget.spec.ts` updated to the new rule.
 
 ## Notes
 - From the budget flow review (2026-12-11), finding 2.
-- Best built after I-044 (the total required), so every month has a total to count against.
+- Built after I-042 and I-044 (the total in its currency and required).

@@ -8,7 +8,7 @@
 | Status | Todo |
 | Branch | `improvement/I-044-month-budget-required` |
 | Design | 🎨 3 prototype stories required (starting a month with its budget, the slip's income line) |
-| Approved | — |
+| Approved | — (questions answered 2026-12-11; the final prototype comes first) |
 
 ## Goal
 
@@ -17,19 +17,23 @@ be mandatory?" (owner, 2026-12-11). Today the total is optional and income never
 spend more than they earn and learn it only afterwards, from "income − expenses" in the saved money card.
 
 ## Acceptance criteria
-- [ ] Every planned month has a total. *Start from last month* copies it; *Start empty* asks for it first, with last
-      month's income as a hint.
+- [ ] Every planned month has a total. *Start from last month* copies it; *Start empty* asks for it first, its field
+      empty, no hint (owner: "all should be empty").
 - [ ] The total can be changed but not removed.
 - [ ] Its name says what it is: "Month's budget (what you expect to earn)".
-- [ ] Under it a quiet line: "Income so far: 32 000 of 45 000 ₴", in the total's currency (I-042).
-- [ ] Months planned before this change without a total keep working; opening one asks for its budget.
+- [ ] Under it a quiet line: "Income so far: 32 000 of 45 000 ₴", in the report currency (I-042).
+- [ ] No special case for months planned before this change (owner: there are none).
+- [ ] Income above the budget doesn't change it: the line says so ("Income 48 000 ₴, 3 000 ₴ more than planned"), and
+      the extra shows in saved money.
 - [ ] The family's plan too: its total is what the family expects to earn together.
 
-## Questions for the owner
-| # | Question | Claude's proposal |
+## Answers (owner, 2026-12-11)
+| # | Question | Answer |
 |---|---|---|
-| 1 | Income above the planned budget: does the month's budget grow by itself? | No: the line shows it ("Income 48 000, 3 000 more than planned"); the extra shows in saved money |
-| 2 | The hint for *Start empty*: last month's income, or an average? | Last month's income |
+| 1 | Income above the planned budget: does the month's budget grow by itself? | No: the line shows it; the extra shows in saved money |
+| 2 | *Start empty*: a hint for the budget? | No: all fields empty |
+| 3 | Can the total be removed? | No, it is mandatory: it can only be changed |
+| 4 | Its name | "Month's budget (what you expect to earn)"; the family's: what the family expects to earn together |
 
 ## Tasks
 - [ ] References, 3 prototype stories in `frontend/src/prototypes/I-044-month-budget-required/`; final prototype;
