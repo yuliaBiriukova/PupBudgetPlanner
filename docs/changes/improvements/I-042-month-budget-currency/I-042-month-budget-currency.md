@@ -65,7 +65,7 @@ family owner's report currency the same way.
 - **A group's own budget in dollars** counts all its categories' spending in dollars, each at the NBU rate of its day,
   as the total does; its categories keep their own currencies.
 - **The slip** (owner's review of the PR): what's left of a dollar total big in the report currency (the total at
-  today's rate − what was spent) with "≈ $…" under it, what's left in dollars, and *Spent* in the report currency.
+  today's rate − what was spent) with "≈ $…" beside it (under it on a slip 560 px wide or less), what's left in dollars, and *Spent* in the report currency.
 - **The family's month**: who spent what on a group or category kept in another currency is split in it too;
   *Who spent it* for the month stays in the report currency, as *Spent*.
 - **Where the total goes** (the desktop's split bar) and the Jars card's room stay in the report currency.

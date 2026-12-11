@@ -233,14 +233,15 @@ function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boo
                   ? t('budget.hero.notSpent', amounts)
                   : t('budget.hero.left', amounts)}
             </dt>
-            <dd className={over ? classes.slipOver : undefined} data-testid="month-left">
-              {leftMoney(Math.abs(left))}
+            {/* The total's own currency beside what's left, under it on a narrow slip (owner, 2026-12-11) */}
+            <dd className={over ? classes.slipOver : undefined}>
+              <span data-testid="month-left">{leftMoney(Math.abs(left))}</span>
+              {kept && inReport && (
+                <span className={classes.slipAbout}>
+                  {t('budget.hero.leftAbout', { amount: keptMoney(Math.abs(kept.left)) })}
+                </span>
+              )}
             </dd>
-            {kept && inReport && (
-              <dd className={classes.slipAbout}>
-                {t('budget.hero.leftAbout', { amount: keptMoney(Math.abs(kept.left)) })}
-              </dd>
-            )}
           </div>
         )}
         <div>
