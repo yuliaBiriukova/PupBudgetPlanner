@@ -479,6 +479,18 @@
 }
 
 /* Over the total: the slip's red, as its bar past the budget */
+/* What's left of a total kept in another currency, in the report currency under it (I-042); doubled to win over the
+   slip's big figures */
+.slipAbout.slipAbout {
+  margin-top: 2px;
+  color: var(--pup-card-solid-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+
 .slipOver {
   color: var(--pup-card-solid-debt);
 }

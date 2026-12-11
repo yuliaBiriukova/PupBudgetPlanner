@@ -439,6 +439,9 @@ test('the month is planned in dollars, and changing the report currency leaves t
   });
   await page.reload();
   await expect(slip.getByTestId('month-left')).toHaveText(usd(2_000 - 4_150 / dollar));
+  // Spent in the report currency, and what's left in it too
+  await expect(slip).toContainText(`Spent${money(4_150)}`);
+  await expect(slip).toContainText(`≈ ${money(Math.round(2_000 * dollar) - 4_150)}`);
   const daily = page.getByRole('region', { name: 'Daily living' });
   await expect(daily).toContainText(`${money(4_150)} of ${money(10_000)}`);
 
@@ -455,6 +458,7 @@ test('the month is planned in dollars, and changing the report currency leaves t
   );
   await expect(slip.getByTestId('month-left')).toHaveText(usd(2_000 - 4_150 / dollar));
   await expect(slip).toContainText(`Left of ${usd(2_000)}`);
+  await expect(slip).toContainText(`Spent${usd(4_150 / dollar)}`);
   await expect(slip).not.toContainText('≈');
 });
 

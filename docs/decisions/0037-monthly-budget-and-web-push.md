@@ -87,6 +87,7 @@ The plan is counted in the report currency of the day it is read: `BudgetMonth.P
 converts every line kept in another currency at today's NBU rate (none without a rate), and `BudgetPlan` keeps the
 original amounts of those lines (`Foreign`, `ForeignTotal`, `ForeignGroups`). An overflow of a level kept in another
 currency is said in it (`BudgetOverflow.Currency`). The page shows a total and a group's own budget kept in another
-currency in it, with what was spent against them in it (each expense at the NBU rate of its day: `TotalSpent`, a
-group line's `Currency`), and today's rate in `lineRates`. The saved money, the Transactions box and the quick-add
-line stay in the report currency, the total counted at today's rate (owner, 2026-12-11).
+currency in it, and what's left of them in it (each expense at the NBU rate of its day: `TotalSpent`, a group line's
+`Currency`), with today's rate in `lineRates`. What was spent in the month, who spent it (the family's), the saved
+money, the Transactions box and the quick-add line stay in the report currency, the total counted at today's rate;
+the slip shows what's left of a dollar total in hryvnias too (owner, 2026-12-11).

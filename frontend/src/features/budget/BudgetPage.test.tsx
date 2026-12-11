@@ -240,15 +240,17 @@ describe('the Budget page', () => {
     });
   });
 
-  it('shows a total and a group’s budget in dollars in dollars, with the hryvnias at today’s rate (I-042)', async () => {
+  it('shows a total and a group’s budget in dollars in dollars, with the hryvnias at today’s rate, and spent in hryvnias (I-042)', async () => {
     useBudget(monthInDollars);
     renderApp('/budget');
 
     const daily = await screen.findByRole('region', { name: 'Daily living' }, LOADED);
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(slip).toHaveTextContent(`Left of ${shown(1_300, 'USD')} ≈ ${shown(53_755, 'UAH')}`);
-    expect(slip).toHaveTextContent(shown(540, 'USD'));
-    expect(slip).toHaveTextContent(`Spent${shown(760, 'USD')}`);
+    // What's left in dollars, with what it comes to in hryvnias under it: 53 755 − 31 482 ₴ spent
+    expect(slip).toHaveTextContent(`${shown(540, 'USD')}≈ ${shown(22_273, 'UAH')}`);
+    // Spent in the report currency (owner, 2026-12-11)
+    expect(slip).toHaveTextContent(`Spent${shown(31_482, 'UAH')}`);
     const head = within(daily).getByRole('button', { name: /^Daily living/ });
     expect(head).toHaveTextContent(`${shown(300, 'USD')} left`);
     expect(head).toHaveTextContent(

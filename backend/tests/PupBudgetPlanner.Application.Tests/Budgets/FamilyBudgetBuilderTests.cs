@@ -275,7 +275,7 @@ public sealed class FamilyBudgetBuilderTests
     }
 
     [Fact]
-    public void A_total_and_a_group_in_dollars_count_and_split_everyones_spending_in_dollars()
+    public void A_total_and_a_group_in_dollars_count_and_split_everyones_spending_in_dollars_and_who_spent_the_month_in_hryvnias()
     {
         var plan = Planned();
         plan.SetTotal(2_000, "USD");
@@ -300,8 +300,8 @@ public sealed class FamilyBudgetBuilderTests
         month.Month.Groups.Single(group => group.Id == Home.Id).Should()
             .BeEquivalentTo(new { Budget = 600m, Spent = 350m, Currency = "USD" });
         month.Splits.Single(split => split.Id == Home.Id).Spent.Should().Equal(100m, 250m);
-        month.TotalSplit.Should().Equal(100m, 270m);
-        // The month's own spending stays in hryvnias
+        // Who spent the month and the month's own spending stay in hryvnias
+        month.TotalSplit.Should().Equal(4_200m, 10_500m + 840m);
         month.Month.Spent.Should().Be(4_200 + 10_500 + 840);
     }
 

@@ -12,9 +12,10 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   and the family's tables; migration `KeepBudgetCurrencies` filled them with the owner's report currency). Changing the
   report currency changes no plan.
 - The rules count a plan in the report currency at today's NBU rate; an overflow of a level kept in dollars is said in
-  dollars. The slip shows a dollar total in dollars ("Left of $1 300 ≈ 53 755 ₴"); the saved money, the Transactions
-  box and the quick-add line stay in the report currency. The family's month works the same, with *Who spent it* in
-  the total's currency.
+  dollars. The slip shows a dollar total in dollars ("Left of $1 300 ≈ 53 755 ₴"), what's left big in dollars with
+  "≈ 22 273 ₴" under it, and spent in the report currency (owner's review); the saved money, the Transactions box and
+  the quick-add line stay in the report currency too. The family's month works the same, *Who spent it* in the
+  report currency. The total's and a group's amount line up with the currency beside them (owner's review).
 - ADR 0037 has an update; ADR 0040, PRODUCT.md (business rule 9), ARCHITECTURE.md and DESIGN_RULES follow.
 - Tests: backend Domain 196, Application 316, Api 232, Infrastructure 81; frontend unit tests for the budget, jars and
   transactions features; E2E `budget.spec.ts` (new: a month planned in dollars, the report currency changed),

@@ -263,7 +263,8 @@ public static class FamilyBudgetBuilder
             built,
             people,
             splits,
-            SplitIn(built.TotalCurrency, categoryOf.Values),
+            // Who spent the month: in the family's currency, as the slip's Spent (I-042, owner 2026-12-11)
+            SplitOf(categoryOf.Values),
             privateMoneyOf);
     }
 

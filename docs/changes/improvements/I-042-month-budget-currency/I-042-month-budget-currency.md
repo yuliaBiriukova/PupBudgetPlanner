@@ -64,8 +64,10 @@ family owner's report currency the same way.
   currency is said in it ("… more than the month's $1 000"), on the page and in the API's text.
 - **A group's own budget in dollars** counts all its categories' spending in dollars, each at the NBU rate of its day,
   as the total does; its categories keep their own currencies.
-- **The family's month**: who spent what on a line kept in another currency is split in it too, and *Who spent it*
-  follows the total's currency.
+- **The slip** (owner's review of the PR): what's left of a dollar total big in dollars with "≈ … ₴" under it (the
+  total at today's rate − what was spent), and *Spent* in the report currency.
+- **The family's month**: who spent what on a group or category kept in another currency is split in it too;
+  *Who spent it* for the month stays in the report currency, as *Spent*.
 - **Where the total goes** (the desktop's split bar) and the Jars card's room stay in the report currency.
 
 ## Tests

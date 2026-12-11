@@ -76,7 +76,7 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     expect(screen.queryByRole('button', { name: /^Delete .*’s plan$/ })).not.toBeInTheDocument();
   });
 
-  it('shows the family’s total kept in dollars in dollars, and who spent it in dollars (I-042)', async () => {
+  it('shows the family’s total kept in dollars in dollars, and what was spent and by whom in hryvnias (I-042)', async () => {
     useFamilyBudget((asked) => {
       const family = familyMonth(asked);
       return {
@@ -88,18 +88,19 @@ describe('the family’s plan on the Budget page (F-036)', () => {
           totalSpent: 800,
           lineRates: { USD: 41.35 },
         },
-        totalSplit: [127, 673],
       };
     });
     renderApp('/budget');
 
     expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('$700');
-    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent(
-      'Left of $1 500 ≈ 62 025 ₴',
+    const slip = screen.getByRole('region', { name: 'The month' });
+    expect(slip).toHaveTextContent('Left of $1 500 ≈ 62 025 ₴');
+    // What's left in hryvnias too (62 025 − 33 100 ₴), and spent in them
+    expect(slip).toHaveTextContent('$700≈ 28 925 ₴');
+    expect(slip).toHaveTextContent('Spent33 100 ₴');
+    expect(screen.getByRole('region', { name: 'Who spent it' })).toHaveTextContent(
+      'Andriy27 860 ₴',
     );
-    const who = screen.getByRole('region', { name: 'Who spent it' });
-    expect(who).toHaveTextContent('You$127');
-    expect(who).toHaveTextContent('Andriy$673');
   });
 
   it('changes the family’s plan by your copy of the category', async () => {
