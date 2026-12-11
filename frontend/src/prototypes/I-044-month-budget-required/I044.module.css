@@ -1,0 +1,107 @@
+/* I-044 prototype: the month's budget asked for when starting, and the income against it on the slip */
+
+/* ---------- Variant 1: the field in place of the empty state ---------- */
+.inPlace {
+  padding: 32px 0;
+  text-align: center;
+}
+
+.field {
+  max-width: 400px;
+  margin: 0 auto 20px;
+  text-align: left;
+}
+
+/* ---------- Variant 3: earn first, the figure big ---------- */
+.earnFirst {
+  padding: 32px 0;
+  text-align: center;
+}
+
+.bigField {
+  max-width: 440px;
+  margin: 16px auto 12px;
+  text-align: left;
+}
+
+.bigField input {
+  height: 56px;
+  font-family: var(--pup-font-display);
+  font-size: 28px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+/* The currency picker beside it as tall as the figure */
+.bigField button,
+.bigField [role='combobox'] {
+  height: 56px;
+}
+
+/* ---------- The slip: the income line (1, 2), its bar (2), the ledger (3) ---------- */
+.incomeLine b {
+  color: var(--pup-card-on-solid);
+}
+
+.more {
+  color: var(--pup-slip-received);
+  white-space: nowrap;
+}
+
+.incomeBar {
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pup-slip-track);
+}
+
+.incomeBar > span {
+  display: block;
+  width: var(--share);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pup-slip-received);
+}
+
+.ledger {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 8px;
+  padding: 0 0 8px;
+  border-bottom: 1px dashed var(--pup-slip-track);
+  font-size: 13px;
+}
+
+.ledger > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.ledger dt {
+  color: var(--pup-card-solid-muted);
+}
+
+.ledger dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ledgerIn {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+/* "What you expect to earn" under the budget's field, quiet as the field's description */
+.hint {
+  margin: 4px 0 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  line-height: 18px;
+}
