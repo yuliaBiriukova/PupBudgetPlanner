@@ -30,7 +30,9 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   the family's month gets *Put into jars* too.
 
 **Next**
-- The owner confirms I-043's point 3 and I-045's priority, then approves; build order I-042, I-044, B-032, I-043,
+- The owner confirmed I-043's jar money (only what is put in by hand this month; a planned line not filled yet
+  doesn't lower "left") and I-045's priority (Low).
+- The owner approves each change; build order I-042, I-044, B-032, I-043,
   F-038, I-045.
 
 ## 2026-12-10 (F-037: family jars, built)

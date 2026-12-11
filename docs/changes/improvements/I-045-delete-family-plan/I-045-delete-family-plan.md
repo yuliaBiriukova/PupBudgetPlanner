@@ -4,7 +4,7 @@
 |---|---|
 | Type | Improvement |
 | Milestone | M14 — Family planning |
-| Priority | Low (to confirm with the owner: today a family month started by mistake can be emptied line by line) |
+| Priority | Low (owner confirmed 2026-12-11) |
 | Status | Todo |
 | Branch | `improvement/I-045-delete-family-plan` |
 | Design | not needed: the same *Delete …'s plan* button and confirm dialog as a person's plan |
@@ -25,7 +25,7 @@ line.
 - [ ] Everyone in the family sees the month as not planned, with *Start from …* / *Start empty*.
 
 ## Tasks
-- [ ] Owner confirms the priority and approves the description.
+- [ ] Owner approves the description.
 - [ ] Backend: `DELETE api/budget/family?month=` (as the person's), for anyone in the family.
 - [ ] Frontend: the button and the dialog in the family's month; i18n.
 - [ ] Tests (below).
