@@ -70,24 +70,32 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
     public async Task<IActionResult> Start(StartMonthRequest request, CancellationToken cancellationToken) =>
         Changed(await budgets.StartAsync(UserId, MonthOf(request.Month), request.CopyLast, cancellationToken));
 
-    /// <summary>The month's total; no amount removes it. Refused when the groups would take more.</summary>
+    /// <summary>
+    /// The month's total, in the given currency (none: the report currency, I-042); no amount removes it. Refused when the
+    /// groups would take more at today's NBU rate.
+    /// </summary>
     [HttpPut("total")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SetTotal(SetBudgetRequest request, CancellationToken cancellationToken) =>
-        Changed(await budgets.SetTotalAsync(UserId, MonthOf(request.Month), request.Amount, cancellationToken));
+        Changed(await budgets.SetTotalAsync(
+            UserId, MonthOf(request.Month), request.Amount, request.Currency, cancellationToken));
 
-    /// <summary>An expense group's own budget; refused when its categories or the total don't fit.</summary>
+    /// <summary>
+    /// An expense group's own budget, in the given currency (none: the report currency, I-042); refused when its
+    /// categories or the total don't fit.
+    /// </summary>
     [HttpPut("groups/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetGroup(Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
-        Changed(await budgets.SetGroupAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+        Changed(await budgets.SetGroupAsync(
+            UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
-    /// An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
-    /// group or the total doesn't hold it at today's NBU rate.
+    /// An expense category's budget, in the given currency (none: the report currency, I-041); refused when its group or
+    /// the total doesn't hold it at today's NBU rate.
     /// </summary>
     [HttpPut("categories/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -140,10 +148,11 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
         }
     }
 
-    /// <summary>What goes over and by how much (F-033).</summary>
+    /// <summary>What goes over and by how much (F-033), in the level's currency when it is kept in another one (I-042).</summary>
     public static string OverflowText(BudgetOverflow overflow)
     {
-        string Amount(decimal value) => value.ToString("#,0", CultureInfo.InvariantCulture);
+        string Amount(decimal value) =>
+            value.ToString("#,0", CultureInfo.InvariantCulture) + (overflow.Currency is { } code ? $" {code}" : "");
         return overflow.IsTotal
             ? overflow.Jars > 0
                 ? $"The groups and jars add up to {Amount(overflow.Inside)}, {Amount(overflow.Over)} more than the month's total of {Amount(overflow.Budget)}."

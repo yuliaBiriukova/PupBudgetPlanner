@@ -5,6 +5,7 @@ import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { shiftMonth, thisMonth } from './budget';
 import { BudgetPage } from './BudgetPage';
 import {
+  monthInDollars,
   monthWithRentInDollars,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
@@ -56,6 +57,8 @@ interface BudgetProps {
   outside?: boolean;
   /** I-041: Rent planned in dollars, $500, counted in Home expenses at today's rate. */
   dollars?: boolean;
+  /** I-042: the month's total ($1 300) and Daily living's own budget ($600) kept in dollars. */
+  salaryInDollars?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
    * money private (`private`), or not planned yet (`notPlanned`).
@@ -69,6 +72,7 @@ function BudgetScreen({
   jars = false,
   outside = false,
   dollars = false,
+  salaryInDollars = false,
   family,
 }: BudgetProps) {
   const month = thisMonth();
@@ -108,7 +112,9 @@ function BudgetScreen({
                         ? monthWithSpendingOutsideThePlan(asked)
                         : dollars
                           ? monthWithRentInDollars(asked)
-                          : plannedMonth(asked)
+                          : salaryInDollars
+                            ? monthInDollars(asked)
+                            : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -253,6 +259,18 @@ export const NotPlanned: Story = { args: { data: 'next' } };
 export const RentInDollars: Story = { args: { dollars: true } };
 
 export const RentInDollarsDesktop: Story = { args: { dollars: true }, globals: desktop };
+
+/**
+ * The month's total and Daily living's own budget kept in dollars (I-042: a salary in dollars): the slip says what's
+ * left in dollars with the hryvnias at today's rate, the group's row in dollars; Change total (or a group's dialog) has
+ * the currency beside the amount.
+ */
+export const SalaryInDollars: Story = { args: { salaryInDollars: true } };
+
+export const SalaryInDollarsDesktop: Story = {
+  args: { salaryInDollars: true },
+  globals: desktop,
+};
 
 /**
  * With saving jars (F-034): the month's jars after the groups with a plan, the saved money at the end of their card,

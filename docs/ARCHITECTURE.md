@@ -131,9 +131,9 @@ erDiagram
     CATEGORY { guid Id guid GroupId string Name int SortOrder bool IsArchived bool IsPrivate }
     TRANSACTION { guid Id guid UserId TransactionType Type date Date guid AccountId decimal Amount guid CategoryId guid ToAccountId decimal ToAmount string Note }
     EXCHANGE_RATE { date Date string Currency decimal RateToUah RateSource Source }
-    BUDGET_MONTH { guid Id guid UserId date Month decimal Total datetime CreatedAt }
-    GROUP_BUDGET { guid BudgetMonthId guid GroupId decimal Amount }
-    CATEGORY_BUDGET { guid BudgetMonthId guid CategoryId decimal Amount }
+    BUDGET_MONTH { guid Id guid UserId date Month decimal Total string TotalCurrency datetime CreatedAt }
+    GROUP_BUDGET { guid BudgetMonthId guid GroupId decimal Amount string Currency }
+    CATEGORY_BUDGET { guid BudgetMonthId guid CategoryId decimal Amount string Currency }
     JAR { guid Id guid UserId string Name JarIcon Icon JarColor Color string Currency decimal Goal date TargetMonth string Note datetime CreatedAt datetime ClosedAt }
     JAR_MOVE { guid Id guid JarId guid AccountId date Date JarMoveKind Kind decimal Amount decimal AccountAmount guid OtherJarId date Month datetime CreatedAt }
     JAR_BUDGET { guid BudgetMonthId guid JarId decimal Amount int Order }
@@ -210,7 +210,10 @@ erDiagram
   the report currency at each day's NBU rate, as the monthly report. `BudgetPlan` (Domain) keeps each level within the
   one above it (a group without its own budget counts with its categories' sum) and refuses only a change that makes a
   level worse. A new month starts as a copy of the last planned one; nothing carries over. Personal: no `who`
-  ([ADR 0037](decisions/0037-monthly-budget-and-web-push.md)).
+  ([ADR 0037](decisions/0037-monthly-budget-and-web-push.md)). Every amount of a plan is kept with its currency
+  (`budget_months.total_currency`, `group_budgets.currency`, `category_budgets.currency`, the family's tables the
+  same; I-041, I-042): the report currency by default, never rewritten when it changes. The rules count a plan in
+  the report currency at today's NBU rate (`BudgetMonth.PlanAt(currency, …)`).
 - The reminder on the 1st (F-033): a banner in the app, and web push for the devices that turned it on
   (`push_subscriptions`). cron-job.org calls `POST /api/reminders/budget` with a secret at 09:00 Kyiv; the message is
   encrypted and signed with .NET's own crypto (RFC 8291, RFC 8292), only to the browsers' push services, once a month a

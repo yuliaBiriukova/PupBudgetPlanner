@@ -76,7 +76,8 @@ public sealed class FamilyBudgetControllerTests
     [Fact]
     public async Task Someone_not_in_a_family_has_no_familys_budget_to_change()
     {
-        budgets.SetTotalAsync(Person, December, 60_000, Arg.Any<CancellationToken>())
+        budgets.SetTotalAsync(Person, December, 60_000,
+            Arg.Is<string?>(currency => currency == null), Arg.Any<CancellationToken>())
             .Returns(new BudgetResult(BudgetOutcome.NoFamily));
 
         var result = await controller.SetTotal(new SetBudgetRequest("2026-12", 60_000), CancellationToken.None);
@@ -88,7 +89,8 @@ public sealed class FamilyBudgetControllerTests
     public async Task A_group_budget_that_doesnt_fit_says_what_goes_over()
     {
         var group = Guid.CreateVersion7();
-        budgets.SetGroupAsync(Person, December, group, 9_000, Arg.Any<CancellationToken>())
+        budgets.SetGroupAsync(Person, December, group, 9_000,
+            Arg.Is<string?>(currency => currency == null), Arg.Any<CancellationToken>())
             .Returns(new BudgetResult(BudgetOutcome.Overflow, new BudgetOverflow(group, 14_000, 9_000)));
 
         var result = await controller.SetGroup(group, new SetBudgetRequest("2026-12", 9_000), CancellationToken.None);

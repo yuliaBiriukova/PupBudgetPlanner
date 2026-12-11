@@ -7,6 +7,7 @@ import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
 import {
+  monthInDollars,
   monthWithRentInDollars,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
@@ -235,6 +236,67 @@ describe('the Budget page', () => {
     await waitFor(() => {
       expect(sent).toEqual([
         { url: '/api/budget/categories/c-bills', body: { month, amount: 100, currency: 'USD' } },
+      ]);
+    });
+  });
+
+  it('shows a total and a group’s budget in dollars in dollars, with the hryvnias at today’s rate, and left and spent in hryvnias (I-042)', async () => {
+    useBudget(monthInDollars);
+    renderApp('/budget');
+
+    const daily = await screen.findByRole('region', { name: 'Daily living' }, LOADED);
+    const slip = screen.getByRole('region', { name: 'The month' });
+    expect(slip).toHaveTextContent(`Left of ${shown(1_300, 'USD')} ≈ ${shown(53_755, 'UAH')}`);
+    // What's left in the report currency, 53 755 − 31 482 ₴ spent, with what it is in dollars under it (owner,
+    // 2026-12-11)
+    expect(slip).toHaveTextContent(`${shown(22_273, 'UAH')}≈ ${shown(540, 'USD')}`);
+    // Spent in the report currency (owner, 2026-12-11)
+    expect(slip).toHaveTextContent(`Spent${shown(31_482, 'UAH')}`);
+    const head = within(daily).getByRole('button', { name: /^Daily living/ });
+    expect(head).toHaveTextContent(`${shown(300, 'USD')} left`);
+    expect(head).toHaveTextContent(
+      `${shown(300, 'USD')} of ${shown(600, 'USD')} ≈ ${shown(24_810, 'UAH')}`,
+    );
+  });
+
+  it('plans the month’s total in dollars: the currency beside the amount (I-042)', async () => {
+    const sent = useBudget(plannedMonth);
+    server.use(
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW)),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: month,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.35 }],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await user.click(await screen.findByRole('button', { name: 'Change total' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /in total$/ });
+    const amount = within(dialog).getByRole('textbox');
+    await user.clear(amount);
+    await user.type(amount, '1000');
+    await user.click(within(dialog).getByRole('button', { name: /^Currency/ }));
+    await user.click(await screen.findByRole('button', { name: /^USD/, hidden: true }, LOADED));
+    // $1 000 is 41 350 ₴: less than the 47 500 ₴ the groups take, said in dollars
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(
+      await within(dialog).findByText(
+        `The groups add up to ${shown(1_149, 'USD')}, ${shown(149, 'USD')} more than the month’s ${shown(1_000, 'USD')}.`,
+      ),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([]);
+
+    await user.clear(amount);
+    await user.type(amount, '1300');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/total', body: { month, amount: 1_300, currency: 'USD' } },
       ]);
     });
   });

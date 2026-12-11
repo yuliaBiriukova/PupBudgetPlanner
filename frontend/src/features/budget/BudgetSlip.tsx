@@ -65,8 +65,14 @@ export function SlipWithBar(props: SlipProps) {
   const slip = useRef<HTMLElement>(null);
   const away = useAway(slip);
   const { month, lines, onMonth } = props;
+  // Left and spent are in the report currency (I-042, owner 2026-12-11); a total kept in another currency gives
+  // what's left in it only when the report currency's figure can't be counted
+  const kept = lines?.total.kept;
   const money = lines && moneyIn(lines.currency);
-  const left = lines?.total.left;
+  const inReport = lines?.total.left != null || !kept;
+  const leftMoney = lines && moneyIn(inReport ? lines.currency : kept.currency);
+  const left = inReport ? lines?.total.left : kept.left;
+  const spent = lines?.total.spent;
   return (
     <>
       <div className={cx(tx.miniWrap, classes.slimWrap)} data-on={away || undefined}>
@@ -81,17 +87,17 @@ export function SlipWithBar(props: SlipProps) {
             </span>
           </span>
           <MonthStep month={month} step={1} onMonth={onMonth} />
-          {money && (
+          {money && leftMoney && (
             <span className={tx.miniFigures}>
               {left != null && (
                 <span className={left < 0 ? classes.slipOver : undefined}>
                   {t(left < 0 ? 'budget.slip.overShort' : 'budget.slip.leftShort', {
-                    amount: money(Math.abs(left)),
+                    amount: leftMoney(Math.abs(left)),
                   })}
                 </span>
               )}
               <span className={classes.slimSpent}>
-                {t('budget.slip.spentShort', { amount: money(lines.total.spent) })}
+                {t('budget.slip.spentShort', { amount: money(spent ?? 0) })}
               </span>
             </span>
           )}
@@ -191,15 +197,34 @@ const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
 function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boolean }) {
   const { t } = useTranslation();
   const money = moneyIn(lines.currency);
-  const { total, month } = lines;
+  const { month } = lines;
+  // A total kept in another currency (I-042): the total in it with the report currency beside it; what's left in
+  // the report currency with the kept currency's figure under it; spent in the report currency (owner, 2026-12-11)
+  const kept = lines.total.kept;
+  const total = kept ?? lines.total;
+  const keptMoney = moneyIn(kept?.currency ?? lines.currency);
+  const inReport = lines.total.left != null;
+  const left = inReport ? lines.total.left : total.left;
+  const leftMoney = inReport ? money : keptMoney;
   const past = month < thisMonth();
-  const share = total.budget ? Math.round((total.spent / total.budget) * 100) : 0;
-  const over = total.left != null && total.left < 0;
-  const amounts = total.budget != null ? { total: money(total.budget) } : undefined;
+  const share = lines.total.budget ? Math.round((lines.total.spent / lines.total.budget) * 100) : 0;
+  const over = left != null && left < 0;
+  const amounts =
+    total.budget == null
+      ? undefined
+      : {
+          total:
+            kept && lines.total.budget
+              ? t('budget.hero.keptTotal', {
+                  total: keptMoney(kept.budget),
+                  inMonth: money(lines.total.budget),
+                })
+              : money(total.budget),
+        };
   return (
     <>
       <dl className={tx.figures}>
-        {amounts && total.left != null && (
+        {amounts && left != null && (
           <div>
             <dt>
               {over
@@ -208,14 +233,20 @@ function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boo
                   ? t('budget.hero.notSpent', amounts)
                   : t('budget.hero.left', amounts)}
             </dt>
-            <dd className={over ? classes.slipOver : undefined} data-testid="month-left">
-              {money(Math.abs(total.left))}
+            {/* The total's own currency beside what's left, under it on a narrow slip (owner, 2026-12-11) */}
+            <dd className={over ? classes.slipOver : undefined}>
+              <span data-testid="month-left">{leftMoney(Math.abs(left))}</span>
+              {kept && inReport && (
+                <span className={classes.slipAbout}>
+                  {t('budget.hero.leftAbout', { amount: keptMoney(Math.abs(kept.left)) })}
+                </span>
+              )}
             </dd>
           </div>
         )}
         <div>
           <dt>{t('budget.slip.spent')}</dt>
-          <dd>{money(total.spent)}</dd>
+          <dd>{money(lines.total.spent)}</dd>
         </div>
       </dl>
       {total.budget != null && (

@@ -391,6 +391,80 @@ test('rent is planned in dollars: shown in dollars, counted in hryvnias, an expe
   await expect(rent).toContainText(`${usd(1_000 - 8_000 / dollar)} left`);
 });
 
+test('the month is planned in dollars, and changing the report currency leaves the plan as it was (I-042)', async ({
+  page,
+}) => {
+  const ids = await plannedLastMonth(page.request, 'budget-salary');
+  // This month: Daily living 10 000 ₴
+  expect(
+    (
+      await send(page.request, 'put', `/api/budget/groups/${ids.dailyLiving}`, {
+        month,
+        amount: 10_000,
+      })
+    ).status(),
+  ).toBe(204);
+  // The NBU's dollar today, as the API has it (the real NBU locally, the stub in CI)
+  const rates = (await (await page.request.get(`/api/rates?date=${today}`)).json()) as {
+    rates: { currency: string; rate: number }[];
+  };
+  const dollar = rates.rates.find((rate) => rate.currency === 'USD')?.rate ?? NaN;
+  const usd = (value: number) =>
+    `$${String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, NO_BREAK)}`;
+
+  // The total in dollars from the slip: the currency beside the amount, the hryvnias under it
+  await page.goto('/budget');
+  const slip = page.getByRole('region', { name: 'The month' });
+  await slip.getByRole('button', { name: 'Set a total' }).click();
+  const dialog = page.getByRole('dialog', { name: `${monthName} in total` });
+  await dialog.getByLabel(`Budget for ${monthName}`).fill('2000');
+  await dialog.getByRole('button', { name: /^Currency/ }).click();
+  await page.getByRole('searchbox', { name: 'Search currencies' }).fill('usd');
+  await page.getByRole('button', { name: /^USD/ }).first().click();
+  await expect(
+    dialog.getByText(`≈ ${money(Math.round(2_000 * dollar))} at today’s NBU rate`),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(slip).toContainText(`Left of ${usd(2_000)} ≈ ${money(Math.round(2_000 * dollar))}`);
+  await expect(slip.getByTestId('month-left')).toHaveText(money(Math.round(2_000 * dollar)));
+  await expect(slip).toContainText(`≈ ${usd(2_000)}`);
+
+  // A hryvnia expense counts against it in dollars
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    accountId: ids.wallet,
+    categoryId: ids.food,
+    amount: 4_150,
+  });
+  await page.reload();
+  // What's left and spent in the report currency, what's left in dollars under it
+  await expect(slip.getByTestId('month-left')).toHaveText(
+    money(Math.round(2_000 * dollar) - 4_150),
+  );
+  await expect(slip).toContainText(`≈ ${usd(2_000 - 4_150 / dollar)}`);
+  await expect(slip).toContainText(`Spent${money(4_150)}`);
+  const daily = page.getByRole('region', { name: 'Daily living' });
+  await expect(daily).toContainText(`${money(4_150)} of ${money(10_000)}`);
+
+  // The report currency in dollars: the plan keeps its amounts, Daily living still 10 000 ₴
+  const changed = await page.request.put('/api/settings/report-currency', {
+    headers: await antiforgery(page.request),
+    data: { currency: 'USD' },
+  });
+  expect(changed.ok()).toBe(true);
+  await page.reload();
+  // Read in dollars now: Daily living's hryvnias show what they come to in dollars (anchors the reload)
+  await expect(daily).toContainText(
+    `${money(4_150)} of ${money(10_000)} ≈ ${usd(10_000 / dollar)}`,
+  );
+  await expect(slip.getByTestId('month-left')).toHaveText(usd(2_000 - 4_150 / dollar));
+  await expect(slip).toContainText(`Left of ${usd(2_000)}`);
+  await expect(slip).toContainText(`Spent${usd(4_150 / dollar)}`);
+  await expect(slip).not.toContainText('≈');
+});
+
 test('the API keeps each level within the one above it', async ({ request, isMobile }) => {
   test.skip(isMobile, 'The API is the same on the phone');
   const ids = await plannedLastMonth(request, 'budget-api');

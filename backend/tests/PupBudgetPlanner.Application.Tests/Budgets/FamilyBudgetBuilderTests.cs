@@ -71,9 +71,9 @@ public sealed class FamilyBudgetBuilderTests
     private static FamilyBudgetMonth Planned()
     {
         var plan = FamilyBudgetMonth.Start(Guid.CreateVersion7(), December, DateTimeOffset.UnixEpoch);
-        plan.SetTotal(60_000);
-        plan.SetCategory(GroceriesLink, 14_000);
-        plan.SetGroup(HomeLink, 25_000);
+        plan.SetTotal(60_000, "UAH");
+        plan.SetCategory(GroceriesLink, 14_000, "UAH");
+        plan.SetGroup(HomeLink, 25_000, "UAH");
         return plan;
     }
 
@@ -137,7 +137,7 @@ public sealed class FamilyBudgetBuilderTests
     public void A_groups_split_counts_as_its_spent_does_only_its_planned_categories_without_its_own_budget()
     {
         var plan = FamilyBudgetMonth.Start(Guid.CreateVersion7(), December, DateTimeOffset.UnixEpoch);
-        plan.SetCategory(RentLink, 18_000);
+        plan.SetCategory(RentLink, 18_000, "UAH");
         var groups = FamilyBudgetBuilder.FamilyGroupsOf(
             [Home], new HashSet<Guid> { HomeLink }, new HashSet<Guid> { RentLink });
         var bills = Linked("Bills", 2, Guid.CreateVersion7());
@@ -272,6 +272,37 @@ public sealed class FamilyBudgetBuilderTests
         // The group, the month and its split stay in hryvnias
         month.Splits.Single(split => split.Id == Home.Id).Spent.Should().Equal(4_200m, 10_500m);
         month.Month.LineRates.Should().ContainKey("USD");
+    }
+
+    [Fact]
+    public void A_total_and_a_group_in_dollars_count_and_split_everyones_spending_in_dollars_and_who_spent_the_month_in_hryvnias()
+    {
+        var plan = Planned();
+        plan.SetTotal(2_000, "USD");
+        plan.SetGroup(HomeLink, 600, "USD");
+
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            plan,
+            null,
+            People,
+            [
+                new FamilySpending(Olena.Id, December2, "UAH", RentLink, 4_200),
+                new FamilySpending(Andriy.Id, December2, "USD", RentLink, 250),
+                new FamilySpending(Andriy.Id, December2, "UAH", GroceriesLink, 840),
+            ],
+            Rates,
+            new Dictionary<string, decimal> { ["USD"] = 42m });
+
+        month.Month.Should().BeEquivalentTo(new { Total = 2_000m, TotalCurrency = "USD", TotalSpent = 370m });
+        month.Month.Groups.Single(group => group.Id == Home.Id).Should()
+            .BeEquivalentTo(new { Budget = 600m, Spent = 350m, Currency = "USD" });
+        month.Splits.Single(split => split.Id == Home.Id).Spent.Should().Equal(100m, 250m);
+        // Who spent the month and the month's own spending stay in hryvnias
+        month.TotalSplit.Should().Equal(4_200m, 10_500m + 840m);
+        month.Month.Spent.Should().Be(4_200 + 10_500 + 840);
     }
 
     [Fact]
