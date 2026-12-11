@@ -5,7 +5,7 @@ import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { shareText } from '../transactions/calendar';
 import tx from '../transactions/TransactionsPage.module.css';
-import { moneyIn, type MonthLines } from './budget';
+import { inMonthOf, moneyIn, type MonthLines } from './budget';
 import classes from './MonthColumn.module.css';
 
 /** Darkest for the biggest group, lighter for each next: shades of the text colour, no new colours. */
@@ -25,8 +25,8 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
   if (total == null || total <= 0) return null;
   const parts = [
     ...lines.groups
-      .filter((g) => (g.budget ?? 0) > 0)
-      .map((g) => ({ id: `budget-group-${g.id}`, name: g.name, amount: g.budget ?? 0 })),
+      .filter((g) => inMonthOf(g) > 0)
+      .map((g) => ({ id: `budget-group-${g.id}`, name: g.name, amount: inMonthOf(g) })),
     ...(lines.jarsPlanned > 0
       ? [{ id: 'budget-jars', name: t('jars.budget.title'), amount: lines.jarsPlanned }]
       : []),

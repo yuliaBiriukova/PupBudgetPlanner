@@ -65,8 +65,11 @@ export function SlipWithBar(props: SlipProps) {
   const slip = useRef<HTMLElement>(null);
   const away = useAway(slip);
   const { month, lines, onMonth } = props;
-  const money = lines && moneyIn(lines.currency);
-  const left = lines?.total.left;
+  // A total kept in another currency (I-042) says what's left and spent in it
+  const kept = lines?.total.kept;
+  const money = lines && moneyIn(kept?.currency ?? lines.currency);
+  const left = kept ? kept.left : lines?.total.left;
+  const spent = kept ? kept.spent : lines?.total.spent;
   return (
     <>
       <div className={cx(tx.miniWrap, classes.slimWrap)} data-on={away || undefined}>
@@ -91,7 +94,7 @@ export function SlipWithBar(props: SlipProps) {
                 </span>
               )}
               <span className={classes.slimSpent}>
-                {t('budget.slip.spentShort', { amount: money(lines.total.spent) })}
+                {t('budget.slip.spentShort', { amount: money(spent ?? 0) })}
               </span>
             </span>
           )}
@@ -191,11 +194,26 @@ const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
 function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boolean }) {
   const { t } = useTranslation();
   const money = moneyIn(lines.currency);
-  const { total, month } = lines;
+  const { month } = lines;
+  // A total kept in another currency (I-042): left and spent in it, the total with the report currency beside it
+  const kept = lines.total.kept;
+  const total = kept ?? lines.total;
+  const keptMoney = moneyIn(kept?.currency ?? lines.currency);
   const past = month < thisMonth();
   const share = total.budget ? Math.round((total.spent / total.budget) * 100) : 0;
   const over = total.left != null && total.left < 0;
-  const amounts = total.budget != null ? { total: money(total.budget) } : undefined;
+  const amounts =
+    total.budget == null
+      ? undefined
+      : {
+          total:
+            kept && lines.total.budget
+              ? t('budget.hero.keptTotal', {
+                  total: keptMoney(kept.budget),
+                  inMonth: money(lines.total.budget),
+                })
+              : money(total.budget),
+        };
   return (
     <>
       <dl className={tx.figures}>
@@ -209,13 +227,13 @@ function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boo
                   : t('budget.hero.left', amounts)}
             </dt>
             <dd className={over ? classes.slipOver : undefined} data-testid="month-left">
-              {money(Math.abs(total.left))}
+              {keptMoney(Math.abs(total.left))}
             </dd>
           </div>
         )}
         <div>
           <dt>{t('budget.slip.spent')}</dt>
-          <dd>{money(total.spent)}</dd>
+          <dd>{keptMoney(total.spent)}</dd>
         </div>
       </dl>
       {total.budget != null && (

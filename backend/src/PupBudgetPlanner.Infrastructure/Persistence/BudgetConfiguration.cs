@@ -13,7 +13,8 @@ internal sealed class BudgetMonthConfiguration : IEntityTypeConfiguration<Budget
     public void Configure(EntityTypeBuilder<BudgetMonth> builder)
     {
         builder.Property(plan => plan.Total).HasPrecision(18, 2);
-        builder.Ignore(plan => plan.Plan);
+        builder.Property(plan => plan.TotalCurrency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
+        builder.Ignore(plan => plan.LineCurrencies);
 
         // One plan a person a month (F-033)
         builder.HasIndex(plan => new { plan.UserId, plan.Month }).IsUnique();
@@ -35,6 +36,7 @@ internal sealed class GroupBudgetConfiguration : IEntityTypeConfiguration<GroupB
         builder.ToTable("group_budgets");
         builder.HasKey(group => new { group.BudgetMonthId, group.GroupId });
         builder.Property(group => group.Amount).HasPrecision(18, 2);
+        builder.Property(group => group.Currency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
 
         // A deleted group (only an empty one can be, F-029) takes its budgets with it
         builder.HasOne<CategoryGroup>().WithMany().HasForeignKey(group => group.GroupId).OnDelete(DeleteBehavior.Cascade);
@@ -63,7 +65,8 @@ internal sealed class FamilyBudgetMonthConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<FamilyBudgetMonth> builder)
     {
         builder.Property(plan => plan.Total).HasPrecision(18, 2);
-        builder.Ignore(plan => plan.Plan);
+        builder.Property(plan => plan.TotalCurrency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
+        builder.Ignore(plan => plan.LineCurrencies);
 
         // One plan a family a month (F-036): whoever plans first plans it for all
         builder.HasIndex(plan => new { plan.FamilyId, plan.Month }).IsUnique();
@@ -86,6 +89,7 @@ internal sealed class FamilyGroupBudgetConfiguration : IEntityTypeConfiguration<
         builder.ToTable("family_group_budgets");
         builder.HasKey(group => new { group.FamilyBudgetMonthId, group.GroupLink });
         builder.Property(group => group.Amount).HasPrecision(18, 2);
+        builder.Property(group => group.Currency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
     }
 }
 

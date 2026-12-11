@@ -100,7 +100,8 @@ public sealed class BudgetControllerTests
     [Fact]
     public async Task A_budget_that_doesnt_fit_says_what_goes_over_and_by_how_much()
     {
-        budgets.SetGroupAsync(Person, November, Group, 9_000, Arg.Any<CancellationToken>())
+        budgets.SetGroupAsync(Person, November, Group, 9_000,
+            Arg.Is<string?>(currency => currency == null), Arg.Any<CancellationToken>())
             .Returns(new BudgetResult(BudgetOutcome.Overflow, new BudgetOverflow(Group, 10_500, 9_000)));
 
         var result = await controller.SetGroup(Group, new SetBudgetRequest("2026-11", 9_000), CancellationToken.None);
@@ -122,6 +123,26 @@ public sealed class BudgetControllerTests
     {
         BudgetController.OverflowText(new BudgetOverflow(null, 51_000, 50_000, 6_000))
             .Should().Be("The groups and jars add up to 51,000, 1,000 more than the month's total of 50,000.");
+    }
+
+    [Fact]
+    public void A_total_kept_in_dollars_goes_over_in_dollars()
+    {
+        BudgetController.OverflowText(new BudgetOverflow(null, 2_100, 2_000, Currency: "USD"))
+            .Should().Be("The groups add up to 2,100 USD, 100 USD more than the month's total of 2,000 USD.");
+    }
+
+    [Fact]
+    public async Task The_total_and_a_groups_budget_are_set_in_the_currency_given()
+    {
+        budgets.SetTotalAsync(Person, November, 2_000, "USD", Arg.Any<CancellationToken>()).Returns(BudgetResult.Done);
+        budgets.SetGroupAsync(Person, November, Group, 300, "EUR", Arg.Any<CancellationToken>())
+            .Returns(BudgetResult.Done);
+
+        (await controller.SetTotal(new SetBudgetRequest("2026-11", 2_000, "USD"), CancellationToken.None))
+            .Should().BeOfType<NoContentResult>();
+        (await controller.SetGroup(Group, new SetBudgetRequest("2026-11", 300, "EUR"), CancellationToken.None))
+            .Should().BeOfType<NoContentResult>();
     }
 
     [Fact]

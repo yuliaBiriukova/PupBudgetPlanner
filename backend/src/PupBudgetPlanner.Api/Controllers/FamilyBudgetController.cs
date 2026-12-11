@@ -55,7 +55,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetTotal(SetBudgetRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.SetTotalAsync(UserId, MonthOf(request.Month), request.Amount, cancellationToken));
+            this,
+            await budgets.SetTotalAsync(
+                UserId, MonthOf(request.Month), request.Amount, request.Currency, cancellationToken));
 
     /// <summary>A Family group's own budget, by the signed-in person's copy of the group.</summary>
     [HttpPut("groups/{id:guid}")]
@@ -64,7 +66,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetGroup(Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.SetGroupAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+            this,
+            await budgets.SetGroupAsync(
+                UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
     /// A Family category's budget, by the signed-in person's copy of the category; in another currency than the

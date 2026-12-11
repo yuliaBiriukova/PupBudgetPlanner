@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | High (wrong money data: a report currency change rewrites every plan) |
-| Status | Todo |
+| Status | Done |
 | Branch | `improvement/I-042-month-budget-currency` |
 | Design | no prototype round (owner, 2026-12-11), as I-041: a currency beside the total's and a group's amount, the slip's "≈ … ₴"; screenshots sent to the owner before the PR |
-| Approved | — (questions answered 2026-12-11; waits for the owner's "approved, build it") |
+| Approved | 2026-12-11 — the description (owner: "Approved, build it") |
 
 ## Goal
 
@@ -22,21 +22,21 @@ without a currency of their own are read in whatever the report currency is **to
 family owner's report currency the same way.
 
 ## Acceptance criteria
-- [ ] The month's total dialog has a currency beside the amount, the report currency by default; any currency the NBU
+- [x] The month's total dialog has a currency beside the amount, the report currency by default; any currency the NBU
       has a rate for can be picked.
-- [ ] A group's own budget gets a currency beside its amount too, the report currency by default, as a category's.
-- [ ] Changing the month's currency **doesn't** change the default for groups and categories: a new one still starts
+- [x] A group's own budget gets a currency beside its amount too, the report currency by default, as a category's.
+- [x] Changing the month's currency **doesn't** change the default for groups and categories: a new one still starts
       in the report currency (owner, 2026-12-11).
-- [ ] The total keeps its amount in its currency ($2 000). The slip shows it with the report currency at today's NBU
+- [x] The total keeps its amount in its currency ($2 000). The slip shows it with the report currency at today's NBU
       rate ("$2 000 ≈ 82 700 ₴"); spending counts against it converted at the NBU rate of each expense's day.
-- [ ] The rule "the groups and jars fit within the total" compares them in the total's currency at today's rate,
+- [x] The rule "the groups and jars fit within the total" compares them in the total's currency at today's rate,
       refused only for what a change makes worse (as I-041).
-- [ ] The month's saved money (F-034), the Transactions box and the quick-add line ("This month: … left") are in the
+- [x] The month's saved money (F-034), the Transactions box and the quick-add line ("This month: … left") are in the
       **report currency**, the total counted at today's NBU rate (owner, 2026-12-11).
-- [ ] Every amount of a plan is kept with its currency. Changing the report currency in Settings changes no plan's
+- [x] Every amount of a plan is kept with its currency. Changing the report currency in Settings changes no plan's
       amounts, in past or future months.
-- [ ] *Start from last month* copies the total's and the groups' currencies.
-- [ ] Works in a person's own plan and in the family's plan.
+- [x] *Start from last month* copies the total's and the groups' currencies.
+- [x] Works in a person's own plan and in the family's plan.
 
 ## Answers (owner, 2026-12-11)
 | # | Question | Answer |
@@ -48,19 +48,34 @@ family owner's report currency the same way.
 | 5 | Plans made before this change | No special case: there are none to keep (the owner has no budgets yet). The migration gives every existing plan the person's report currency (the family owner's for a family's plan) and the rules apply to them as to new ones |
 
 ## Tasks
-- [ ] Owner approves the description.
-- [ ] Backend: the plan's currencies kept (migration filling the report currency), the total's and a group's currency,
+- [x] Owner approves the description.
+- [x] Backend: the plan's currencies kept (migration filling the report currency), the total's and a group's currency,
       rules at today's rate, Start copies them; family month too; ADR update (0037 / 0040).
-- [ ] Frontend: the currency beside the total's and a group's amount, the slip's "≈ … ₴", the box and the quick-add line
+- [x] Frontend: the currency beside the total's and a group's amount, the slip's "≈ … ₴", the box and the quick-add line
       in the report currency.
-- [ ] Tests (below); docs: PRODUCT.md business rules, ARCHITECTURE.md.
+- [x] Tests (below); docs: PRODUCT.md business rules, ARCHITECTURE.md.
+
+## Decided while building
+- **Every line stores its currency**, not only the ones in another currency: `budget_months.total_currency`,
+  `group_budgets.currency`, `category_budgets.currency` (now required; I-041's "none: the month's" is gone) and the
+  family's tables the same. The API still takes no currency as the report currency (the family's for its plan).
+- **The rules count in the report currency** of the day, every line at today's NBU rate. All NBU rates go through the
+  hryvnia, so this gives the same answer as comparing in the total's currency; a refusal of a level kept in another
+  currency is said in it ("… more than the month's $1 000"), on the page and in the API's text.
+- **A group's own budget in dollars** counts all its categories' spending in dollars, each at the NBU rate of its day,
+  as the total does; its categories keep their own currencies.
+- **The family's month**: who spent what on a line kept in another currency is split in it too, and *Who spent it*
+  follows the total's currency.
+- **Where the total goes** (the desktop's split bar) and the Jars card's room stay in the report currency.
 
 ## Tests
 - Unit: builder and rules with a dollar total and a dollar group; a report currency change leaves a plan's amounts as
-  they were.
+  they were. Backend: `BudgetMonthTests`, `BudgetBuilderTests`, `FamilyBudgetBuilderTests`, `BudgetControllerTests`;
+  frontend: `budget.test.ts`, `BudgetPage.test.tsx`, `FamilyBudget.test.tsx`.
 - E2E (Playwright): plan the month in dollars, add hryvnia expenses, change the report currency, the plan still reads
-  the same.
+  the same (`budget.spec.ts`).
 - Screens checked in Playwright screenshots (phone / desktop, light / dark): the total's and a group's dialog, the slip.
+  Story: *Budget/Budget page / Salary in dollars* (phone, desktop).
 
 ## Notes
 - From the budget flow review (2026-12-11), finding 1, and the owner's answer to it.

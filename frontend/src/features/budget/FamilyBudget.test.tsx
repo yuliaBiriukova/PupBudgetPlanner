@@ -76,6 +76,32 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     expect(screen.queryByRole('button', { name: /^Delete .*’s plan$/ })).not.toBeInTheDocument();
   });
 
+  it('shows the family’s total kept in dollars in dollars, and who spent it in dollars (I-042)', async () => {
+    useFamilyBudget((asked) => {
+      const family = familyMonth(asked);
+      return {
+        ...family,
+        month: {
+          ...family.month,
+          total: 1_500,
+          totalCurrency: 'USD',
+          totalSpent: 800,
+          lineRates: { USD: 41.35 },
+        },
+        totalSplit: [127, 673],
+      };
+    });
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('$700');
+    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent(
+      'Left of $1 500 ≈ 62 025 ₴',
+    );
+    const who = screen.getByRole('region', { name: 'Who spent it' });
+    expect(who).toHaveTextContent('You$127');
+    expect(who).toHaveTextContent('Andriy$673');
+  });
+
   it('changes the family’s plan by your copy of the category', async () => {
     const sent = useFamilyBudget((asked) => familyMonth(asked));
     renderApp('/budget');

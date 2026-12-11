@@ -1305,7 +1305,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** The month's total; no amount removes it. Refused when the groups would take more. */
+        /**
+         * The month's total, in the given currency (none: the report currency, I-042); no amount removes it. Refused when the
+         *     groups would take more at today's NBU rate.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1354,7 +1357,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** An expense group's own budget; refused when its categories or the total don't fit. */
+        /**
+         * An expense group's own budget, in the given currency (none: the report currency, I-042); refused when its
+         *     categories or the total don't fit.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1415,8 +1421,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
-         *     group or the total doesn't hold it at today's NBU rate.
+         * An expense category's budget, in the given currency (none: the report currency, I-041); refused when its group or
+         *     the total doesn't hold it at today's NBU rate.
          */
         put: {
             parameters: {
@@ -5253,7 +5259,8 @@ export interface components {
          * @description An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
          *     against it. With its own budget, or nothing planned, Spent is all its categories' spending; without
          *     its own budget but with planned categories, only theirs, and Unbudgeted is what the others spent
-         *     (I-037; otherwise 0).
+         *     (I-037; otherwise 0). Its own budget and what was spent against it are in Currency when the budget
+         *     is kept in another currency than the month's (I-042, each expense at the NBU rate of its day); none: the month's.
          */
         BudgetGroupLine: {
             /** Format: uuid */
@@ -5266,6 +5273,7 @@ export interface components {
             categories: components["schemas"]["BudgetCategoryLine"][];
             /** Format: double */
             unbudgeted: number | string;
+            currency?: null | string;
         };
         /**
          * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
@@ -5773,7 +5781,10 @@ export interface components {
          *     plan's order, and Saved its saved money (F-034). JarRates: units of the month's
          *     currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
          *     without a rate isn't listed. LineRates: the same for the currencies its categories' budgets are
-         *     kept in (I-041); the groups and the total count those budgets at these rates.
+         *     kept in (I-041), the groups' and the total's (I-042); the groups and the total count those budgets at these rates.
+         *     Total is in TotalCurrency when it is kept in another currency than the month's
+         *     (I-042: a salary in dollars), and TotalSpent is then all the month's expenses in it, each at the NBU
+         *     rate of its day; none: the month's currency and Spent.
          */
         MonthBudget: {
             month: string;
@@ -5796,6 +5807,9 @@ export interface components {
             lineRates: {
                 [key: string]: number | string;
             };
+            totalCurrency?: null | string;
+            /** Format: double */
+            totalSpent?: null | number | string;
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
@@ -6082,9 +6096,9 @@ export interface components {
             toAmount?: null | number | string;
         };
         /**
-         * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. A category's budget may be kept
-         *     in another Currency than the month's (I-041); none, or the month's, is the month's. The total and
-         *     a group's budget are always in the month's.
+         * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. The total's, a group's and a
+         *     category's budget are kept in Currency (I-041, I-042); none: the report currency (the family's
+         *     currency for the family's plan). A jar's is always in the jar's.
          */
         SetBudgetRequest: {
             month: string;

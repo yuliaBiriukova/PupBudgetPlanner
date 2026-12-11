@@ -13,7 +13,12 @@ import {
   withBudget,
 } from './budget';
 import { toMonthBudget } from './budgetApi';
-import { monthWithRentInDollars, notPlannedMonth, plannedMonth } from './budgetTestData';
+import {
+  monthInDollars,
+  monthWithRentInDollars,
+  notPlannedMonth,
+  plannedMonth,
+} from './budgetTestData';
 
 const data = toMonthBudget(plannedMonth('2026-11'));
 
@@ -177,6 +182,60 @@ describe('a category’s budget in another currency (I-041)', () => {
         (c) => c.id === 'c-rent',
       )?.inMonth,
     ).toBeNull();
+  });
+});
+
+describe('the total and a group’s budget in another currency (I-042)', () => {
+  const dollars = toMonthBudget(monthInDollars('2026-11'));
+
+  it('count in the month’s currency at today’s rate, the total keeping what it is in dollars', () => {
+    const lines = linesOf(dollars);
+
+    expect(lines.total).toMatchObject({
+      budget: 53_755,
+      spent: 31_482,
+      left: 53_755 - 31_482,
+      kept: { currency: 'USD', budget: 1_300, spent: 760, left: 540 },
+    });
+    expect(lines.groups.find((g) => g.id === 'g-daily')).toMatchObject({
+      own: 600,
+      budget: 600,
+      spent: 300,
+      left: 300,
+      currency: 'USD',
+      inMonth: 24_810,
+    });
+    expect(lines.planned).toBe(50_310);
+    expect(lines.unplanned).toBe(53_755 - 50_310);
+    expect(planOf(dollars)).toMatchObject({ total: 53_755, groups: { 'g-daily': 24_810 } });
+  });
+
+  it('give the quick-add form a group’s left in its currency, and the month’s in the month’s', () => {
+    expect(leftFor(linesOf(dollars), 'c-clothing')).toEqual({
+      of: 'group',
+      name: 'Daily living',
+      budget: 600,
+      left: 300,
+      currency: 'USD',
+    });
+    expect(leftFor(linesOf(dollars), 'c-doctor')).toEqual({
+      of: 'total',
+      name: '',
+      budget: 53_755,
+      left: 53_755 - 31_482,
+    });
+  });
+
+  it('keep no dollars on a total in the month’s currency', () => {
+    expect(linesOf(data).total.kept).toBeNull();
+  });
+
+  it('are refused for what doesn’t fit at today’s rate', () => {
+    const plan = planOf(dollars);
+    // $1 200 is 49 620 ₴: less than the 50 310 ₴ the groups take
+    expect(newOverflows(plan, withBudget(plan, { kind: 'total' }, 1_200 * 41.35), dollars)).toEqual(
+      [expect.objectContaining({ groupId: null, inside: 50_310 })],
+    );
   });
 });
 

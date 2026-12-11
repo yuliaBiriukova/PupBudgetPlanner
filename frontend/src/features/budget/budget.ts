@@ -10,7 +10,9 @@ import type { BudgetCategory, BudgetJar, BudgetTarget, MonthBudgetData } from '.
 
 /** A month's plan on its three levels, each optional; ids to amounts. */
 export interface Plan {
+  /** In the month's currency: a total kept in another one (I-042) at today's rate. */
   total: number | null;
+  /** In the month's currency: a group's budget kept in another one (I-042) at today's rate. */
   groups: Record<string, number>;
   /** In the month's currency: a budget kept in another one (I-041) at today's rate. */
   categories: Record<string, number>;
@@ -30,16 +32,35 @@ export interface Line {
   /** budget − spent; negative when over; none without a budget. */
   left: number | null;
   /**
-   * The currency of a category's budget kept in another one than the month's (I-041): its budget, spent and left are
-   * in it. None: the month's.
+   * The currency of a category's (I-041) or a group's own (I-042) budget kept in another one than the month's: its
+   * budget, spent and left are in it. None: the month's.
    */
   currency?: string | null;
   /** That budget in the month's currency at today's NBU rate; none without one (or a rate). */
   inMonth?: number | null;
 }
 
+/**
+ * The month's total kept in another currency than the month's (I-042: a salary in dollars), as the slip shows it: the
+ * total, what was spent against it (each expense at the NBU rate of its day) and what's left, in that currency.
+ */
+export interface KeptTotal {
+  currency: string;
+  budget: number;
+  spent: number;
+  left: number;
+}
+
+/**
+ * The month's total in the month's currency (the box, the quick-add line and the saved money count in it, I-042): a
+ * total kept in another one at today's rate, `kept` saying it as it was planned.
+ */
+export interface TotalLine extends Line {
+  kept: KeptTotal | null;
+}
+
 export interface GroupLine extends Line {
-  /** Its own budget; none when it shows its categories' sum. */
+  /** Its own budget, in `currency` when it has one (I-042); none when it shows its categories' sum. */
   own: number | null;
   /** The sum of its categories' budgets. */
   inside: number;
@@ -51,9 +72,9 @@ export interface GroupLine extends Line {
 export interface MonthLines {
   month: string;
   currency: string;
-  total: Line;
+  total: TotalLine;
   groups: GroupLine[];
-  /** What the groups take of the total. */
+  /** What the groups take of the total, in the month's currency. */
   planned: number;
   /** What the month plans for jars (F-034): a part of the total beside the groups (Q-015), not spending. */
   jarsPlanned: number;
@@ -101,11 +122,21 @@ export const rateOf = (
   currency === data.currency ? 1 : (data.jarRates[currency] ?? data.lineRates?.[currency] ?? null);
 
 /**
- * A category's budget (in its `currency`, I-041) in the month's, as the rules count it; one in a currency without a
- * rate today counts as nothing, as the API counts it.
+ * A budget kept in `currency` (a category's, I-041, a group's or the total, I-042; none: the month's) in the month's,
+ * as the rules count it; one in a currency without a rate today counts as nothing, as the API counts it.
  */
+const keptInMonth = (data: MonthBudgetData, currency: string | null, value: number) =>
+  currency && currency !== data.currency ? value * (rateOf(data, currency) ?? 0) : value;
+
 const categoryInMonth = (data: MonthBudgetData, category: BudgetCategory, value: number) =>
-  category.currency ? value * (rateOf(data, category.currency) ?? 0) : value;
+  keptInMonth(data, category.currency, value);
+
+/** The month's total in the month's currency (I-042); none without one. */
+export const totalInMonth = (data: MonthBudgetData) =>
+  data.total == null ? null : keptInMonth(data, data.totalCurrency, data.total);
+
+/** A line's budget in the month's currency: one kept in another (I-041, I-042) at today's rate; 0 without one. */
+export const inMonthOf = (line: Line) => (line.currency ? (line.inMonth ?? 0) : (line.budget ?? 0));
 
 /**
  * A jar's amount (in its currency) in the month's, as the total's rule counts it (I-039); a jar whose currency has no
@@ -122,7 +153,7 @@ export function planOf(data: MonthBudgetData): Plan {
   const groups: Record<string, number> = {};
   const categories: Record<string, number> = {};
   for (const group of data.groups) {
-    if (group.budget != null) groups[group.id] = group.budget;
+    if (group.budget != null) groups[group.id] = keptInMonth(data, group.currency, group.budget);
     for (const category of group.categories)
       if (category.budget != null)
         categories[category.id] = categoryInMonth(data, category, category.budget);
@@ -130,23 +161,27 @@ export function planOf(data: MonthBudgetData): Plan {
   const jars = Object.fromEntries(
     data.jars.map((jar) => [jar.id, inMonthCurrency(data, jar, jar.planned)]),
   );
-  return { total: data.total, groups, categories, jars };
+  return { total: totalInMonth(data), groups, categories, jars };
 }
+
+/** A line kept in another currency: in it, with what it comes to in the month's at today's rate (I-041, I-042). */
+const foreignLine = (data: MonthBudgetData, base: Line, currency: string | null): Line =>
+  currency && currency !== data.currency
+    ? {
+        ...base,
+        currency,
+        inMonth:
+          base.budget == null || rateOf(data, currency) == null
+            ? null
+            : keptInMonth(data, currency, base.budget),
+      }
+    : base;
 
 /** Every level with its budget, spent and left; a group without its own budget counts with its categories' sum. */
 export function linesOf(data: MonthBudgetData): MonthLines {
   const groups = data.groups.map((group): GroupLine => {
     const categories = group.categories.map((c): Line =>
-      c.currency
-        ? {
-            ...line(c.id, c.name, c.budget, c.spent),
-            currency: c.currency,
-            inMonth:
-              c.budget == null || rateOf(data, c.currency) == null
-                ? null
-                : categoryInMonth(data, c, c.budget),
-          }
-        : line(c.id, c.name, c.budget, c.spent),
+      foreignLine(data, line(c.id, c.name, c.budget, c.spent), c.currency),
     );
     const inside = group.categories.reduce(
       (sum, c) => sum + (c.budget == null ? 0 : categoryInMonth(data, c, c.budget)),
@@ -154,26 +189,36 @@ export function linesOf(data: MonthBudgetData): MonthLines {
     );
     const budget = group.budget ?? (inside > 0 ? inside : null);
     return {
-      ...line(group.id, group.name, budget, group.spent),
+      ...foreignLine(data, line(group.id, group.name, budget, group.spent), group.currency),
       own: group.budget,
       inside,
       unbudgeted: group.unbudgeted,
       categories,
     };
   });
-  const planned = groups.reduce((sum, g) => sum + (g.budget ?? 0), 0);
+  const planned = groups.reduce((sum, g) => sum + inMonthOf(g), 0);
   const jarsPlanned = data.jars.reduce(
     (sum, jar) => sum + inMonthCurrency(data, jar, jar.planned),
     0,
   );
+  const total = totalInMonth(data);
+  const kept =
+    data.total != null && data.totalCurrency && data.totalCurrency !== data.currency
+      ? {
+          currency: data.totalCurrency,
+          budget: data.total,
+          spent: data.totalSpent ?? 0,
+          left: data.total - (data.totalSpent ?? 0),
+        }
+      : null;
   return {
     month: data.month,
     currency: data.currency,
-    total: line('total', '', data.total, data.spent),
+    total: { ...line('total', '', total, data.spent), kept },
     groups,
     planned,
     jarsPlanned,
-    unplanned: data.total == null ? null : data.total - planned - jarsPlanned,
+    unplanned: total == null ? null : total - planned - jarsPlanned,
     isEmpty: data.total == null && planned === 0,
   };
 }
@@ -235,7 +280,7 @@ export interface LeftFor {
   name: string;
   budget: number;
   left: number;
-  /** A category's budget in another currency than the month's (I-041); none: the month's. */
+  /** A category's (I-041) or a group's (I-042) budget in another currency than the month's; none: the month's. */
   currency?: string | null;
 }
 
@@ -255,7 +300,13 @@ export function leftFor(lines: MonthLines | undefined, categoryId: string): Left
       ...(category.currency ? { currency: category.currency } : {}),
     };
   if (group.own != null && group.left != null)
-    return { of: 'group', name: group.name, budget: group.own, left: group.left };
+    return {
+      of: 'group',
+      name: group.name,
+      budget: group.own,
+      left: group.left,
+      ...(group.currency ? { currency: group.currency } : {}),
+    };
   if (lines.total.budget != null && lines.total.left != null)
     return { of: 'total', name: '', budget: lines.total.budget, left: lines.total.left };
   return null;

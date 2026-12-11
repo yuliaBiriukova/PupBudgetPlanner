@@ -100,7 +100,7 @@ public sealed class JarTests
 
         november.Jars.OrderBy(jar => jar.Order).Select(jar => (jar.JarId, jar.Amount))
             .Should().Equal((car, 14_000m), (laptop, 12_000m));
-        november.Plan.Jars.Should().HaveCount(2);
+        november.PlanAt("UAH").Jars.Should().HaveCount(2);
 
         november.SetJar(car, null);
         november.Jars.Select(jar => jar.JarId).Should().Equal(laptop);

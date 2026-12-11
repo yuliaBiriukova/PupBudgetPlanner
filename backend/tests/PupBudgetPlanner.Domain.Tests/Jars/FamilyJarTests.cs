@@ -150,18 +150,18 @@ public sealed class FamilyJarTests
         var apartment = Guid.CreateVersion7();
         var plan = FamilyBudgetMonth.Start(Family, new DateOnly(2026, 12, 1), Now);
 
-        plan.SetTotal(50_000);
+        plan.SetTotal(50_000, "UAH");
         plan.SetJar(apartment, 20_000);
         plan.SetJar(jarInDollars, 500);
 
-        var rules = plan.PlanAt(null, new Dictionary<Guid, decimal> { [jarInDollars] = 41.35m });
+        var rules = plan.PlanAt("UAH", null, new Dictionary<Guid, decimal> { [jarInDollars] = 41.35m });
         rules.Jars[apartment].Should().Be(20_000);
         rules.Jars[jarInDollars].Should().Be(20_675);
         rules.Overflows([]).Should().BeEmpty();
         plan.Jars.Select(jar => jar.Order).Should().Equal(0, 1);
 
         plan.SetJar(apartment, 30_000);
-        plan.PlanAt(null, new Dictionary<Guid, decimal> { [jarInDollars] = 41.35m }).Overflows([])
+        plan.PlanAt("UAH", null, new Dictionary<Guid, decimal> { [jarInDollars] = 41.35m }).Overflows([])
             .Should().ContainSingle().Which.IsTotal.Should().BeTrue();
 
         plan.SetJar(apartment, null);

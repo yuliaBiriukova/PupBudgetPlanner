@@ -120,7 +120,8 @@ function PersonName({ person }: { person: FamilyBudgetPerson }) {
 /** The left column's panel (F-036): the month's family spending by person, with the bar's shades. */
 export function WhoSpent({ family }: { family: FamilyMonthData }) {
   const { t } = useTranslation();
-  const money = moneyIn(family.month.currency);
+  // In the total's currency when it is kept in another one (I-042)
+  const money = moneyIn(family.month.totalCurrency ?? family.month.currency);
   const total = family.totalSplit.reduce((sum, amount) => sum + amount, 0);
   return (
     <section className={f.panel} aria-labelledby="who-spent">
