@@ -126,9 +126,12 @@ public sealed record SavedMoneyPart(Guid JarId, Guid AccountId, decimal Amount);
 
 /// <summary>
 /// <paramref name="Month"/>'s (<c>yyyy-MM</c>) saved money split across jars; what isn't given out stays free. Together
-/// the parts and what went in from that month's saved money before may not be more than <paramref name="Way"/>'s amount.
+/// the parts and the month's jar money (I-043) may not be more than <paramref name="Way"/>'s amount. With
+/// <paramref name="Family"/>, the family's month's saved money (I-043): only what's left of its budget, only into the
+/// family's jars, from the person's own accounts.
 /// </summary>
-public sealed record SavedMoneyRequest(string Month, SavedMoneyWay Way, IReadOnlyList<SavedMoneyPart> Parts);
+public sealed record SavedMoneyRequest(
+    string Month, SavedMoneyWay Way, IReadOnlyList<SavedMoneyPart> Parts, bool Family = false);
 
 public enum JarOutcome
 {

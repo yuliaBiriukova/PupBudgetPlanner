@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using PupBudgetPlanner.Application.Budgets;
 using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.Budgets;
-using PupBudgetPlanner.Domain;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Domain.Transactions;
@@ -60,24 +59,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         }
 
         var jars = await JarLinesAsync(plan, month, last, cancellationToken);
-        var saved = await (
-                from move in dbContext.JarMoves.AsNoTracking()
-                join jar in dbContext.Jars on move.JarId equals jar.Id
-                join account in dbContext.Accounts on move.AccountId equals account.Id
-                where account.UserId == userId && move.Kind == JarMoveKind.SavedMoney && move.Month == month
-                select new { Move = move, JarCurrency = jar.Currency, AccountCurrency = account.Currency })
-            .ToListAsync(cancellationToken);
-        // In the month's currency (I-039); a jar and an account both in another one need the rates of the day
-        var savedIntoJars = 0m;
-        foreach (var row in saved)
-        {
-            var day = row.JarCurrency != currency && row.AccountCurrency != currency
-                ? (await rates.RatesOnAsync(row.Move.Date, cancellationToken)).ToUah
-                : new Dictionary<string, decimal>();
-            savedIntoJars += SavedMoneyConversion.InMonthCurrency(
-                row.Move, currency, row.JarCurrency, row.AccountCurrency, day) ?? 0;
-        }
-
+        // The month's jar money (I-043): it comes out of what's left of the month
+        var intoJars = await MonthJarMoney.OfPersonAsync(dbContext, rates, userId, month, currency, cancellationToken);
         var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
         var lineRates = await LineRates.TodayAsync(rates, clock, foreign, currency, cancellationToken);
         var built = BudgetBuilder.Build(
@@ -90,7 +73,7 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             income,
             ratesOf,
             jars,
-            Money.Whole(savedIntoJars),
+            intoJars,
             jarRates.ByCurrency,
             lineRates);
 

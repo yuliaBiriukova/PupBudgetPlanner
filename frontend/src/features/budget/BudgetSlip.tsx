@@ -205,7 +205,10 @@ function Figures({
   const left = inReport ? lines.total.left : total.left;
   const leftMoney = inReport ? money : keptMoney;
   const past = month < thisMonth();
-  const share = lines.total.budget ? Math.round((lines.total.spent / lines.total.budget) * 100) : 0;
+  // I-043: the month's jar money takes its part of the budget as spending does
+  const { intoJars } = lines.total;
+  const used = lines.total.spent + intoJars;
+  const share = lines.total.budget ? Math.round((used / lines.total.budget) * 100) : 0;
   const over = left != null && left < 0;
   const amounts =
     total.budget == null
@@ -244,14 +247,24 @@ function Figures({
         )}
         <div>
           <dt>{t('budget.slip.spent')}</dt>
-          <dd>{money(lines.total.spent)}</dd>
+          <dd>
+            {money(lines.total.spent)}
+            {/* What part of the budget went into jars (I-043): "Spent 12 000 ₴, 15 000 ₴ into jars" */}
+            {intoJars > 0 && (
+              <span className={classes.slipAbout} data-testid="month-into-jars">
+                {t('budget.slip.intoJars', { amount: money(intoJars) })}
+              </span>
+            )}
+          </dd>
         </div>
       </dl>
       {total.budget != null && (
         <div
           className={tx.ratio}
           role="img"
-          aria-label={t('budget.slip.share', { share: String(share) })}
+          aria-label={t(intoJars > 0 ? 'budget.slip.shareWithJars' : 'budget.slip.share', {
+            share: String(share),
+          })}
         >
           <span style={{ '--share': `${String(Math.min(100, share))}%` } as CSSProperties} />
         </div>

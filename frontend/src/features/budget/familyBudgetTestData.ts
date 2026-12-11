@@ -22,7 +22,8 @@ export function familyMonth(month: string, { andriyKeeps = false } = {}): Family
     spent: 33_100,
     income: 0,
     jars: [],
-    saved: { leftOfBudgets: 0, net: 0, intoJars: 0 },
+    // What's left of the family's budget (I-043); no income
+    saved: { leftOfBudgets: 60_000 - 33_100, net: 0, intoJars: 0 },
     jarRates: {},
     lineRates: {},
     groups: [

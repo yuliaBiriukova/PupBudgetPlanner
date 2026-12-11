@@ -5,7 +5,8 @@ import type { BudgetCategory, BudgetJar, BudgetTarget, MonthBudgetData } from '.
 
 /**
  * F-033's numbers as the Budget page, the quick-add form and the Transactions page show them, worked out from the
- * month the API sends. Amounts in the report currency; "left" is budget − spent, negative when over.
+ * month the API sends. Amounts in the report currency; "left" is budget − spent, negative when over (the month's also
+ * less its jar money, I-043).
  */
 
 /** A month's plan on its three levels, each optional; ids to amounts. */
@@ -53,10 +54,16 @@ export interface KeptTotal {
 
 /**
  * The month's total in the month's currency (the box, the quick-add line and the saved money count in it, I-042): a
- * total kept in another one at today's rate, `kept` saying it as it was planned.
+ * total kept in another one at today's rate, `kept` saying it as it was planned. Its `left` is budget − spent −
+ * `intoJars` (I-043), and so is the kept total's.
  */
 export interface TotalLine extends Line {
   kept: KeptTotal | null;
+  /**
+   * The month's jar money (I-043), in the month's currency: put into jars by hand this month and its saved money put
+   * into them. It comes out of what's left of the month, as spending does, but isn't spending.
+   */
+  intoJars: number;
 }
 
 export interface GroupLine extends Line {
@@ -202,19 +209,28 @@ export function linesOf(data: MonthBudgetData): MonthLines {
     0,
   );
   const total = totalInMonth(data);
+  // I-043: the month's jar money comes out of what's left of it; in a kept total's currency at today's rate
+  const intoJars = data.saved.intoJars;
+  const keptRate = data.totalCurrency ? rateOf(data, data.totalCurrency) : null;
   const kept =
     data.total != null && data.totalCurrency && data.totalCurrency !== data.currency
       ? {
           currency: data.totalCurrency,
           budget: data.total,
           spent: data.totalSpent ?? 0,
-          left: data.total - (data.totalSpent ?? 0),
+          left: data.total - (data.totalSpent ?? 0) - (keptRate ? intoJars / keptRate : 0),
         }
       : null;
+  const totalLine = line('total', '', total, data.spent);
   return {
     month: data.month,
     currency: data.currency,
-    total: { ...line('total', '', total, data.spent), kept },
+    total: {
+      ...totalLine,
+      left: totalLine.left == null ? null : totalLine.left - intoJars,
+      kept,
+      intoJars,
+    },
     groups,
     planned,
     jarsPlanned,

@@ -219,8 +219,9 @@ test('jars are planned in the month within its total, and its saved money is spl
   await expect(car).toContainText('Set aside');
   await expect(laptop).toContainText(`${money(2_000)} to go`);
   await expect(jars).toContainText(`${money(7_000)} of it is in jars already.`);
-  // Not an expense: the month's left doesn't change
-  await expect(page.getByTestId('month-left')).toHaveText(money(28_000));
+  // Not an expense, but it comes out of what's left of the month (I-043): spent stays, left goes down
+  await expect(page.getByTestId('month-left')).toHaveText(money(21_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(7_000)} into jars`);
 
   // The jar's window names the month's saved money
   await page.goto('/jars');
@@ -285,6 +286,62 @@ test('money spent over a group’s budget or outside the plan isn’t saved (B-0
   });
   expect(response.status()).toBe(400);
   expect(await response.text()).toContain('more than the month');
+});
+
+test('money put into a jar comes out of the month’s left, and spending past it shows the month over (I-043)', async ({
+  page,
+}) => {
+  const walletId = await personWithWallet(page.request, 'jars-left');
+  const jarId = await newJar(page.request, 'Car', 400_000);
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { id: string; name: string; categories: { id: string; name: string }[] }[];
+  };
+  const food = categories.groups
+    .find((g) => g.name === 'Daily living')
+    ?.categories.find((c) => c.name === 'Food')?.id;
+  // A month of 20 000; 15 000 put into the car's jar by hand on the Jars page
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 });
+  const moveMoney = (action: 'In' | 'Out', amount: number) =>
+    send(page.request, 'post', `/api/jars/${jarId}/moves`, {
+      action,
+      accountId: walletId,
+      amount,
+      toJarId: null,
+    });
+  await moveMoney('In', 15_000);
+
+  await page.goto('/budget');
+  const left = page.getByTestId('month-left');
+  await expect(left).toHaveText(money(5_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(15_000)} into jars`);
+
+  // 10 000 more spent: 5 000 over, as any other over
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    note: null,
+    accountId: walletId,
+    categoryId: food,
+    amount: 10_000,
+  });
+  await page.reload();
+  const slip = page.getByRole('region', { name: 'The month' });
+  await expect(slip).toContainText(`Over of ${money(20_000)}`);
+  await expect(left).toHaveText(money(5_000));
+  // The saved money: 10 000 left of the budget, all of it in the jar already
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await expect(saved).toContainText(`${money(15_000)} of it is in jars already.`);
+  await expect(saved.getByText('Nothing more to put into jars')).toBeVisible();
+  // The Transactions page's box says the month is over too
+  await page.goto('/transactions');
+  await expect(page.getByTestId('budget-summary')).toContainText(`${money(5_000)} over`);
+
+  // 8 000 taken back out: 3 000 left
+  await moveMoney('Out', 8_000);
+  await page.goto('/budget');
+  await expect(slip).toContainText(`Left of ${money(20_000)}`);
+  await expect(left).toHaveText(money(3_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(7_000)} into jars`);
 });
 
 test('a jar in dollars is planned in dollars and gets the month’s saved money (I-039)', async ({

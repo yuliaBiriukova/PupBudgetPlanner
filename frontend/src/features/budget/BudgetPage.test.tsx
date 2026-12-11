@@ -49,6 +49,24 @@ function useBudget(answer: (month: string) => ReturnType<typeof plannedMonth>) {
 }
 
 describe('the Budget page', () => {
+  it('takes the month’s jar money out of what’s left, and says how much went into jars (I-043)', async () => {
+    // 50 000 planned, 31 482 spent, 25 000 put into jars: 6 482 over
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { ...plannedMonth(asked).saved, intoJars: 25_000 },
+    }));
+    renderApp('/budget');
+
+    const left = await screen.findByTestId('month-left', {}, LOADED);
+    expect(left).toHaveTextContent('6 482 ₴');
+    const slip = screen.getByRole('region', { name: 'The month' });
+    expect(slip).toHaveTextContent('Over of 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
+    expect(within(slip).getByTestId('month-into-jars')).toHaveTextContent('25 000 ₴ into jars');
+    expect(within(slip).getByRole('img', { name: /spent or put into jars$/ })).toHaveAccessibleName(
+      '113 % of the budget spent or put into jars',
+    );
+  });
+
   it('shows what’s left of the month, each group and category, every group open', async () => {
     useBudget(plannedMonth);
     renderApp('/budget');
@@ -546,6 +564,7 @@ describe('the reminder banner', () => {
           month,
           way: 'LeftOfBudgets',
           parts: [{ jarId: 'cushion', accountId: 'mono-usd', amount: 1_241 }],
+          family: false,
         },
       ]);
     });

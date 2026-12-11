@@ -48,6 +48,12 @@ public sealed class JarMove
     /// <summary>The month whose saved money it was (its first day), for <see cref="JarMoveKind.SavedMoney"/>.</summary>
     public DateOnly? Month { get; init; }
 
+    /// <summary>
+    /// For <see cref="JarMoveKind.SavedMoney"/>: the family's month's saved money, from its Budget page (I-043), rather
+    /// than the account owner's own month's.
+    /// </summary>
+    public bool ForFamily { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public static JarMove Of(
@@ -59,7 +65,8 @@ public sealed class JarMove
         decimal accountAmount,
         DateTimeOffset now,
         Guid? otherJarId = null,
-        DateOnly? month = null) =>
+        DateOnly? month = null,
+        bool forFamily = false) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -71,6 +78,7 @@ public sealed class JarMove
             AccountAmount = Money.Whole(accountAmount),
             OtherJarId = otherJarId,
             Month = month,
+            ForFamily = forFamily,
             CreatedAt = now,
         };
 }

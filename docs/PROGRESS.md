@@ -2,6 +2,35 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-12 (I-043)
+
+**Done**
+- [I-043](changes/improvements/I-043-jar-money-in-month-left/I-043-jar-money-in-month-left.md): money put into jars
+  comes out of what's left of the month (approved 2026-12-11, "Approved, build it"). The month's left (slip, slim bar,
+  Transactions box, quick-add) is budget − spent − the month's jar money: *Put in* less *Take out* during the month,
+  never below zero, and the month's saved money put into jars. Spending past it shows the month over. Under *Spent*
+  the slip reads "15 000 ₴ into jars". Moves between jars and planned jar lines not filled yet don't count.
+- Two answers while approving: money put by hand into a **family** jar counts in the family's month (a person's
+  month counts only their own jars), and taking out old savings doesn't raise the month's left.
+- The family's month gets saved money: what's left of its budget, into the family's jars only (`family: true` on
+  `POST /api/jars/saved-money`, a `for_family` column on jar moves, migration `AddFamilySavedMoney`).
+- The API's saved money `intoJars` is now the month's jar money, hand put-ins included, so the card offers only what
+  the month's left still has ("Nothing more to put into jars: what was saved is in jars already."). ADR 0038 has an
+  update, PRODUCT.md business rule 8, OPEN_QUESTIONS Q-014 notes the change.
+- Tests: `JarTests` (the month's jar money, never below zero), `FamilyBudgetBuilderTests` (the family's saved money),
+  `JarValidatorTests` (the family's way); `budget.test.ts`, `BudgetPage.test.tsx`, `FamilyBudget.test.tsx`; E2E
+  `jars.spec.ts` (put in, spend over, take out) and `family-jars.spec.ts` (the family's month and saved money), the
+  earlier `jars.spec.ts` check that jar money left the month's left alone updated. Backend 840, frontend unit 518
+  (`TransactionsPage.test.tsx` timed out once while the E2E suite ran, then passed alone), E2E all passing.
+  Screenshots of the slip, the saved money card, the Transactions box and the family's card and split sheet at 375 and
+  1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot spec made `e2e-…@example.com` people, two `E2E …` families and
+  their invite links against the `dev` database, removed by the clean-up teardown after each run. Nothing was made by
+  hand.
+
+**Next**
+- F-038 (pay an expense from a jar) or I-046's design round.
+
 ## 2026-12-11 (B-032)
 
 **Done**

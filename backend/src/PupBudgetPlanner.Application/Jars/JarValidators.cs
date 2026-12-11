@@ -61,6 +61,9 @@ public sealed class SavedMoneyRequestValidator : AbstractValidator<SavedMoneyReq
     {
         RuleFor(r => r.Month).ValidMonth(clock);
         RuleFor(r => r.Way).IsInEnum();
+        // I-043: the family's month has no income, so only what's left of its budget
+        RuleFor(r => r.Way).Equal(SavedMoneyWay.LeftOfBudgets).When(r => r.Family)
+            .WithMessage("The family's saved money is what's left of its budget.");
         RuleFor(r => r.Parts).Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Put an amount into at least one jar.")
             .Must(parts => parts.Count <= MaxParts).WithMessage($"At most {MaxParts} jars at a time.")

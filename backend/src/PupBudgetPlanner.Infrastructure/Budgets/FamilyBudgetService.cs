@@ -5,6 +5,7 @@ using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Transactions;
+using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Budgets;
@@ -94,6 +95,9 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             last,
             cancellationToken);
         var jarRates = await JarRatesAsync(family.Id, context.Currency, cancellationToken);
+        // The family's month's jar money (I-043): it comes out of what's left of the month
+        var intoJars = await MonthJarMoney.OfFamilyAsync(
+            dbContext, rates, family.Id, month, context.Currency, cancellationToken);
         var built = FamilyBudgetBuilder.Build(
             month,
             context.Currency,
@@ -105,7 +109,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             ratesOf,
             lineRates,
             jars,
-            jarRates.ByCurrency);
+            jarRates.ByCurrency,
+            intoJars);
 
         // The budget Start from … copies (I-044), as the page says it
         if (startFrom is not { } from)

@@ -19,8 +19,8 @@ public sealed record FamilyLineSplit(Guid Id, IReadOnlyList<decimal> Spent);
 
 /// <summary>
 /// The family's month on the Budget page (F-036): <paramref name="Month"/> as a person's month reads (its groups and
-/// categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income
-/// or saved money), who spent it,
+/// categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income,
+/// and its saved money only what's left of its budget, I-043), who spent it,
 /// <paramref name="Splits"/> of every group and category and <paramref name="TotalSplit"/> of the month by person, and
 /// <paramref name="PrivateMoneyOf"/>: the people some of whose money isn't counted, because it is on a Hidden account or
 /// in a private category (Q-017 point 3). Without a family, <paramref name="InFamily"/> is false and the rest empty.
@@ -118,6 +118,8 @@ public static class FamilyBudgetBuilder
     /// budgets kept in other currencies (I-041).</param>
     /// <param name="jars">The family's jars in the plan (F-037), with what everyone set aside in them in the month.</param>
     /// <param name="jarRates">Today's rates for the family's jars in other currencies, as a person's month has them.</param>
+    /// <param name="intoJars">The family's month's jar money (I-043), in its currency: what anyone put into the family's
+    /// jars by hand during the month and the month's saved money put into them.</param>
     public static FamilyMonthBudget Build(
         DateOnly month,
         string currency,
@@ -129,7 +131,8 @@ public static class FamilyBudgetBuilder
         IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
         IReadOnlyDictionary<string, decimal>? lineRates = null,
         IReadOnlyList<BudgetJarLine>? jars = null,
-        IReadOnlyDictionary<string, decimal>? jarRates = null)
+        IReadOnlyDictionary<string, decimal>? jarRates = null,
+        decimal intoJars = 0)
     {
         // The viewer's copy of each Family category and group, by link
         var categoryOf = familyGroups.SelectMany(group => group.Categories)
@@ -198,13 +201,15 @@ public static class FamilyBudgetBuilder
             [],
             rates,
             jars ?? [],
-            0,
+            intoJars,
             jarRates,
             lineRates);
         built = built with
         {
             RatesMissing = missing || built.RatesMissing,
-            Saved = new SavedMoney(0, 0, 0),
+            // I-043: the family's saved money is what's left of its budget (its total − all its spending, B-032); it has
+            // no income, so no income − expenses way
+            Saved = built.Saved with { Net = 0 },
         };
 
         IReadOnlyList<decimal> SplitOf(IEnumerable<Guid> categoryIds)

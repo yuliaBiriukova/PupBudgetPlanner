@@ -11,7 +11,11 @@ using PupBudgetPlanner.Infrastructure.Persistence;
 namespace PupBudgetPlanner.Infrastructure.Jars;
 
 internal sealed class JarService(
-    AppDbContext dbContext, IExchangeRateService rates, IBudgetService budgets, TimeProvider clock) : IJarService
+    AppDbContext dbContext,
+    IExchangeRateService rates,
+    IBudgetService budgets,
+    IFamilyBudgetService familyBudgets,
+    TimeProvider clock) : IJarService
 {
     public async Task<IReadOnlyList<JarItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -243,9 +247,26 @@ internal sealed class JarService(
         Guid userId, SavedMoneyRequest request, CancellationToken cancellationToken)
     {
         var month = BudgetMonths.Parse(request.Month)!.Value;
-        var budget = await budgets.MonthAsync(userId, month, cancellationToken);
+        // The family's month's saved money (I-043), or the person's own
+        MonthBudget budget;
+        if (request.Family)
+        {
+            var family = await familyBudgets.MonthAsync(userId, month, cancellationToken);
+            if (!family.InFamily)
+            {
+                return new JarResult(JarOutcome.NoFamily);
+            }
+
+            budget = family.Month;
+        }
+        else
+        {
+            budget = await budgets.MonthAsync(userId, month, cancellationToken);
+        }
+
         var saved = request.Way == SavedMoneyWay.Net ? budget.Saved.Net : budget.Saved.LeftOfBudgets;
         var given = request.Parts.Sum(part => Domain.Money.Whole(part.Amount));
+        // I-043: the month's jar money, put in by hand too, has come out of it already
         if (given > saved - budget.Saved.IntoJars)
         {
             return new JarResult(JarOutcome.TooMuch);
@@ -253,10 +274,11 @@ internal sealed class JarService(
 
         var jarIds = request.Parts.Select(part => part.JarId).ToList();
         var accountIds = request.Parts.Select(part => part.AccountId).ToList();
-        // The family's jars too (Q-018 point 6): the money comes from the person's own accounts
+        // The family's jars too (Q-018 point 6): the money comes from the person's own accounts. The family's saved
+        // money goes only into the family's jars
         var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
         var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
-            .Where(jar => jarIds.Contains(jar.Id))
+            .Where(jar => jarIds.Contains(jar.Id) && (!request.Family || jar.FamilyId != null))
             .ToDictionaryAsync(jar => jar.Id, cancellationToken);
         var accounts = await dbContext.Accounts.AsNoTracking()
             .Where(account => account.UserId == userId && accountIds.Contains(account.Id))
@@ -304,7 +326,7 @@ internal sealed class JarService(
 
             dbContext.JarMoves.Add(JarMove.Of(
                 jar.Id, account.Id, today, JarMoveKind.SavedMoney, amounts.IntoJar, amounts.FromAccount, now,
-                month: month));
+                month: month, forFamily: request.Family));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
