@@ -173,6 +173,24 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     });
   });
 
+  it('starts the family’s month empty with what the family expects to earn together (I-044)', async () => {
+    const sent = useFamilyBudget((asked) => familyNotPlanned(asked, null));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await user.click(await screen.findByRole('button', { name: 'Start empty' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan the family’s / });
+    expect(dialog).toHaveTextContent('What the family expects to earn together this month.');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Month’s budget' }), '90000');
+    await user.click(within(dialog).getByRole('button', { name: /^Start / }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/family/start', body: { month, copyLast: false, total: 90_000 } },
+      ]);
+    });
+  });
+
   it('shows your own plan on Me', async () => {
     useFamilyBudget((asked) => familyMonth(asked));
     localStorage.removeItem(WHO_KEY);

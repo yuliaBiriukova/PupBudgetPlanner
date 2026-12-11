@@ -1248,7 +1248,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Plans a month not planned yet: a copy of the last planned one, or empty. */
+        /**
+         * Plans a month not planned yet: a copy of the last planned one, or empty with its budget, what the person expects
+         *     to earn (I-044). Refused when the month to copy has no budget.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1306,8 +1309,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * The month's total, in the given currency (none: the report currency, I-042); no amount removes it. Refused when the
-         *     groups would take more at today's NBU rate.
+         * The month's budget (its total), in the given currency (none: the report currency, I-042). Refused without an
+         *     amount, since every planned month has its budget (I-044), and when the groups would take more at today's NBU rate.
          */
         put: {
             parameters: {
@@ -2339,7 +2342,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Plans the family's month: a copy of its last planned one, or empty. Whoever plans first plans it for all. */
+        /**
+         * Plans the family's month: a copy of its last planned one, or empty with its budget, what the family expects to
+         *     earn together (I-044). Whoever plans first plans it for all.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5784,7 +5790,9 @@ export interface components {
          *     kept in (I-041), the groups' and the total's (I-042); the groups and the total count those budgets at these rates.
          *     Total is in TotalCurrency when it is kept in another currency than the month's
          *     (I-042: a salary in dollars), and TotalSpent is then all the month's expenses in it, each at the NBU
-         *     rate of its day; none: the month's currency and Spent.
+         *     rate of its day; none: the month's currency and Spent. A month not planned has the budget of the
+         *     month it starts from (StartFromTotal, which "Start from …" copies, I-044), in
+         *     StartFromCurrency when that is kept in another currency than the month's.
          */
         MonthBudget: {
             month: string;
@@ -5810,6 +5818,9 @@ export interface components {
             totalCurrency?: null | string;
             /** Format: double */
             totalSpent?: null | number | string;
+            /** Format: double */
+            startFromTotal?: null | number | string;
+            startFromCurrency?: null | string;
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
@@ -6144,11 +6155,16 @@ export interface components {
         };
         /**
          * @description Plans Month: with CopyLast as a copy of the last planned month before it (all
-         *     three levels and the jars), otherwise empty.
+         *     three levels and the jars, its budget too), otherwise empty with Total, the month's budget, what
+         *     the person (or the family) expects to earn, kept in Currency (none: the report currency, the
+         *     family's for the family's plan). Every planned month has its budget (I-044).
          */
         StartMonthRequest: {
             month: string;
             copyLast: boolean;
+            /** Format: double */
+            total?: null | number | string;
+            currency?: null | string;
         };
         /**
          * @description One transaction as the lists show it, with its account's and category's names and the account's currency: an

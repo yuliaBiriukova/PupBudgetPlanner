@@ -68,6 +68,12 @@ export interface MonthBudgetData {
   currency: string;
   planned: boolean;
   startFrom: string | null;
+  /**
+   * The budget of the month Start from … copies (I-044), in `startFromCurrency` when that is kept in another
+   * currency; none for a planned month.
+   */
+  startFromTotal: number | null;
+  startFromCurrency: string | null;
   total: number | null;
   totalCurrency: string | null;
   totalSpent: number | null;
@@ -99,6 +105,8 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
   currency: data.currency,
   planned: data.planned,
   startFrom: data.startFrom,
+  startFromTotal: optional(data.startFromTotal ?? null),
+  startFromCurrency: data.startFromCurrency ?? null,
   total: optional(data.total),
   totalCurrency: data.totalCurrency ?? null,
   totalSpent: optional(data.totalSpent ?? null),
@@ -331,10 +339,21 @@ export function useStartMonth(scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ month, copyLast }: { month: string; copyLast: boolean }) => {
+    mutationFn: async ({
+      month,
+      copyLast,
+      total,
+      currency,
+    }: {
+      month: string;
+      copyLast: boolean;
+      /** Starting empty: the month's budget, what you expect to earn (I-044), in `currency` (none: the month's). */
+      total?: number;
+      currency?: string;
+    }) => {
       const { response } = await apiClient.POST(
         scope === 'family' ? '/api/budget/family/start' : '/api/budget/start',
-        { body: { month, copyLast } },
+        { body: copyLast ? { month, copyLast } : { month, copyLast, total, currency } },
       );
       // Planned already (another device or tab): what's there is what the page shows next
       if (!response.ok && response.status !== 409)

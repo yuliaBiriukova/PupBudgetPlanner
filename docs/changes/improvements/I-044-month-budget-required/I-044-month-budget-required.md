@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-044-month-budget-required` |
 | Design | 🎨 3 prototype stories required (starting a month with its budget, the slip's income line) |
-| Approved | — (questions answered 2026-12-11; the final prototype comes first) |
+| Approved | 2026-12-11 — the final prototype below (owner: "Approved, build it") |
 
 ## Goal
 
@@ -17,15 +17,16 @@ be mandatory?" (owner, 2026-12-11). Today the total is optional and income never
 spend more than they earn and learn it only afterwards, from "income − expenses" in the saved money card.
 
 ## Acceptance criteria
-- [ ] Every planned month has a total. *Start from last month* copies it; *Start empty* asks for it first, its field
+- [x] Every planned month has a total. *Start from last month* copies it; *Start empty* asks for it first, its field
       empty, no hint (owner: "all should be empty").
-- [ ] The total can be changed but not removed.
-- [ ] Its name says what it is: "Month's budget (what you expect to earn)".
-- [ ] Under it a quiet line: "Income so far: 32 000 of 45 000 ₴", in the report currency (I-042).
-- [ ] No special case for months planned before this change (owner: there are none).
-- [ ] Income above the budget doesn't change it: the line says so ("Income 48 000 ₴, 3 000 ₴ more than planned"), and
+- [x] The total can be changed but not removed.
+- [x] Its name says what it is: *Month’s budget*, with "What you expect to earn this month." under the field (the whole
+      name in the label wrapped on a phone; the owner approved this in the final prototype).
+- [x] Under it a quiet line: "Income so far: 32 000 of 45 000 ₴", in the report currency (I-042).
+- [x] No special case for months planned before this change (owner: there are none).
+- [x] Income above the budget doesn't change it: the line says so ("Income 48 000 ₴, 3 000 ₴ more than planned"), and
       the extra shows in saved money.
-- [ ] The family's plan too: its total is what the family expects to earn together.
+- [x] The family's plan too: its total is what the family expects to earn together.
 
 ## Answers (owner, 2026-12-11)
 | # | Question | Answer |
@@ -36,11 +37,11 @@ spend more than they earn and learn it only afterwards, from "income − expense
 | 4 | Its name | "Month's budget (what you expect to earn)"; the family's: what the family expects to earn together |
 
 ## Tasks
-- [ ] References, 3 prototype stories in `frontend/src/prototypes/I-044-month-budget-required/`; final prototype;
+- [x] References, 3 prototype stories in `frontend/src/prototypes/I-044-month-budget-required/`; final prototype;
       approval.
-- [ ] Backend: a total required to start (or keep) a month, can't be removed; API and validation.
-- [ ] Frontend: the start flow asking for the budget, the dialog without *Remove*, the income line.
-- [ ] Tests (below); docs: PRODUCT.md, F-033's rules.
+- [x] Backend: a total required to start (or keep) a month, can't be removed; API and validation.
+- [x] Frontend: the start flow asking for the budget, the dialog without *Remove*, the income line.
+- [x] Tests (below); docs: PRODUCT.md, F-033's rules.
 
 ## Design
 References (Mobbin, open without sign-in):
@@ -79,12 +80,22 @@ Chosen variant: variant 2's sheet with variant 1's line (owner, 2026-12-11: "V2 
   second bar. *Change budget* (was *Change total*) opens *December’s budget* with the same field and no *Remove*. The
   texts say budget, not total ("… of the budget isn’t in any group", "The budget can’t be smaller.").
 
-Final prototype approved: —
+Final prototype approved: 2026-12-11 ("Approved, build it").
 
 ## Tests
 - Unit: start without a total refused; the income line.
 - E2E (Playwright): start empty with a budget, add income, the line follows.
 - Screens checked in Playwright screenshots (phone / desktop, light / dark).
+
+## Built
+- API: `POST /api/budget/start` (and `/family/start`) with `copyLast: false` takes the month's `total` (and its
+  `currency`), required; with `copyLast: true` none (the copied month's). `PUT …/total` without an amount, or a
+  group's, category's or jar's budget on a month not planned: 400 "Every planned month has its budget …". A month not
+  planned says what *Start from* copies (`startFromTotal`, `startFromCurrency`). Overflows say "the month's budget".
+- The total column stays nullable: no month was planned before this change without one (owner), and the rule lives
+  in the services.
+- Page: *Plan December* (`StartMonthDialog`), *Change budget* without *Remove*, the income line on the slip; texts
+  say budget, not total. Stories *Plan month* and *Change budget* on the Budget page.
 
 ## Notes
 - From the budget flow review (2026-12-11), finding 6, and the owner's answer to it.

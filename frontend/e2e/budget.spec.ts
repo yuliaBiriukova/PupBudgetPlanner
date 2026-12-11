@@ -53,6 +53,9 @@ async function plannedLastMonth(request: APIRequestContext, tag: string) {
     eatingOut: category('Daily living', 'Eating out'),
     food: category('Daily living', 'Food'),
     phone: category('Subscriptions', 'Phone'),
+    // An income category, for the month's income against its budget (I-044)
+    salary:
+      categories.groups.flatMap((g) => g.categories).find((c) => c.name === 'Salary')?.id ?? '',
   };
   for (const [url, amount] of [
     ['/api/budget/total', 20_000],
@@ -159,21 +162,48 @@ test('a budget can be removed, a new one added in a group, and a past month open
   isMobile,
 }) => {
   test.skip(isMobile, 'The same page on the phone; the flow above runs on both');
-  await plannedLastMonth(page.request, 'budget-edit');
+  const ids = await plannedLastMonth(page.request, 'budget-edit');
   await page.goto('/budget');
 
-  // Never planned this month: start it empty
+  // Never planned this month: start it empty, which asks first for what you expect to earn (I-044)
   await expect(page.getByRole('heading', { name: `${monthName} has no budget yet` })).toBeVisible();
+  await expect(
+    page.getByText(`the same budget (${money(20_000)}), groups and categories`),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Start empty' }).click();
-  await expect(page.getByRole('button', { name: 'Set a total' })).toBeVisible();
-
-  // A total, then a budget for a category of Daily living
-  await page.getByRole('button', { name: 'Set a total' }).click();
-  let dialog = page.getByRole('dialog', { name: `${monthName} in total` });
-  await dialog.getByLabel(`Budget for ${monthName}`).fill('15000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  let dialog = page.getByRole('dialog', { name: `Plan ${monthName}` });
+  await dialog.getByRole('button', { name: `Start ${monthName}` }).click();
+  await expect(dialog.getByText('Enter what you expect to earn this month.')).toBeVisible();
+  await dialog.getByLabel('Month’s budget').fill('15000');
+  await dialog.getByRole('button', { name: `Start ${monthName}` }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('month-left')).toHaveText(money(15_000));
+  // Nothing came in yet; an income follows on the line under the bar
+  await expect(page.getByTestId('month-income')).toHaveText(
+    `Income so far: ${money(0)} of ${money(15_000)}`,
+  );
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: ids.wallet,
+    categoryId: ids.salary,
+    amount: 16_000,
+  });
+  await page.reload();
+  await expect(page.getByTestId('month-income')).toHaveText(
+    `Income ${money(16_000)}, ${money(1_000)} more than planned`,
+  );
+
+  // The month's budget is changed, never removed
+  await page.getByRole('button', { name: 'Change budget' }).click();
+  dialog = page.getByRole('dialog', { name: `${monthName}’s budget` });
+  await expect(dialog.getByLabel('Month’s budget')).toHaveValue('15 000');
+  await expect(dialog.getByRole('button', { name: 'Remove budget' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  // Then a budget for a category of Daily living
 
   // Every group is open, also with nothing planned or spent in it (no accordions)
   await page.getByRole('button', { name: 'Budget for a category in Daily living' }).click();
@@ -244,7 +274,13 @@ test('a group without its own budget counts only its planned categories (I-037)'
   expect(other).toBeDefined();
   // This month: only Phone planned in Subscriptions, all of it spent, and 200 spent in another of its categories
   expect(
-    (await send(page.request, 'post', '/api/budget/start', { month, copyLast: false })).status(),
+    (
+      await send(page.request, 'post', '/api/budget/start', {
+        month,
+        copyLast: false,
+        total: 50_000,
+      })
+    ).status(),
   ).toBe(204);
   expect(
     (
@@ -395,7 +431,16 @@ test('the month is planned in dollars, and changing the report currency leaves t
   page,
 }) => {
   const ids = await plannedLastMonth(page.request, 'budget-salary');
-  // This month: Daily living 10 000 ₴
+  // This month: 30 000 ₴ expected, Daily living 10 000 ₴
+  expect(
+    (
+      await send(page.request, 'post', '/api/budget/start', {
+        month,
+        copyLast: false,
+        total: 30_000,
+      })
+    ).status(),
+  ).toBe(204);
   expect(
     (
       await send(page.request, 'put', `/api/budget/groups/${ids.dailyLiving}`, {
@@ -415,9 +460,9 @@ test('the month is planned in dollars, and changing the report currency leaves t
   // The total in dollars from the slip: the currency beside the amount, the hryvnias under it
   await page.goto('/budget');
   const slip = page.getByRole('region', { name: 'The month' });
-  await slip.getByRole('button', { name: 'Set a total' }).click();
-  const dialog = page.getByRole('dialog', { name: `${monthName} in total` });
-  await dialog.getByLabel(`Budget for ${monthName}`).fill('2000');
+  await slip.getByRole('button', { name: 'Change budget' }).click();
+  const dialog = page.getByRole('dialog', { name: `${monthName}’s budget` });
+  await dialog.getByLabel('Month’s budget').fill('2000');
   await dialog.getByRole('button', { name: /^Currency/ }).click();
   await page.getByRole('searchbox', { name: 'Search currencies' }).fill('usd');
   await page.getByRole('button', { name: /^USD/ }).first().click();
@@ -474,7 +519,9 @@ test('the API keeps each level within the one above it', async ({ request, isMob
     (await send(request, 'post', '/api/budget/start', { month, copyLast: true })).status(),
   ).toBe(204);
   expect(
-    (await send(request, 'post', '/api/budget/start', { month, copyLast: false })).status(),
+    (
+      await send(request, 'post', '/api/budget/start', { month, copyLast: false, total: 5_000 })
+    ).status(),
   ).toBe(409);
   const planned = (await (await request.get(`/api/budget?month=${month}`)).json()) as {
     planned: boolean;
@@ -508,8 +555,10 @@ test('the API keeps each level within the one above it', async ({ request, isMob
       await send(request, 'put', `/api/budget/categories/${ids.phone}`, { month, amount: 10_001 })
     ).status(),
   ).toBe(400);
-  expect((await send(request, 'put', '/api/budget/total', { month, amount: 9_000 })).status()).toBe(
-    400,
+  const smaller = await send(request, 'put', '/api/budget/total', { month, amount: 9_000 });
+  expect(smaller.status()).toBe(400);
+  expect(((await smaller.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
+    "The groups add up to 10,000, 1,000 more than the month's budget of 9,000.",
   );
 
   // What fits is saved; no amount removes it
@@ -526,6 +575,29 @@ test('the API keeps each level within the one above it', async ({ request, isMob
   const after = (await (await request.get(`/api/budget?month=${month}`)).json()) as typeof planned;
   const budgets = after.groups.flatMap((g) => g.categories).filter((c) => c.budget != null);
   expect(budgets.map((c) => [c.id, c.budget])).toEqual([[ids.phone, 300]]);
+
+  // Every planned month has its budget (I-044): it can't be removed, a month doesn't start empty without it, and
+  // no line plans a month alone
+  const removed = await send(request, 'put', '/api/budget/total', { month, amount: null });
+  expect(removed.status()).toBe(400);
+  expect(((await removed.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
+    'Every planned month has its budget, what you expect to earn: start the month with it. It can be changed, not removed.',
+  );
+  const next = dayjs(`${month}-01`).add(1, 'month').format('YYYY-MM');
+  expect(
+    (await send(request, 'post', '/api/budget/start', { month: next, copyLast: false })).status(),
+  ).toBe(400);
+  expect(
+    (
+      await send(request, 'put', `/api/budget/categories/${ids.phone}`, {
+        month: next,
+        amount: 300,
+      })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (await (await request.get(`/api/budget?month=${next}`)).json()) as { planned: boolean },
+  ).toMatchObject({ planned: false });
 
   // Two months ahead is too far
   const far = dayjs(`${month}-01`).add(2, 'month').format('YYYY-MM');

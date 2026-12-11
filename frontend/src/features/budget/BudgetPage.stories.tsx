@@ -262,7 +262,7 @@ export const RentInDollarsDesktop: Story = { args: { dollars: true }, globals: d
 
 /**
  * The month's total and Daily living's own budget kept in dollars (I-042: a salary in dollars): the slip says what's
- * left in dollars with the hryvnias at today's rate, the group's row in dollars; Change total (or a group's dialog) has
+ * left in dollars with the hryvnias at today's rate, the group's row in dollars; Change budget (or a group's dialog) has
  * the currency beside the amount.
  */
 export const SalaryInDollars: Story = { args: { salaryInDollars: true } };
@@ -296,6 +296,37 @@ export const SavedMoneySplit: Story = {
 
 /** Someone who has never planned a month: only Start empty. */
 export const NeverPlanned: Story = { args: { data: 'new' } };
+
+/**
+ * Starting a month empty (I-044): *Plan …* asks first for the month's budget, what you expect to earn, empty, with its
+ * currency beside it; Start without it says so in red.
+ */
+export const PlanMonth: Story = {
+  args: { data: 'new' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Start empty' }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: /^Plan /,
+    });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Start / }));
+    await expect(
+      await within(dialog).findByText('Enter what you expect to earn this month.'),
+    ).toBeVisible();
+  },
+};
+
+/** The month's budget changed (I-044): *Change budget* has the amount and its currency, and no *Remove budget*. */
+export const ChangeBudget: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Change budget' }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: /’s budget$/,
+    });
+    await expect(within(dialog).getByRole('button', { name: 'Save' })).toBeVisible();
+  },
+};
 
 export const Loading: Story = { args: { data: 'loading' } };
 

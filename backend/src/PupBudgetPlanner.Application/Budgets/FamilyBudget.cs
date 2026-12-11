@@ -287,7 +287,17 @@ public interface IFamilyBudgetService
 {
     Task<FamilyMonthBudget> MonthAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);
 
-    Task<BudgetResult> StartAsync(Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken);
+    /// <summary>
+    /// Plans the family's month: a copy of the family's last planned one, or empty with <paramref name="total"/> in
+    /// <paramref name="currency"/>, what the family expects to earn together (I-044).
+    /// </summary>
+    Task<BudgetResult> StartAsync(
+        Guid userId,
+        DateOnly month,
+        bool copyLast,
+        decimal? total,
+        string? currency,
+        CancellationToken cancellationToken);
 
     /// <summary>The month's total, in <paramref name="currency"/> (none: the family's currency, I-042).</summary>
     Task<BudgetResult> SetTotalAsync(

@@ -115,21 +115,21 @@ public sealed class BudgetControllerTests
     public void The_total_going_over_names_the_groups()
     {
         BudgetController.OverflowText(new BudgetOverflow(null, 51_000, 50_000))
-            .Should().Be("The groups add up to 51,000, 1,000 more than the month's total of 50,000.");
+            .Should().Be("The groups add up to 51,000, 1,000 more than the month's budget of 50,000.");
     }
 
     [Fact]
     public void The_total_going_over_with_jars_planned_names_the_jars_too()
     {
         BudgetController.OverflowText(new BudgetOverflow(null, 51_000, 50_000, 6_000))
-            .Should().Be("The groups and jars add up to 51,000, 1,000 more than the month's total of 50,000.");
+            .Should().Be("The groups and jars add up to 51,000, 1,000 more than the month's budget of 50,000.");
     }
 
     [Fact]
     public void A_total_kept_in_dollars_goes_over_in_dollars()
     {
         BudgetController.OverflowText(new BudgetOverflow(null, 2_100, 2_000, Currency: "USD"))
-            .Should().Be("The groups add up to 2,100 USD, 100 USD more than the month's total of 2,000 USD.");
+            .Should().Be("The groups add up to 2,100 USD, 100 USD more than the month's budget of 2,000 USD.");
     }
 
     [Fact]
@@ -210,12 +210,36 @@ public sealed class BudgetControllerTests
     [Fact]
     public async Task Starting_a_month_planned_already_is_a_conflict()
     {
-        budgets.StartAsync(Person, November, true, Arg.Any<CancellationToken>())
+        budgets.StartAsync(Person, November, true, null, null, Arg.Any<CancellationToken>())
             .Returns(new BudgetResult(BudgetOutcome.AlreadyPlanned));
 
         var result = await controller.Start(new StartMonthRequest("2026-11", true), CancellationToken.None);
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+    }
+
+    [Fact]
+    public async Task Starting_empty_takes_the_months_budget_in_its_currency()
+    {
+        budgets.StartAsync(Person, November, false, 1_300, "USD", Arg.Any<CancellationToken>())
+            .Returns(BudgetResult.Done);
+
+        var result = await controller.Start(
+            new StartMonthRequest("2026-11", false, 1_300, "USD"), CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task A_month_left_without_its_budget_says_it_is_needed()
+    {
+        budgets.SetTotalAsync(Person, November, null, null, Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.BudgetRequired));
+
+        var result = await controller.SetTotal(new SetBudgetRequest("2026-11", null), CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.Value.Should().BeOfType<ValidationProblemDetails>()
+            .Which.Errors["amount"].Should().Equal(BudgetController.BudgetRequiredText);
     }
 
     [Fact]
