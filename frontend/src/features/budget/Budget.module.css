@@ -337,6 +337,13 @@
   margin-left: auto;
 }
 
+/* As the currency picker's label beside it, so the amount and the currency line up (I-042) */
+.amountLabel {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .amountInput input {
   font-variant-numeric: tabular-nums;
   text-align: right;

@@ -144,6 +144,8 @@ function BudgetAmount({
         inputMode="numeric"
         rightSection={currencySign(currency)}
         className={classes.amountInput}
+        // The currency picker's label (CurrencyPicker.module.css), so the two fields line up
+        classNames={{ label: classes.amountLabel }}
         description={description}
         inputWrapperOrder={['label', 'input', 'description', 'error']}
         error={(error ?? (currency !== data.currency && rate == null)) ? true : undefined}
