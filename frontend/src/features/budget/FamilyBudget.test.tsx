@@ -92,11 +92,11 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     });
     renderApp('/budget');
 
-    expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('$700');
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('28 925 ₴');
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(slip).toHaveTextContent('Left of $1 500 ≈ 62 025 ₴');
-    // What's left in hryvnias too (62 025 − 33 100 ₴), and spent in them
-    expect(slip).toHaveTextContent('$700≈ 28 925 ₴');
+    // What's left in hryvnias (62 025 − 33 100 ₴) with the dollars under it, and spent in hryvnias
+    expect(slip).toHaveTextContent('28 925 ₴≈ $700');
     expect(slip).toHaveTextContent('Spent33 100 ₴');
     expect(screen.getByRole('region', { name: 'Who spent it' })).toHaveTextContent(
       'Andriy27 860 ₴',

@@ -90,4 +90,5 @@ currency is said in it (`BudgetOverflow.Currency`). The page shows a total and a
 currency in it, and what's left of them in it (each expense at the NBU rate of its day: `TotalSpent`, a group line's
 `Currency`), with today's rate in `lineRates`. What was spent in the month, who spent it (the family's), the saved
 money, the Transactions box and the quick-add line stay in the report currency, the total counted at today's rate;
-the slip shows what's left of a dollar total in hryvnias too (owner, 2026-12-11).
+the slip shows what's left of a dollar total big in hryvnias, with what's left in dollars under it (owner,
+2026-12-11).

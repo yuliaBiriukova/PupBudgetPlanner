@@ -427,7 +427,8 @@ test('the month is planned in dollars, and changing the report currency leaves t
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(slip).toContainText(`Left of ${usd(2_000)} ≈ ${money(Math.round(2_000 * dollar))}`);
-  await expect(slip.getByTestId('month-left')).toHaveText(usd(2_000));
+  await expect(slip.getByTestId('month-left')).toHaveText(money(Math.round(2_000 * dollar)));
+  await expect(slip).toContainText(`≈ ${usd(2_000)}`);
 
   // A hryvnia expense counts against it in dollars
   await send(page.request, 'post', '/api/transactions', {
@@ -438,10 +439,12 @@ test('the month is planned in dollars, and changing the report currency leaves t
     amount: 4_150,
   });
   await page.reload();
-  await expect(slip.getByTestId('month-left')).toHaveText(usd(2_000 - 4_150 / dollar));
-  // Spent in the report currency, and what's left in it too
+  // What's left and spent in the report currency, what's left in dollars under it
+  await expect(slip.getByTestId('month-left')).toHaveText(
+    money(Math.round(2_000 * dollar) - 4_150),
+  );
+  await expect(slip).toContainText(`≈ ${usd(2_000 - 4_150 / dollar)}`);
   await expect(slip).toContainText(`Spent${money(4_150)}`);
-  await expect(slip).toContainText(`≈ ${money(Math.round(2_000 * dollar) - 4_150)}`);
   const daily = page.getByRole('region', { name: 'Daily living' });
   await expect(daily).toContainText(`${money(4_150)} of ${money(10_000)}`);
 
