@@ -365,16 +365,18 @@ export function useStartMonth(scope: PlanScope = 'me') {
 
 /**
  * Deletes `month`'s plan (owner's review of PR #115): its total and every group and category budget; the month is then
- * not planned. Gone already (another device or tab) is what was asked for.
+ * not planned. Your own or the family's (`scope`, I-045: anyone in the family deletes it for everyone). Gone already
+ * (another device, tab or person) is what was asked for.
  */
-export function useDeletePlan() {
+export function useDeletePlan(scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (month: string) => {
-      const { response } = await apiClient.DELETE('/api/budget', {
-        params: { query: { month } },
-      });
+      const { response } = await apiClient.DELETE(
+        scope === 'family' ? '/api/budget/family' : '/api/budget',
+        { params: { query: { month } } },
+      );
       if (!response.ok && response.status !== 404)
         throw new Error(`Couldn't delete the plan: ${String(response.status)}`);
     },

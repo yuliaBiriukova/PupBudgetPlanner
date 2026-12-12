@@ -553,7 +553,7 @@ function SaveError({ error }: { error: Error | null }) {
 
 /**
  * Delete a month's plan (owner's review of PR #115): asks first, says what goes and what stays. After it the month is
- * not planned, and the page offers to start it again.
+ * not planned, and the page offers to start it again. The family's says it goes for everyone in it (I-045).
  */
 export function DeletePlanDialog({
   month,
@@ -565,13 +565,15 @@ export function DeletePlanDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const remove = useDeletePlan();
+  const scope = usePlanScope();
+  const context = scope === 'family' ? 'family' : undefined;
+  const remove = useDeletePlan(scope);
   const name = monthName(month);
   return (
     <ResponsiveDialog
       opened={opened}
       onClose={onClose}
-      title={t('budget.deletePlan.title', { month: name })}
+      title={t('budget.deletePlan.title', { month: name, context })}
       size={400}
       footer={
         <>
@@ -586,7 +588,9 @@ export function DeletePlanDialog({
               remove.mutateAsync(month).then(
                 () => {
                   onClose();
-                  notifications.show({ message: t('budget.deletePlan.done', { month: name }) });
+                  notifications.show({
+                    message: t('budget.deletePlan.done', { month: name, context }),
+                  });
                 },
                 () => undefined,
               );
@@ -597,7 +601,7 @@ export function DeletePlanDialog({
         </>
       }
     >
-      <p className={classes.deleteText}>{t('budget.deletePlan.text', { month: name })}</p>
+      <p className={classes.deleteText}>{t('budget.deletePlan.text', { month: name, context })}</p>
       {remove.isError && (
         <p className={classes.issue} role="alert">
           {t('budget.deletePlan.error')}

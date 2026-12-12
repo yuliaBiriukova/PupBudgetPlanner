@@ -171,6 +171,25 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             jarId: jarId);
     }
 
+    public async Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken)
+    {
+        var familyId = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .Select(member => (Guid?)member.FamilyId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (familyId is null)
+        {
+            return new BudgetResult(BudgetOutcome.NoFamily);
+        }
+
+        month = BudgetMonth.FirstDayOf(month);
+        // Its group, category and jar lines go with it (cascade)
+        var deleted = await dbContext.FamilyBudgetMonths
+            .Where(plan => plan.FamilyId == familyId && plan.Month == month)
+            .ExecuteDeleteAsync(cancellationToken);
+        return new BudgetResult(deleted == 0 ? BudgetOutcome.NotPlanned : BudgetOutcome.Done);
+    }
+
     /// <summary>
     /// The family's members in the lens's order (the viewer, then by when they joined), then those who left and spent in
     /// the month.

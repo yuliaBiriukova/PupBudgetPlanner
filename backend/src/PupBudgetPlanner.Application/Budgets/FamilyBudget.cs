@@ -338,4 +338,11 @@ public interface IFamilyBudgetService
     /// </summary>
     Task<BudgetResult> SetJarAsync(
         Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the family's plan of the month for everyone in it (I-045): its total and every group, category and jar
+    /// line. The month is then not planned, as if never started; transactions, jars and money put into them stay.
+    /// Anyone in the family may; <see cref="BudgetOutcome.NotPlanned"/> when the month has no plan.
+    /// </summary>
+    Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);
 }
