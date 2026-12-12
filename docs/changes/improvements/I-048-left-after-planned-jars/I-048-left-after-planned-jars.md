@@ -26,8 +26,8 @@ only 3 885 ₴ is really free, and the page shows that figure nowhere: it has to
 - [ ] "Left" itself stays as I-043 agreed (only money put in lowers it).
 - [ ] A person's month and the family's month alike.
 
-## Questions for the owner
-| # | Question | Proposal |
+## Answers (owner, 2026-12-12: "agree" to Claude's proposals)
+| # | Question | Answer |
 |---|---|---|
 | 1 | Where it shows | In the month's slip under "left" (and the sticky header on the desktop), and on the Jars card's head ("45 254 ₴ to go · 3 885 ₴ free after it"); 3 variants in the design round |
 | 2 | Also in quick-add's "This month: … left" and the Transactions box? | No, they keep "left"; only the Budget page |

@@ -6,7 +6,7 @@ When a question is answered, move it to "Answered" with the answer and date, and
 
 | ID | Question | Proposal | Blocks |
 |----|----------|----------|--------|
-| Q-020 | Taxes of a ФОП (F-039): which income is taxed (ФОП accounts, Salary); rate and ЄСВ settings; paid monthly or quarterly (a tax reserve or a monthly expense); the month's tax before income comes in; ЄСВ without income; the family's plan | ФОП account and Taxed category marks; 6% and ЄСВ in Settings; a tax reserve jar paid from with F-038; from the month's budget, then the actual; ЄСВ always; personal only. Details in [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md#questions-for-the-owner-q-020) | F-039 |
+| Q-020 | Taxes of a ФОП (F-039), still open after the owner agreed to the proposal on 2026-12-12 (the person chooses quarterly or monthly; the real payment is a Taxes transaction): Salary taxed by default; the tax before income comes in; ЄСВ without income; the tax category; when the reserve is set aside; a payment different from the reserve; the *Taxes* jar; the monthly way's budget; switching ways; the family's month | Not by default; from the month's budget, then the actual; ЄСВ always; *Taxes*, pickable; on each taxed income, ЄСВ on the 1st; from the jar up to what it holds; a jar marked "Tax reserve"; filled by the app; from the next month; not counted when paid from the reserve. Details in [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md#questions-for-the-owner-q-020-still-open) | F-039 |
 
 ## Answered
 

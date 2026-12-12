@@ -2,23 +2,27 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
-## 2026-12-12 (plan: I-047, I-048, F-039)
+## 2026-12-12 (plan: I-047, I-048, F-039, B-033)
 
 **Done**
 - Planned the owner's points of 2026-12-12 on `plan/budget-layout-jars-taxes` (docs only, nothing built):
   - [I-047](changes/improvements/I-047-month-column-halves/I-047-month-column-halves.md): on the desktop the month
-    column's two lists share its height, half each, each scrolling (Medium).
+    column's two lists share its height, half each, each scrolling (Medium; owner agreed to the proposals).
   - [I-048](changes/improvements/I-048-left-after-planned-jars/I-048-left-after-planned-jars.md): what's left of the
-    month after the jar money planned but not put in yet (Medium).
+    month after the jar money planned but not put in yet (Medium; owner agreed to the proposals).
   - [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): a ФОП's taxes (6% + ЄСВ) worked out from taxed
-    income and planned in the month; questions in Q-020 (Medium).
-- Answered in chat, nothing to build: side income (gifts, other income) counts in a person's "Income so far" and in
-  saved money's "income − expenses", never in the month's budget, which stays what was typed (I-044); the family's
-  month counts no income.
+    income and planned in the month; the person chooses quarterly (tax reserve) or monthly; the real payment is a
+    Taxes transaction (owner agreed to the proposal); the rest in Q-020 (Medium).
+  - [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md): the family's month shows no
+    income and no "income − expenses" saved money; root cause found (the family's month never reads income), fix
+    proposed (High).
+- Answered in chat: side income (gifts, other income) counts in a person's "Income so far" and in saved money's
+  "income − expenses", never in the month's budget, which stays what was typed (I-044). In the family's month it
+  counted nowhere: B-033.
 - No test data made.
 
 **Next**
-- The owner's priorities and answers (I-047 and I-048 questions, Q-020); F-038 stays next.
+- The owner's answers to Q-020 and approval of B-033's fix; B-033 (High) before F-038.
 
 ## 2026-12-12 (I-045)
 

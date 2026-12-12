@@ -25,8 +25,8 @@ Today, in the Budget page's month column, a long *How the … is planned* list t
 - [ ] The phone and tablet, where the column is part of the page's scroll, don't change.
 - [ ] Each list's heading stays in place while its rows scroll.
 
-## Questions for the owner
-| # | Question | Proposal |
+## Answers (owner, 2026-12-12: "agree" to Claude's proposals)
+| # | Question | Answer |
 |---|---|---|
 | 1 | One list short (two rows): the other takes the rest? | Yes |
 | 2 | Phone and tablet | No change: there the lists are in the page's scroll |

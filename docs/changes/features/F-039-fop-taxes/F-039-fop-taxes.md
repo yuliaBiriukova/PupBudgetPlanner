@@ -27,36 +27,41 @@ they are.
   quarter); paying earlier, monthly, is allowed.
 - Income in another currency is counted in hryvnias at the NBU rate of the day it came in.
 
-## Proposal (Claude, 2026-12-12; for the owner to choose)
+## Agreed (owner, 2026-12-12: "I agree to the points that you described")
 1. **What is taxed.** An account can be marked **ФОП account** (account form); every income into it is taxed. An
-   income category can be marked **Taxed** too (Salary by default), for taxed income that lands elsewhere. Transfers are
-   never income, so moving money from the ФОП account to a card isn't taxed twice.
+   income category can be marked **Taxed** too, for taxed income that lands elsewhere. Transfers are never income, so
+   moving money from the ФОП account to a card isn't taxed twice.
 2. **Rates in Settings → Taxes:** "I pay taxes as a ФОП", the rate (6% by default, with "5% single tax + 1% military
-   levy" under it) and ЄСВ a month (the current amount by default). Each person their own; the family's plan has none.
-3. **The month's tax** = rate × the month's taxed income (in ₴ at the day's NBU rate) + ЄСВ. Before income comes in,
-   it's worked out from the month's budget (what you expect to earn), then from what actually came in.
+   levy" under it) and ЄСВ a month (the current amount by default), editable. Each person their own (in the owner's family
+   each spouse has theirs); the family's plan has none.
+3. **The month's tax** = rate × the month's taxed income (in ₴ at the day's NBU rate) + ЄСВ: an estimate to plan with.
 4. **On the Budget page** a **Taxes** line of its own, filled in by the app: "6% of 52 000 ₴ + ЄСВ 1 902 ₴ = 5 022 ₴".
    It comes out of what's left of the month like jar money (I-043), so the month's left is what is yours to spend.
-5. **Quarterly payment** (two ways, owner picks):
-   - **A. Tax reserve:** each month's tax is set aside in a *Taxes* jar automatically; the quarter's payment is paid from
-     it (F-038's *From jar*), so the paying month doesn't go over. Fits paying once a quarter.
-   - **B. Monthly expense:** the tax is the Taxes category's budget for the month, and paying it is an expense against
-     it. Simple, fits paying monthly; with quarterly payments the paying month goes over.
-6. **Quick-add:** adding income to a ФОП account shows "Tax 6%: 3 120 ₴" under the amount.
-7. **Reports:** unchanged: the payment is an expense in Taxes when it's paid.
+5. **How the tax is paid: the person chooses** (owner: "user should be able to choose"):
+   - **Once a quarter (tax reserve):** each month's tax is set aside in a *Taxes* jar; the quarter's payment is paid
+     from it (F-038's *From jar*), so the paying month doesn't go over. The owner's family pays this way.
+   - **Every month:** the tax is the Taxes category's budget for the month, and paying it is an expense against it.
+6. **The actual payment is a transaction.** The tax really paid can differ from the app's estimate: the person adds it
+   as an expense in the Taxes category when it's paid (owner, 2026-12-12).
+7. **Quick-add:** adding income to a ФОП account shows "Tax 6%: 3 120 ₴" under the amount.
+8. **Reports:** unchanged: the payment is an expense in Taxes when it's paid.
 
 ## Acceptance criteria
-To be written from the owner's answers to Q-020.
+To be written from the owner's answers to the questions below.
 
-## Questions for the owner (Q-020)
+## Questions for the owner (Q-020, still open)
 | # | Question | Proposal |
 |---|---|---|
-| 1 | Which income is taxed: income into accounts marked ФОП, and income in a category marked Taxed (Salary)? Is your Salary taxed by you, or already by an employer? | Both marks; Salary marked Taxed by default, can be unmarked |
-| 2 | Rate and ЄСВ: settings with defaults, each person their own? | Yes; 6% and the current ЄСВ, editable |
-| 3 | Do you pay monthly or quarterly? So: tax reserve in a jar (A) or a monthly expense (B)? | A (needs F-038 first) |
-| 4 | The month's tax before income comes in: from the month's budget? All of it, or only the part expected on ФОП accounts? | From the month's budget until income comes in, then the actual |
-| 5 | ЄСВ in a month with no income | Still counted (it's due anyway) |
-| 6 | Family's plan | No taxes there: they're each person's own; a member's tax shows in their own month |
+| 1 | Is your Salary taxed by you as a ФОП, or already by an employer? So: is Salary marked *Taxed* by default? | Not by default: income on ФОП accounts is what's taxed; a category can be marked by hand |
+| 2 | The month's tax before income comes in: from the whole month's budget, or from a separate "expected ФОП income"? | From the month's budget until income comes in, then from what came in |
+| 3 | ЄСВ in a month with no income | Still counted (it's due anyway) |
+| 4 | Which category the payment goes to | *Taxes* by default (older accounts have *Tax*), another can be picked in Settings → Taxes |
+| 5 | Tax reserve: when is the money set aside? | Each taxed income puts its 6% into the *Taxes* jar on the account it came to, on its day; ЄСВ once a month, on the 1st, from the ФОП account |
+| 6 | Tax reserve: the payment differs from what's in the jar | Paid from the jar up to what it holds; anything left stays for the next quarter; a shortfall counts against the paying month (F-038's rule) |
+| 7 | The *Taxes* jar | A jar like the others on the Jars page, marked "Tax reserve", filled only by the app; money can be taken out by hand |
+| 8 | Every-month way: can the Taxes budget be changed by hand? | No, the app fills it; the payment counts against it, over or under as usual |
+| 9 | Switching ways mid-quarter | Allowed from the next month; what's in the *Taxes* jar stays there |
+| 10 | The family's month: a member's tax payment in a Family *Taxes* category | Paid from the tax reserve, it doesn't count in the family's month (F-038); paid monthly, it counts as any expense |
 
 ## Tasks
 - [ ] Owner answers Q-020; acceptance criteria written; owner approves the description.
@@ -67,4 +72,4 @@ To be written from the owner's answers to Q-020.
 
 ## Notes
 - Owner's request of 2026-12-12 (point 4), planned on `plan/budget-layout-jars-taxes`.
-- Way A depends on [F-038](../F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) (pay an expense from a jar).
+- The tax reserve depends on [F-038](../F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) (pay an expense from a jar).
