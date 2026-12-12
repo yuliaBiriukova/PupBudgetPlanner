@@ -241,7 +241,7 @@ function PlannedMonth({
   onMonth,
 }: {
   data: MonthBudgetData;
-  /** The family's month (F-036): whose the spending is, its own jars (F-037), and no reminder or deleting. */
+  /** The family's month (F-036): whose the spending is, its own jars (F-037), and no reminder; anyone deletes it (I-045). */
   family?: FamilyMonthData;
   onMonth: (month: string) => void;
 }) {
@@ -313,12 +313,10 @@ function PlannedMonth({
         {wide && (
           <FitColumn fit className={classes.left}>
             {panels}
-            {!family && (
-              <div className={classes.wideOnly}>
-                {isThisMonth && <ReminderCard />}
-                {deleteButton}
-              </div>
-            )}
+            <div className={classes.wideOnly}>
+              {!family && isThisMonth && <ReminderCard />}
+              {deleteButton}
+            </div>
           </FitColumn>
         )}
         <div className={classes.groups}>
@@ -339,7 +337,7 @@ function PlannedMonth({
             <div className={classes.narrowOnly}>
               {panels}
               {!family && isThisMonth && <ReminderCard />}
-              {!family && deleteButton}
+              {deleteButton}
             </div>
           )}
         </div>

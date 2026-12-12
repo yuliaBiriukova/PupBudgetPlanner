@@ -219,3 +219,74 @@ test('the family’s month lists what both spent without a budget in Spent outsi
     await andriyApi.dispose();
   }
 });
+
+test('anyone in the family deletes the family’s month, and everyone sees it not planned (I-045)', async ({
+  page,
+  isMobile,
+  browser,
+}) => {
+  const andriyApi = await kovalenko(page);
+  const outsiderApi = await playwrightRequest.newContext({ baseURL: BASE_URL });
+  try {
+    // Olena, the family's owner, plans the family's month: its budget and Food; she spends on Food
+    await send(page.request, 'post', '/api/budget/family/start', {
+      month,
+      copyLast: false,
+      total: 20_000,
+      currency: 'UAH',
+    });
+    const olenas = await dailyLiving(page.request);
+    await send(page.request, 'put', `/api/budget/family/categories/${olenas.food}`, {
+      month,
+      amount: 3_000,
+    });
+    await spendOnFood(page.request, 400);
+
+    // Someone outside the family can't delete it
+    expect((await signUpThroughApi(outsiderApi, newPerson('fambudget-outsider'))).ok()).toBe(true);
+    const refused = await outsiderApi.delete(`/api/budget/family?month=${month}`, {
+      headers: await antiforgery(outsiderApi),
+    });
+    expect(refused.status()).toBe(404);
+
+    // Andriy, a member and not the owner, deletes it on his Budget page after the dialog says it goes for everyone
+    const andriyBrowser = await browser.newContext({
+      baseURL: BASE_URL,
+      storageState: await andriyApi.storageState(),
+      viewport: page.viewportSize(),
+      isMobile,
+      hasTouch: isMobile,
+    });
+    try {
+      const andriy = await andriyBrowser.newPage();
+      await andriy.goto('/budget');
+      await pickWhose(andriy, /^.?.?Family/);
+      await expect(andriy.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
+      await andriy.getByRole('button', { name: `Delete ${monthName}’s plan` }).click();
+      const dialog = andriy.getByRole('dialog', { name: `Delete ${monthName}’s family plan?` });
+      await expect(dialog).toContainText('for everyone in the family');
+      await dialog.getByRole('button', { name: en.budget.deletePlan.confirm }).click();
+      await expect(andriy.getByText(`The family’s ${monthName} plan is deleted.`)).toBeVisible();
+      await expect(
+        andriy.getByRole('heading', { name: `The family’s ${monthName} has no budget yet` }),
+      ).toBeVisible();
+    } finally {
+      await andriyBrowser.close();
+    }
+
+    // Olena sees the family's month not planned, offered to start again; her spending stays
+    await page.goto('/budget');
+    await pickWhose(page, /^.?.?Family/);
+    await expect(
+      page.getByRole('heading', { name: `The family’s ${monthName} has no budget yet` }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: en.budget.empty.startEmpty })).toBeVisible();
+    const transactions = (await (
+      await page.request.get(`/api/transactions?from=${month}-01&to=${today}`)
+    ).json()) as { items: unknown[] };
+    expect(transactions.items).toHaveLength(1);
+  } finally {
+    await outsiderApi.dispose();
+    await andriyApi.dispose();
+  }
+});

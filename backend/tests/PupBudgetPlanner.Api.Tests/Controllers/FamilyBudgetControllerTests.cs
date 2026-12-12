@@ -132,4 +132,46 @@ public sealed class FamilyBudgetControllerTests
 
         result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
     }
+
+    [Fact]
+    public async Task Deleting_the_familys_month_deletes_the_plan_of_the_signed_in_persons_family()
+    {
+        budgets.DeleteAsync(Person, December, Arg.Any<CancellationToken>()).Returns(BudgetResult.Done);
+
+        var result = await controller.Delete("2026-12", CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task Someone_not_in_a_family_cant_delete_a_family_plan()
+    {
+        budgets.DeleteAsync(Person, December, Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.NoFamily));
+
+        var result = await controller.Delete("2026-12", CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    [Fact]
+    public async Task Deleting_a_family_month_not_planned_is_not_found()
+    {
+        budgets.DeleteAsync(Person, December, Arg.Any<CancellationToken>())
+            .Returns(new BudgetResult(BudgetOutcome.NotPlanned));
+
+        var result = await controller.Delete("2026-12", CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    [Fact]
+    public async Task Deleting_the_familys_month_needs_a_month()
+    {
+        var result = await controller.Delete("2026-13", CancellationToken.None);
+
+        result.Should().BeAssignableTo<ObjectResult>().Which.Value.Should().BeOfType<ValidationProblemDetails>()
+            .Which.Errors.Should().ContainKey("month");
+        await budgets.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>());
+    }
 }

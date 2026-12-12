@@ -2,6 +2,27 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-12 (I-045)
+
+**Done**
+- [I-045](changes/improvements/I-045-delete-family-plan/I-045-delete-family-plan.md): the family's month plan can be
+  deleted as a person's, by anyone in the family (approved 2026-12-12, "Approved, build it", with the dialog's wording;
+  no design round). *Delete November's plan* shows in the family's month where a person's has it; its dialog *Delete
+  November's family plan?* says it goes for everyone in the family and what stays. `DELETE api/budget/family?month=`
+  takes the month's total and every group, category and jar line; the month is then not planned for everyone, with
+  *Start from …* / *Start empty*. Transactions, jars and money put into them stay.
+- Tests: `FamilyBudgetControllerTests` (a member deletes; not in a family, a month not planned, a wrong month);
+  `FamilyBudget.test.tsx` (the dialog's texts, the request, the month then not planned; the old check that the family's
+  month has no delete button now says it has one); E2E `family-budget.spec.ts` (someone outside the family is refused,
+  Andriy, not the owner, deletes it, Olena sees it not planned and her spending stays). The changed unit and E2E files ran
+  3 times in a row. Screenshots of the family's month and the dialog at 375 and 1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot spec (deleted) made `e2e-…@example.com` people, `E2E …` families
+  and invite links against the `dev` database, removed by the clean-up teardown after each run. Nothing was made by
+  hand.
+
+**Next**
+- F-038 (pay an expense from a jar), its design round.
+
 ## 2026-12-12 (I-046)
 
 **Done**

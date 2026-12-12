@@ -25,17 +25,42 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     public async Task<ActionResult<FamilyMonthBudget>> Month(
         [FromQuery] string? month, CancellationToken cancellationToken)
     {
-        foreach (var error in monthValidator.Validate(new BudgetMonthQuery(month)).Errors)
-        {
-            ModelState.AddModelError(JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName), error.ErrorMessage);
-        }
-
-        if (!ModelState.IsValid)
+        if (!ValidQuery(month))
         {
             return ValidationProblem(ModelState);
         }
 
         return Ok(await budgets.MonthAsync(UserId, BudgetMonths.Parse(month)!.Value, cancellationToken));
+    }
+
+    /// <summary>
+    /// Deletes the family's plan of <paramref name="month"/> (<c>yyyy-MM</c>) for everyone in it (I-045): its total and
+    /// every group, category and jar line. Anyone in the family may. The month is then not planned, as if never
+    /// started; transactions, jars and money put into them stay.
+    /// </summary>
+    [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete([FromQuery] string? month, CancellationToken cancellationToken)
+    {
+        if (!ValidQuery(month))
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        return BudgetController.ResultOf(
+            this, await budgets.DeleteAsync(UserId, BudgetMonths.Parse(month)!.Value, cancellationToken));
+    }
+
+    private bool ValidQuery(string? month)
+    {
+        foreach (var error in monthValidator.Validate(new BudgetMonthQuery(month)).Errors)
+        {
+            ModelState.AddModelError(JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName), error.ErrorMessage);
+        }
+
+        return ModelState.IsValid;
     }
 
     /// <summary>

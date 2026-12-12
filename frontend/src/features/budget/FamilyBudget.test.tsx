@@ -77,8 +77,43 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     const who = screen.getByRole('region', { name: 'Who spent it' });
     expect(who).toHaveTextContent('You5 240 ₴');
     expect(who).toHaveTextContent('Andriy27 860 ₴');
-    // Not your own plan's parts: no jars or deleting the plan
-    expect(screen.queryByRole('button', { name: /^Delete .*’s plan$/ })).not.toBeInTheDocument();
+    // Anyone in the family can delete it (I-045)
+    expect(screen.getAllByRole('button', { name: /^Delete .*’s plan$/ }).length).toBeGreaterThan(0);
+  });
+
+  it('deletes the family’s plan for everyone after asking, and the month is then not planned (I-045)', async () => {
+    let deleted = false;
+    const sent = useFamilyBudget((asked) =>
+      deleted ? familyNotPlanned(asked, shiftMonth(asked, -1)) : familyMonth(asked),
+    );
+    server.use(
+      http.delete('/api/budget/family', ({ request }) => {
+        const url = new URL(request.url);
+        sent.push({ url: `DELETE ${url.pathname}${url.search}`, body: null });
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await screen.findByTestId('month-left', {}, LOADED);
+    // The desktop's button under the month and the phone's after the groups: one shows, by the CSS
+    const [deleteButton] = screen.getAllByRole('button', { name: /^Delete .*’s plan$/ });
+    if (!deleteButton) throw new Error('no Delete plan button');
+    await user.click(deleteButton);
+    const dialog = await screen.findByRole('dialog', { name: /^Delete .*’s family plan\?$/ });
+    expect(dialog).toHaveTextContent(
+      'The family’s budget and every group, category and jar budget in it go, for everyone in the family. Transactions, jars and the money in them stay, and anyone in the family can plan',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
+
+    expect(await screen.findByText(/^The family’s .* plan is deleted\.$/)).toBeInTheDocument();
+    expect(sent).toEqual([{ url: `DELETE /api/budget/family?month=${month}`, body: null }]);
+    expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent(
+      /^The family’s .* has no budget yet$/,
+    );
+    expect(screen.getByRole('button', { name: /^Start from/ })).toBeVisible();
   });
 
   it('lists the family’s spending without a budget in Spent outside the plan, under how its total is planned (I-046)', async () => {
