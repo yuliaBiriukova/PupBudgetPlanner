@@ -15,7 +15,8 @@ const shade = (index: number) => `${String(Math.max(24, 92 - index * 30))}%`;
  * How the month's total is planned (F-033, owner's review of PR #115; called so since I-046, was *Where the … goes*):
  * one bar split by the groups' budgets, the part in no group an outline, and a legend with each group's amount and
  * share; a row brings its group into view. The month's plan for jars is a part of its own beside the groups, sorted with
- * them (F-034, owner 2026-11-27); its row brings the Jars card into view. Nothing without a total.
+ * them (F-034, owner 2026-11-27); its row brings the Jars card into view. Nothing without a total; with nothing
+ * planned in groups or jars, a line saying so (I-046).
  */
 export function PlanSplit({ lines }: { lines: MonthLines }) {
   const { t } = useTranslation();
@@ -34,11 +35,22 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
   const free = Math.max(0, lines.unplanned ?? 0);
   const share = (amount: number) => Math.round((amount / total) * 100);
   const width = (amount: number) => `${String((amount / total) * 100)}%`;
+  const title = (
+    <h2 id={titleId} className={classes.title}>
+      {t('budget.split.title', { total: money(total) })}
+    </h2>
+  );
+  // Nothing planned in any group or jar: one line, not an empty outlined bar (owner's review of PR #139, I-046)
+  if (parts.length === 0)
+    return (
+      <section className={classes.panel} aria-labelledby={titleId}>
+        {title}
+        <p className={classes.lead}>{t('budget.split.none')}</p>
+      </section>
+    );
   return (
     <section className={classes.panel} aria-labelledby={titleId}>
-      <h2 id={titleId} className={classes.title}>
-        {t('budget.split.title', { total: money(total) })}
-      </h2>
+      {title}
       <div className={classes.split} aria-hidden data-testid="plan-split">
         {parts.map((part, index) => (
           <span

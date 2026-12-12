@@ -9,7 +9,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   *Spent outside the plan* in its month column, as a person's month does (its rows open New budget in the family's
   plan), and the plan's block says it is the plan: *How the 60 000 ₴ is planned* (was *Where the … goes*), *Not planned
   in a group* (was *Not in any group*), and under the slip's bar "… of the budget isn't planned in any group.", on both
-  months. Final prototype approved on 2026-12-12 ("Approved, build it"); the prototype story is deleted.
+  months. Final prototype approved on 2026-12-12 ("Approved, build it"); the prototype story is deleted. Owner's review
+  of PR #139: with no group planned the block shows only "No group has a budget yet." instead of an empty outlined bar.
 - Design round: Mobbin references (Copilot, YNAB, Monarch, Wise) and 3 variants of the block showing spending (one bar
   with the spending filled in, Planned / Spent bars with a table, the block said as the plan). The owner saw they repeat
   *Spent outside the plan*, kept the block, and narrowed the change to the family's month, where that spending showed
@@ -17,7 +18,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - Tests: `FamilyBudget.test.tsx` (the family's spending outside the plan and its row's dialog; none when all is
   planned), `BudgetPage.test.tsx` (the new texts); E2E `family-budget.spec.ts` (both people's spending without a budget
   in the family's block), `budget.spec.ts` and `jars.spec.ts` (the new texts). A *Family spent outside the plan* story.
-  The changed unit and E2E files ran 3 times in a row; frontend unit 520, backend and E2E all passing. Screenshots of
+  The changed unit and E2E files ran 3 times in a row; frontend unit 521, backend and E2E all passing. Screenshots of
   the family's and a person's Budget page at 375 and 1440 px, light and dark.
 - Test data: the E2E runs made `e2e-…@example.com` people and `E2E …` families and invite links against the `dev`
   database, removed by the clean-up teardown after each run. Nothing was made by hand.

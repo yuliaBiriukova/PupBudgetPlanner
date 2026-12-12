@@ -7,6 +7,7 @@ import { BudgetPage } from './BudgetPage';
 import {
   monthInDollars,
   monthWithRentInDollars,
+  monthWithNothingInGroups,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
   plannedMonth,
@@ -61,6 +62,8 @@ interface BudgetProps {
   jars?: boolean;
   /** I-037: Subscriptions (no budget of its own) spent 150 in a category without a budget. */
   outside?: boolean;
+  /** I-046: the month's budget and nothing planned in any group. */
+  nothingInGroups?: boolean;
   /** I-041: Rent planned in dollars, $500, counted in Home expenses at today's rate. */
   dollars?: boolean;
   /** I-042: the month's total ($1 300) and Daily living's own budget ($600) kept in dollars. */
@@ -77,6 +80,7 @@ function BudgetScreen({
   data = 'planned',
   jars = false,
   outside = false,
+  nothingInGroups = false,
   dollars = false,
   salaryInDollars = false,
   family,
@@ -116,13 +120,15 @@ function BudgetScreen({
                   data === 'planned' && asked <= month
                     ? jars
                       ? withJars(plannedMonth(asked))
-                      : outside
-                        ? monthWithSpendingOutsideThePlan(asked)
-                        : dollars
-                          ? monthWithRentInDollars(asked)
-                          : salaryInDollars
-                            ? monthInDollars(asked)
-                            : plannedMonth(asked)
+                      : nothingInGroups
+                        ? monthWithNothingInGroups(asked)
+                        : outside
+                          ? monthWithSpendingOutsideThePlan(asked)
+                          : dollars
+                            ? monthWithRentInDollars(asked)
+                            : salaryInDollars
+                              ? monthInDollars(asked)
+                              : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -206,6 +212,19 @@ export const Phone: Story = {
 
 /** The desktop: the month in a sticky column on the left, the groups on the right. */
 export const Desktop: Story = { globals: desktop };
+
+/**
+ * The month's budget with nothing planned in any group (I-046, owner's review of PR #139): the plan's block says so in
+ * a line, no empty bar; the spending is under it in *Spent outside the plan*.
+ */
+export const NothingInGroups: Story = {
+  args: { nothingInGroups: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const plan = await within(canvasElement).findByRole('region', { name: /is planned$/ });
+    await expect(plan).toHaveTextContent('No group has a budget yet.');
+  },
+};
 
 /**
  * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,

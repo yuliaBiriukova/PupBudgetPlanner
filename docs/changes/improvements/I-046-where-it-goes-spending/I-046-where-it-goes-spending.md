@@ -34,7 +34,10 @@ person's month and the family's alike (owner, 2026-12-12).
 - [x] The block's wording says it is the plan, on a person's month and the family's: the title *How the 60 000 ₴ is
       planned* (was *Where the 60 000 ₴ goes*), the legend's last row *Not planned in a group* (was *Not in any group*),
       and the slip's line "35 000 ₴ of the budget isn't planned in any group." (was "… isn't in any group.").
-- [x] The block's bar and figures, and a person's *Spent outside the plan*, don't change.
+- [x] With no group (and no jar) planned, the block shows no bar and no legend, only the line "No group has a budget
+      yet." under its title (owner's review of PR #139, 2026-12-12: the empty outline read as an empty field); once one
+      group has a budget, the bar and the legend are as today.
+- [x] Otherwise the block's bar and figures, and a person's *Spent outside the plan*, don't change.
 
 ## Tasks
 - [x] References (Mobbin, 2026-12-12; below).

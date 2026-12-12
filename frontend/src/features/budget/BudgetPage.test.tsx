@@ -8,6 +8,7 @@ import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
 import {
   monthInDollars,
+  monthWithNothingInGroups,
   monthWithRentInDollars,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
@@ -169,6 +170,24 @@ describe('the Budget page', () => {
     await user.click(rows[0] ?? outside);
     const dialog = await screen.findByRole('dialog', { name: 'New budget in Daily living' });
     expect(within(dialog).getByRole('radio', { name: 'Clothing' })).toBeChecked();
+  });
+
+  it('says no group has a budget yet instead of an empty bar, the spending listed under it (I-046)', async () => {
+    setScreenWidth(1280);
+    useBudget(monthWithNothingInGroups);
+    renderApp('/budget');
+
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 50.000.₴ is planned$/ },
+      LOADED,
+    );
+    expect(plan).toHaveTextContent('No group has a budget yet.');
+    expect(within(plan).queryByTestId('plan-split')).not.toBeInTheDocument();
+    expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Spent outside the plan' })).toHaveTextContent(
+      '31 482 ₴ in categories without a budget',
+    );
   });
 
   it('deletes the month’s plan after asking', async () => {

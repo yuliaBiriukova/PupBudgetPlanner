@@ -200,9 +200,10 @@ test('the family’s month lists what both spent without a budget in Spent outsi
     await page.goto('/budget');
     await pickWhose(page, /^.?.?Family/);
     await expect(page.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
-    // The plan's block says it is the plan: all of it still to give to groups
+    // The plan's block says it is the plan, and with no group planned a line instead of an empty bar
     const plan = page.getByRole('region', { name: `How the ${money(20_000)} is planned` });
-    await expect(plan).toContainText(`${en.budget.split.free}${money(20_000)}100`);
+    await expect(plan).toContainText(en.budget.split.none);
+    await expect(plan.getByTestId('plan-split')).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'The month' })).toContainText(
       `${money(20_000)} of the budget isn’t planned in any group.`,
     );

@@ -1163,7 +1163,8 @@
     "split": {
       "title": "How the {{total}} is planned",
       "share": "{{share}} %",
-      "free": "Not planned in a group"
+      "free": "Not planned in a group",
+      "none": "No group has a budget yet."
     },
     "outside": {
       "title": "Spent outside the plan",
