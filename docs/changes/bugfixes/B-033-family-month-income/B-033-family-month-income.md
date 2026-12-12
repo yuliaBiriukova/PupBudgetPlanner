@@ -1,0 +1,45 @@
+# B-033 · The family's month shows no income: "Income so far: 0 ₴" though the family received money
+
+| | |
+|---|---|
+| Type | Bugfix |
+| Priority | High (wrong money data on a main screen: the family's income line is always 0) |
+| Status | Todo |
+| Branch | `bugfix/B-033-family-month-income` |
+| Found in | owner, 2026-12-12, production (I-044, I-043) |
+| Approved | — (root cause and fix below, for the owner) |
+
+## Steps to reproduce
+1. Be in a family with a planned family month (December 2026: the family's budget 155 222 ₴).
+2. Members add income in December (the family's Transactions page: Received +20 086 ₴).
+3. Open the Budget page, Family, December.
+
+## Expected
+- The slip's line reads "Income so far: 20 086 ₴ of 155 222 ₴".
+- The *Jars* card's *Saved in December so far* offers the family's "income − expenses" too, as a person's month does
+  (owner: "same with jars").
+
+## Actual
+- "Income so far: 0 ₴ of 155 222 ₴".
+- The saved money card shows only "left of the budgets".
+
+## Root cause
+The family's month never reads income. `FamilyBudgetService` collects only the members' expenses, and
+`FamilyBudgetBuilder.Build` (`FamilyBudget.cs`) passes an empty income list to `BudgetBuilder.Build` and then sets the
+saved money's `Net` to 0 ("it has no income"), as F-036 and I-043 were built. I-044 then gave the family's plan a total
+"the family expects to earn together" and the slip's "Income so far" line, which shows whatever income the API sends:
+always 0. The saved money card hides "income − expenses" for the family (`BudgetJars.tsx`, `!family`).
+
+## Fix (proposed, for the owner's approval)
+- The family's month counts its members' income in the month, by the same rules as its spending (Q-017): each member
+  while in the family, less what is on a Hidden account or in a private category; "only totals" members counted. So it
+  matches the family's Transactions page's *Received*.
+- "Income so far" shows it; the family's saved money gets "income − expenses" (its income − all its spending), and
+  *Put into jars* can use either way into family jars, as a person's card does (`POST /api/jars/saved-money` with
+  `family: true` accepts the Net way).
+
+## Tests
+- [ ] Regression test that fails before the fix and passes after it.
+
+## Notes
+- Owner's report of 2026-12-12 with screenshots of the family's Transactions and Budget pages.
