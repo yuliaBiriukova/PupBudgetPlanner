@@ -76,15 +76,21 @@ while a list hides rows.
   scroll above it when it's dragged up into them. The risky one: a drag nobody expects in a budget app, but the most
   control.
 
-**Final prototype** (2026-12-12, from the owner's comment on variant 1: opening a list mustn't make the other smaller):
-[Final: Open it where it is](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--final&nav=false&panel=false&globals=viewport.value:!undefined).
-The corner arrows, shown only while a list hides rows, open it where it is: it grows to all its rows, and the other list
-keeps the size it had (its own arrows open it instead); on Transactions the Budget box and the calendar stay as they are.
-While a list is open the column is longer than the window, so it stops sticking and scrolls with the page (the wheel over
-the open list scrolls the page); the list's title stays where it was under the pointer. The arrows again put it back to
-half each, and the column sticks again.
+**Round 2** (2026-12-12), variant 1 changed after the owner's comment (opening a list mustn't make the other
+smaller): the open list grew to all its rows, the other kept its size, and the column stopped sticking and scrolled with
+the page while a list was open. Not taken: the owner asked for an arrow to drag instead, with the page's scrolling as it
+is.
 
-Chosen variant: 1, changed (final prototype above) · Final prototype approved: —
+**Final prototype** (2026-12-13, the owner's own design):
+[Final: Drag the arrow](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--final&nav=false&panel=false&globals=viewport.value:!undefined).
+An arrow (↕) at the bottom of each scrolling list (Budget's two, Transactions' *Where it went*), shown while the list hides
+rows or has been moved. Dragging it down makes the list taller, up to all its rows; up shorter, down to its title and a
+row. What's under the list moves with it; the other lists keep their size (Budget's two stop sharing the room half each
+once an arrow moves). The page scrolls as it did: the column still sticks and fits the window, and when a taller list
+makes it longer than the window, it scrolls in itself (its bar in the gap beside it). ↑ ↓ on the arrow move it a row;
+Home or a double click puts the list back (both back: half each again). Not remembered: a new visit starts as it was.
+
+Chosen variant: the owner's own (final prototype above) · Final prototype approved: —
 
 ## Tests
 - Unit:

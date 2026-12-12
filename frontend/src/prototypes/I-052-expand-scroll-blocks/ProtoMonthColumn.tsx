@@ -15,7 +15,8 @@ import { shareText } from '../../features/transactions/calendar';
 import tx from '../../features/transactions/TransactionsPage.module.css';
 import { inMonthOf, moneyIn, type MonthLines } from '../../features/budget/budget';
 import classes from '../../features/budget/MonthColumn.module.css';
-import { BlockHead, ExpandButton, Handle, SeeAll } from './Expand';
+import { BlockHead, ExpandButton, Handle, Resizer, SeeAll } from './Expand';
+import { roomOf } from './roomOf';
 import expand from './Expand.module.css';
 import { useHidesRows } from './useHidesRows';
 import { useVariant } from './variant';
@@ -23,17 +24,17 @@ import { useVariant } from './variant';
 /** Darkest for the biggest group, lighter for each next: shades of the text colour, no new colours. */
 const shade = (index: number) => `${String(Math.max(24, 92 - index * 30))}%`;
 
-export type BlockId = 'plan' | 'outside';
+type BlockId = 'plan' | 'outside';
 
 /**
- * The desktop column's two lists (I-047) and which one is open: in variant 1 it has the column; in the final prototype it
- * shows all its rows and the other keeps the height it had (`kept`).
+ * The desktop column's two lists (I-047): in variant 1 which one has the column; in the final prototype each list's
+ * height once an arrow has moved (`heights`, empty while they're half each).
  */
 interface Halves {
   open: BlockId | null;
   setOpen: (open: BlockId | null) => void;
-  kept: Partial<Record<BlockId, number>>;
-  toggle: (id: BlockId, from: Element | null) => void;
+  heights: Partial<Record<BlockId, number>>;
+  resize: (id: BlockId, height: number | null) => void;
 }
 
 /** Only inside the desktop's column: on the phone the lists are in the page's scroll and have no expander. */
@@ -70,6 +71,7 @@ function Block({
   const [viewportRef, hides] = useHidesRows();
   const section = useRef<HTMLElement>(null);
   const open = halves?.open ?? null;
+  const height = variant === 'final' ? (halves?.heights[id] ?? null) : null;
   // Variant 1: the other list has the column, this one is its title only
   if (halves && variant === 1 && open != null && open !== id)
     return (
@@ -85,17 +87,7 @@ function Block({
         </BlockHead>
       </section>
     );
-  const control = !halves ? null : variant === 'final' ? (
-    open === id || hides ? (
-      <ExpandButton
-        open={open === id}
-        name={name}
-        onClick={() => {
-          halves.toggle(id, section.current);
-        }}
-      />
-    ) : null
-  ) : variant === 1 ? (
+  const control = !halves ? null : variant === 1 ? (
     open === id || hides ? (
       <ExpandButton
         open={open === id}
@@ -110,17 +102,11 @@ function Block({
       {sheetList}
     </SeeAll>
   ) : null;
-  // Final: the other list keeps the height it had while this one is open
-  const kept = variant === 'final' && open != null && open !== id ? halves?.kept[id] : undefined;
   return (
     <section
       ref={section}
-      className={cx(
-        classes.panel,
-        classes.scrolling,
-        variant === 'final' && open === id && expand.grown,
-      )}
-      style={kept == null ? undefined : { height: kept }}
+      className={cx(classes.panel, classes.scrolling)}
+      style={height == null ? undefined : { height }}
       aria-labelledby={titleId}
     >
       <BlockHead title={title}>{control}</BlockHead>
@@ -128,6 +114,16 @@ function Block({
       <FadingScrollArea className={scrollClass} viewportRef={viewportRef}>
         {list}
       </FadingScrollArea>
+      {halves && variant === 'final' && (hides || height != null) && (
+        <Resizer
+          name={name}
+          height={height}
+          measure={() => roomOf(section.current)}
+          onResize={(next) => {
+            halves.resize(id, next);
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -344,23 +340,23 @@ function naturalOf(block: Element | undefined): number {
 /**
  * The desktop's two lists under the month (I-047) with I-052's variants: 1 and 2 as I-047 (half each, the rest to the
  * longer one; variant 1's open list takes the column as the other is its title only), 3 a line between them to drag.
- * In the final prototype the page holds which list is open (the column stops sticking while one is): `open`, `onOpen`.
  */
 export function MonthHalves({
   plan,
   outside,
-  open: openHere,
-  onOpen,
+  onSized,
 }: {
   plan: ReactNode;
   outside: ReactNode | null;
-  open?: BlockId | null;
-  onOpen?: (open: BlockId | null, from: Element | null) => void;
+  /** Final prototype: an arrow has moved (the column may then be longer than the window and scroll in itself). */
+  onSized?: (sized: boolean) => void;
 }) {
   const variant = useVariant();
-  const [openInside, setOpen] = useState<BlockId | null>(null);
-  const open = onOpen ? (openHere ?? null) : openInside;
-  const [kept, setKept] = useState<Partial<Record<BlockId, number>>>({});
+  const [open, setOpen] = useState<BlockId | null>(null);
+  const [heights, setHeights] = useState<Partial<Record<BlockId, number>>>({});
+  /** The heights they had, half each, when an arrow first moved: what a double click puts a list back to. */
+  const before = useRef<Partial<Record<BlockId, number>>>({});
+  const sized = Object.keys(heights).length > 0;
   const [top, setTop] = useState<number | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const line = variant === 3 && outside != null;
@@ -369,25 +365,30 @@ export function MonthHalves({
       value={{
         open,
         setOpen,
-        kept,
-        toggle: (id, from) => {
-          const next = open === id ? null : id;
-          // The heights they have now, half each, kept while one of them is open
-          if (open == null && next != null) {
+        heights,
+        resize: (id, height) => {
+          let base = heights;
+          if (!sized) {
+            // Both keep the height they have now; only the one dragged changes
             const [first, second] = Array.from(grid.current?.children ?? []);
-            setKept({
+            before.current = {
               plan: first?.getBoundingClientRect().height,
               outside: second?.getBoundingClientRect().height,
-            });
+            };
+            base = before.current;
           }
-          if (onOpen) onOpen(next, from);
-          else setOpen(next);
+          const next = { ...base, [id]: height ?? before.current[id] };
+          const asBefore = (Object.keys(next) as BlockId[]).every(
+            (key) => Math.abs((next[key] ?? 0) - (before.current[key] ?? 0)) < 1,
+          );
+          setHeights(asBefore ? {} : next);
+          onSized?.(!asBefore);
         },
       }}
     >
       <div
         ref={grid}
-        className={classes.halves}
+        className={cx(classes.halves, sized && expand.halvesSized)}
         style={
           line
             ? {

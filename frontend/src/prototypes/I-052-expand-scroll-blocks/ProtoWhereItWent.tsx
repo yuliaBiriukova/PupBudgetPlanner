@@ -5,8 +5,8 @@ import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { shareText } from '../../features/transactions/calendar';
-import { BlockHead, ExpandButton, SeeAll } from './Expand';
-import expand from './Expand.module.css';
+import { BlockHead, ExpandButton, Resizer, SeeAll } from './Expand';
+import { roomOf } from './roomOf';
 import { useHidesRows } from './useHidesRows';
 import { useVariant } from './variant';
 import classes from '../../features/transactions/TransactionsPage.module.css';
@@ -28,7 +28,10 @@ interface WhereItWentProps {
   place: 'column' | 'menu';
   /** I-052 variant 1: it has the column, the Budget box and the calendar put away. */
   open?: boolean;
-  onOpen?: (open: boolean, from: Element | null) => void;
+  onOpen?: (open: boolean) => void;
+  /** Final prototype: its height once its arrow has moved, `null` as it was. */
+  height?: number | null;
+  onResize?: (height: number | null) => void;
 }
 
 /**
@@ -44,6 +47,8 @@ export function WhereItWent({
   place,
   open = false,
   onOpen,
+  height = null,
+  onResize,
 }: WhereItWentProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -110,17 +115,18 @@ export function WhereItWent({
   return (
     <section
       ref={section}
-      className={cx(classes.where, variant === 'final' && open && expand.grown)}
+      className={classes.where}
+      style={height == null ? undefined : { height, flex: 'none' }}
       data-income={income || undefined}
       aria-labelledby={titleId}
     >
       <BlockHead title={<h2 id={titleId}>{title}</h2>}>
-        {(variant === 1 || variant === 'final') && onOpen && (open || hides) ? (
+        {variant === 1 && onOpen && (open || hides) ? (
           <ExpandButton
             open={open}
             name={title}
             onClick={() => {
-              onOpen(!open, section.current);
+              onOpen(!open);
             }}
           />
         ) : variant === 2 && hides ? (
@@ -132,6 +138,14 @@ export function WhereItWent({
       <FadingScrollArea className={classes.whereScroll} viewportRef={viewportRef}>
         {bars}
       </FadingScrollArea>
+      {variant === 'final' && onResize && (hides || height != null) && (
+        <Resizer
+          name={title}
+          height={height}
+          measure={() => roomOf(section.current)}
+          onResize={onResize}
+        />
+      )}
     </section>
   );
 }

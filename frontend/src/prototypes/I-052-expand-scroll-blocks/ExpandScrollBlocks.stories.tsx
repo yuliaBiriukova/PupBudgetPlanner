@@ -146,14 +146,14 @@ export const Variant3: Story = {
 };
 
 /**
- * Final prototype (owner's comment on variant 1: opening a list mustn't make the other smaller). The corner arrows, shown
- * only while a list hides rows, open it where it is: it grows to all its rows and the other list keeps the size it had
- * (its own arrows open it instead); on Transactions the Budget box and the calendar stay as they are. While a list is
- * open the column is longer than the window, so it stops sticking and scrolls with the page; the list's title stays
- * where it was under the pointer. The arrows again put it back to half.
+ * Final prototype (the owner's own, after round 1): an arrow at the bottom of each list, shown while it hides rows or has
+ * been moved. Dragging it down makes the list taller (up to all its rows), up shorter (down to a row); what's under the
+ * list moves with it and the other lists keep their size. The page scrolls as it did: the column still sticks, and when
+ * a taller list makes it longer than the window it scrolls in itself. ↑ ↓ move the arrow a row; Home or a double click
+ * puts the list back.
  */
 export const Final: Story = {
-  name: 'Final: Open it where it is',
+  name: 'Final: Drag the arrow',
   args: { variant: 'final' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -1,5 +1,9 @@
 import { ActionIcon, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconArrowsMaximize, IconArrowsMinimize } from '@tabler/icons-react';
+import {
+  IconArrowsMaximize,
+  IconArrowsMinimize,
+  IconArrowsMoveVertical,
+} from '@tabler/icons-react';
 import {
   useCallback,
   useRef,
@@ -11,6 +15,7 @@ import {
 import { cx } from '../../shared/ui/cx';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import classes from './Expand.module.css';
+import { LEAST_ROW_PX } from './roomOf';
 
 /** A block's title with its control at the end of the line. */
 export function BlockHead({ title, children }: { title: ReactNode; children?: ReactNode }) {
@@ -193,6 +198,90 @@ export function Handle({
       onKeyDown={onKeyDown}
     >
       <span className={classes.grip} aria-hidden />
+    </div>
+  );
+}
+
+/**
+ * Final prototype: the arrow at a list's bottom. Dragging it down makes the list taller, up shorter, from a row to all its
+ * rows; what's under the list moves with it. ↑ ↓ move it a row; Home or a double click puts the list back. `height` is the
+ * list's height in pixels, `null` when it's as it was.
+ */
+export function Resizer({
+  name,
+  height,
+  measure,
+  onResize,
+}: {
+  name: string;
+  height: number | null;
+  measure: () => { height: number; least: number; most: number } | null;
+  onResize: (height: number | null) => void;
+}) {
+  const drag = useRef<{ y: number; height: number; least: number; most: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  /** How much of the list shows, for screen readers. */
+  const [shown, setShown] = useState(0);
+  const resize = (value: number | null, most = 0) => {
+    setShown(value == null || most <= 0 ? 0 : Math.round((value / most) * 100));
+    onResize(value);
+  };
+  const clamp = (value: number, least: number, most: number) =>
+    Math.round(Math.min(Math.max(value, least), Math.max(least, most)));
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const room = measure();
+    if (!room) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { y: event.clientY, ...room };
+    setDragging(true);
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    if (!start) return;
+    resize(clamp(start.height + event.clientY - start.y, start.least, start.most), start.most);
+  };
+  const onPointerUp = () => {
+    drag.current = null;
+    setDragging(false);
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown' && event.key !== 'Home') return;
+    event.preventDefault();
+    if (event.key === 'Home') {
+      resize(null);
+      return;
+    }
+    const room = measure();
+    if (!room) return;
+    const step = event.key === 'ArrowUp' ? -LEAST_ROW_PX : LEAST_ROW_PX;
+    resize(clamp(room.height + step, room.least, room.most), room.most);
+  };
+
+  return (
+    <div
+      className={cx(classes.resizer, dragging && classes.dragging)}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={`Height of ${name}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={shown}
+      aria-valuetext={height == null ? 'As it was' : `${String(shown)}% of its rows show`}
+      tabIndex={0}
+      title="Drag to make the list taller or shorter. A double click puts it back."
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onDoubleClick={() => {
+        resize(null);
+      }}
+      onKeyDown={onKeyDown}
+    >
+      <span className={classes.arrow} aria-hidden>
+        <IconArrowsMoveVertical size={16} stroke={1.7} />
+      </span>
     </div>
   );
 }

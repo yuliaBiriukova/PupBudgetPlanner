@@ -3,7 +3,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { IconAlertCircle, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import tx from '../../features/transactions/TransactionsPage.module.css';
 import { cx } from '../../shared/ui/cx';
@@ -33,10 +33,9 @@ import {
   StartMonthDialog,
 } from '../../features/budget/BudgetDialogs';
 import { Bar } from '../../features/budget/parts';
-import { MonthHalves, OutsidePlan, PlanSplit, type BlockId } from './ProtoMonthColumn';
+import { MonthHalves, OutsidePlan, PlanSplit } from './ProtoMonthColumn';
 import expand from './Expand.module.css';
-import { useKeepInPlace } from './keepInPlace';
-import { useVariant } from './variant';
+import { useColumnBar } from './useColumnBar';
 import { SlipWithBar } from '../../features/budget/BudgetSlip';
 import { useBudgetMonth } from '../../features/budget/useBudgetMonth';
 import { ReminderCard } from '../../features/budget/Reminder';
@@ -261,10 +260,10 @@ function PlannedMonth({
   ];
   const isThisMonth = data.month === thisMonth();
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
-  const variant = useVariant();
-  // Final prototype: the open list; the column stops sticking while one is, as it's longer than the window
-  const [listOpen, setListOpen] = useState<BlockId | null>(null);
-  const keepInPlace = useKeepInPlace(listOpen);
+  // Final prototype: a list's arrow has moved; the column may be longer than the window and then scrolls in itself
+  const [sized, setSized] = useState(false);
+  const columns = useRef<HTMLDivElement>(null);
+  useColumnBar(columns, sized);
   const close = () => {
     setOpen(null);
   };
@@ -308,25 +307,14 @@ function PlannedMonth({
           setOpen({ kind: 'total' });
         }}
       />
-      <div className={classes.columns}>
+      <div ref={columns} className={classes.columns}>
         {/* The desktop: the month's column sticks under the slim bar and fits the window, as Transactions' (FitColumn);
           its two lists share the room left, half each, each scrolling in it (I-047) */}
         {wide && (
-          <FitColumn
-            fit={listOpen == null}
-            className={cx(classes.left, listOpen != null && expand.loose)}
-          >
+          <FitColumn fit className={cx(classes.left, sized && expand.columnScroll)}>
             {family && <WhoSpent family={family} />}
             <MonthHalves
-              open={listOpen}
-              onOpen={
-                variant === 'final'
-                  ? (next, from) => {
-                      keepInPlace(from);
-                      setListOpen(next);
-                    }
-                  : undefined
-              }
+              onSized={setSized}
               plan={<PlanSplit lines={lines} />}
               outside={
                 lines.groups.some((g) => g.categories.some((c) => c.budget == null && c.spent > 0))
