@@ -4,9 +4,9 @@
 |---|---|
 | Type | Improvement |
 | Milestone | M7 — Budgets (Transactions' column too, M3) |
-| Priority | Medium (proposed; the owner has the last word) |
+| Priority | High (owner, 2026-12-12) |
 | Status | Todo |
-| Branch | `improvement/I-052-expand-scroll-blocks` (after I-047, PR #144, is merged: Budget's two scrolling lists come from it) |
+| Branch | `improvement/I-047-month-column-halves`: built with I-047 in [PR #144](https://github.com/yuliaBiriukova/PupBudgetPlanner/pull/144) (owner, 2026-12-12) |
 | Design | 🎨 3 prototype stories required (a new control and what expanding does) |
 | Approved | — |
 
@@ -25,26 +25,57 @@ and Transactions' *Where it went* (under the Budget box and the calendar).
 - [ ] A person's and the family's month alike.
 - [ ] The phone and tablet, where these lists are in the page's own scroll, don't change.
 
-## Questions (Claude's proposals)
-| # | Question | Proposal |
+## Questions (Claude's proposals; answered by the owner 2026-12-12 where it says so)
+| # | Question | Proposal / answer |
 |---|---|---|
-| 1 | What does expanding do? | The design round shows three ways: **in place** (the block takes the column's room, the blocks around it fold to their titles, one click back); **a sheet** (the whole list in a dialog over the page, the column unchanged); **a handle** (drag the line between Budget's two lists to share the room otherwise; on Transactions it moves the line above *Where it went*). |
+| 1 | What does expanding do? | The design round shows three ways: **in place** (the block takes the column's room, the blocks around it fold to their titles, one click back); **a sheet** (the whole list in a dialog over the page, the column unchanged); **a handle** (drag the line between Budget's two lists to share the room otherwise; on Transactions it moves the line above *Where it went*). **Owner: show the three as variants.** |
 | 2 | Where | Desktop only: on the phone and tablet the lists are in the page's scroll and are never cut short |
 | 3 | When it shows | Only when the list doesn't fit (rows hidden below); never on a list that shows all its rows |
 | 4 | Remembered? | No: the page opens with the column as I-047 leaves it |
-| 5 | Same change as I-047? | No: its own change after PR #144 is merged, so I-047 isn't held up by a design round |
+| 5 | Same change as I-047? | Proposed its own change after PR #144. **Owner: add it to PR #144**; I-047 waits for it |
 
 ## Tasks
-- [ ] Owner answers the questions and confirms the priority.
-- [ ] References (Mobbin: "expand", "collapse", "sidebar section"; open product sites).
+- [x] Owner answers the questions and confirms the priority (High; 1 and 5 answered, 2 – 4 as proposed until the final prototype says otherwise).
+- [x] References (Mobbin: "expand", "collapse", "sidebar section"; open product sites).
 - [ ] 3 prototype stories, Playwright-checked; owner picks; final prototype approved.
 - [ ] Frontend: the expander on Budget's two lists and Transactions' *Where it went*.
 - [ ] Tests: unit (expands and goes back, shows only when rows are hidden), E2E where it can be checked, screenshots at
       1440 px (light, dark) and 375 px unchanged.
 
 ## Design
-References: —
-Prototype stories: *Prototypes / I-052 Expand scroll blocks* in Storybook (`frontend/src/prototypes/I-052-expand-scroll-blocks/`).
+**References** (Mobbin, open without a sign-in):
+- [Neon, project dashboard](https://mobbin.com/screens/57e883a3-2c9f-42aa-b776-c873201a6cdc): "View all" at the end of
+  a panel's title, quiet and in the accent: variant 2's "See all 13".
+- [Squarespace, home](https://mobbin.com/screens/56e91ea0-90b5-483d-b7d3-f1a8ad276f3f): a list cut short that opens where
+  it is: variant 1.
+- [Dropbox Dash, a stack](https://mobbin.com/screens/65ffe53d-cf7f-454b-9af8-0a4732e69048): sections that fold to their
+  title line: variant 1's folded list.
+- [AutoSend, template editor](https://mobbin.com/screens/536611cb-b9db-4df1-a541-467056311d1c): a grip on the line between
+  two panes, dragged to share the room: variant 3.
+- [Luma, a member's panel](https://mobbin.com/screens/1723605f-115e-4324-823b-7b8f5cb2102a): the whole thing over the
+  page, the page left as it is: variant 2's sheet.
+
+**Brief.** Who: Olena or Andriy at the desktop reading the month (what's planned, what went where), not entering
+expenses. The one job: see a list whole when the column leaves it a few rows. The subject's world: the household
+ledger's columns, read top to bottom. Feeling: in control, nothing hidden. The bold element: none; the control stays as
+quiet as the titles, the list is what matters.
+
+**Prototype stories** (round 1, 2026-12-12), *Prototypes / I-052 Expand scroll blocks*, in
+`frontend/src/prototypes/I-052-expand-scroll-blocks/`: the app as Olena on the desktop, the Budget page's month with
+long lists (thirteen rows planned, nine categories spent outside the plan); Sidebar → Transactions shows *Where it went*
+under the Budget box and the calendar (scroll the page so the slip turns into the slim bar). The control shows only
+while a list hides rows.
+- [Variant 1: Open it where it is](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--variant-1&nav=false&panel=false&globals=viewport.value:!undefined): the corner arrows at the end of a list's title. It takes the
+  column; the other list folds to its title line (its arrows swap them); on Transactions the Budget box and the calendar
+  fold into one line, *Budget and calendar*, that brings them back. The arrows again put it back to half.
+- [Variant 2: The whole list in a sheet](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--variant-2&nav=false&panel=false&globals=viewport.value:!undefined): "See all 13" at the end of the title opens the whole list
+  in a dialog over the page; a row there does what it does in the column. The column doesn't change.
+- [Variant 3: Drag the line](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--variant-3&nav=false&panel=false&globals=viewport.value:!undefined): a grip on the rule between the two lists (on Transactions over *Where
+  it went*). Dragging shares the column otherwise, never leaving a list less than its title and a row or more room than
+  it fills; ↑ ↓ move it a row, Home or a double click puts it back. On Transactions the Budget box and the calendar
+  scroll above it when it's dragged up into them. The risky one: a drag nobody expects in a budget app, but the most
+  control.
+
 Chosen variant: — · Final prototype approved: —
 
 ## Tests
@@ -53,4 +84,7 @@ Chosen variant: — · Final prototype approved: —
 - Screens checked in Playwright screenshots (phone / desktop, light / dark):
 
 ## Notes
+- Found in the design check: with many parts (thirteen here) the plan's split bar runs past its end, because each part
+  is its share of 100 % plus a 2 px gap; its last parts and the *Not planned in a group* outline are cut off. In the
+  app since I-046, not this change: raised with the owner.
 - Owner's request of 2026-12-12 on [PR #144](https://github.com/yuliaBiriukova/PupBudgetPlanner/pull/144) (I-047).

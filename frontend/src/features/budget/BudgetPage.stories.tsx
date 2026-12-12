@@ -71,7 +71,7 @@ interface BudgetProps {
   salaryInDollars?: boolean;
   /** I-050: the month's budget lowered to 46 000 under the 47 500 its groups take. */
   overPlanned?: boolean;
-  /** I-047: eleven rows in how the month is planned and ten spent outside the plan. */
+  /** I-047: thirteen rows in how the month is planned and nine spent outside the plan. */
   longLists?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
