@@ -51,7 +51,7 @@ import { useTransactionFilters } from '../../features/transactions/useTransactio
 import { WhereItWent } from './ProtoWhereItWent';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { Handle } from './Expand';
-import { useColumnBar } from './useColumnBar';
+import { useLongColumn } from './useLongColumn';
 import expand from './Expand.module.css';
 import { useVariant } from './variant';
 
@@ -75,10 +75,10 @@ export function TransactionsPage() {
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
   const variant = useVariant();
   const [whereOpen, setWhereOpen] = useState(false);
-  // Final prototype: Where it went's height once its arrow has moved
+  // Final prototype: Where it went's height once its bar has moved
   const [whereHeight, setWhereHeight] = useState<number | null>(null);
   const columns = useRef<HTMLDivElement>(null);
-  useColumnBar(columns, whereHeight != null);
+  useLongColumn(columns, whereHeight != null);
   const [aboveHeight, setAboveHeight] = useState<number | null>(null);
   const above = useRef<HTMLDivElement>(null);
   const tablet = useMediaQuery(DESKTOP_QUERY, false, { getInitialValueInEffect: false });
@@ -434,12 +434,9 @@ export function TransactionsPage() {
       {!wide && budget}
       {!wide && controls}
       <div ref={columns} className={classes.columns} data-one={(!calendar && !bars) || undefined}>
-        {/* Final prototype: Where it went made taller can make the column longer than the window; it then scrolls in
-            itself, sticking as it did */}
-        <FitColumn
-          fit={wide}
-          className={cx(classes.left, whereHeight != null && expand.columnScroll)}
-        >
+        {/* Final prototype: Where it went made taller can make the column longer than the window; it then moves with
+            the page until its end shows (useLongColumn) */}
+        <FitColumn fit={wide && whereHeight == null} className={classes.left}>
           {/* I-052 variant 1: Where it went has the column, the Budget box and the calendar put away until it's
               made smaller. Variant 3: they sit over a line that's dragged up into them (they then scroll) */}
           {variant === 3 && bars ? (

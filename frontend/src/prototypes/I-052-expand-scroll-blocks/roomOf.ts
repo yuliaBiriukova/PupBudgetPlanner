@@ -1,7 +1,7 @@
-/** The least a list keeps when its arrow is dragged up: its title and a row. */
+/** The least a list keeps when its bar is dragged up: its title and a row. */
 export const LEAST_ROW_PX = 44;
 
-/** A list's height now, and the least and most its arrow can make it (a row, all its rows). */
+/** A list's height now, and the least and most its bar can make it (a row, all its rows). */
 export function roomOf(section: HTMLElement | null) {
   const viewport = section?.querySelector<HTMLElement>('.mantine-ScrollArea-viewport');
   if (!section || !viewport) return null;

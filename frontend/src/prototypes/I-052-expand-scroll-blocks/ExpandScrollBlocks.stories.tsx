@@ -146,11 +146,11 @@ export const Variant3: Story = {
 };
 
 /**
- * Final prototype (the owner's own, after round 1): the sheets' grab bar at the bottom of each list, shown while it hides
- * rows or has been moved. Dragging it down makes the list taller (up to all its rows), up shorter (down to a row); a
- * click shows all its rows, or puts it back when they all show. What's under the list moves with it and the other lists
- * keep their size. The page scrolls as it did: the column still sticks, and when a taller list makes it longer than the
- * window it scrolls in itself. ↑ ↓ move the bar a row, Enter or Space click it, Home puts the list back.
+ * Final prototype (the owner's own, after round 1): a small grab bar, like the sheets', in the gap under each list,
+ * shown while it hides rows or has been moved. Dragging it down makes the list taller (up to all its rows), up shorter
+ * (down to a row); a click shows all its rows, or puts it back when they all show. What's under the list moves with it
+ * and the other lists keep their size. The column has no scroll of its own: made longer than the window, it moves with
+ * the page until its end shows, then sticks. ↑ ↓ move the bar a row, Enter or Space click it, Home puts the list back.
  */
 export const Final: Story = {
   name: 'Final: Drag or click the bar',

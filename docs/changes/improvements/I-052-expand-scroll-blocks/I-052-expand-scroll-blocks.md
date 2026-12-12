@@ -84,16 +84,21 @@ is.
 **Round 3** (2026-12-13), the owner's own design: a ↕ arrow at each list's bottom, dragged. The owner asked for the
 sheets' grab bar instead, clickable as well as draggable.
 
+**Round 4** (2026-12-13): the sheets' grab bar (36 × 4 px) in a 24 px row under each list, clickable as well as
+draggable; a column made longer than the window scrolled in itself. The owner: the bar too big, too much empty space
+around it, and no scroll in the left column.
+
 **Final prototype** (2026-12-13):
 [Final: Drag or click the bar](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--final&nav=false&panel=false&globals=viewport.value:!undefined).
-The sheets' grab bar (36 × 4 px, the rule colour, as at the top of a bottom sheet) at the bottom of each scrolling list
-(Budget's two, Transactions' *Where it went*), shown while the list hides rows or has been moved; it darkens on hover.
-Dragging it down makes the list taller, up to all its rows; up shorter, down to its title and a row. A click shows all
-its rows, or puts the list back when they all show. What's under the list moves with it; the other lists keep their size
-(Budget's two stop sharing the room half each once a bar moves). The page scrolls as it did: the column still sticks and
-fits the window, and when a taller list makes it longer than the window, it scrolls in itself (its bar in the gap beside
-it, the column keeping its width). Keyboard: ↑ ↓ move it a row, Enter or Space click it, Home puts the list back. Not
-remembered: a new visit starts as it was.
+A grab bar like the sheets', smaller (24 × 3 px, the rule colour), under each scrolling list (Budget's two, Transactions'
+*Where it went*), shown while the list hides rows or has been moved; it darkens on hover. It sits in the gap under the
+list (its 64 × 16 px place to take it is the first 16 px of the gap) and takes no room, so the lists keep every pixel
+they had. Dragging it down makes the list taller, up to all its rows; up shorter, down to its title and a row. A click
+shows all its rows, or puts the list back when they all show. What's under the list moves with it; the other lists keep
+their size (Budget's two stop sharing the room half each once a bar moves). The column has no scroll of its own: as long
+as it fits the window it sticks under the slim bar as before; made longer than the window, it moves with the page until
+its end shows, 16 px above the window's bottom, and sticks there. Keyboard: ↑ ↓ move it a row, Enter or Space click it,
+Home puts the list back. Not remembered: a new visit starts as it was.
 
 Chosen variant: the owner's own (final prototype above) · Final prototype approved: —
 

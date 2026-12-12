@@ -28,7 +28,7 @@ type BlockId = 'plan' | 'outside';
 
 /**
  * The desktop column's two lists (I-047): in variant 1 which one has the column; in the final prototype each list's
- * height once an arrow has moved (`heights`, empty while they're half each).
+ * height once a bar has moved (`heights`, empty while they're half each).
  */
 interface Halves {
   open: BlockId | null;
@@ -105,7 +105,7 @@ function Block({
   return (
     <section
       ref={section}
-      className={cx(classes.panel, classes.scrolling)}
+      className={cx(classes.panel, classes.scrolling, variant === 'final' && expand.sized)}
       style={height == null ? undefined : { height }}
       aria-labelledby={titleId}
     >
@@ -348,13 +348,13 @@ export function MonthHalves({
 }: {
   plan: ReactNode;
   outside: ReactNode | null;
-  /** Final prototype: an arrow has moved (the column may then be longer than the window and scroll in itself). */
+  /** Final prototype: a bar has moved (the column may then be longer than the window and move with the page). */
   onSized?: (sized: boolean) => void;
 }) {
   const variant = useVariant();
   const [open, setOpen] = useState<BlockId | null>(null);
   const [heights, setHeights] = useState<Partial<Record<BlockId, number>>>({});
-  /** The heights they had, half each, when an arrow first moved: what a double click puts a list back to. */
+  /** The heights they had, half each, when a bar first moved: what Home or a second click puts a list back to. */
   const before = useRef<Partial<Record<BlockId, number>>>({});
   const sized = Object.keys(heights).length > 0;
   const [top, setTop] = useState<number | null>(null);

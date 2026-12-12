@@ -34,8 +34,7 @@ import {
 } from '../../features/budget/BudgetDialogs';
 import { Bar } from '../../features/budget/parts';
 import { MonthHalves, OutsidePlan, PlanSplit } from './ProtoMonthColumn';
-import expand from './Expand.module.css';
-import { useColumnBar } from './useColumnBar';
+import { useLongColumn } from './useLongColumn';
 import { SlipWithBar } from '../../features/budget/BudgetSlip';
 import { useBudgetMonth } from '../../features/budget/useBudgetMonth';
 import { ReminderCard } from '../../features/budget/Reminder';
@@ -260,10 +259,10 @@ function PlannedMonth({
   ];
   const isThisMonth = data.month === thisMonth();
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
-  // Final prototype: a list's arrow has moved; the column may be longer than the window and then scrolls in itself
+  // Final prototype: a list's bar has moved; the column may then be longer than the window and moves with the page
   const [sized, setSized] = useState(false);
   const columns = useRef<HTMLDivElement>(null);
-  useColumnBar(columns, sized);
+  useLongColumn(columns, sized);
   const close = () => {
     setOpen(null);
   };
@@ -311,7 +310,7 @@ function PlannedMonth({
         {/* The desktop: the month's column sticks under the slim bar and fits the window, as Transactions' (FitColumn);
           its two lists share the room left, half each, each scrolling in it (I-047) */}
         {wide && (
-          <FitColumn fit className={cx(classes.left, sized && expand.columnScroll)}>
+          <FitColumn fit={!sized} className={classes.left}>
             {family && <WhoSpent family={family} />}
             <MonthHalves
               onSized={setSized}

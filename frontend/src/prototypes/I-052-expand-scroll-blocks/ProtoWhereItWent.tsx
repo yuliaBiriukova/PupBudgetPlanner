@@ -6,6 +6,7 @@ import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { shareText } from '../../features/transactions/calendar';
 import { BlockHead, ExpandButton, Resizer, SeeAll } from './Expand';
+import expand from './Expand.module.css';
 import { roomOf } from './roomOf';
 import { useHidesRows } from './useHidesRows';
 import { useVariant } from './variant';
@@ -29,7 +30,7 @@ interface WhereItWentProps {
   /** I-052 variant 1: it has the column, the Budget box and the calendar put away. */
   open?: boolean;
   onOpen?: (open: boolean) => void;
-  /** Final prototype: its height once its arrow has moved, `null` as it was. */
+  /** Final prototype: its height once its bar has moved, `null` as it was. */
   height?: number | null;
   onResize?: (height: number | null) => void;
 }
@@ -115,7 +116,7 @@ export function WhereItWent({
   return (
     <section
       ref={section}
-      className={classes.where}
+      className={cx(classes.where, variant === 'final' && expand.sized)}
       style={height == null ? undefined : { height, flex: 'none' }}
       data-income={income || undefined}
       aria-labelledby={titleId}

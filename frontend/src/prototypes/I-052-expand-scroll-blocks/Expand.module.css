@@ -128,24 +128,32 @@
   border-top: 0;
 }
 
-/* Final prototype: the grab bar at a list's bottom, the sheets' own (BottomSheet's .grab), dragged or clicked; its row is
-   a bigger place to take it than the 4 px bar */
+/* Final prototype: the grab bar at a list's bottom, the sheets' own (BottomSheet's .grab) made smaller, dragged or
+   clicked. It sits in the gap under the list and takes no room of its own; its row, wider and taller than the bar, is
+   the place to take it */
+.sized {
+  position: relative;
+}
+
 .resizer {
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
   display: grid;
-  flex: none;
   place-items: center;
-  height: 20px;
-  margin-top: 4px;
+  width: 64px;
+  height: 16px;
   border-radius: 4px;
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
+  translate: -50% 0;
 }
 
 .bar {
-  width: 36px;
-  height: 4px;
-  border-radius: 4px;
+  width: 24px;
+  height: 3px;
+  border-radius: 3px;
   background: var(--pup-color-rule);
 }
 
@@ -160,18 +168,7 @@
   outline-offset: -2px;
 }
 
-/* A list made taller can make the column longer than the window: the column then scrolls in itself, sticking as it did,
-   and the page scrolls as it did. Its sides make room for the lists' own scroll bars */
-.columnScroll.columnScroll {
-  margin-inline: -8px -20px;
-  padding-inline: 8px calc(20px - var(--bar, 0px));
-  overflow: hidden auto;
-  scrollbar-gutter: stable;
-  scrollbar-color: var(--pup-color-rule) transparent;
-  scrollbar-width: thin;
-}
-
-/* Once a list's arrow moves, the two lists keep their own heights, not half each */
+/* Once a list's bar moves, the two lists keep their own heights, not half each */
 .halvesSized.halvesSized {
   flex: none !important;
 }
