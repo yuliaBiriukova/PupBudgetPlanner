@@ -14,7 +14,12 @@ import { WHO_KEY } from '../family/WhoseProvider';
 import { shiftMonth, thisMonth } from './budget';
 import { AmountLeft } from './BudgetLines';
 import { monthWithRentInDollars, plannedMonth } from './budgetTestData';
-import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
+import {
+  familyMonth,
+  familyMonthWithSpendingOutsideThePlan,
+  familyNotPlanned,
+} from './familyBudgetTestData';
+import { setScreenWidth } from '../../test/screen';
 
 const month = thisMonth();
 
@@ -76,6 +81,59 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     expect(screen.queryByRole('button', { name: /^Delete .*’s plan$/ })).not.toBeInTheDocument();
   });
 
+  it('lists the family’s spending without a budget in Spent outside the plan, under how its total is planned (I-046)', async () => {
+    setScreenWidth(1280);
+    useFamilyBudget((asked) => familyMonthWithSpendingOutsideThePlan(asked));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 60.000.₴ is planned$/ },
+      LOADED,
+    );
+    expect(plan).toHaveTextContent('Home expenses25 000 ₴42 %');
+    expect(plan).toHaveTextContent('Not planned in a group35 000 ₴58 %');
+    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent(
+      '35 000 ₴ of the budget isn’t planned in any group.',
+    );
+    const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
+    expect(outside).toHaveTextContent('11 460 ₴ in categories without a budget');
+    const rows = within(outside).getAllByRole('button');
+    expect(rows).toHaveLength(2);
+    // Their share of the family's month: 33 100 spent
+    expect(rows[0]).toHaveTextContent('Food9 860 ₴30%');
+    expect(rows[1]).toHaveTextContent('Eating out1 600 ₴5%');
+    // A row opens New budget in the family's plan with its category picked
+    await user.click(rows[0] ?? outside);
+    const dialog = await screen.findByRole('dialog', { name: 'New budget in Daily living' });
+    expect(within(dialog).getByRole('radio', { name: 'Food' })).toBeChecked();
+  });
+
+  it('has no Spent outside the plan when the family spent only in categories with a budget (I-046)', async () => {
+    setScreenWidth(1280);
+    useFamilyBudget((asked) => familyMonth(asked));
+    renderApp('/budget');
+
+    // The column has drawn: its plan's block is there, Daily living (no budget of its own) as its categories
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 60.000.₴ is planned$/ },
+      LOADED,
+    );
+    const legend = within(plan).getAllByRole('button');
+    expect(legend).toHaveLength(3);
+    for (const [row, text] of [
+      [legend[0], 'Home expenses25 000 ₴42 %'],
+      [legend[1], 'FoodDaily living14 000 ₴23 %'],
+      [legend[2], 'Eating outDaily living3 000 ₴5 %'],
+    ] as const)
+      expect(row).toHaveTextContent(text);
+    expect(
+      screen.queryByRole('region', { name: 'Spent outside the plan' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows the family’s total kept in dollars in dollars, and what was spent and by whom in hryvnias (I-042)', async () => {
     useFamilyBudget((asked) => {
       const family = familyMonth(asked);
@@ -107,7 +165,9 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     const sent = useFamilyBudget((asked) => familyMonth(asked));
     renderApp('/budget');
 
-    await userEvent.click(await screen.findByRole('button', { name: /^Food/ }, LOADED));
+    // Food's row in its group's card (the plan's block lists Food too since I-046)
+    const daily = await screen.findByRole('region', { name: 'Daily living' }, LOADED);
+    await userEvent.click(within(daily).getByRole('button', { name: /^Food/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Food' });
     const field = within(dialog).getByRole('textbox');
     await userEvent.clear(field);

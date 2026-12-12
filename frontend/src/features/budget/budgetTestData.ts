@@ -126,6 +126,24 @@ export function notPlannedMonth(month: string, startFrom: string | null): MonthB
 }
 
 /**
+ * The month with its 50 000 budget and nothing planned in any group (I-046): all its 31 482 spent in categories without
+ * a budget, as the API sends it (I-037: a group without its own budget counts it as `unbudgeted`).
+ */
+export function monthWithNothingInGroups(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  return {
+    ...planned,
+    groups: planned.groups.map((group) => ({
+      ...group,
+      budget: null,
+      spent: 0,
+      unbudgeted: group.categories.reduce((sum, c) => sum + Number(c.spent), 0),
+      categories: group.categories.map((category) => ({ ...category, budget: null })),
+    })),
+  };
+}
+
+/**
  * The planned month with Rent planned in dollars (I-041): $500, $350 spent (each expense at its day's rate), counted in
  * Home expenses at today's 41.35 ₴: 20 675 ₴.
  */

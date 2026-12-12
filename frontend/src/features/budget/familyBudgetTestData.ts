@@ -68,6 +68,31 @@ export function familyMonth(month: string, { andriyKeeps = false } = {}): Family
   };
 }
 
+/**
+ * The family's month with Daily living not planned (I-046): its 9 860 ₴ on Food and 1 600 ₴ eating out were spent in
+ * categories without a budget, so they show in *Spent outside the plan*.
+ */
+export function familyMonthWithSpendingOutsideThePlan(month: string): FamilyMonthBudget {
+  const planned = familyMonth(month);
+  return {
+    ...planned,
+    month: {
+      ...planned.month,
+      groups: planned.month.groups.map((group) =>
+        group.id === 'g-daily'
+          ? {
+              ...group,
+              budget: null,
+              spent: 0,
+              unbudgeted: group.categories.reduce((sum, c) => sum + Number(c.spent), 0),
+              categories: group.categories.map((c) => ({ ...c, budget: null })),
+            }
+          : group,
+      ),
+    },
+  };
+}
+
 /** The family's month not planned yet; `from` the family's last planned month, if any. */
 export function familyNotPlanned(month: string, from: string | null): FamilyMonthBudget {
   const planned = familyMonth(month);

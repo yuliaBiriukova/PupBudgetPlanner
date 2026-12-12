@@ -12,10 +12,11 @@ import classes from './MonthColumn.module.css';
 const shade = (index: number) => `${String(Math.max(24, 92 - index * 30))}%`;
 
 /**
- * Where the month's total goes (F-033, owner's review of PR #115): one bar split by the groups' budgets, the part in no
- * group an outline, and a legend with each group's amount and share; a row brings its group into view. The month's
- * plan for jars is a part of its own beside the groups, sorted with them (F-034, owner 2026-11-27); its row brings the
- * Jars card into view. Nothing without a total.
+ * How the month's total is planned (F-033, owner's review of PR #115; called so since I-046, was *Where the … goes*):
+ * one bar split by what was planned (a group's own budget, else its categories' budgets, I-046), the part in no group an outline, and a legend with each group's amount and
+ * share; a row brings its group into view. The month's plan for jars is a part of its own beside the groups, sorted with
+ * them (F-034, owner 2026-11-27); its row brings the Jars card into view. Nothing without a total; with nothing
+ * planned in groups or jars, a line saying so (I-046).
  */
 export function PlanSplit({ lines }: { lines: MonthLines }) {
   const { t } = useTranslation();
@@ -23,26 +24,58 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
   const money = moneyIn(lines.currency);
   const total = lines.total.budget;
   if (total == null || total <= 0) return null;
-  const parts = [
-    ...lines.groups
-      .filter((g) => inMonthOf(g) > 0)
-      .map((g) => ({ id: `budget-group-${g.id}`, name: g.name, amount: inMonthOf(g) })),
+  // What was planned (owner's review of PR #139, I-046): a group with its own budget as the group, one without as its
+  // categories with a budget, each named with its group (every group has an "Other") and bringing its group into view
+  const parts: { key: string; target: string; name: string; group?: string; amount: number }[] = [
+    ...lines.groups.flatMap((g) =>
+      g.own != null
+        ? [{ key: g.id, target: `budget-group-${g.id}`, name: g.name, amount: inMonthOf(g) }]
+        : g.categories
+            .filter((c) => c.budget != null)
+            .map((c) => ({
+              key: c.id,
+              target: `budget-group-${g.id}`,
+              name: c.name,
+              group: g.name,
+              amount: inMonthOf(c),
+            })),
+    ),
     ...(lines.jarsPlanned > 0
-      ? [{ id: 'budget-jars', name: t('jars.budget.title'), amount: lines.jarsPlanned }]
+      ? [
+          {
+            key: 'jars',
+            target: 'budget-jars',
+            name: t('jars.budget.title'),
+            amount: lines.jarsPlanned,
+          },
+        ]
       : []),
-  ].sort((a, b) => b.amount - a.amount);
+  ]
+    .filter((part) => part.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
   const free = Math.max(0, lines.unplanned ?? 0);
   const share = (amount: number) => Math.round((amount / total) * 100);
   const width = (amount: number) => `${String((amount / total) * 100)}%`;
+  const title = (
+    <h2 id={titleId} className={classes.title}>
+      {t('budget.split.title', { total: money(total) })}
+    </h2>
+  );
+  // Nothing planned in any group or jar: one line, not an empty outlined bar (owner's review of PR #139, I-046)
+  if (parts.length === 0)
+    return (
+      <section className={classes.panel} aria-labelledby={titleId}>
+        {title}
+        <p className={classes.lead}>{t('budget.split.none')}</p>
+      </section>
+    );
   return (
     <section className={classes.panel} aria-labelledby={titleId}>
-      <h2 id={titleId} className={classes.title}>
-        {t('budget.split.title', { total: money(total) })}
-      </h2>
+      {title}
       <div className={classes.split} aria-hidden data-testid="plan-split">
         {parts.map((part, index) => (
           <span
-            key={part.id}
+            key={part.key}
             style={{ '--part': width(part.amount), '--shade': shade(index) } as CSSProperties}
           />
         ))}
@@ -53,11 +86,11 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
       <div className={classes.list}>
         {parts.map((part, index) => (
           <UnstyledButton
-            key={part.id}
+            key={part.key}
             className={cx(classes.row, classes.legendRow)}
             onClick={() => {
               document
-                .getElementById(part.id)
+                .getElementById(part.target)
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }}
           >
@@ -66,7 +99,14 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
               style={{ '--shade': shade(index) } as CSSProperties}
               aria-hidden
             />
-            <span>{part.name}</span>
+            {part.group == null ? (
+              <span>{part.name}</span>
+            ) : (
+              <span className={classes.rowName}>
+                <span>{part.name}</span>
+                <span className={classes.dim}>{part.group}</span>
+              </span>
+            )}
             <span className={classes.num}>{money(part.amount)}</span>
             <span className={cx(classes.num, classes.dim, classes.share)}>
               {t('budget.split.share', { share: share(part.amount) })}
@@ -92,7 +132,7 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
  * Spent outside the plan (F-033, owner's review of PR #115): this month's spending in categories without a budget,
  * biggest first, as Transactions' "Where it went" rows (the amount, its share of the month's spending and a bar). The
  * groups list only categories with a budget, so this is where the rest of the money shows; a row opens New budget with
- * its category picked. On the desktop its list scrolls inside the month's column.
+ * its category picked. On the desktop its list scrolls inside the month's column. The family's month has it too (I-046).
  */
 export function OutsidePlan({
   lines,

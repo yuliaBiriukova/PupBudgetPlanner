@@ -1151,7 +1151,7 @@
       "share": "{{share}} % of the budget spent",
       "shareWithJars": "{{share}} % of the budget spent or put into jars",
       "intoJars": "{{amount}} into jars",
-      "unplanned": "<b>{{amount}}</b> of the budget isn’t in any group.",
+      "unplanned": "<b>{{amount}}</b> of the budget isn’t planned in any group.",
       "leftShort": "{{amount}} left",
       "overShort": "{{amount}} over",
       "spentShort": "{{amount}} spent",
@@ -1161,9 +1161,10 @@
       "incomeMore": "Income <b>{{income}}</b>, <more>{{more}} more than planned</more>"
     },
     "split": {
-      "title": "Where the {{total}} goes",
+      "title": "How the {{total}} is planned",
       "share": "{{share}} %",
-      "free": "Not in any group"
+      "free": "Not planned in a group",
+      "none": "No group has a budget yet."
     },
     "outside": {
       "title": "Spent outside the plan",

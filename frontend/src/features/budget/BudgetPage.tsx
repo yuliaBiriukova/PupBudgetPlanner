@@ -261,20 +261,25 @@ function PlannedMonth({
   const close = () => {
     setOpen(null);
   };
+  // The spending in categories without a budget, on the family's month too (I-046): its row opens New budget there
+  const outside = (
+    <OutsidePlan
+      lines={lines}
+      onNew={(groupId, categoryId) => {
+        setOpen({ kind: 'new', groupId, categoryId });
+      }}
+    />
+  );
   const panels = family ? (
     <>
       <WhoSpent family={family} />
       <PlanSplit lines={lines} />
+      {outside}
     </>
   ) : (
     <>
       <PlanSplit lines={lines} />
-      <OutsidePlan
-        lines={lines}
-        onNew={(groupId, categoryId) => {
-          setOpen({ kind: 'new', groupId, categoryId });
-        }}
-      />
+      {outside}
     </>
   );
   const deleteButton = (

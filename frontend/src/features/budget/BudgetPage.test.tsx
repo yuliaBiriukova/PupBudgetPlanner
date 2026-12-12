@@ -8,6 +8,7 @@ import { server } from '../../test/server';
 import { shiftMonth, thisMonth } from './budget';
 import {
   monthInDollars,
+  monthWithNothingInGroups,
   monthWithRentInDollars,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
@@ -76,7 +77,7 @@ describe('the Budget page', () => {
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(within(slip).getByRole('heading', { level: 1 })).toHaveTextContent(month.slice(0, 4));
     expect(slip).toHaveTextContent('Spent31 482 ₴');
-    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t in any group.');
+    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t planned in any group.');
     expect(within(slip).getByRole('button', { name: 'Change budget' })).toBeInTheDocument();
     // I-044: the income against the budget, under the bar; 52 000 came in of the 50 000 expected
     expect(within(slip).getByTestId('month-income')).toHaveTextContent(
@@ -136,23 +137,30 @@ describe('the Budget page', () => {
     expect(daily).not.toHaveTextContent('in categories without a budget');
   });
 
-  it('shows under the month on the desktop where the total goes and the spending outside the plan', async () => {
+  it('shows under the month on the desktop how the total is planned and the spending outside the plan', async () => {
     setScreenWidth(1280);
     useBudget(plannedMonth);
     const user = userEvent.setup();
     renderApp('/budget');
 
-    const split = await screen.findByRole('region', { name: /^Where the 50.000.₴ goes$/ }, LOADED);
+    const split = await screen.findByRole(
+      'region',
+      { name: /^How the 50.000.₴ is planned$/ },
+      LOADED,
+    );
+    // What was planned (owner's review of PR #139, I-046): groups with their own budget, and Subscriptions (none of its
+    // own) as its two categories, each named with its group
     const legend = within(split).getAllByRole('button');
-    expect(legend).toHaveLength(4);
+    expect(legend).toHaveLength(5);
     for (const [row, text] of [
       [legend[0], 'Home expenses23 000 ₴46 %'],
       [legend[1], 'Daily living22 000 ₴44 %'],
       [legend[2], 'Entertainment2 000 ₴4 %'],
-      [legend[3], 'Subscriptions500 ₴1 %'],
+      [legend[3], 'PhoneSubscriptions300 ₴1 %'],
+      [legend[4], 'Music & streamingSubscriptions200 ₴0 %'],
     ] as const)
       expect(row).toHaveTextContent(text);
-    expect(split).toHaveTextContent('Not in any group2 500 ₴5 %');
+    expect(split).toHaveTextContent('Not planned in a group2 500 ₴5 %');
 
     const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
     expect(outside).toHaveTextContent('2 586 ₴ in categories without a budget');
@@ -165,6 +173,24 @@ describe('the Budget page', () => {
     await user.click(rows[0] ?? outside);
     const dialog = await screen.findByRole('dialog', { name: 'New budget in Daily living' });
     expect(within(dialog).getByRole('radio', { name: 'Clothing' })).toBeChecked();
+  });
+
+  it('says no group has a budget yet instead of an empty bar, the spending listed under it (I-046)', async () => {
+    setScreenWidth(1280);
+    useBudget(monthWithNothingInGroups);
+    renderApp('/budget');
+
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 50.000.₴ is planned$/ },
+      LOADED,
+    );
+    expect(plan).toHaveTextContent('No group has a budget yet.');
+    expect(within(plan).queryByTestId('plan-split')).not.toBeInTheDocument();
+    expect(within(plan).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Spent outside the plan' })).toHaveTextContent(
+      '31 482 ₴ in categories without a budget',
+    );
   });
 
   it('deletes the month’s plan after asking', async () => {
