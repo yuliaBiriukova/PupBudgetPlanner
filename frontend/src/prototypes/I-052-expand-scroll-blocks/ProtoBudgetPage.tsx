@@ -33,7 +33,10 @@ import {
   StartMonthDialog,
 } from '../../features/budget/BudgetDialogs';
 import { Bar } from '../../features/budget/parts';
-import { MonthHalves, OutsidePlan, PlanSplit } from './ProtoMonthColumn';
+import { MonthHalves, OutsidePlan, PlanSplit, type BlockId } from './ProtoMonthColumn';
+import expand from './Expand.module.css';
+import { useKeepInPlace } from './keepInPlace';
+import { useVariant } from './variant';
 import { SlipWithBar } from '../../features/budget/BudgetSlip';
 import { useBudgetMonth } from '../../features/budget/useBudgetMonth';
 import { ReminderCard } from '../../features/budget/Reminder';
@@ -258,6 +261,10 @@ function PlannedMonth({
   ];
   const isThisMonth = data.month === thisMonth();
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
+  const variant = useVariant();
+  // Final prototype: the open list; the column stops sticking while one is, as it's longer than the window
+  const [listOpen, setListOpen] = useState<BlockId | null>(null);
+  const keepInPlace = useKeepInPlace(listOpen);
   const close = () => {
     setOpen(null);
   };
@@ -305,9 +312,21 @@ function PlannedMonth({
         {/* The desktop: the month's column sticks under the slim bar and fits the window, as Transactions' (FitColumn);
           its two lists share the room left, half each, each scrolling in it (I-047) */}
         {wide && (
-          <FitColumn fit className={classes.left}>
+          <FitColumn
+            fit={listOpen == null}
+            className={cx(classes.left, listOpen != null && expand.loose)}
+          >
             {family && <WhoSpent family={family} />}
             <MonthHalves
+              open={listOpen}
+              onOpen={
+                variant === 'final'
+                  ? (next, from) => {
+                      keepInPlace(from);
+                      setListOpen(next);
+                    }
+                  : undefined
+              }
               plan={<PlanSplit lines={lines} />}
               outside={
                 lines.groups.some((g) => g.categories.some((c) => c.budget == null && c.spent > 0))

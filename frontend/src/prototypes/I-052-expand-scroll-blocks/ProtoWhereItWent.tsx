@@ -1,11 +1,12 @@
 import { UnstyledButton } from '@mantine/core';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { shareText } from '../../features/transactions/calendar';
 import { BlockHead, ExpandButton, SeeAll } from './Expand';
+import expand from './Expand.module.css';
 import { useHidesRows } from './useHidesRows';
 import { useVariant } from './variant';
 import classes from '../../features/transactions/TransactionsPage.module.css';
@@ -27,7 +28,7 @@ interface WhereItWentProps {
   place: 'column' | 'menu';
   /** I-052 variant 1: it has the column, the Budget box and the calendar put away. */
   open?: boolean;
-  onOpen?: (open: boolean) => void;
+  onOpen?: (open: boolean, from: Element | null) => void;
 }
 
 /**
@@ -48,6 +49,7 @@ export function WhereItWent({
   const titleId = useId();
   const variant = useVariant();
   const [viewportRef, hides] = useHidesRows();
+  const section = useRef<HTMLElement>(null);
   if (!categories.length) return null;
 
   const sum = categories.reduce((total, category) => total + category.amount, 0);
@@ -106,14 +108,19 @@ export function WhereItWent({
   }
 
   return (
-    <section className={classes.where} data-income={income || undefined} aria-labelledby={titleId}>
+    <section
+      ref={section}
+      className={cx(classes.where, variant === 'final' && open && expand.grown)}
+      data-income={income || undefined}
+      aria-labelledby={titleId}
+    >
       <BlockHead title={<h2 id={titleId}>{title}</h2>}>
-        {variant === 1 && onOpen && (open || hides) ? (
+        {(variant === 1 || variant === 'final') && onOpen && (open || hides) ? (
           <ExpandButton
             open={open}
             name={title}
             onClick={() => {
-              onOpen(!open);
+              onOpen(!open, section.current);
             }}
           />
         ) : variant === 2 && hides ? (

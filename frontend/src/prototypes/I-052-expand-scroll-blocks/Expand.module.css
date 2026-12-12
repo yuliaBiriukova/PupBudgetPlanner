@@ -127,3 +127,17 @@
   padding-top: 8px;
   border-top: 0;
 }
+
+/* Final prototype: while a list is open the column is longer than the window and scrolls with the page, not sticking */
+.loose.loose {
+  position: static;
+}
+
+/* An open list shows all its rows: it is no scroll area of its own, so the wheel over it scrolls the page */
+.grown :global(.mantine-ScrollArea-viewport) {
+  overflow: visible !important;
+}
+
+.grown :global(.mantine-ScrollArea-scrollbar) {
+  display: none;
+}

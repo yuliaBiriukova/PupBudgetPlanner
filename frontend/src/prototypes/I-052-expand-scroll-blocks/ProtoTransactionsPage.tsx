@@ -51,6 +51,7 @@ import { useTransactionFilters } from '../../features/transactions/useTransactio
 import { WhereItWent } from './ProtoWhereItWent';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { Handle } from './Expand';
+import { useKeepInPlace } from './keepInPlace';
 import expand from './Expand.module.css';
 import { useVariant } from './variant';
 
@@ -74,6 +75,7 @@ export function TransactionsPage() {
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
   const variant = useVariant();
   const [whereOpen, setWhereOpen] = useState(false);
+  const keepInPlace = useKeepInPlace(whereOpen);
   const [aboveHeight, setAboveHeight] = useState<number | null>(null);
   const above = useRef<HTMLDivElement>(null);
   const tablet = useMediaQuery(DESKTOP_QUERY, false, { getInitialValueInEffect: false });
@@ -322,7 +324,10 @@ export function TransactionsPage() {
   const bars = wide && filters.type !== 'Transfer' && (
     <WhereItWent
       open={whereOpen}
-      onOpen={setWhereOpen}
+      onOpen={(next, from) => {
+        if (variant === 'final') keepInPlace(from);
+        setWhereOpen(next);
+      }}
       categories={summary.data?.categories ?? []}
       currency={summary.data?.currency ?? 'UAH'}
       income={filters.type === 'Income'}
@@ -427,7 +432,12 @@ export function TransactionsPage() {
       {!wide && budget}
       {!wide && controls}
       <div className={classes.columns} data-one={(!calendar && !bars) || undefined}>
-        <FitColumn fit={wide} className={classes.left}>
+        {/* Final prototype: Where it went open shows all its rows and the column stops sticking (it's longer than the
+            window), the Budget box and the calendar as they were */}
+        <FitColumn
+          fit={wide && !(variant === 'final' && whereOpen)}
+          className={cx(classes.left, variant === 'final' && whereOpen && expand.loose)}
+        >
           {/* I-052 variant 1: Where it went has the column, the Budget box and the calendar put away until it's
               made smaller. Variant 3: they sit over a line that's dragged up into them (they then scroll) */}
           {variant === 3 && bars ? (

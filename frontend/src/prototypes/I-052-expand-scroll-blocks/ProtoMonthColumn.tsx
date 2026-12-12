@@ -16,18 +16,24 @@ import tx from '../../features/transactions/TransactionsPage.module.css';
 import { inMonthOf, moneyIn, type MonthLines } from '../../features/budget/budget';
 import classes from '../../features/budget/MonthColumn.module.css';
 import { BlockHead, ExpandButton, Handle, SeeAll } from './Expand';
+import expand from './Expand.module.css';
 import { useHidesRows } from './useHidesRows';
 import { useVariant } from './variant';
 
 /** Darkest for the biggest group, lighter for each next: shades of the text colour, no new colours. */
 const shade = (index: number) => `${String(Math.max(24, 92 - index * 30))}%`;
 
-type BlockId = 'plan' | 'outside';
+export type BlockId = 'plan' | 'outside';
 
-/** The desktop column's two lists (I-047) and, in variant 1, which one has the column. */
+/**
+ * The desktop column's two lists (I-047) and which one is open: in variant 1 it has the column; in the final prototype it
+ * shows all its rows and the other keeps the height it had (`kept`).
+ */
 interface Halves {
   open: BlockId | null;
   setOpen: (open: BlockId | null) => void;
+  kept: Partial<Record<BlockId, number>>;
+  toggle: (id: BlockId, from: Element | null) => void;
 }
 
 /** Only inside the desktop's column: on the phone the lists are in the page's scroll and have no expander. */
@@ -62,6 +68,7 @@ function Block({
   const variant = useVariant();
   const halves = useContext(HalvesContext);
   const [viewportRef, hides] = useHidesRows();
+  const section = useRef<HTMLElement>(null);
   const open = halves?.open ?? null;
   // Variant 1: the other list has the column, this one is its title only
   if (halves && variant === 1 && open != null && open !== id)
@@ -78,7 +85,17 @@ function Block({
         </BlockHead>
       </section>
     );
-  const control = !halves ? null : variant === 1 ? (
+  const control = !halves ? null : variant === 'final' ? (
+    open === id || hides ? (
+      <ExpandButton
+        open={open === id}
+        name={name}
+        onClick={() => {
+          halves.toggle(id, section.current);
+        }}
+      />
+    ) : null
+  ) : variant === 1 ? (
     open === id || hides ? (
       <ExpandButton
         open={open === id}
@@ -93,8 +110,19 @@ function Block({
       {sheetList}
     </SeeAll>
   ) : null;
+  // Final: the other list keeps the height it had while this one is open
+  const kept = variant === 'final' && open != null && open !== id ? halves?.kept[id] : undefined;
   return (
-    <section className={cx(classes.panel, classes.scrolling)} aria-labelledby={titleId}>
+    <section
+      ref={section}
+      className={cx(
+        classes.panel,
+        classes.scrolling,
+        variant === 'final' && open === id && expand.grown,
+      )}
+      style={kept == null ? undefined : { height: kept }}
+      aria-labelledby={titleId}
+    >
       <BlockHead title={title}>{control}</BlockHead>
       {before}
       <FadingScrollArea className={scrollClass} viewportRef={viewportRef}>
@@ -316,15 +344,47 @@ function naturalOf(block: Element | undefined): number {
 /**
  * The desktop's two lists under the month (I-047) with I-052's variants: 1 and 2 as I-047 (half each, the rest to the
  * longer one; variant 1's open list takes the column as the other is its title only), 3 a line between them to drag.
+ * In the final prototype the page holds which list is open (the column stops sticking while one is): `open`, `onOpen`.
  */
-export function MonthHalves({ plan, outside }: { plan: ReactNode; outside: ReactNode | null }) {
+export function MonthHalves({
+  plan,
+  outside,
+  open: openHere,
+  onOpen,
+}: {
+  plan: ReactNode;
+  outside: ReactNode | null;
+  open?: BlockId | null;
+  onOpen?: (open: BlockId | null, from: Element | null) => void;
+}) {
   const variant = useVariant();
-  const [open, setOpen] = useState<BlockId | null>(null);
+  const [openInside, setOpen] = useState<BlockId | null>(null);
+  const open = onOpen ? (openHere ?? null) : openInside;
+  const [kept, setKept] = useState<Partial<Record<BlockId, number>>>({});
   const [top, setTop] = useState<number | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const line = variant === 3 && outside != null;
   return (
-    <HalvesContext.Provider value={{ open, setOpen }}>
+    <HalvesContext.Provider
+      value={{
+        open,
+        setOpen,
+        kept,
+        toggle: (id, from) => {
+          const next = open === id ? null : id;
+          // The heights they have now, half each, kept while one of them is open
+          if (open == null && next != null) {
+            const [first, second] = Array.from(grid.current?.children ?? []);
+            setKept({
+              plan: first?.getBoundingClientRect().height,
+              outside: second?.getBoundingClientRect().height,
+            });
+          }
+          if (onOpen) onOpen(next, from);
+          else setOpen(next);
+        },
+      }}
+    >
       <div
         ref={grid}
         className={classes.halves}

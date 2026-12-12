@@ -144,3 +144,21 @@ export const Variant3: Story = {
     ).toBeVisible();
   },
 };
+
+/**
+ * Final prototype (owner's comment on variant 1: opening a list mustn't make the other smaller). The corner arrows, shown
+ * only while a list hides rows, open it where it is: it grows to all its rows and the other list keeps the size it had
+ * (its own arrows open it instead); on Transactions the Budget box and the calendar stay as they are. While a list is
+ * open the column is longer than the window, so it stops sticking and scrolls with the page; the list's title stays
+ * where it was under the pointer. The arrows again put it back to half.
+ */
+export const Final: Story = {
+  name: 'Final: Open it where it is',
+  args: { variant: 'final' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole('heading', { name: 'Spent outside the plan' }),
+    ).toBeVisible();
+  },
+};
