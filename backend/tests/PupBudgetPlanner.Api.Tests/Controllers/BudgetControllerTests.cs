@@ -8,7 +8,6 @@ using NSubstitute;
 using PupBudgetPlanner.Api.Controllers;
 using PupBudgetPlanner.Application.Budgets;
 using PupBudgetPlanner.Application.Reminders;
-using PupBudgetPlanner.Domain.Budgets;
 
 namespace PupBudgetPlanner.Api.Tests.Controllers;
 
@@ -95,41 +94,6 @@ public sealed class BudgetControllerTests
         result.Should().BeAssignableTo<ObjectResult>().Which.Value.Should().BeOfType<ValidationProblemDetails>()
             .Which.Errors.Should().ContainKey("month");
         await budgets.DidNotReceive().DeleteAsync(Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task A_budget_that_doesnt_fit_says_what_goes_over_and_by_how_much()
-    {
-        budgets.SetGroupAsync(Person, November, Group, 9_000,
-            Arg.Is<string?>(currency => currency == null), Arg.Any<CancellationToken>())
-            .Returns(new BudgetResult(BudgetOutcome.Overflow, new BudgetOverflow(Group, 10_500, 9_000)));
-
-        var result = await controller.SetGroup(Group, new SetBudgetRequest("2026-11", 9_000), CancellationToken.None);
-
-        result.Should().BeAssignableTo<ObjectResult>().Which.Value.Should().BeOfType<ValidationProblemDetails>()
-            .Which.Errors["amount"].Should().Equal(
-                "Its categories add up to 10,500, 1,500 more than the group's 9,000.");
-    }
-
-    [Fact]
-    public void The_total_going_over_names_the_groups()
-    {
-        BudgetController.OverflowText(new BudgetOverflow(null, 51_000, 50_000))
-            .Should().Be("The groups add up to 51,000, 1,000 more than the month's budget of 50,000.");
-    }
-
-    [Fact]
-    public void The_total_going_over_with_jars_planned_names_the_jars_too()
-    {
-        BudgetController.OverflowText(new BudgetOverflow(null, 51_000, 50_000, 6_000))
-            .Should().Be("The groups and jars add up to 51,000, 1,000 more than the month's budget of 50,000.");
-    }
-
-    [Fact]
-    public void A_total_kept_in_dollars_goes_over_in_dollars()
-    {
-        BudgetController.OverflowText(new BudgetOverflow(null, 2_100, 2_000, Currency: "USD"))
-            .Should().Be("The groups add up to 2,100 USD, 100 USD more than the month's budget of 2,000 USD.");
     }
 
     [Fact]

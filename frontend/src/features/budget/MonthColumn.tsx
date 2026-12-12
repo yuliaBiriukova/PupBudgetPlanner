@@ -55,7 +55,9 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
     .sort((a, b) => b.amount - a.amount);
   const free = Math.max(0, lines.unplanned ?? 0);
   const share = (amount: number) => Math.round((amount / total) * 100);
-  const width = (amount: number) => `${String((amount / total) * 100)}%`;
+  // A plan bigger than the budget (I-050) fills the bar: its parts share it, their shares still of the budget
+  const whole = Math.max(total, total - (lines.unplanned ?? 0));
+  const width = (amount: number) => `${String((amount / whole) * 100)}%`;
   const title = (
     <h2 id={titleId} className={classes.title}>
       {t('budget.split.title', { total: money(total) })}

@@ -50,11 +50,12 @@ const GROUPS: [string, string[]][] = [
     ['--pup-color-income', '--pup-color-income-bg', '--pup-color-expense', '--pup-color-transfer'],
   ],
   [
-    'Errors and delete',
+    'Errors, warnings and delete',
     [
       '--mantine-color-error',
       '--pup-color-error-bg',
       '--pup-color-error-text',
+      '--pup-color-warning-text',
       '--pup-color-danger',
       '--pup-color-danger-hover',
       '--pup-color-on-danger',

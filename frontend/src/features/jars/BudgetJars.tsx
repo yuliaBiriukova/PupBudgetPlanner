@@ -29,7 +29,7 @@ import {
   type BudgetJar,
   type MonthBudgetData,
 } from '../budget/budgetApi';
-import { Bar } from '../budget/parts';
+import { Bar, WarningText } from '../budget/parts';
 import { usePlanScope } from '../budget/scope';
 import { JarIcon } from './JarParts';
 import { monthYear } from './jarTexts';
@@ -283,7 +283,7 @@ function PlanJarDialog({
             loading={save.isPending && save.variables.amount !== null}
             onClick={() => {
               setTried(true);
-              if (amount === null || amount <= 0 || issues.length > 0) return;
+              if (amount === null || amount <= 0) return;
               submit(amount);
             }}
           >
@@ -330,18 +330,20 @@ function PlanJarDialog({
           }
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           error={
-            tried && (amount === null || amount <= 0)
-              ? t('jars.budget.typeAmount')
-              : tried && issues.length > 0 && amount !== null
-                ? t('jars.budget.over', {
-                    over: money(inMonth(amount) - room),
-                    month: name,
-                    total: money(total),
-                  })
-                : undefined
+            tried && (amount === null || amount <= 0) ? t('jars.budget.typeAmount') : undefined
           }
           data-autofocus
         />
+        {/* Over the month's budget warns and still saves (I-050) */}
+        {issues.length > 0 && amount !== null && (
+          <WarningText>
+            {t('jars.budget.over', {
+              over: money(inMonth(amount) - room),
+              month: name,
+              total: money(total),
+            })}
+          </WarningText>
+        )}
         {pace !== null && pace > 0 && picked?.by && (
           <Button
             variant="quiet"
@@ -469,8 +471,7 @@ function SplitDialog({
   // A way that saved nothing (spent more than came in) can't be picked: no negative money goes into jars (owner's
   // review of PR #116)
   const [way, setWay] = useState<SavedMoneyWay>(
-    data.saved.leftOfBudgets > data.saved.intoJars ||
-      data.saved.net <= data.saved.intoJars
+    data.saved.leftOfBudgets > data.saved.intoJars || data.saved.net <= data.saved.intoJars
       ? 'LeftOfBudgets'
       : 'Net',
   );

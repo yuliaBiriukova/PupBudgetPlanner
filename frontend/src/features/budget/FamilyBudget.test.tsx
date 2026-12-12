@@ -250,7 +250,7 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     expect(ways).toHaveLength(2);
     expect(ways[0]).toHaveTextContent('26 900 ₴left of the budgets');
     expect(ways[1]).toHaveTextContent('7 900 ₴income minus expenses');
-    await user.click(ways[1]);
+    await user.click(within(dialog).getByRole('radio', { name: /income minus expenses/ }));
     // Only the family's jars
     expect(
       within(dialog)

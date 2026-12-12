@@ -68,6 +68,8 @@ interface BudgetProps {
   dollars?: boolean;
   /** I-042: the month's total ($1 300) and Daily living's own budget ($600) kept in dollars. */
   salaryInDollars?: boolean;
+  /** I-050: the month's budget lowered to 46 000 under the 47 500 its groups take. */
+  overPlanned?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
    * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
@@ -83,6 +85,7 @@ function BudgetScreen({
   nothingInGroups = false,
   dollars = false,
   salaryInDollars = false,
+  overPlanned = false,
   family,
 }: BudgetProps) {
   const month = thisMonth();
@@ -128,7 +131,9 @@ function BudgetScreen({
                             ? monthWithRentInDollars(asked)
                             : salaryInDollars
                               ? monthInDollars(asked)
-                              : plannedMonth(asked)
+                              : overPlanned
+                                ? { ...plannedMonth(asked), total: 46_000 }
+                                : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -227,6 +232,20 @@ export const NothingInGroups: Story = {
 };
 
 /**
+ * A plan bigger than the month's budget (I-050): the slip says by how much in red, and the plan's bar is filled by
+ * the groups. A budget dialog opened from here warns in orange as an amount is typed, and still saves.
+ */
+export const OverPlanned: Story = {
+  args: { overPlanned: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('month-over-planned')).toHaveTextContent(
+      'Planned 1 500 ₴ more than the month’s budget.',
+    );
+  },
+};
+
+/**
  * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,
  * and the 150 shows apart in a quiet line.
  */
@@ -245,8 +264,11 @@ export const SpentOutsideThePlan: Story = {
   },
 };
 
-/** A category's dialog with an amount that doesn't fit its group: Save is blocked with what goes over. */
-export const DialogBlocked: Story = {
+/**
+ * A category's dialog with an amount that doesn't fit its group (I-050): an orange warning says what goes over, and Save
+ * still saves.
+ */
+export const DialogWarns: Story = {
   globals: desktop,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -257,8 +279,7 @@ export const DialogBlocked: Story = {
     const field = within(dialog).getByRole('textbox');
     await userEvent.clear(field);
     await userEvent.type(field, '9000');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+    await expect(within(dialog).getByRole('status')).toHaveTextContent('You can still save.');
   },
 };
 
@@ -378,7 +399,7 @@ export const Family: Story = {
 
 /**
  * The family's jars in the family's plan (F-037): its own Jars card plans the family's jars, and the family's saved
- * money, what's left of its budget, goes into them (I-043). The 14 000 put in comes out of the month's left.
+ * money, what's left of its budget or its income minus expenses (B-033), goes into them (I-043). The 14 000 put in comes out of the month's left.
  */
 export const FamilyJars: Story = {
   args: { family: 'planned', jars: true },
@@ -387,7 +408,7 @@ export const FamilyJars: Story = {
     const jars = await within(canvasElement).findByRole('region', { name: 'Jars' });
     await expect(within(jars).getByText('Italy in September')).toBeInTheDocument();
     await expect(within(jars).getByRole('region', { name: 'Saved money' })).toHaveTextContent(
-      'left of the budgets',
+      'income minus expenses',
     );
   },
 };

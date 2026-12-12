@@ -36,7 +36,7 @@ import {
   type MonthBudgetData,
 } from './budgetApi';
 import classes from './Budget.module.css';
-import { IssueText } from './parts';
+import { IssueText, WarningText } from './parts';
 import { usePlanScope } from './scope';
 
 const bold = { b: <b /> };
@@ -169,9 +169,9 @@ function BudgetAmount({
 }
 
 /**
- * One budget's dialog (a sheet on the phone): its amount, what it sits in and what's inside it. Save is blocked with a
- * red line while the amount doesn't fit; Remove budget takes it away. A category's budget (I-041), a group's and the
- * total (I-042) can be in another currency.
+ * One budget's dialog (a sheet on the phone): its amount, what it sits in and what's inside it. An amount that doesn't
+ * fit warns in orange as it is typed and still saves (I-050); Remove budget takes it away. A category's budget
+ * (I-041), a group's and the total (I-042) can be in another currency.
  */
 export function EditBudgetDialog({
   target,
@@ -279,7 +279,7 @@ export function EditBudgetDialog({
             loading={save.isPending && save.variables.amount != null}
             onClick={() => {
               setTried(true);
-              if (missing || issues.length > 0 || (noRate && value != null)) return;
+              if (missing || (noRate && value != null)) return;
               submit(value);
             }}
           >
@@ -304,7 +304,7 @@ export function EditBudgetDialog({
                 ? t('budget.dialog.insidePlaceholder', { amount: budgetText(group.inside) })
                 : t('budget.dialog.noBudget')
           }
-          error={(tried && (missing || issues.length > 0)) || undefined}
+          error={(tried && missing) || undefined}
           autoFocus
         />
       ) : (
@@ -318,7 +318,6 @@ export function EditBudgetDialog({
           inputMode="numeric"
           rightSection={currencySign(data.currency)}
           className={classes.amountInput}
-          error={(tried && issues.length > 0) || undefined}
           data-autofocus
         />
       )}
@@ -330,10 +329,9 @@ export function EditBudgetDialog({
           <p className={classes.totalHint}>{t('budget.dialog.totalHint', { context })}</p>
         )
       )}
-      {tried &&
-        issues.map((issue) => (
-          <IssueText key={issue.groupId ?? 'total'}>{overflowText(issue)}</IssueText>
-        ))}
+      {issues.map((issue) => (
+        <WarningText key={issue.groupId ?? 'total'}>{overflowText(issue)}</WarningText>
+      ))}
       <SaveError error={save.error} />
       <ul className={classes.facts}>
         <li>
@@ -390,8 +388,8 @@ export function EditBudgetDialog({
 
 /**
  * "Budget for another … category": the group's categories without a budget as pills, the budget under them, and how
- * much still fits in the group. Save asks for a category first and is blocked, as in the other dialogs, while the
- * amount doesn't fit.
+ * much still fits in the group. Save asks for a category first; an amount that doesn't fit warns, as in the other
+ * dialogs, and still saves (I-050).
  */
 export function NewBudgetDialog({
   groupId,
@@ -443,7 +441,7 @@ export function NewBudgetDialog({
             loading={save.isPending}
             onClick={() => {
               setTried(true);
-              if (!picked || value == null || issues.length > 0 || rate == null) return;
+              if (!picked || value == null || rate == null) return;
               save.mutate(
                 {
                   target: { kind: 'category', id: picked },
@@ -494,16 +492,15 @@ export function NewBudgetDialog({
           currency={currency}
           onCurrency={setCurrency}
           rate={rate}
-          error={(tried && (issues.length > 0 || (picked != null && value == null))) || undefined}
+          error={(tried && picked != null && value == null) || undefined}
         />
       </div>
       {tried && picked != null && value == null && (
         <IssueText>{t('budget.dialog.typeBudget')}</IssueText>
       )}
-      {tried &&
-        issues.map((issue) => (
-          <IssueText key={issue.groupId ?? 'total'}>{overflowText(issue)}</IssueText>
-        ))}
+      {issues.map((issue) => (
+        <WarningText key={issue.groupId ?? 'total'}>{overflowText(issue)}</WarningText>
+      ))}
       <SaveError error={save.error} />
       <ul className={classes.facts}>
         {category && (

@@ -453,8 +453,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
     /// <summary>
     /// Changes one line of the family's month; only the month's budget (<paramref name="startsMonth"/>) plans a month not
-    /// planned yet, any other line is refused there (I-044). Refused when it makes a level hold
-    /// more than it may (F-033's rules, by links). <paramref name="changeOf"/> gives the change for the member's Family
+    /// planned yet, any other line is refused there (I-044). A line may make a level hold more
+    /// than it does (I-050): the page warns. <paramref name="changeOf"/> gives the change for the member's Family
     /// groups, none when the group or category isn't one of them. The total's, groups' and categories' budgets in other
     /// currencies count at today's NBU rate (I-041, I-042); setting one in <paramref name="lineCurrency"/> without a rate
     /// today is refused.
@@ -506,16 +506,10 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
         // The family's jars in other currencies at today's rate (F-037, as I-039 for a person's)
         var jarRates = await JarRatesAsync(context.Family.Id, context.Currency, cancellationToken);
-        var before = plan.PlanAt(context.Currency, lineRates, jarRates.ForRules);
         change(plan);
         if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
-        }
-
-        if (plan.PlanAt(context.Currency, lineRates, jarRates.ForRules).WorseThan(before, context.Shapes) is { } overflow)
-        {
-            return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

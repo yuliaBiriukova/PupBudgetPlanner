@@ -1,4 +1,3 @@
-using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Jars;
 
 namespace PupBudgetPlanner.Application.Budgets;
@@ -110,9 +109,6 @@ public enum BudgetOutcome
     /// <summary>No such expense group, category or open jar of the person's.</summary>
     NotFound,
 
-    /// <summary>The change makes a level hold more than it may (<see cref="BudgetResult.Overflow"/> says which).</summary>
-    Overflow,
-
     /// <summary>The month is planned already (starting it again would lose its amounts).</summary>
     AlreadyPlanned,
 
@@ -120,8 +116,8 @@ public enum BudgetOutcome
     NotPlanned,
 
     /// <summary>
-    /// No NBU rate today for the jar's (I-039) or the category budget's (I-041) currency, to check it against the levels
-    /// above.
+    /// No NBU rate today for the jar's (I-039) or the category budget's (I-041) currency, to count it in the month's
+    /// currency.
     /// </summary>
     NoRate,
 
@@ -135,7 +131,7 @@ public enum BudgetOutcome
     BudgetRequired,
 }
 
-public sealed record BudgetResult(BudgetOutcome Outcome, BudgetOverflow? Overflow = null)
+public sealed record BudgetResult(BudgetOutcome Outcome)
 {
     public static readonly BudgetResult Done = new(BudgetOutcome.Done);
 }
