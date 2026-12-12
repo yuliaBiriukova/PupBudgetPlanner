@@ -4,10 +4,10 @@
 |---|---|
 | Type | Bugfix |
 | Priority | High (wrong money data on a main screen: the family's income line is always 0) |
-| Status | Todo |
-| Branch | `bugfix/B-033-family-month-income` |
+| Status | In progress |
+| Branch | `bugfix/B-033-I-050-family-income-over-plan` (with I-050, owner 2026-12-12) |
 | Found in | owner, 2026-12-12, production (I-044, I-043) |
-| Approved | — (root cause and fix below, for the owner) |
+| Approved | 2026-12-12, the root cause and the fix below ("do B-033 and I-050 on one branch one after another", in chat) |
 
 ## Steps to reproduce
 1. Be in a family with a planned family month (December 2026: the family's budget 155 222 ₴).

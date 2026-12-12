@@ -1446,7 +1446,6 @@
       "already": "{{amount}} of it is in jars already.",
       "put": "Put into jars",
       "nothing": "Nothing to put into jars: more was spent than is left or came in.",
-      "nothingFamily": "Nothing to put into jars: nothing is left of the family’s budget.",
       "nothingMore": "Nothing more to put into jars: what was saved is in jars already."
     },
     "split": {

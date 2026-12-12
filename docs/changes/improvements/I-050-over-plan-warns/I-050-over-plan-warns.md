@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | High (the owner can't plan money already spent: Electronics' 19 000 ₴ can't get a budget) |
-| Status | Todo |
-| Branch | `improvement/I-050-over-plan-warns` |
+| Status | In progress |
+| Branch | `bugfix/B-033-I-050-family-income-over-plan` (with B-033, owner 2026-12-12) |
 | Design | no prototype round proposed (the dialog's red error becomes a warning, *Save* stays on); screenshots before the PR |
-| Approved | — |
+| Approved | 2026-12-12, the description ("do B-033 and I-050 on one branch one after another", in chat) |
 
 ## Goal
 
@@ -37,7 +37,7 @@ the group's budget. The page and the API both refuse.
 
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
-- [ ] Owner approves the description.
+- [x] Owner approves the description (2026-12-12).
 - [ ] Backend: the plan's rules (`BudgetPlan`) no longer refuse these cases; tests.
 - [ ] Frontend: warnings in the budget, group and jar dialogs; the slip's line.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules, F-033's rules, Q-013's note.
