@@ -1,9 +1,12 @@
 import { UnstyledButton } from '@mantine/core';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
+import { GrabBar } from '../../shared/ui/GrabBar';
+import grab from '../../shared/ui/GrabBar.module.css';
+import { useHidesRows } from '../../shared/ui/useHidesRows';
 import { shareText } from './calendar';
 import classes from './TransactionsPage.module.css';
 import type { CategoryTotal } from './transactionsApi';
@@ -22,11 +25,17 @@ interface WhereItWentProps {
    * categories" first.
    */
   place: 'column' | 'menu';
+  /** In the column (I-052): its height once its grab bar has moved, `null` as it was. */
+  height?: number | null;
+  /** Its grab bar has moved (put back or not): the bar stays. */
+  moved?: boolean;
+  onResize?: (height: number | null) => void;
 }
 
 /**
  * Where it went (F-020, variant 5's bars): each category's amount and share of the period's spending, a bar as long
- * as its part of the largest. A tap shows only that category, in the calendar and the receipts too.
+ * as its part of the largest. A tap shows only that category, in the calendar and the receipts too. In the desktop's
+ * column a grab bar under it, while it hides rows or has been moved, makes it taller or shorter (I-052).
  */
 export function WhereItWent({
   categories,
@@ -35,9 +44,14 @@ export function WhereItWent({
   picked,
   onPick,
   place,
+  height = null,
+  moved = false,
+  onResize,
 }: WhereItWentProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const block = useRef<HTMLElement>(null);
+  const [viewportRef, hides] = useHidesRows();
   if (!categories.length) return null;
 
   const sum = categories.reduce((total, category) => total + category.amount, 0);
@@ -94,9 +108,21 @@ export function WhereItWent({
   }
 
   return (
-    <section className={classes.where} data-income={income || undefined} aria-labelledby={titleId}>
+    <section
+      ref={block}
+      className={cx(classes.where, grab.host)}
+      style={height == null ? undefined : { height }}
+      data-income={income || undefined}
+      data-grown={height != null || undefined}
+      aria-labelledby={titleId}
+    >
       <h2 id={titleId}>{title}</h2>
-      <FadingScrollArea className={classes.whereScroll}>{bars}</FadingScrollArea>
+      <FadingScrollArea className={classes.whereScroll} viewportRef={viewportRef}>
+        {bars}
+      </FadingScrollArea>
+      {onResize && (hides || moved) && (
+        <GrabBar name={title} block={block} height={height} onResize={onResize} />
+      )}
     </section>
   );
 }

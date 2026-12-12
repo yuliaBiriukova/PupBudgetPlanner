@@ -84,6 +84,29 @@ export function latestTransactions(): Transaction[] {
 }
 
 /**
+ * The latest transactions and spending in eight more categories this week: "Where it went" lists thirteen, more than the
+ * desktop column's room, so its grab bar shows (I-052).
+ */
+export function spreadTransactions(): Transaction[] {
+  const more = [
+    ['Home supplies', 540],
+    ['Bills', 2300],
+    ['Medicine/Drugs/Skincare', 860],
+    ['Activities', 700],
+    ['Clothing', 1900],
+    ['Gifts', 1200],
+    ['Books', 1600],
+    ['Phone', 250],
+  ] as const;
+  return [
+    ...latestTransactions(),
+    ...more.map(([name, amount], index) =>
+      tx(`s${String(index)}`, index % 4, 'Expense', MONO, name, amount),
+    ),
+  ];
+}
+
+/**
  * What the form picks and offers for them: Mono black last, Groceries with it, the prototype's most used; dollars sold
  * into Mono black for a transfer.
  */

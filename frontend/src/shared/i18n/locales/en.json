@@ -4,7 +4,14 @@
     "shortName": "Pup Budget"
   },
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "grabBar": {
+      "label": "Height of {{name}}",
+      "hint": "Drag to make the list taller or shorter, or click to show all of it",
+      "hintBack": "Drag to make the list taller or shorter, or click to show all of it or put it back",
+      "asItWas": "As it was",
+      "shown": "{{share}}% of its rows show"
+    }
   },
   "nav": {
     "main": "Main navigation",

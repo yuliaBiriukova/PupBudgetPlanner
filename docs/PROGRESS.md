@@ -2,6 +2,30 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-13 (I-052)
+
+**Done**
+- [I-052](changes/improvements/I-052-expand-scroll-blocks/I-052-expand-scroll-blocks.md), with I-047 in PR #144: a grab
+  bar like the sheets', smaller (24 × 3 px), in the gap under each scrolling list of the desktop column (Budget's two
+  lists, Transactions' *Where it went*), shown while the list hides rows or once moved. Dragged it makes the list taller
+  or shorter, a click shows all of it or puts it back, ↑ ↓ / Enter / Home on the keyboard; what's under it moves, the other
+  list keeps its size, and a column longer than the window moves with the page until its end shows. Not remembered. The
+  final prototype was approved on 2026-12-13 ("Approved, build it") after 4 design rounds.
+- Built as `shared/ui/GrabBar` (with `listRoomOf` and `useHidesRows`), Budget's `HalfList` / `MonthHalves` heights,
+  `WhereItWent`'s `height`, and `FitColumn`'s new `grown`. Prototype stories deleted.
+- Found while checking: a list put back with Enter lost the keyboard's focus for a render before it was measured again;
+  the bar now stays once moved.
+- Tests: new `GrabBar.test.tsx` (10) and an E2E test in `budget.spec.ts` on both pages at 1440 × 900; new stories
+  *Transactions / Long where it went desktop* and *Shared / GrabBar*. Every suite once before the push (Vitest 534,
+  backend 829, E2E 162 passed); the changed test files 3 runs in a row. Design check of the three stories: 0 issues.
+  Screenshots of both pages at 1440 px light and dark (bars, a list opened, dragged, put back, the long column at the
+  page's end) and at 375 px (unchanged).
+- Test data: the E2E runs made `e2e-…@example.com` people on the `dev` database, removed by the clean-up teardown
+  after each run. Nothing was made by hand.
+
+**Next**
+- I-051's design round (builds on I-050's "over the budget"), then I-049, F-038, F-039.
+
 ## 2026-12-12 (I-047)
 
 **Done**

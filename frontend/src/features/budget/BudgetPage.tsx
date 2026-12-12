@@ -258,6 +258,9 @@ function PlannedMonth({
   ];
   const isThisMonth = data.month === thisMonth();
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
+  // A list in the column made taller with its grab bar (I-052), for the month and whose it is: another month starts as it was
+  const shown = `${data.month}:${family ? 'family' : 'own'}`;
+  const [grownIn, setGrownIn] = useState<string | null>(null);
   const close = () => {
     setOpen(null);
   };
@@ -305,9 +308,16 @@ function PlannedMonth({
         {/* The desktop: the month's column sticks under the slim bar and fits the window, as Transactions' (FitColumn);
           its two lists share the room left, half each, each scrolling in it (I-047) */}
         {wide && (
-          <FitColumn fit className={classes.left}>
+          <FitColumn fit grown={grownIn === shown} className={classes.left}>
             {family && <WhoSpent family={family} />}
-            <MonthHalves>{lists}</MonthHalves>
+            <MonthHalves
+              key={shown}
+              onGrown={(grown) => {
+                setGrownIn(grown ? shown : null);
+              }}
+            >
+              {lists}
+            </MonthHalves>
             <div className={classes.wideOnly}>
               {!family && isThisMonth && <ReminderCard />}
               {deleteButton}

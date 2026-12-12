@@ -136,6 +136,11 @@ button.row:hover {
     min-height: 0;
   }
 
+  /* A grab bar has moved (I-052): each list keeps its own height, the column isn't fitted, nothing shrinks */
+  .halves[data-grown] {
+    flex: none !important;
+  }
+
   /* The least it takes in a short window, a row and a half of each list, never more than the lists need (FitColumn
      reads it in --fit-least); browsers without calc-size keep Spent outside the plan's old least (F-033) */
   .halves:has(.scroll) {

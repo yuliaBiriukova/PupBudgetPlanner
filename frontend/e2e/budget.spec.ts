@@ -611,3 +611,118 @@ test('the API plans each level, also over the one above it (I-050)', async ({
   const far = dayjs(`${month}-01`).add(2, 'month').format('YYYY-MM');
   expect((await request.get(`/api/budget?month=${far}`)).status()).toBe(400);
 });
+
+test('on the desktop a long list’s grab bar shows all of it or makes it shorter, on Budget and Transactions (I-052)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    'The grab bar is the desktop column’s; the phone lists everything in the page',
+  );
+  // The desktop the design was made for: room enough for a list to be made shorter
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const ids = await plannedLastMonth(page.request, 'budget-grab');
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { kind: string; categories: { id: string }[] }[];
+  };
+  // This month planned with Eating out only, and spending in 14 categories without a budget: a long list on both pages
+  expect(
+    (
+      await send(page.request, 'post', '/api/budget/start', {
+        month,
+        copyLast: false,
+        total: 50_000,
+      })
+    ).status(),
+  ).toBe(204);
+  expect(
+    (
+      await send(page.request, 'put', `/api/budget/categories/${ids.eatingOut}`, {
+        month,
+        amount: 3_000,
+      })
+    ).status(),
+  ).toBe(204);
+  const spent = categories.groups
+    .filter((g) => g.kind === 'Expense')
+    .flatMap((g) => g.categories.map((c) => c.id))
+    .filter((id) => id !== ids.eatingOut)
+    .slice(0, 14);
+  for (const [index, categoryId] of spent.entries()) {
+    const saved = await send(page.request, 'post', '/api/transactions', {
+      type: 'Expense',
+      date: today,
+      note: null,
+      accountId: ids.wallet,
+      categoryId,
+      amount: 100 * (index + 1),
+    });
+    expect(saved.ok()).toBe(true);
+  }
+  const heightOf = async (block: Locator) => (await block.boundingBox())?.height ?? 0;
+  // The fitted column is taller once the page has scrolled (it sticks under the slim bar): heights are compared at the top
+  const toTop = () =>
+    page.locator('main').evaluate((el) => {
+      el.scrollTo(0, 0);
+    });
+  /** How many pixels of its rows the list hides. */
+  const hidden = (block: Locator) =>
+    block.evaluate((el) => {
+      const viewport = el.querySelector('.mantine-ScrollArea-viewport');
+      return viewport ? viewport.scrollHeight - viewport.clientHeight : -1;
+    });
+
+  await page.goto('/budget');
+  const outside = page.getByRole('region', { name: 'Spent outside the plan' });
+  const plan = page.getByRole('region', { name: /is planned$/ });
+  const bar = page.getByRole('separator', { name: 'Height of Spent outside the plan' });
+  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  expect(await hidden(outside)).toBeGreaterThan(1);
+  const before = { outside: await heightOf(outside), plan: await heightOf(plan) };
+
+  // A click shows all of it; the plan's list keeps its size
+  await bar.click();
+  await expect(bar).toHaveAttribute('aria-valuetext', '100% of its rows show');
+  expect(await hidden(outside)).toBeLessThanOrEqual(1);
+  expect(await heightOf(outside)).toBeGreaterThan(before.outside);
+  expect(Math.abs((await heightOf(plan)) - before.plan)).toBeLessThan(1);
+  // A second click puts it back
+  await bar.click();
+  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  await toTop();
+  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+
+  // ↑ makes it a row shorter, Home puts it back
+  await bar.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
+  expect(await heightOf(outside)).toBeCloseTo(before.outside - 44, 0);
+  await page.keyboard.press('Home');
+  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  await toTop();
+  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+
+  // Dragged up 60 px, it's 60 px shorter
+  const box = await bar.boundingBox();
+  if (!box) throw new Error('no grab bar');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
+  expect(await heightOf(outside)).toBeCloseTo(before.outside - 60, 0);
+
+  // Transactions' Where it went has the same bar
+  await page.goto('/transactions');
+  const where = page.getByRole('region', { name: 'Where it went' });
+  const whereBar = page.getByRole('separator', { name: 'Height of Where it went' });
+  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
+  expect(await hidden(where)).toBeGreaterThan(1);
+  await whereBar.click();
+  await expect(whereBar).toHaveAttribute('aria-valuetext', '100% of its rows show');
+  expect(await hidden(where)).toBeLessThanOrEqual(1);
+  await whereBar.click();
+  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
+  expect(await hidden(where)).toBeGreaterThan(1);
+});

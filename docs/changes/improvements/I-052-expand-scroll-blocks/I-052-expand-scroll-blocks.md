@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (Transactions' column too, M3) |
 | Priority | High (owner, 2026-12-12) |
-| Status | Todo |
+| Status | Done |
 | Branch | `improvement/I-047-month-column-halves`: built with I-047 in [PR #144](https://github.com/yuliaBiriukova/PupBudgetPlanner/pull/144) (owner, 2026-12-12) |
 | Design | 🎨 3 prototype stories required (a new control and what expanding does) |
-| Approved | — |
+| Approved | 2026-12-13 (owner: "Approved, build it", the final prototype below) |
 
 ## Goal
 
@@ -17,13 +17,17 @@ transactions pages" (owner, 2026-12-12, on I-047's PR). On the desktop the month
 it can be left a few rows high: Budget's *How the … is planned* and *Spent outside the plan* (half each since I-047)
 and Transactions' *Where it went* (under the Budget box and the calendar).
 
-## Acceptance criteria (draft, until the questions below are answered)
-- [ ] Each scrolling block in the desktop month column has an expander: Budget's *How the … is planned* and *Spent
-      outside the plan*, Transactions' *Where it went*.
-- [ ] Expanding shows more of the list (how: question 1); the block can be put back as it was.
-- [ ] The expander shows only when the list has more rows than it shows (question 3).
-- [ ] A person's and the family's month alike.
-- [ ] The phone and tablet, where these lists are in the page's own scroll, don't change.
+## Acceptance criteria (as approved with the final prototype, 2026-12-13)
+- [x] Each scrolling list in the desktop month column has a grab bar like the sheets', smaller (24 × 3 px), in the gap
+      under it: Budget's *How the … is planned* and *Spent outside the plan*, Transactions' *Where it went*.
+- [x] Dragged, it makes the list taller (up to all its rows) or shorter (down to its title and a row); a click shows all
+      its rows, or puts the list back when they all show. Keyboard: ↑ ↓ a row, Enter or Space click it, Home puts it back.
+- [x] What's under the list moves with it; the other list keeps its size.
+- [x] The column has no scroll of its own: made longer than the window, it moves with the page until its end shows and
+      sticks there; put back, it fits the window as before.
+- [x] The bar shows only while the list hides rows, or once it has been moved.
+- [x] A person's and the family's month alike; not remembered (another month, period or filter starts as it was).
+- [x] The phone and tablet, where these lists are in the page's own scroll, don't change.
 
 ## Questions (Claude's proposals; answered by the owner 2026-12-12 where it says so)
 | # | Question | Proposal / answer |
@@ -37,10 +41,11 @@ and Transactions' *Where it went* (under the Budget box and the calendar).
 ## Tasks
 - [x] Owner answers the questions and confirms the priority (High; 1 and 5 answered, 2 – 4 as proposed until the final prototype says otherwise).
 - [x] References (Mobbin: "expand", "collapse", "sidebar section"; open product sites).
-- [ ] 3 prototype stories, Playwright-checked; owner picks; final prototype approved.
-- [ ] Frontend: the expander on Budget's two lists and Transactions' *Where it went*.
-- [ ] Tests: unit (expands and goes back, shows only when rows are hidden), E2E where it can be checked, screenshots at
-      1440 px (light, dark) and 375 px unchanged.
+- [x] 3 prototype stories, Playwright-checked; owner picks; final prototype approved (after 4 rounds, 2026-12-13).
+- [x] Frontend: the grab bar on Budget's two lists and Transactions' *Where it went*; FitColumn's `grown`.
+- [x] Tests: unit (the bar's click, drag and keys, its measuring), E2E on both pages, screenshots at 1440 px (light,
+      dark) and 375 px unchanged.
+- [x] Prototype stories deleted; the real stories replace them.
 
 ## Design
 **References** (Mobbin, open without a sign-in):
@@ -100,12 +105,44 @@ as it fits the window it sticks under the slim bar as before; made longer than t
 its end shows, 16 px above the window's bottom, and sticks there. Keyboard: ↑ ↓ move it a row, Enter or Space click it,
 Home puts the list back. Not remembered: a new visit starts as it was.
 
-Chosen variant: the owner's own (final prototype above) · Final prototype approved: —
+Chosen variant: the owner's own (final prototype above) · Final prototype approved: 2026-12-13
+
+The prototype stories were deleted when the change was built, so the story links above no longer open; the real stories
+show it: [Budget page: Long lists desktop](http://localhost:6006/?path=/story/budget-budget-page--long-lists-desktop&nav=false&panel=false&globals=viewport.value:!undefined),
+[Transactions page: Long where it went desktop](http://localhost:6006/?path=/story/transactions-transactions-page-and-quick-add--long-where-it-went-desktop&nav=false&panel=false&globals=viewport.value:!undefined)
+and [Shared / GrabBar](http://localhost:6006/?path=/story/shared-grabbar--under-a-list&nav=false&panel=false&globals=viewport.value:!undefined).
+
+## How it's built
+- `shared/ui/GrabBar.tsx` (+ `GrabBar.module.css`): the bar, a `separator` with its list's name ("Height of Spent
+  outside the plan"), how much of the list shows for screen readers, and its title as a hint. It sits absolutely in the
+  gap under its list's block (`host`), so it takes no room. A pointer that moves less than 3 px clicked it. It measures
+  the block with `listRoomOf` (`shared/ui/listRoom.ts`): its height, the least (its title and a 44 px row) and the
+  most (all its rows), and reports a height or `null` (as it was).
+- `shared/ui/useHidesRows.ts`: whether a `FadingScrollArea` hides rows; the bar shows then, or once it has moved
+  (kept, so a list put back by the keyboard keeps its focus before it's measured again).
+- Budget (`MonthColumn.tsx`): the two lists share `HalfList`, a section with its scroll area and, only inside
+  `MonthHalves` (the desktop's column), the bar. `MonthHalves` keeps their heights: when a bar first moves it measures
+  both and keeps both, so only the one moved changes; back at the heights they had, they share the room again (I-047).
+  `BudgetPage` keys it by the month and whose it is, so another month starts as it was.
+- Transactions: `WhereItWent` takes `height`, `moved` and `onResize`; the page keeps its height with what it
+  lists (period, type, account, whose money), so another one starts as it was.
+- `FitColumn`'s `grown`: a list made taller, so the column isn't fitted; longer than the window it moves with the page
+  until its end shows, 16 px above the window's bottom, and sticks there (its sticky `top`, kept as the column or the
+  window changes size).
 
 ## Tests
-- Unit:
-- E2E (Playwright):
-- Screens checked in Playwright screenshots (phone / desktop, light / dark):
+- Unit: `GrabBar.test.tsx`: `listRoomOf` measures a list from a row to all its rows (and a short list as it is); a
+  click shows all the rows, and puts the list back when they all show; a drag follows the pointer between a row and all
+  the rows and isn't a click; a move of a pixel or two is a click; Enter and Space, ↑ ↓ and Home; no shorter than a row;
+  screen readers hear how much shows.
+- E2E (Playwright): `budget.spec.ts`, desktop at 1440 × 900: on Budget the bar under *Spent outside the plan* shows all
+  of it with *How the … is planned* keeping its size, puts it back, ↑ makes it a row shorter, Home puts it back, a 60 px
+  drag up makes it 60 px shorter; on Transactions the bar under *Where it went* shows all of it and puts it back.
+- Stories: *Budget page / Long lists desktop* and *Transactions / Long where it went desktop* (spending in thirteen
+  categories) check the bar is there; *Shared / GrabBar* opens and puts back a list with Enter.
+- Screens checked in Playwright screenshots (phone / desktop, light / dark): both pages at 1440 px light and dark with
+  the bars in the gaps, a list opened, dragged and put back, a long column at the page's end; at 375 px no bar and
+  nothing changed. Design check of the three stories: 0 issues.
 
 ## Notes
 - Found in the design check: with many parts (thirteen here) the plan's split bar runs past its end, because each part
