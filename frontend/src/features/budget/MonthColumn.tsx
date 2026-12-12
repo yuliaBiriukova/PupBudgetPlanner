@@ -12,10 +12,10 @@ import classes from './MonthColumn.module.css';
 const shade = (index: number) => `${String(Math.max(24, 92 - index * 30))}%`;
 
 /**
- * Where the month's total goes (F-033, owner's review of PR #115): one bar split by the groups' budgets, the part in no
- * group an outline, and a legend with each group's amount and share; a row brings its group into view. The month's
- * plan for jars is a part of its own beside the groups, sorted with them (F-034, owner 2026-11-27); its row brings the
- * Jars card into view. Nothing without a total.
+ * How the month's total is planned (F-033, owner's review of PR #115; called so since I-046, was *Where the … goes*):
+ * one bar split by the groups' budgets, the part in no group an outline, and a legend with each group's amount and
+ * share; a row brings its group into view. The month's plan for jars is a part of its own beside the groups, sorted with
+ * them (F-034, owner 2026-11-27); its row brings the Jars card into view. Nothing without a total.
  */
 export function PlanSplit({ lines }: { lines: MonthLines }) {
   const { t } = useTranslation();
@@ -92,7 +92,7 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
  * Spent outside the plan (F-033, owner's review of PR #115): this month's spending in categories without a budget,
  * biggest first, as Transactions' "Where it went" rows (the amount, its share of the month's spending and a bar). The
  * groups list only categories with a budget, so this is where the rest of the money shows; a row opens New budget with
- * its category picked. On the desktop its list scrolls inside the month's column.
+ * its category picked. On the desktop its list scrolls inside the month's column. The family's month has it too (I-046).
  */
 export function OutsidePlan({
   lines,

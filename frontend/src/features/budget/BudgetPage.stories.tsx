@@ -16,7 +16,11 @@ import { JARS, JARS_IN_FAMILY, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
 import { OLENA_ID } from '../family/familyTestData';
 import { FAMILY, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
-import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
+import {
+  familyMonth,
+  familyMonthWithSpendingOutsideThePlan,
+  familyNotPlanned,
+} from './familyBudgetTestData';
 
 /**
  * The month with 85 000 in total and four jars planned (the final prototype's three, 32 000, and I-039's dollar cushion,
@@ -63,9 +67,9 @@ interface BudgetProps {
   salaryInDollars?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
-   * money private (`private`), or not planned yet (`notPlanned`).
+   * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
    */
-  family?: 'planned' | 'private' | 'notPlanned';
+  family?: 'planned' | 'private' | 'notPlanned' | 'outside';
 }
 
 /** The Budget page (F-033) with a fake API. */
@@ -90,9 +94,11 @@ function BudgetScreen({
                 json:
                   family === 'notPlanned'
                     ? familyNotPlanned(asked, shiftMonth(month, -1))
-                    : jars
-                      ? withFamilyJar(familyMonth(asked))
-                      : familyMonth(asked, { andriyKeeps: family === 'private' }),
+                    : family === 'outside'
+                      ? familyMonthWithSpendingOutsideThePlan(asked)
+                      : jars
+                        ? withFamilyJar(familyMonth(asked))
+                        : familyMonth(asked, { andriyKeeps: family === 'private' }),
               };
             },
     'PUT /api/budget/family/{part}': { status: 204 },
@@ -278,7 +284,7 @@ export const SalaryInDollarsDesktop: Story = {
 
 /**
  * With saving jars (F-034): the month's jars after the groups with a plan, the saved money at the end of their card,
- * and *Jars* as a part of *Where the 85 000 ₴ goes*.
+ * and *Jars* as a part of *How the 85 000 ₴ is planned*.
  */
 export const WithJars: Story = { args: { jars: true } };
 
@@ -372,6 +378,21 @@ export const FamilyJarsPhone: Story = { args: { family: 'planned', jars: true } 
 
 /** The family's plan on the desktop: *Who spent it* first in the month's column. */
 export const FamilyDesktop: Story = { args: { family: 'planned' }, globals: desktop };
+
+/**
+ * The family's month with Daily living spent without a budget (I-046): *Spent outside the plan* under how its total is
+ * planned, as a person's month has it.
+ */
+export const FamilySpentOutsideThePlan: Story = {
+  args: { family: 'outside' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const outside = await within(canvasElement).findByRole('region', {
+      name: 'Spent outside the plan',
+    });
+    await expect(outside).toHaveTextContent('11 460 ₴ in categories without a budget');
+  },
+};
 
 /** Andriy keeps some money on a Hidden account: the band says it isn't counted. */
 export const FamilyPrivateMoney: Story = {

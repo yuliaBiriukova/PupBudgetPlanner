@@ -76,7 +76,7 @@ describe('the Budget page', () => {
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(within(slip).getByRole('heading', { level: 1 })).toHaveTextContent(month.slice(0, 4));
     expect(slip).toHaveTextContent('Spent31 482 ₴');
-    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t in any group.');
+    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t planned in any group.');
     expect(within(slip).getByRole('button', { name: 'Change budget' })).toBeInTheDocument();
     // I-044: the income against the budget, under the bar; 52 000 came in of the 50 000 expected
     expect(within(slip).getByTestId('month-income')).toHaveTextContent(
@@ -136,13 +136,17 @@ describe('the Budget page', () => {
     expect(daily).not.toHaveTextContent('in categories without a budget');
   });
 
-  it('shows under the month on the desktop where the total goes and the spending outside the plan', async () => {
+  it('shows under the month on the desktop how the total is planned and the spending outside the plan', async () => {
     setScreenWidth(1280);
     useBudget(plannedMonth);
     const user = userEvent.setup();
     renderApp('/budget');
 
-    const split = await screen.findByRole('region', { name: /^Where the 50.000.₴ goes$/ }, LOADED);
+    const split = await screen.findByRole(
+      'region',
+      { name: /^How the 50.000.₴ is planned$/ },
+      LOADED,
+    );
     const legend = within(split).getAllByRole('button');
     expect(legend).toHaveLength(4);
     for (const [row, text] of [
@@ -152,7 +156,7 @@ describe('the Budget page', () => {
       [legend[3], 'Subscriptions500 ₴1 %'],
     ] as const)
       expect(row).toHaveTextContent(text);
-    expect(split).toHaveTextContent('Not in any group2 500 ₴5 %');
+    expect(split).toHaveTextContent('Not planned in a group2 500 ₴5 %');
 
     const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
     expect(outside).toHaveTextContent('2 586 ₴ in categories without a budget');

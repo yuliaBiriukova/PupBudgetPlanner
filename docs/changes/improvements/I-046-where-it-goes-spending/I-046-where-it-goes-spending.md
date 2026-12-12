@@ -1,61 +1,87 @@
-# I-046 · *Where the … goes* says what is spent, not only what is planned
+# I-046 · *Spent outside the plan* on the family's month; the plan's block says "planned"
 
 | | |
 |---|---|
 | Type | Improvement |
-| Milestone | M7 — Budgets (the family's plan too, M14) |
-| Priority | Medium (proposed: misleading figures in the Budget page's side column, desktop only) |
-| Status | Todo |
+| Milestone | M14 — Family planning |
+| Priority | Medium (the family's month hides spending without a budget from its side column) |
+| Status | Done |
 | Branch | `improvement/I-046-where-it-goes-spending` |
-| Design | 🎨 3 prototype stories required (the *Where the … goes* block on the Budget page, a person's and the family's) |
-| Approved | — (asked for by the owner, 2026-12-11; the description and the final prototype wait for approval) |
+| Design | 🎨 final prototype (the family's Budget page with *Spent outside the plan*) |
+| Approved | 2026-12-12, the final prototype ("Approved, build it") |
 
 ## Goal
 
 *Where the 98 319 ₴ goes* splits the month's total only by the budgets given to groups and their categories. With a
 total set and nothing planned in any group it shows the whole total as "Not in any group, 100 %", even after money was
 spent in a group (owner, 2026-12-11: "why it says that all budget is not in any group even though something was
-spent?"). The block should not read as if nothing happened in the month: it says what was spent where, or at least
-says plainly that it shows the plan.
+spent?").
+
+On a person's month that spending is right under the block, in *Spent outside the plan*. The family's month has no
+such block (F-036 left it out: its column has *Who spent* and *Where the … goes*), so there the spending without a
+budget is shown nowhere in the column. The owner's call in the design round (2026-12-12): **keep *Where the … goes* as
+it is, and add *Spent outside the plan* to the family's month.** Looking at the final prototype the owner found the block's
+title reads as money spent, while it shows how the total is planned by group: its wording says "planned" now, a
+person's month and the family's alike (owner, 2026-12-12).
 
 ## Acceptance criteria
-- [ ] With a total and spending in groups without a budget, *Where the … goes* no longer reads as if no money went to
-      any group: what the owner picks in the design round is shown (the options below, or a mix).
-- [ ] The slip's line "… of the total isn't in any group" says the same as the block.
-- [ ] A group with a budget, a group with only spending and the part in no group can be told apart in the bar and
-      the legend, in light and dark.
-- [ ] Works the same on the family's month (Whose money: Family).
-- [ ] A month with budgets in its groups reads as today where nothing changes.
+- [x] The family's month (Whose money: Family) shows *Spent outside the plan* in its month column, under *How the … is
+      planned*, as a person's month does: the family's spending in categories without a budget, biggest first, with its
+      amount, its share of the month's spending and a bar.
+- [x] A row opens New budget with its category picked, in the family's plan.
+- [x] No spending without a budget: no block, as on a person's month.
+- [x] On the desktop its list takes the column's room left and scrolls in it, as on a person's month.
+- [x] The block's wording says it is the plan, on a person's month and the family's: the title *How the 60 000 ₴ is
+      planned* (was *Where the 60 000 ₴ goes*), the legend's last row *Not planned in a group* (was *Not in any group*),
+      and the slip's line "35 000 ₴ of the budget isn't planned in any group." (was "… isn't in any group.").
+- [x] The block's bar and figures, and a person's *Spent outside the plan*, don't change.
 
 ## Tasks
-- [ ] References (Mobbin and open examples: how budget apps show planned against spent for the whole month).
-- [ ] 3 prototype stories in `frontend/src/prototypes/I-046-where-it-goes-spending/`; the owner picks; the final
-      prototype approved.
-- [ ] Owner approves the description and the final prototype.
-- [ ] Frontend: the block, the slip's line, i18n.
-- [ ] Tests (below).
+- [x] References (Mobbin, 2026-12-12; below).
+- [x] Design round: 3 variants of *Where the … goes* shown; the owner kept the block and chose *Spent outside the plan*
+      on the family's month instead (2026-12-12).
+- [x] Final prototype approved by the owner (2026-12-12).
+- [x] Frontend: `OutsidePlan` in the family's panels on the Budget page; the three texts in `en.json`.
+- [x] Tests (below).
 
 ## Design
-Options to show in the design round (not decided):
-1. **Planned and spent in one bar**: each group's part of the total as today, its spending filled in on it; a group
-   with only spending shows it too, and "Not in any group" counts only what is neither planned nor spent.
-2. **Two bars**: *Planned* (today's) and *Spent* split by groups, with each group's figures in the legend.
-3. **Today's block, said as the plan**: a title such as *How the 98 319 ₴ is planned*, and with nothing planned a line
-   saying so ("No group has a budget yet; 1 000 ₴ was spent in Daily living") instead of the 100 % bar.
+The design round showed three ways of making *Where the … goes* say what was spent (one bar with the spending filled
+in; *Planned* and *Spent* bars with a table; the block said as the plan). The owner noticed they repeat *Spent outside
+the plan*, which lists the same money by category, and kept the block as it is (2026-12-12). The variants' stories are
+deleted.
 
-References: —
-Prototype stories: —
-Chosen variant: — · Final prototype approved: —
+References (Mobbin, 2026-12-12), looked at for the round:
+- [Copilot Money, web Categories](https://mobbin.com/screens/23ed1f38-be2e-4b98-ba7f-91a0aa52eb2f): spent against the
+  budget on one bar per category.
+- [Copilot Money, iOS monthly metrics](https://mobbin.com/screens/6ed04b22-e36a-482e-aa77-5df208859186): Spent / Budget
+  side by side per category.
+- [YNAB, Plan](https://mobbin.com/screens/52de0677-3f72-40f4-b305-4d72d9eedeb3): Assigned / Activity columns.
+- [Monarch, Budget](https://mobbin.com/screens/56f2823a-3743-4830-a258-8f911cbca24e): with no expense budgets it says so
+  in a sentence instead of an empty chart.
+- [Wise, Spending](https://mobbin.com/screens/e48a261e-ef6f-475e-9769-23f742453fc1): spending by group with its share
+  and a thin bar.
+
+Final prototype (`frontend/src/prototypes/I-046-where-it-goes-spending/`, deleted with the build; the Budget page's
+*Family spent outside the plan* story replaces it; a copy of the Budget page with the family's panels changed and the plan's block and the slip's line in the new wording; *Whose* and *Month* are controls):
+- [Final: Spent outside the plan in the family's month](http://localhost:6006/?path=/story/prototypes-i-046-where-it-goes--final&nav=false&panel=false&globals=viewport.value:!undefined)
+
+Final prototype approved: 2026-12-12 ("Approved, build it"): the family's month shows *Spent outside the plan* under the
+plan's block, as a person's month does; the plan's block reads *How the 60 000 ₴ is planned* with *Not planned in a
+group* as its last row, and the slip's line "… of the budget isn't planned in any group.", on both months.
 
 ## Tests
-- Unit: the split by groups with spending in groups without a budget (`budget.test.ts`); `BudgetPage.test.tsx` and
-  `FamilyBudget.test.tsx` for the block and the slip's line.
-- E2E (Playwright): a month with a total and an expense in a group without a budget shows it in the block.
-- Screens checked in Playwright screenshots (phone / desktop, light / dark): the Budget page with nothing planned in
-  groups, with some planned, and the family's month.
+- Unit: `FamilyBudget.test.tsx`: the family's month lists its spending without a budget in *Spent outside the plan*;
+  none without such spending; a row opens New budget with its category. `BudgetPage.test.tsx` and
+  `FamilyBudget.test.tsx`: the block's title and last row and the slip's line in the new wording (search the unit and
+  E2E tests for the old texts, "goes" and "isn't in any group", and update them).
+- E2E (Playwright): `family-budget.spec.ts`: an expense in a family category without a budget shows in the family's
+  *Spent outside the plan*.
+- Screens checked in Playwright screenshots (phone / desktop, light / dark): the family's month with and without such
+  spending.
 
 ## Notes
 - Found by the owner on 2026-12-11 while checking I-042 (a family month planned in euros, 1 000 ₴ spent in Daily
-  living with no budget). Today's behaviour is as F-033 built it: the bar splits the total by the groups' budgets
-  (`unplanned = total − planned − jars` in `budget.ts`); spending outside the plan is listed in *Spent outside the
-  plan* under it.
+  living with no budget). The bar splits the total by the groups' budgets (`unplanned = total − planned − jars` in
+  `budget.ts`), as F-033 built it.
+- Seen in the round, not in this change: a group without a budget whose spending is all in categories without one
+  reads "Nothing spent" on its card, with "+ 18 000 ₴ in categories without a budget" under it (I-037's way).

@@ -181,3 +181,40 @@ test('one plans the family’s month, both spend in it, and both see what is lef
     await andriyApi.dispose();
   }
 });
+
+test('the family’s month lists what both spent without a budget in Spent outside the plan (I-046)', async ({
+  page,
+}) => {
+  const andriyApi = await kovalenko(page);
+  try {
+    // The family's month with its budget and nothing planned in any group (the owner's case); both spend on Food
+    await send(page.request, 'post', '/api/budget/family/start', {
+      month,
+      copyLast: false,
+      total: 20_000,
+      currency: 'UAH',
+    });
+    await spendOnFood(page.request, 400);
+    await spendOnFood(andriyApi, 600);
+
+    await page.goto('/budget');
+    await pickWhose(page, /^.?.?Family/);
+    await expect(page.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
+    // The plan's block says it is the plan: all of it still to give to groups
+    const plan = page.getByRole('region', { name: `How the ${money(20_000)} is planned` });
+    await expect(plan).toContainText(`${en.budget.split.free}${money(20_000)}100`);
+    await expect(page.getByRole('region', { name: 'The month' })).toContainText(
+      `${money(20_000)} of the budget isn’t planned in any group.`,
+    );
+    // The family's spending without a budget, both people's, under it
+    const outside = page.getByRole('region', { name: en.budget.outside.title });
+    await expect(outside).toContainText(`${money(1_000)} in categories without a budget`);
+    await expect(outside.getByRole('button', { name: /^Food/ })).toContainText(money(1_000));
+    // Its row opens New budget in the family's plan with Food picked
+    await outside.getByRole('button', { name: /^Food/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'New budget in Daily living' });
+    await expect(dialog.getByRole('radio', { name: 'Food' })).toBeChecked();
+  } finally {
+    await andriyApi.dispose();
+  }
+});

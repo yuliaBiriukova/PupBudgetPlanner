@@ -183,8 +183,10 @@ test('jars are planned in the month within its total, and its saved money is spl
   await expect(car).toContainText(`${money(5_000)} to go`);
   await expect(laptop).toContainText(`${money(4_000)} to go`);
   // The jars' plan is a part of the month's budget beside the groups, not spending
-  await expect(page.getByText(`${money(11_000)} of the budget isn’t in any group.`)).toBeVisible();
-  const split = page.getByRole('region', { name: /^Where the .* goes$/ });
+  await expect(
+    page.getByText(`${money(11_000)} of the budget isn’t planned in any group.`),
+  ).toBeVisible();
+  const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(9_000));
 
   // More than the month's total: refused with what goes over
@@ -382,7 +384,7 @@ test('a jar in dollars is planned in dollars and gets the month’s saved money 
   await expect(pillow).toContainText('$100 to go');
   await expect(pillow).toContainText(`$0 of $100 ≈ ${money(inHryvnias)} set aside`);
   // In hryvnias it is a part of the total beside the groups
-  const split = page.getByRole('region', { name: /^Where the .* goes$/ });
+  const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(inHryvnias));
 
   // The saved money is in hryvnias: filled by the plan, from the hryvnia wallet
