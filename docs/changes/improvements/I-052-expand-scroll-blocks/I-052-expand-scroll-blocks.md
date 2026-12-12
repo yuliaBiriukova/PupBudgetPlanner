@@ -81,14 +81,19 @@ smaller): the open list grew to all its rows, the other kept its size, and the c
 the page while a list was open. Not taken: the owner asked for an arrow to drag instead, with the page's scrolling as it
 is.
 
-**Final prototype** (2026-12-13, the owner's own design):
-[Final: Drag the arrow](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--final&nav=false&panel=false&globals=viewport.value:!undefined).
-An arrow (↕) at the bottom of each scrolling list (Budget's two, Transactions' *Where it went*), shown while the list hides
-rows or has been moved. Dragging it down makes the list taller, up to all its rows; up shorter, down to its title and a
-row. What's under the list moves with it; the other lists keep their size (Budget's two stop sharing the room half each
-once an arrow moves). The page scrolls as it did: the column still sticks and fits the window, and when a taller list
-makes it longer than the window, it scrolls in itself (its bar in the gap beside it). ↑ ↓ on the arrow move it a row;
-Home or a double click puts the list back (both back: half each again). Not remembered: a new visit starts as it was.
+**Round 3** (2026-12-13), the owner's own design: a ↕ arrow at each list's bottom, dragged. The owner asked for the
+sheets' grab bar instead, clickable as well as draggable.
+
+**Final prototype** (2026-12-13):
+[Final: Drag or click the bar](http://localhost:6006/?path=/story/prototypes-i-052-expand-scroll-blocks--final&nav=false&panel=false&globals=viewport.value:!undefined).
+The sheets' grab bar (36 × 4 px, the rule colour, as at the top of a bottom sheet) at the bottom of each scrolling list
+(Budget's two, Transactions' *Where it went*), shown while the list hides rows or has been moved; it darkens on hover.
+Dragging it down makes the list taller, up to all its rows; up shorter, down to its title and a row. A click shows all
+its rows, or puts the list back when they all show. What's under the list moves with it; the other lists keep their size
+(Budget's two stop sharing the room half each once a bar moves). The page scrolls as it did: the column still sticks and
+fits the window, and when a taller list makes it longer than the window, it scrolls in itself (its bar in the gap beside
+it, the column keeping its width). Keyboard: ↑ ↓ move it a row, Enter or Space click it, Home puts the list back. Not
+remembered: a new visit starts as it was.
 
 Chosen variant: the owner's own (final prototype above) · Final prototype approved: —
 

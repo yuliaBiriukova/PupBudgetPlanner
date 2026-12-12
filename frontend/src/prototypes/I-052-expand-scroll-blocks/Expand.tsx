@@ -1,9 +1,5 @@
 import { ActionIcon, Tooltip, UnstyledButton } from '@mantine/core';
-import {
-  IconArrowsMaximize,
-  IconArrowsMinimize,
-  IconArrowsMoveVertical,
-} from '@tabler/icons-react';
+import { IconArrowsMaximize, IconArrowsMinimize } from '@tabler/icons-react';
 import {
   useCallback,
   useRef,
@@ -202,10 +198,14 @@ export function Handle({
   );
 }
 
+/** A pointer that moves less than this between down and up clicked the bar, not dragged it. */
+const CLICK_SLOP_PX = 3;
+
 /**
- * Final prototype: the arrow at a list's bottom. Dragging it down makes the list taller, up shorter, from a row to all its
- * rows; what's under the list moves with it. ↑ ↓ move it a row; Home or a double click puts the list back. `height` is the
- * list's height in pixels, `null` when it's as it was.
+ * Final prototype: the grab bar at a list's bottom, as at the top of the sheets. Dragging it makes the list taller or
+ * shorter, from a row to all its rows; what's under the list moves with it. A click shows all its rows, or puts it back
+ * when they all show (Enter and Space too); ↑ ↓ move it a row; Home puts it back. `height` is the list's height in
+ * pixels, `null` when it's as it was.
  */
 export function Resizer({
   name,
@@ -218,7 +218,13 @@ export function Resizer({
   measure: () => { height: number; least: number; most: number } | null;
   onResize: (height: number | null) => void;
 }) {
-  const drag = useRef<{ y: number; height: number; least: number; most: number } | null>(null);
+  const drag = useRef<{
+    y: number;
+    height: number;
+    least: number;
+    most: number;
+    moved: boolean;
+  } | null>(null);
   const [dragging, setDragging] = useState(false);
   /** How much of the list shows, for screen readers. */
   const [shown, setShown] = useState(0);
@@ -228,24 +234,46 @@ export function Resizer({
   };
   const clamp = (value: number, least: number, most: number) =>
     Math.round(Math.min(Math.max(value, least), Math.max(least, most)));
+  /** The click: all its rows, or back as it was when they all show already. */
+  const toggle = () => {
+    const room = measure();
+    if (!room) return;
+    if (room.height < room.most - 1) resize(Math.round(room.most), room.most);
+    else resize(null);
+  };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const room = measure();
     if (!room) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { y: event.clientY, ...room };
-    setDragging(true);
+    drag.current = { y: event.clientY, ...room, moved: false };
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const start = drag.current;
     if (!start) return;
+    if (!start.moved && Math.abs(event.clientY - start.y) < CLICK_SLOP_PX) return;
+    if (!start.moved) {
+      start.moved = true;
+      setDragging(true);
+    }
     resize(clamp(start.height + event.clientY - start.y, start.least, start.most), start.most);
   };
   const onPointerUp = () => {
+    const start = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (start && !start.moved) toggle();
+  };
+  const onPointerCancel = () => {
     drag.current = null;
     setDragging(false);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggle();
+      return;
+    }
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown' && event.key !== 'Home') return;
     event.preventDefault();
     if (event.key === 'Home') {
@@ -269,19 +297,18 @@ export function Resizer({
       aria-valuenow={shown}
       aria-valuetext={height == null ? 'As it was' : `${String(shown)}% of its rows show`}
       tabIndex={0}
-      title="Drag to make the list taller or shorter. A double click puts it back."
+      title={
+        height == null
+          ? 'Drag to make the list taller or shorter, or click to show all of it'
+          : 'Drag to make the list taller or shorter, or click to show all of it or put it back'
+      }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onDoubleClick={() => {
-        resize(null);
-      }}
+      onPointerCancel={onPointerCancel}
       onKeyDown={onKeyDown}
     >
-      <span className={classes.arrow} aria-hidden>
-        <IconArrowsMoveVertical size={16} stroke={1.7} />
-      </span>
+      <span className={classes.bar} aria-hidden />
     </div>
   );
 }

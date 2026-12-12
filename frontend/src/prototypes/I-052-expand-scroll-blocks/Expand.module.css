@@ -128,41 +128,36 @@
   border-top: 0;
 }
 
-/* Final prototype: the arrow at a list's bottom, dragged to make it taller or shorter */
+/* Final prototype: the grab bar at a list's bottom, the sheets' own (BottomSheet's .grab), dragged or clicked; its row is
+   a bigger place to take it than the 4 px bar */
 .resizer {
   display: grid;
   flex: none;
   place-items: center;
   height: 20px;
   margin-top: 4px;
+  border-radius: 4px;
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
 }
 
-.arrow {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 20px;
-  border-radius: 999px;
-  color: var(--mantine-color-dimmed);
+.bar {
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--pup-color-rule);
 }
 
-.resizer:hover .arrow,
-.resizer:focus-visible .arrow,
-.dragging .arrow {
-  background: var(--mantine-color-default-hover);
-  color: var(--mantine-color-text);
+.resizer:hover .bar,
+.resizer:focus-visible .bar,
+.dragging .bar {
+  background: var(--mantine-color-dimmed);
 }
 
 .resizer:focus-visible {
-  outline: none;
-}
-
-.resizer:focus-visible .arrow {
   outline: 2px solid var(--pup-color-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 /* A list made taller can make the column longer than the window: the column then scrolls in itself, sticking as it did,
