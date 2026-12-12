@@ -13,7 +13,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   - [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): taxes worked out from taxed income (accounts and
     categories marked Taxed), built from percentages and fixed sums with a "Ukraine, ФОП group 3" preset (5% + 1% +
     ЄСВ, checked against 2026–2027 sources); the month's Taxes line in a person's and the family's plan, changeable
-    by hand; quarterly from a tax reserve that a payment empties, or monthly. Four questions left in Q-020 (Medium).
+    by hand; quarterly from a tax reserve that a payment empties, or monthly; Q-020 answered, acceptance criteria
+    written (Medium).
   - [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md): the family's month shows no
     income and no "income − expenses" saved money; root cause found (the family's month never reads income), fix
     proposed (High).
@@ -30,7 +31,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - No test data made.
 
 **Next**
-- The owner's answers to Q-020's last four questions; approval of B-033's fix and of the descriptions; B-033 and I-050
+- The owner's approval of B-033's fix and of the descriptions (final prototypes first for the 🎨 ones); B-033 and I-050
   (High) before F-038.
 
 ## 2026-12-12 (I-045)

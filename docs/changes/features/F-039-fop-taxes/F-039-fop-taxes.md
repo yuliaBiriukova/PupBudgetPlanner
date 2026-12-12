@@ -8,7 +8,7 @@
 | Status | Todo |
 | Branch | `feature/F-039-fop-taxes` |
 | Design | 🎨 3 prototype stories required (tax settings, the month's tax on the Budget page, paying from the reserve, the hint when adding income) |
-| Approved | — (the last questions of Q-020 first, then the final prototype) |
+| Approved | — (Q-020 answered 2026-12-12; the final prototype comes first) |
 
 ## Goal
 
@@ -60,8 +60,8 @@ To check once more against the law (ДПС) before building.
    - **Once a quarter (tax reserve):** each month's tax is set aside in a *Taxes* jar; the payment is paid from it
      (F-038's *From jar*), so the paying month doesn't go over. The owner's family pays this way, ЄСВ included.
    - **Every month:** the tax is the month's Taxes budget, and paying it is an expense against it.
-   Switching takes effect **from the current month** (owner's answer 9); what's already in the *Taxes* jar stays there
-   until it's paid.
+   Switching takes effect **from the next month** (owner, 2026-12-12, answer 9 settled); what's already in the *Taxes*
+   jar stays there until it's paid.
 6. **The actual payment is a transaction.** The tax really paid can differ from the estimate: the person adds it as an
    expense in the tax category when it's paid (*Taxes* by default, another can be picked in Settings).
 7. **Paying from the reserve closes it** (owner's answer 6): when the quarter's tax is paid, its part of the jar is
@@ -76,18 +76,44 @@ To check once more against the law (ДПС) before building.
 11. **Reports:** unchanged: the payment is an expense in the tax category when it's paid.
 
 ## Acceptance criteria
-To be written once the questions below are answered.
+- [ ] Accounts and income categories can be marked **Taxed**; Salary isn't by default. Income into a taxed account or in
+      a taxed category is taxed once; transfers never are.
+- [ ] **Settings → Taxes**, each person their own: taxes that are a percentage of taxed income or a fixed sum a month,
+      each paid quarterly (from the reserve) or monthly; the "Ukraine, ФОП group 3" preset (5% single tax, 1% military
+      levy, ЄСВ at the year's amount: 1 902,34 ₴ in 2026, 2 100,12 ₴ from 2027), every value editable; the tax
+      category (*Taxes* by default).
+- [ ] The month's **Taxes** line on the Budget page: each percentage × the month's taxed income (in the plan's currency
+      at the day's NBU rate) + each fixed sum, with how it's made ("6% of 52 000 ₴ + ЄСВ 1 902 ₴"). Fixed sums count in
+      a month with no income too.
+- [ ] Before income comes in, the percentages count an optional **Expected taxed income** typed on the Taxes line
+      (shown only to people with taxes, copied by *Start from …*); once taxed income comes in, what came in. Empty: only
+      what came in.
+- [ ] The line can be changed by hand for the month, with *Back to the worked-out amount*.
+- [ ] It comes out of what's left of the month (as jar money, I-043) and counts as planned in the free money (I-051).
+- [ ] **Quarterly:** the month's tax goes into one *Taxes* jar (marked "Tax reserve", filled only by the app, money can
+      be taken out by hand). The payment is one or more expenses in the tax category paid from it (F-038's *From jar*);
+      it closes the quarter before its date (paid in January → October – December), changeable in the form. Every
+      payment from the reserve on that day draws from the quarter's money; at the day's end what's left of the quarter's
+      money is released as free money in that month. A payment bigger than the reserve takes all of it and the rest
+      counts against the paying month.
+- [ ] **Monthly:** the tax is the tax category's budget for the month; paying it is an expense against it.
+- [ ] Switching between the two takes effect from the next month; the reserve keeps what it holds until it's paid.
+- [ ] **Family:** a member's tax is planned in their month and in the family's; the family's Taxes line adds up the
+      members', each one's part shown; income on a Hidden account is left out (Q-017).
+- [ ] **Quick-add:** income into a taxed account or category shows "Tax 6%: 3 120 ₴" under the amount.
+- [ ] Reports unchanged: the payment is an expense in the tax category on its date.
 
-## Questions for the owner (Q-020, still open)
-| # | Question | Proposal |
+## Answers (owner, 2026-12-12, Q-020's last questions)
+| # | Question | Answer |
 |---|---|---|
-| 1 | The month's tax before income comes in. The month's budget can hold untaxed income, and "expected ФОП income" is specific to a few people | An optional **Expected taxed income** on the month's Taxes line, shown only to people with taxes, copied from last month by *Start from …* like the rest of the plan. Until income comes in the tax is worked out from it; after, from what came in. Empty: only from what came in |
-| 2 | Paying from the reserve empties it, but ЄСВ (by the 20th) and the 6% (about a month later) are paid on different dates | The reserve keeps each tax's part apart. A payment says what it pays (*ЄСВ*, *Single tax and levy*, or both), and only those parts are emptied |
-| 3 | Which quarter a payment closes | The quarter before the payment's date (paid in January → Q4), changeable in the form |
-| 4 | The family's Taxes line and privacy: a member's income on a Hidden account | Left out, as everywhere in the family (Q-017): no tax shown for it |
+| 1 | The month's tax before income comes in | An optional **Expected taxed income** on the month's Taxes line, shown only to people with taxes, copied by *Start from …*; empty: only from what came in |
+| 2 | ЄСВ and the 6% on different dates | One reserve: they're almost always paid the same day, as one transaction or two |
+| 3 | Which quarter a payment closes | The quarter before the payment's date: paid in January → October – December |
+| 4 | A member's income on a Hidden account in the family's Taxes line | Left out, as everywhere in the family (Q-017) |
 
 ## Tasks
-- [ ] Owner answers Q-020; acceptance criteria written; owner approves the description.
+- [x] Owner answers Q-020; acceptance criteria written (2026-12-12).
+- [ ] Owner approves the description.
 - [ ] References; 3 prototype stories in `frontend/src/prototypes/F-039-fop-taxes/`; final prototype; approval.
 - [ ] Backend: the Taxed marks on accounts and categories, the taxes settings with the Ukrainian preset and its yearly
       ЄСВ, the month's tax in a person's and the family's month, the reserve jar and its closing payment; migrations.

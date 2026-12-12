@@ -37,6 +37,7 @@ that is gone.
 | 2 | Does it replace I-048's "… after jars" figure? | Yes: I-048 dropped |
 | 3 | Where it shows | On the slip in place of the "isn't planned" line, and in the sticky header next to "left"; 3 variants in the design round |
 | 4 | Also in quick-add and the Transactions box? | No, only the Budget page |
+| 5 | A planned category that spent more than its budget: does the extra lower the free money? | Yes (owner agreed to Claude's reading of "spent over budget") |
 
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
