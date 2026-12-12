@@ -6,6 +6,7 @@ When a question is answered, move it to "Answered" with the answer and date, and
 
 | ID | Question | Proposal | Blocks |
 |----|----------|----------|--------|
+| Q-020 | Taxes of a ФОП (F-039): which income is taxed (ФОП accounts, Salary); rate and ЄСВ settings; paid monthly or quarterly (a tax reserve or a monthly expense); the month's tax before income comes in; ЄСВ without income; the family's plan | ФОП account and Taxed category marks; 6% and ЄСВ in Settings; a tax reserve jar paid from with F-038; from the month's budget, then the actual; ЄСВ always; personal only. Details in [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md#questions-for-the-owner-q-020) | F-039 |
 
 ## Answered
 
