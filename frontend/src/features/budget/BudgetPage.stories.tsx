@@ -240,7 +240,7 @@ export const OverPlanned: Story = {
   globals: desktop,
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByTestId('month-over-planned')).toHaveTextContent(
-      'Planned 1 500 ₴ more than the month’s budget.',
+      'Over-planned by 1 500 ₴.',
     );
   },
 };
@@ -279,7 +279,9 @@ export const DialogWarns: Story = {
     const field = within(dialog).getByRole('textbox');
     await userEvent.clear(field);
     await userEvent.type(field, '9000');
-    await expect(within(dialog).getByRole('status')).toHaveTextContent('You can still save.');
+    await expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'This makes Daily living 1 500 ₴ over budget.',
+    );
   },
 };
 

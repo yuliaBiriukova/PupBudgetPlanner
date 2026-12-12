@@ -57,7 +57,7 @@ const keptCurrencyOf =
       : (lines.groups.find((g) => g.id === overflow.groupId)?.currency ?? data.currency);
 
 /**
- * What goes over and by how much, in the page's words: in the currency the level's budget is kept in
+ * What goes over and by how much, in the owner's words (I-050): "This makes Daily living 1 500 ₴ over budget.", in the currency the level's budget is kept in
  * (`currencyOf`, I-042: a total in dollars says it in dollars), at today's NBU rate.
  */
 function useOverflowText(data: MonthBudgetData, currencyOf: (overflow: Overflow) => string) {
@@ -67,19 +67,11 @@ function useOverflowText(data: MonthBudgetData, currencyOf: (overflow: Overflow)
     const code = currencyOf(overflow);
     const rate = code === data.currency ? 1 : rateToday(code);
     const money = moneyIn(rate ? code : data.currency);
-    const at = (value: number) => money(Math.round(value / (rate ?? 1)));
-    return overflow.groupId == null
-      ? t(overflow.jars ? 'budget.dialog.overTotalJars' : 'budget.dialog.overTotal', {
-          inside: at(overflow.inside),
-          over: at(overflow.inside - overflow.budget),
-          budget: at(overflow.budget),
-        })
-      : t('budget.dialog.overGroup', {
-          inside: at(overflow.inside),
-          over: at(overflow.inside - overflow.budget),
-          group: overflow.name,
-          budget: at(overflow.budget),
-        });
+    const over = money(Math.round((overflow.inside - overflow.budget) / (rate ?? 1)));
+    return t('budget.dialog.overBudget', {
+      name: overflow.groupId == null ? monthName(data.month) : overflow.name,
+      over,
+    });
   };
 }
 

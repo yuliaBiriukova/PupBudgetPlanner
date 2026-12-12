@@ -194,7 +194,7 @@ test('jars are planned in the month within its total, and its saved money is spl
   let dialog = page.getByRole('dialog', { name: `Car in ${monthName}’s plan` });
   await dialog.getByLabel(`To set aside in ${monthName}`).fill('25000');
   await expect(dialog.getByRole('status')).toHaveText(
-    `${money(9_000)} over ${monthName}’s budget of ${money(30_000)} with the groups’ budgets. You can still save.`,
+    `This makes ${monthName} ${money(9_000)} over budget.`,
   );
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

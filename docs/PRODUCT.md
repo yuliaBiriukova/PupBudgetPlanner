@@ -127,8 +127,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     income minus expenses, is as in the report. Only what one of them saved can go into jars.
 12. **A plan may be bigger than its budget** (I-050, changes Q-013's rule). A category's budget may make its group's
     categories more than the group's own budget, and the groups and jars may add up to more than the month's budget; a
-    month's or group's budget may be lowered under what is planned in it. The dialog warns in orange ("… You can still
-    save.") and saves; the slip says in red "Planned 32 $ more than the month's budget".
+    month's or group's budget may be lowered under what is planned in it. The dialog warns in orange ("This makes
+    December 32 $ over budget.") and saves; the slip says in red "Over-planned by 32 $."
 
 ## Default categories
 

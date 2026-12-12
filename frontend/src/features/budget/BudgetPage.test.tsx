@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
-import { shiftMonth, thisMonth } from './budget';
+import { monthName, shiftMonth, thisMonth } from './budget';
 import {
   monthInDollars,
   monthWithNothingInGroups,
@@ -225,7 +225,7 @@ describe('the Budget page', () => {
     await user.type(field, '9000');
     // Said as it is typed, in orange, not as an error: the field isn't red
     expect(within(dialog).getByRole('status')).toHaveTextContent(
-      'Its categories add up to 23 500 ₴, 1 500 ₴ more than Daily living’s 22 000 ₴. You can still save.',
+      'This makes Daily living 1 500 ₴ over budget.',
     );
     expect(field).not.toHaveAttribute('aria-invalid', 'true');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -242,7 +242,7 @@ describe('the Budget page', () => {
     renderApp('/budget');
 
     expect(await screen.findByTestId('month-over-planned', {}, LOADED)).toHaveTextContent(
-      'Planned 1 500 ₴ more than the month’s budget.',
+      'Over-planned by 1 500 ₴.',
     );
     expect(screen.getByRole('region', { name: 'The month' })).not.toHaveTextContent(
       'isn’t planned in any group',
@@ -341,7 +341,7 @@ describe('the Budget page', () => {
     // $1 000 is 41 350 ₴: less than the 47 500 ₴ the groups take, said in dollars, and it still saves (I-050)
     expect(
       await within(dialog).findByText(
-        `The groups add up to ${shown(1_149, 'USD')}, ${shown(149, 'USD')} more than the month’s ${shown(1_000, 'USD')}. You can still save.`,
+        `This makes ${monthName(month)} ${shown(149, 'USD')} over budget.`,
       ),
     ).toBeInTheDocument();
 
@@ -541,7 +541,7 @@ describe('the reminder banner', () => {
     await user.type(field, '100');
     expect(dialog).toHaveTextContent('≈ 4 135 ₴ at today’s NBU rate');
     expect(within(dialog).getByRole('status')).toHaveTextContent(
-      /1 635 ₴ over \p{L}+’s budget of 50 000 ₴ with the groups’ budgets\. You can still save\./u,
+      /^This makes \p{L}+ 1 635 ₴ over budget\.$/u,
     );
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => {

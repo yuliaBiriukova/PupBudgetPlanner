@@ -137,7 +137,7 @@ test('a month starts from the last, and what an expense leaves shows in the form
   await expect(field).toHaveValue('3 000');
   await field.fill('12000');
   await expect(dialog.getByRole('status')).toHaveText(
-    `Its categories add up to ${money(12_000)}, ${money(2_000)} more than Daily living’s ${money(10_000)}. You can still save.`,
+    `This makes Daily living ${money(2_000)} over budget.`,
   );
   await field.fill('4000');
   await dialog.getByRole('button', { name: 'Save' }).click();
@@ -213,12 +213,12 @@ test('a budget can be removed, a new one added in a group, and a past month open
   // More than the month's total: a warning, and it saves (I-050); the slip then says by how much, in red
   await dialog.getByLabel(`Budget for ${monthName}`).fill('16000');
   await expect(dialog.getByRole('status')).toHaveText(
-    `The groups add up to ${money(16_000)}, ${money(1_000)} more than the month’s ${money(15_000)}. You can still save.`,
+    `This makes ${monthName} ${money(1_000)} over budget.`,
   );
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('month-over-planned')).toHaveText(
-    `Planned ${money(1_000)} more than the month’s budget.`,
+    `Over-planned by ${money(1_000)}.`,
   );
   // Lowered to 8 000: it fits again
   const food = page

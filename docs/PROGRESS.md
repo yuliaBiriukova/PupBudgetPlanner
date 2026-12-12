@@ -13,8 +13,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   offers for the family's jars.
 - [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md): a plan bigger than its budget saves.
   The API no longer refuses it (a person's or the family's), the budget, new budget and jar dialogs warn in orange as
-  the amount is typed ("… You can still save."), and the slip says "Planned 1 500 ₴ more than the month's budget." in
-  red. The server's level rules (`BudgetPlan.Overflows`, `WorseThan`, `BudgetOverflow`, the API's "add up to" texts)
+  the amount is typed ("This makes Daily living 1 500 ₴ over budget.", the wording the owner picked on the PR), and
+  the slip says "Over-planned by 1 500 ₴." in red. The server's level rules (`BudgetPlan.Overflows`, `WorseThan`, `BudgetOverflow`, the API's "add up to" texts)
   were removed with their tests. New colour token `--pup-color-warning-text` (light and dark); PRODUCT.md business rule
   12, F-033's rules and Q-013 say so.
 - Tests: `FamilyBudgetBuilderTests` (income, kept income, no rate, while in the family), `FamilyBudget.test.tsx`,

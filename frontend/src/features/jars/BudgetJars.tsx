@@ -178,8 +178,8 @@ export function JarsPlan({
 
 /**
  * A jar's line in the month's plan: how much to set aside this month, in the jar's currency (I-039). With a goal and a
- * date the pace is offered. The groups' budgets and the jars, a jar in another currency at today's NBU rate, may not be
- * bigger than the month's total (Q-015): Save is blocked with a red line.
+ * date the pace is offered. When the groups' budgets and the jars, a jar in another currency at today's NBU rate, come to
+ * more than the month's total, an orange line says by how much and Save still saves (I-050).
  */
 function PlanJarDialog({
   line,
@@ -337,11 +337,7 @@ function PlanJarDialog({
         {/* Over the month's budget warns and still saves (I-050) */}
         {issues.length > 0 && amount !== null && (
           <WarningText>
-            {t('jars.budget.over', {
-              over: money(inMonth(amount) - room),
-              month: name,
-              total: money(total),
-            })}
+            {t('jars.budget.over', { over: money(inMonth(amount) - room), month: name })}
           </WarningText>
         )}
         {pace !== null && pace > 0 && picked?.by && (

@@ -20,12 +20,12 @@ the group's budget. The page and the API both refuse.
 
 ## Acceptance criteria
 - [x] A category, group or jar line that makes the plan bigger than the month's budget saves; the dialog shows a warning
-      (orange, not red), "The groups and jars add up to $3 462, $32 more than the month's $3 430. You can still save."
+      (orange, not red), "This makes December 32 $ over budget." (wording picked by the owner on the PR, 2026-12-12)
 - [x] The same for a group's categories adding up to more than the group's own budget, and for lowering the month's or a
       group's budget under what's planned inside it.
 - [x] The API accepts these plans (no refusal) in a person's plan and the family's.
-- [x] The Budget page shows the plan is bigger than the budget: the slip's "isn't planned" line becomes "planned
-      $32 more than the month's budget" (with I-051, the free money goes below zero).
+- [x] The Budget page shows the plan is bigger than the budget: the slip's "isn't planned" line becomes "Over-planned
+      by 32 $." (with I-051, the free money goes below zero).
 - [x] Every other check stays (an amount above zero, a valid currency).
 
 ## Answers (owner, 2026-12-12: agreed to the proposals)
@@ -33,7 +33,7 @@ the group's budget. The page and the API both refuse.
 |---|---|---|
 | 1 | Also for a group's categories over the group's own budget? | Yes, the same warning |
 | 2 | Also for lowering the month's budget under the plan? | Yes |
-| 3 | How the page shows an over-planned month | The slip's line in red: "Planned 32 $ more than the month's budget" |
+| 3 | How the page shows an over-planned month | The slip's line in red: "Over-planned by 32 $." |
 
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
@@ -47,9 +47,12 @@ the group's budget. The page and the API both refuse.
   `WorseThan`, `BudgetOverflow`, `BudgetOutcome.Overflow` and the API's "… add up to …" texts are gone (nothing used
   them any more). A budget in a currency without a rate today is still refused, and so is removing the month's budget.
 - Dialogs (budget, new budget, jar plan): the overflow is said as the amount is typed, in orange with the warning
-  triangle (`WarningText`, a new `--pup-color-warning-text` token, light and dark), with "You can still save."; the
-  field isn't red and *Save* saves. The facts under them no longer say "The budget can't be smaller".
-- Slip: "Planned 1 000 ₴ more than the month's budget." in red in place of "… isn't planned in any group".
+  triangle (`WarningText`, a new `--pup-color-warning-text` token, light and dark): "This makes Daily living 1 500 ₴
+  over budget.", the month or the group by name, the overage in the level's currency. The field isn't red and *Save*
+  saves. The owner picked this wording on the PR (2026-12-12: option C of three, without "That's fine, it saves.";
+  the first build said "… add up to …, … more than … You can still save."). The facts under them no longer say "The
+  budget can't be smaller".
+- Slip: "Over-planned by 1 000 ₴." in red in place of "… isn't planned in any group".
   *How the … is planned* fills its bar with the parts when they add up to more than the budget (their shares stay of
   the budget).
 
