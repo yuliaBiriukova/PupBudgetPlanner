@@ -290,6 +290,19 @@ function Figures({
             />
           </>
         )}
+        {/* A plan bigger than the month's budget saves (I-050): the slip says by how much, in red */}
+        {lines.unplanned != null && lines.unplanned < 0 && (
+          <>
+            {' '}
+            <span className={classes.slipOver} data-testid="month-over-planned">
+              <Trans
+                i18nKey="budget.slip.overPlanned"
+                values={{ amount: money(-lines.unplanned) }}
+                components={{ b: <b /> }}
+              />
+            </span>
+          </>
+        )}
       </p>
       {ratesMissing && <p className={tx.caption}>{t('budget.ratesMissing')}</p>}
     </>

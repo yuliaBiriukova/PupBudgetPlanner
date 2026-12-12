@@ -216,7 +216,16 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     });
   });
 
-  it('puts the family’s saved money into the family’s jars, what’s left of its budget only (I-043)', async () => {
+  it('shows the family’s income so far against its budget (B-033)', async () => {
+    useFamilyBudget((asked) => familyMonth(asked));
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-income', {}, LOADED)).toHaveTextContent(
+      'Income so far: 41 000 ₴ of 60 000 ₴',
+    );
+  });
+
+  it('puts the family’s saved money into the family’s jars, either way (I-043, B-033)', async () => {
     useFamilyBudget((asked) => familyMonth(asked));
     const posted: unknown[] = [];
     server.use(
@@ -232,14 +241,16 @@ describe('the family’s plan on the Budget page (F-036)', () => {
 
     const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
     const saved = within(jars).getByRole('region', { name: 'Saved money' });
-    // 60 000 − 33 100 left of the family's budget; no income, so no income minus expenses
+    // 60 000 − 33 100 left of the family's budget; 41 000 − 33 100 income minus expenses (B-033)
     expect(saved).toHaveTextContent('26 900 ₴left of the budgets');
-    expect(saved).not.toHaveTextContent('income minus expenses');
+    expect(saved).toHaveTextContent('7 900 ₴income minus expenses');
     await user.click(within(saved).getByRole('button', { name: 'Put into jars' }));
     const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
     const ways = within(dialog).getAllByRole('radio');
-    expect(ways).toHaveLength(1);
+    expect(ways).toHaveLength(2);
     expect(ways[0]).toHaveTextContent('26 900 ₴left of the budgets');
+    expect(ways[1]).toHaveTextContent('7 900 ₴income minus expenses');
+    await user.click(within(dialog).getByRole('radio', { name: /income minus expenses/ }));
     // Only the family's jars
     expect(
       within(dialog)
@@ -253,7 +264,7 @@ describe('the family’s plan on the Budget page (F-036)', () => {
       expect(posted).toEqual([
         {
           month,
-          way: 'LeftOfBudgets',
+          way: 'Net',
           parts: [
             {
               jarId: expect.any(String) as unknown,

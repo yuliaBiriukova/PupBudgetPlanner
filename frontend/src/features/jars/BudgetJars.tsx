@@ -29,7 +29,7 @@ import {
   type BudgetJar,
   type MonthBudgetData,
 } from '../budget/budgetApi';
-import { Bar } from '../budget/parts';
+import { Bar, WarningText } from '../budget/parts';
 import { usePlanScope } from '../budget/scope';
 import { JarIcon } from './JarParts';
 import { monthYear } from './jarTexts';
@@ -178,8 +178,8 @@ export function JarsPlan({
 
 /**
  * A jar's line in the month's plan: how much to set aside this month, in the jar's currency (I-039). With a goal and a
- * date the pace is offered. The groups' budgets and the jars, a jar in another currency at today's NBU rate, may not be
- * bigger than the month's total (Q-015): Save is blocked with a red line.
+ * date the pace is offered. When the groups' budgets and the jars, a jar in another currency at today's NBU rate, come to
+ * more than the month's total, an orange line says by how much and Save still saves (I-050).
  */
 function PlanJarDialog({
   line,
@@ -283,7 +283,7 @@ function PlanJarDialog({
             loading={save.isPending && save.variables.amount !== null}
             onClick={() => {
               setTried(true);
-              if (amount === null || amount <= 0 || issues.length > 0) return;
+              if (amount === null || amount <= 0) return;
               submit(amount);
             }}
           >
@@ -330,18 +330,16 @@ function PlanJarDialog({
           }
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           error={
-            tried && (amount === null || amount <= 0)
-              ? t('jars.budget.typeAmount')
-              : tried && issues.length > 0 && amount !== null
-                ? t('jars.budget.over', {
-                    over: money(inMonth(amount) - room),
-                    month: name,
-                    total: money(total),
-                  })
-                : undefined
+            tried && (amount === null || amount <= 0) ? t('jars.budget.typeAmount') : undefined
           }
           data-autofocus
         />
+        {/* Over the month's budget warns and still saves (I-050) */}
+        {issues.length > 0 && amount !== null && (
+          <WarningText>
+            {t('jars.budget.over', { over: money(inMonth(amount) - room), month: name })}
+          </WarningText>
+        )}
         {pace !== null && pace > 0 && picked?.by && (
           <Button
             variant="quiet"
@@ -372,7 +370,7 @@ function PlanJarDialog({
 /**
  * The month's saved money at the end of the Jars card (owner, 2026-11-17): its two ways side by side and Put into jars.
  * A month that is over says what was saved (also what the reminder on the 1st offers); this month what is saved so far.
- * The family's month (I-043, `family`) has no income: only what's left of its budget, into the family's jars.
+ * The family's month (I-043, `family`) the same two ways, its members' income (B-033), into the family's jars only.
  */
 function SavedCard({
   data,
@@ -392,9 +390,7 @@ function SavedCard({
   const jarsIn = jars.filter(
     (jar) => rateOf(data, jar.currency) !== null && (!family || jar.family !== null),
   );
-  const savedSomething =
-    (family ? data.saved.leftOfBudgets : Math.max(data.saved.leftOfBudgets, data.saved.net)) >
-    data.saved.intoJars;
+  const savedSomething = Math.max(data.saved.leftOfBudgets, data.saved.net) > data.saved.intoJars;
   return (
     <section className={classes.saved} aria-label={t('jars.saved.label')}>
       <h2 className={classes.savedTitle}>
@@ -406,12 +402,10 @@ function SavedCard({
           <strong className={classes.num}>{money(data.saved.leftOfBudgets)}</strong>
           <span>{t('jars.saved.leftOfBudgets')}</span>
         </div>
-        {!family && (
-          <div className={classes.savedWay}>
-            <strong className={classes.num}>{money(data.saved.net)}</strong>
-            <span>{t('jars.saved.net')}</span>
-          </div>
-        )}
+        <div className={classes.savedWay}>
+          <strong className={classes.num}>{money(data.saved.net)}</strong>
+          <span>{t('jars.saved.net')}</span>
+        </div>
       </div>
       {data.saved.intoJars > 0 && (
         <p className={classes.savedText}>
@@ -421,13 +415,7 @@ function SavedCard({
       {jarsIn.length > 0 && !savedSomething && (
         <p className={classes.savedText}>
           {/* What was saved went into jars already (I-043), or nothing was */}
-          {t(
-            data.saved.intoJars > 0
-              ? 'jars.saved.nothingMore'
-              : family
-                ? 'jars.saved.nothingFamily'
-                : 'jars.saved.nothing',
-          )}
+          {t(data.saved.intoJars > 0 ? 'jars.saved.nothingMore' : 'jars.saved.nothing')}
         </p>
       )}
       {jarsIn.length > 0 && savedSomething && (
@@ -459,7 +447,7 @@ function SavedCard({
  * Split the saved money across jars: which amount (left of the budgets, or income minus expenses), then an amount per
  * jar typed or filled by this month's plan, each from an account (the most free money first); what isn't given out
  * stays free. Together the amounts may not be more than the saved money not given out before (the month's jar money,
- * I-043). The family's (`family`): only what's left of its budget.
+ * I-043). The family's (`family`) the same, into the family's jars (B-033).
  */
 function SplitDialog({
   data,
@@ -479,9 +467,7 @@ function SplitDialog({
   // A way that saved nothing (spent more than came in) can't be picked: no negative money goes into jars (owner's
   // review of PR #116)
   const [way, setWay] = useState<SavedMoneyWay>(
-    family ||
-      data.saved.leftOfBudgets > data.saved.intoJars ||
-      data.saved.net <= data.saved.intoJars
+    data.saved.leftOfBudgets > data.saved.intoJars || data.saved.net <= data.saved.intoJars
       ? 'LeftOfBudgets'
       : 'Net',
   );
@@ -610,7 +596,7 @@ function SplitDialog({
             {(
               [
                 ['LeftOfBudgets', data.saved.leftOfBudgets, t('jars.saved.leftOfBudgets')],
-                ...(family ? [] : [['Net', data.saved.net, t('jars.saved.net')] as const]),
+                ['Net', data.saved.net, t('jars.saved.net')],
               ] as const
             ).map(([value, amount, label]) => (
               <UnstyledButton

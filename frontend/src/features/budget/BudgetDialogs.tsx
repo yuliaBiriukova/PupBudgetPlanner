@@ -36,7 +36,7 @@ import {
   type MonthBudgetData,
 } from './budgetApi';
 import classes from './Budget.module.css';
-import { IssueText } from './parts';
+import { IssueText, WarningText } from './parts';
 import { usePlanScope } from './scope';
 
 const bold = { b: <b /> };
@@ -57,7 +57,7 @@ const keptCurrencyOf =
       : (lines.groups.find((g) => g.id === overflow.groupId)?.currency ?? data.currency);
 
 /**
- * What goes over and by how much, in the page's words: in the currency the level's budget is kept in
+ * What goes over and by how much, in the owner's words (I-050): "This makes Daily living 1 500 ₴ over budget.", in the currency the level's budget is kept in
  * (`currencyOf`, I-042: a total in dollars says it in dollars), at today's NBU rate.
  */
 function useOverflowText(data: MonthBudgetData, currencyOf: (overflow: Overflow) => string) {
@@ -67,19 +67,11 @@ function useOverflowText(data: MonthBudgetData, currencyOf: (overflow: Overflow)
     const code = currencyOf(overflow);
     const rate = code === data.currency ? 1 : rateToday(code);
     const money = moneyIn(rate ? code : data.currency);
-    const at = (value: number) => money(Math.round(value / (rate ?? 1)));
-    return overflow.groupId == null
-      ? t(overflow.jars ? 'budget.dialog.overTotalJars' : 'budget.dialog.overTotal', {
-          inside: at(overflow.inside),
-          over: at(overflow.inside - overflow.budget),
-          budget: at(overflow.budget),
-        })
-      : t('budget.dialog.overGroup', {
-          inside: at(overflow.inside),
-          over: at(overflow.inside - overflow.budget),
-          group: overflow.name,
-          budget: at(overflow.budget),
-        });
+    const over = money(Math.round((overflow.inside - overflow.budget) / (rate ?? 1)));
+    return t('budget.dialog.overBudget', {
+      name: overflow.groupId == null ? monthName(data.month) : overflow.name,
+      over,
+    });
   };
 }
 
@@ -169,9 +161,9 @@ function BudgetAmount({
 }
 
 /**
- * One budget's dialog (a sheet on the phone): its amount, what it sits in and what's inside it. Save is blocked with a
- * red line while the amount doesn't fit; Remove budget takes it away. A category's budget (I-041), a group's and the
- * total (I-042) can be in another currency.
+ * One budget's dialog (a sheet on the phone): its amount, what it sits in and what's inside it. An amount that doesn't
+ * fit warns in orange as it is typed and still saves (I-050); Remove budget takes it away. A category's budget
+ * (I-041), a group's and the total (I-042) can be in another currency.
  */
 export function EditBudgetDialog({
   target,
@@ -279,7 +271,7 @@ export function EditBudgetDialog({
             loading={save.isPending && save.variables.amount != null}
             onClick={() => {
               setTried(true);
-              if (missing || issues.length > 0 || (noRate && value != null)) return;
+              if (missing || (noRate && value != null)) return;
               submit(value);
             }}
           >
@@ -304,7 +296,7 @@ export function EditBudgetDialog({
                 ? t('budget.dialog.insidePlaceholder', { amount: budgetText(group.inside) })
                 : t('budget.dialog.noBudget')
           }
-          error={(tried && (missing || issues.length > 0)) || undefined}
+          error={(tried && missing) || undefined}
           autoFocus
         />
       ) : (
@@ -318,7 +310,6 @@ export function EditBudgetDialog({
           inputMode="numeric"
           rightSection={currencySign(data.currency)}
           className={classes.amountInput}
-          error={(tried && issues.length > 0) || undefined}
           data-autofocus
         />
       )}
@@ -330,10 +321,9 @@ export function EditBudgetDialog({
           <p className={classes.totalHint}>{t('budget.dialog.totalHint', { context })}</p>
         )
       )}
-      {tried &&
-        issues.map((issue) => (
-          <IssueText key={issue.groupId ?? 'total'}>{overflowText(issue)}</IssueText>
-        ))}
+      {issues.map((issue) => (
+        <WarningText key={issue.groupId ?? 'total'}>{overflowText(issue)}</WarningText>
+      ))}
       <SaveError error={save.error} />
       <ul className={classes.facts}>
         <li>
@@ -390,8 +380,8 @@ export function EditBudgetDialog({
 
 /**
  * "Budget for another … category": the group's categories without a budget as pills, the budget under them, and how
- * much still fits in the group. Save asks for a category first and is blocked, as in the other dialogs, while the
- * amount doesn't fit.
+ * much still fits in the group. Save asks for a category first; an amount that doesn't fit warns, as in the other
+ * dialogs, and still saves (I-050).
  */
 export function NewBudgetDialog({
   groupId,
@@ -443,7 +433,7 @@ export function NewBudgetDialog({
             loading={save.isPending}
             onClick={() => {
               setTried(true);
-              if (!picked || value == null || issues.length > 0 || rate == null) return;
+              if (!picked || value == null || rate == null) return;
               save.mutate(
                 {
                   target: { kind: 'category', id: picked },
@@ -494,16 +484,15 @@ export function NewBudgetDialog({
           currency={currency}
           onCurrency={setCurrency}
           rate={rate}
-          error={(tried && (issues.length > 0 || (picked != null && value == null))) || undefined}
+          error={(tried && picked != null && value == null) || undefined}
         />
       </div>
       {tried && picked != null && value == null && (
         <IssueText>{t('budget.dialog.typeBudget')}</IssueText>
       )}
-      {tried &&
-        issues.map((issue) => (
-          <IssueText key={issue.groupId ?? 'total'}>{overflowText(issue)}</IssueText>
-        ))}
+      {issues.map((issue) => (
+        <WarningText key={issue.groupId ?? 'total'}>{overflowText(issue)}</WarningText>
+      ))}
       <SaveError error={save.error} />
       <ul className={classes.facts}>
         {category && (

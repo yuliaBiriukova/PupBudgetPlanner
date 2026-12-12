@@ -168,7 +168,22 @@ test('the family’s month counts the money put into its jars, and its saved mon
       toJarId: null,
     });
 
-    // Olena looks at the family's money: 17 000 left, 3 000 of it into jars
+    // Andriy's salary of 9 000 is the family's income too (B-033)
+    const categories = (await (await andriyApi.get('/api/categories')).json()) as {
+      groups: { categories: { id: string; name: string }[] }[];
+    };
+    await send(andriyApi, 'post', '/api/transactions', {
+      type: 'Income',
+      date: today,
+      note: null,
+      accountId: andriysWallet,
+      categoryId: categories.groups
+        .flatMap((group) => group.categories)
+        .find((category) => category.name === 'Salary')?.id,
+      amount: 9_000,
+    });
+
+    // Olena looks at the family's money: 17 000 left, 3 000 of it into jars, 9 000 came in
     await page.goto('/budget');
     await page.getByRole('button', { name: new RegExp(en.whose.lens) }).click();
     await page.getByRole('button', { name: /^.?.?Family/ }).click();
@@ -176,12 +191,16 @@ test('the family’s month counts the money put into its jars, and its saved mon
     const left = page.getByTestId('month-left');
     await expect(left).toHaveText(money(17_000));
     await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(3_000)} into jars`);
+    await expect(page.getByTestId('month-income')).toHaveText(
+      `Income so far: ${money(9_000)} of ${money(20_000)}`,
+    );
 
-    // The family's saved money: what's left of its budget, no income − expenses; 5 000 of it into the Sofa
+    // The family's saved money both ways: what's left of its budget, and income − expenses (B-033); 5 000 of it into
+    // the Sofa
     const saved = page.getByRole('region', { name: 'Saved money' });
     await expect(saved).toContainText(`${money(20_000)}left of the budgets`);
+    await expect(saved).toContainText(`${money(9_000)}income minus expenses`);
     await expect(saved).toContainText(`${money(3_000)} of it is in jars already.`);
-    await expect(saved).not.toContainText('income minus expenses');
     await saved.getByRole('button', { name: 'Put into jars' }).click();
     const dialog = page.getByRole('dialog', { name: /saved money into jars$/ });
     await dialog.getByLabel('Into Sofa').fill('5000');

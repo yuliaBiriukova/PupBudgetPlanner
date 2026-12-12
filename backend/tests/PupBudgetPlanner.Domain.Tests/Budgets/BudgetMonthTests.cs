@@ -71,13 +71,10 @@ public sealed class BudgetMonthTests
 
         month.Jars.Single(line => line.JarId == pillow).Amount.Should().Be(100);
         month.PlanAt("UAH", rates).Jars.Should().Equal(new Dictionary<Guid, decimal> { [car] = 1_000, [pillow] = 4_135 });
-        month.PlanAt("UAH", rates).Overflows([new BudgetGroupShape(Group, [])]).Should().BeEmpty();
 
-        // $100 more is 4 135 more: the groups and jars then go over the total by 3 270
-        var before = month.PlanAt("UAH", rates);
+        // $100 more is 4 135 more
         month.SetJar(pillow, 200);
-        month.PlanAt("UAH", rates).WorseThan(before, [new BudgetGroupShape(Group, [])])
-            .Should().Be(new BudgetOverflow(null, 14_270, 11_000, 9_270));
+        month.PlanAt("UAH", rates).Jars[pillow].Should().Be(8_270);
     }
 
     [Fact]
@@ -172,35 +169,5 @@ public sealed class BudgetMonthTests
 
         month.Total.Should().BeNull();
         month.TotalCurrency.Should().BeNull();
-    }
-
-    [Fact]
-    public void A_total_in_dollars_going_over_says_it_in_dollars()
-    {
-        var month = BudgetMonth.Start(Person, new DateOnly(2026, 12, 1), Now);
-        month.SetTotal(2_000, "USD");
-        var rates = new Dictionary<string, decimal> { ["USD"] = 40m };
-        var shape = new BudgetGroupShape(Group, []);
-        var before = month.PlanAt("UAH", null, rates);
-
-        month.SetGroup(Group, 84_000, "UAH");
-
-        month.PlanAt("UAH", null, rates).WorseThan(before, [shape])
-            .Should().Be(new BudgetOverflow(null, 2_100, 2_000, 0, "USD"));
-    }
-
-    [Fact]
-    public void A_groups_budget_in_dollars_going_over_says_it_in_dollars()
-    {
-        var month = BudgetMonth.Start(Person, new DateOnly(2026, 12, 1), Now);
-        month.SetGroup(Group, 100, "USD");
-        var rates = new Dictionary<string, decimal> { ["USD"] = 40m };
-        var shape = new BudgetGroupShape(Group, [Category]);
-        var before = month.PlanAt("UAH", null, rates);
-
-        month.SetCategory(Category, 6_000, "UAH");
-
-        month.PlanAt("UAH", null, rates).WorseThan(before, [shape])
-            .Should().Be(new BudgetOverflow(Group, 150, 100, 0, "USD"));
     }
 }

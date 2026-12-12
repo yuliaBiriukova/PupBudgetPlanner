@@ -286,8 +286,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
 
     /// <summary>
     /// Changes one line of the month's plan; only the month's budget (<paramref name="startsMonth"/>) plans a month not
-    /// planned yet, any other line is refused there (I-044). Refused when it makes a
-    /// level hold more than it may (F-033). Jars (I-039) and the total's, groups' and categories' budgets (I-041, I-042)
+    /// planned yet, any other line is refused there (I-044). A line
+    /// may make a level hold more than it does (I-050): the page warns. Jars (I-039) and the total's, groups' and categories' budgets (I-041, I-042)
     /// in other currencies count at today's NBU rate, in the report currency; planning one without a rate today is
     /// refused (<paramref name="lineCurrency"/>: the currency the budget is set in).
     /// </summary>
@@ -329,7 +329,6 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             plan.LineCurrencies.Append(lineCurrency).OfType<string>(),
             currency,
             cancellationToken);
-        var before = plan.PlanAt(currency, jarRates.ForRules, lineRates);
         change(plan);
         if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
         {
@@ -339,11 +338,6 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         if (lineCurrency is not null && !lineRates.ContainsKey(lineCurrency))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
-        }
-
-        if (plan.PlanAt(currency, jarRates.ForRules, lineRates).WorseThan(before, shapes) is { } overflow)
-        {
-            return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

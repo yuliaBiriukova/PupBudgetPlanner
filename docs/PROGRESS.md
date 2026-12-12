@@ -2,6 +2,32 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-12 (B-033, I-050)
+
+**Done**
+- Both on one branch, `bugfix/B-033-I-050-family-income-over-plan`, one after the other, as the owner asked (approved
+  2026-12-12: "do B-033 and I-050 on one branch one after another").
+- [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md): the family's month counts its
+  members' income while in the family, less what is on a Hidden account or in a private category or group, as its
+  spending. "Income so far" shows it, and the family's saved money has "income − expenses" again, which *Put into jars*
+  offers for the family's jars.
+- [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md): a plan bigger than its budget saves.
+  The API no longer refuses it (a person's or the family's), the budget, new budget and jar dialogs warn in orange as
+  the amount is typed ("This makes Daily living 1 500 ₴ over budget.", the wording the owner picked on the PR), and
+  the slip says "Over-planned by 1 500 ₴." in red. The server's level rules (`BudgetPlan.Overflows`, `WorseThan`, `BudgetOverflow`, the API's "add up to" texts)
+  were removed with their tests. New colour token `--pup-color-warning-text` (light and dark); PRODUCT.md business rule
+  12, F-033's rules and Q-013 say so.
+- Tests: `FamilyBudgetBuilderTests` (income, kept income, no rate, while in the family), `FamilyBudget.test.tsx`,
+  `BudgetPage.test.tsx` (warnings that save, the slip's red line), E2E `budget.spec.ts`, `jars.spec.ts`,
+  `family-jars.spec.ts` (3 runs in a row each). Stories `OverPlanned` and `DialogWarns` (was `DialogBlocked`).
+  Screenshots of the Budget page, the slip, the budget dialog's warning, the family's slip and saved money at 375 and
+  1440 px, light and dark, looked at.
+- Test data: the E2E runs made `e2e-…@example.com` people, `E2E …` families and invite links on the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-047 – I-049, I-051, F-039 (I-051 builds on I-050's "over the budget"); F-038's design round.
+
 ## 2026-12-12 (plan: I-047 – I-051, F-039, B-033)
 
 **Done**

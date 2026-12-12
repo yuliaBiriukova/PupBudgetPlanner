@@ -61,11 +61,12 @@ Asked by the owner on 2026-11-16 as the new M7 (in place of Quality); it was "bu
 - "Left" shows on a **Budget page**, **when adding an expense** and **on the Transactions page**.
 - A **reminder on the 1st**: an **in-app banner** and a **phone push notification**.
 - **Group budgets too** (owner, 2026-11-16, changing Q-013 point 1): a group and its categories can both have
-  budgets. A group's budget may not be smaller than the sum of its categories' budgets (saving is blocked). In the
+  budgets. A group's budget may not be smaller than the sum of its categories' budgets (saving is blocked; since
+  I-050, 2026-12-12, it warns and saves). In the
   quick-add form a category shows only its own "left"; the group's "left" shows for categories without a budget of
   their own.
 - **A total for the month** (owner, 2026-11-16): the sum of the budgets below it may not be bigger than the month's
-  total (saving is blocked).
+  total (saving is blocked; since I-050, 2026-12-12, it warns and saves).
 
 ### Q-013 (owner accepted Claude's proposals as they were, 2026-11-16)
 

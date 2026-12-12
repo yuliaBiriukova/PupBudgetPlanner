@@ -189,14 +189,13 @@ test('jars are planned in the month within its total, and its saved money is spl
   const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(9_000));
 
-  // More than the month's total: refused with what goes over
+  // More than the month's total: a warning as it is typed, the save would go through (I-050)
   await car.click();
   let dialog = page.getByRole('dialog', { name: `Car in ${monthName}’s plan` });
   await dialog.getByLabel(`To set aside in ${monthName}`).fill('25000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(
-    dialog.getByText(`${money(9_000)} over ${monthName}’s budget of ${money(30_000)}`),
-  ).toBeVisible();
+  await expect(dialog.getByRole('status')).toHaveText(
+    `This makes ${monthName} ${money(9_000)} over budget.`,
+  );
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 

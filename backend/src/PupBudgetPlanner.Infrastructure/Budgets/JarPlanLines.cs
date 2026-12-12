@@ -7,22 +7,13 @@ using PupBudgetPlanner.Infrastructure.Persistence;
 namespace PupBudgetPlanner.Infrastructure.Budgets;
 
 /// <param name="ByCurrency">Units of the month's currency for one of each other currency.</param>
-/// <param name="ByJar">The same by jar; for the total's rule.</param>
 /// <param name="Missing">Jars in a currency without a rate today.</param>
 internal sealed record JarRates(
     IReadOnlyDictionary<string, decimal> ByCurrency,
-    IReadOnlyDictionary<Guid, decimal> ByJar,
     IReadOnlySet<Guid> Missing)
 {
     public static JarRates None { get; } =
-        new(new Dictionary<string, decimal>(), new Dictionary<Guid, decimal>(), new HashSet<Guid>());
-
-    /// <summary>
-    /// For the total's rule: a jar without a rate counts as nothing both before and after a change, so it neither
-    /// blocks other lines nor slips in (planning it is refused, <see cref="BudgetOutcome.NoRate"/>).
-    /// </summary>
-    public IReadOnlyDictionary<Guid, decimal> ForRules =>
-        ByJar.Concat(Missing.Select(id => KeyValuePair.Create(id, 0m))).ToDictionary();
+        new(new Dictionary<string, decimal>(), new HashSet<Guid>());
 }
 
 /// <summary>One jar's line of a month's plan, a person's (F-034) or the family's (F-037).</summary>
@@ -33,7 +24,7 @@ internal static class JarPlanLines
 {
     /// <summary>
     /// Today's NBU rates for <paramref name="jars"/> in other currencies than <paramref name="currency"/> (I-039): units of
-    /// it for one of each, by currency and by jar; a jar whose currency has no rate is in <see cref="JarRates.Missing"/>.
+    /// it for one of each currency; a jar whose currency has no rate is in <see cref="JarRates.Missing"/>.
     /// </summary>
     public static async Task<JarRates> RatesAsync(
         IExchangeRateService rates,
@@ -60,8 +51,6 @@ internal static class JarPlanLines
 
         return new JarRates(
             byCurrency,
-            others.Where(jar => byCurrency.ContainsKey(jar.Currency))
-                .ToDictionary(jar => jar.Id, jar => byCurrency[jar.Currency]),
             others.Where(jar => !byCurrency.ContainsKey(jar.Currency)).Select(jar => jar.Id).ToHashSet());
     }
 

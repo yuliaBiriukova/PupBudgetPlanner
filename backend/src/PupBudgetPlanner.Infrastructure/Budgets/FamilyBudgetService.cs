@@ -46,13 +46,16 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         var links = context.Groups.SelectMany(group => group.Categories).Select(category => category.FamilyLink!.Value)
             .ToList();
 
-        // Everyone in the family, from the day they joined
+        // Everyone in the family, from the day they joined; their income too, by the same rules (B-033)
         var spending = new List<FamilySpending>();
+        var income = new List<FamilyIncome>();
         foreach (var member in family.Members)
         {
             var stay = new FamilyStay(Kyiv.DateOf(member.JoinedAt), null);
             spending.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await MemberSpendingAsync(member.UserId, month, last, links, cancellationToken)));
+            income.AddRange(FamilyBudgetBuilder.WhileIn(
+                stay, await IncomeAsync(member.UserId, month, last, cancellationToken)));
         }
 
         // And those who left, until the day they left (Q-017 point 6)
@@ -70,6 +73,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
             spending.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await DepartedSpendingAsync(departure, month, last, links, cancellationToken)));
+            income.AddRange(FamilyBudgetBuilder.WhileIn(
+                stay, await IncomeAsync(departure.UserId, month, last, cancellationToken)));
         }
 
         // The days with money in another currency, or, when a budget is kept in another one (I-041, I-042), spent in a
@@ -80,6 +85,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                      .Where(row => !row.Kept && (row.Currency != context.Currency ||
                                                  foreign.Any(code => code != row.Currency)))
                      .Select(row => row.Date)
+                     .Concat(income.Where(row => !row.Kept && row.Currency != context.Currency).Select(row => row.Date))
                      .Distinct())
         {
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
@@ -110,7 +116,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             lineRates,
             jars,
             jarRates.ByCurrency,
-            intoJars);
+            intoJars,
+            income);
 
         // The budget Start from … copies (I-044), as the page says it
         if (startFrom is not { } from)
@@ -236,6 +243,34 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         return rows
             .Select(row => new FamilySpending(
                 userId, row.Key.Date, row.Key.Currency, row.Key.Link, row.Amount, row.Key.Kept))
+            .ToList();
+    }
+
+    /// <summary>
+    /// A member's (or someone who left) income from <paramref name="first"/> to <paramref name="until"/> in any category
+    /// (B-033); kept when on a Hidden account or in a private category or group, as their spending is.
+    /// </summary>
+    private async Task<List<FamilyIncome>> IncomeAsync(
+        Guid userId, DateOnly first, DateOnly until, CancellationToken cancellationToken)
+    {
+        var rows = await (
+                from transaction in dbContext.Transactions.AsNoTracking()
+                where transaction.UserId == userId && transaction.Type == TransactionType.Income &&
+                      transaction.Date >= first && transaction.Date <= until
+                join category in dbContext.Categories on transaction.CategoryId equals category.Id
+                join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
+                join account in dbContext.Accounts on transaction.AccountId equals account.Id
+                group transaction by new
+                {
+                    transaction.Date,
+                    account.Currency,
+                    Kept = account.FamilySees == AccountShare.Hidden || category.IsPrivate || categoryGroup.IsPrivate,
+                }
+                into same
+                select new { same.Key, Amount = same.Sum(t => t.Amount) })
+            .ToListAsync(cancellationToken);
+        return rows
+            .Select(row => new FamilyIncome(userId, row.Key.Date, row.Key.Currency, row.Amount, row.Key.Kept))
             .ToList();
     }
 
@@ -418,8 +453,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
     /// <summary>
     /// Changes one line of the family's month; only the month's budget (<paramref name="startsMonth"/>) plans a month not
-    /// planned yet, any other line is refused there (I-044). Refused when it makes a level hold
-    /// more than it may (F-033's rules, by links). <paramref name="changeOf"/> gives the change for the member's Family
+    /// planned yet, any other line is refused there (I-044). A line may make a level hold more
+    /// than it does (I-050): the page warns. <paramref name="changeOf"/> gives the change for the member's Family
     /// groups, none when the group or category isn't one of them. The total's, groups' and categories' budgets in other
     /// currencies count at today's NBU rate (I-041, I-042); setting one in <paramref name="lineCurrency"/> without a rate
     /// today is refused.
@@ -471,16 +506,10 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
         // The family's jars in other currencies at today's rate (F-037, as I-039 for a person's)
         var jarRates = await JarRatesAsync(context.Family.Id, context.Currency, cancellationToken);
-        var before = plan.PlanAt(context.Currency, lineRates, jarRates.ForRules);
         change(plan);
         if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
-        }
-
-        if (plan.PlanAt(context.Currency, lineRates, jarRates.ForRules).WorseThan(before, context.Shapes) is { } overflow)
-        {
-            return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

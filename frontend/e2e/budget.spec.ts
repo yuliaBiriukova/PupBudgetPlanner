@@ -130,15 +130,14 @@ test('a month starts from the last, and what an expense leaves shows in the form
   await expect(eatingOut).toContainText(`${money(500)} of ${money(3_000)}`);
   await expect(page.getByTestId('month-left')).toHaveText(money(19_500));
 
-  // A budget that doesn't fit its group: Save is blocked with what goes over
+  // A budget that doesn't fit its group warns as it is typed, and could still be saved (I-050)
   await eatingOut.click();
   dialog = page.getByRole('dialog', { name: 'Eating out' });
   const field = dialog.getByLabel(`Budget for ${monthName}`);
   await expect(field).toHaveValue('3 000');
   await field.fill('12000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText(
-    `Its categories add up to ${money(12_000)}, ${money(2_000)} more than Daily living’s ${money(10_000)}.`,
+  await expect(dialog.getByRole('status')).toHaveText(
+    `This makes Daily living ${money(2_000)} over budget.`,
   );
   await field.fill('4000');
   await dialog.getByRole('button', { name: 'Save' }).click();
@@ -211,19 +210,26 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByText('Pick a category.')).toBeVisible();
   await dialog.getByRole('radio', { name: 'Food' }).click();
-  // More than the month's total: refused
+  // More than the month's total: a warning, and it saves (I-050); the slip then says by how much, in red
   await dialog.getByLabel(`Budget for ${monthName}`).fill('16000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByRole('alert')).toContainText(
-    `The groups add up to ${money(16_000)}, ${money(1_000)} more than the month’s ${money(15_000)}.`,
+  await expect(dialog.getByRole('status')).toHaveText(
+    `This makes ${monthName} ${money(1_000)} over budget.`,
   );
-  await dialog.getByLabel(`Budget for ${monthName}`).fill('8000');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('month-over-planned')).toHaveText(
+    `Over-planned by ${money(1_000)}.`,
+  );
+  // Lowered to 8 000: it fits again
   const food = page
     .getByRole('region', { name: 'Daily living' })
     .getByTestId('budget-row')
     .filter({ hasText: 'Food' });
+  await food.click();
+  dialog = page.getByRole('dialog', { name: 'Food' });
+  await dialog.getByLabel(`Budget for ${monthName}`).fill('8000');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
   await expect(food).toContainText(`${money(8_000)} left`);
   // Under the month: Food takes 8 000 of the 15 000, named with its group, as Daily living has no budget of its own
   // (owner's review of PR #139, I-046); the rest is in no group
@@ -512,7 +518,10 @@ test('the month is planned in dollars, and changing the report currency leaves t
   await expect(slip).not.toContainText('≈');
 });
 
-test('the API keeps each level within the one above it', async ({ request, isMobile }) => {
+test('the API plans each level, also over the one above it (I-050)', async ({
+  request,
+  isMobile,
+}) => {
   test.skip(isMobile, 'The API is the same on the phone');
   const ids = await plannedLastMonth(request, 'budget-api');
 
@@ -538,32 +547,29 @@ test('the API keeps each level within the one above it', async ({ request, isMob
   expect(planned.total).toBe(20_000);
   expect(planned.groups.find((g) => g.id === ids.dailyLiving)?.budget).toBe(10_000);
 
-  // Categories over their group, the group below its categories, the groups over the total: refused with what goes over
-  const food = await send(request, 'put', `/api/budget/categories/${ids.food}`, {
-    month,
-    amount: 8_000,
-  });
-  expect(food.status()).toBe(400);
-  expect(((await food.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
-    "Its categories add up to 11,000, 1,000 more than the group's 10,000.",
-  );
-  expect(
-    (
-      await send(request, 'put', `/api/budget/groups/${ids.dailyLiving}`, { month, amount: 2_000 })
-    ).status(),
-  ).toBe(400);
-  expect(
-    (
-      await send(request, 'put', `/api/budget/categories/${ids.phone}`, { month, amount: 10_001 })
-    ).status(),
-  ).toBe(400);
-  const smaller = await send(request, 'put', '/api/budget/total', { month, amount: 9_000 });
-  expect(smaller.status()).toBe(400);
-  expect(((await smaller.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
-    "The groups add up to 10,000, 1,000 more than the month's budget of 9,000.",
+  // Categories over their group, the group below its categories, the groups over the total: kept, the page warns
+  // (I-050)
+  for (const [url, amount] of [
+    [`/api/budget/categories/${ids.food}`, 8_000],
+    [`/api/budget/groups/${ids.dailyLiving}`, 2_000],
+    [`/api/budget/categories/${ids.phone}`, 10_001],
+    ['/api/budget/total', 9_000],
+  ] as const) {
+    expect((await send(request, 'put', url, { month, amount })).status(), url).toBe(204);
+  }
+  const over = (await (await request.get(`/api/budget?month=${month}`)).json()) as typeof planned;
+  expect(over.total).toBe(9_000);
+  expect(over.groups.find((g) => g.id === ids.dailyLiving)?.budget).toBe(2_000);
+  expect(over.groups.flatMap((g) => g.categories).find((c) => c.id === ids.food)?.budget).toBe(
+    8_000,
   );
 
-  // What fits is saved; no amount removes it
+  // Any amount is saved; no amount removes it
+  expect(
+    (
+      await send(request, 'put', `/api/budget/categories/${ids.food}`, { month, amount: null })
+    ).status(),
+  ).toBe(204);
   expect(
     (
       await send(request, 'put', `/api/budget/categories/${ids.phone}`, { month, amount: 300 })

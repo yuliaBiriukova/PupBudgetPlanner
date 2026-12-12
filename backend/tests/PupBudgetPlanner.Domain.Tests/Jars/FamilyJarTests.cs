@@ -144,7 +144,7 @@ public sealed class FamilyJarTests
     }
 
     [Fact]
-    public void The_familys_month_plans_its_jars_within_the_total_a_jar_in_another_currency_at_its_rate()
+    public void The_familys_month_plans_its_jars_a_jar_in_another_currency_at_its_rate()
     {
         var jarInDollars = Guid.CreateVersion7();
         var apartment = Guid.CreateVersion7();
@@ -157,12 +157,7 @@ public sealed class FamilyJarTests
         var rules = plan.PlanAt("UAH", null, new Dictionary<Guid, decimal> { [jarInDollars] = 41.35m });
         rules.Jars[apartment].Should().Be(20_000);
         rules.Jars[jarInDollars].Should().Be(20_675);
-        rules.Overflows([]).Should().BeEmpty();
         plan.Jars.Select(jar => jar.Order).Should().Equal(0, 1);
-
-        plan.SetJar(apartment, 30_000);
-        plan.PlanAt("UAH", null, new Dictionary<Guid, decimal> { [jarInDollars] = 41.35m }).Overflows([])
-            .Should().ContainSingle().Which.IsTotal.Should().BeTrue();
 
         plan.SetJar(apartment, null);
         plan.Jars.Should().ContainSingle().Which.JarId.Should().Be(jarInDollars);
