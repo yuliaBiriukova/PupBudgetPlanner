@@ -4,14 +4,20 @@ import { scrollParentOf } from './scrollParent';
 /** The room the fitted column keeps under it and over it once it sticks. */
 const COLUMN_GAP_PX = 16;
 
-/** The least the column's parts take: each as it is, or at its min-height when it has one. */
+/**
+ * The least the column's parts take: each as it is, or at its min-height when it has one. A part whose least depends on
+ * its content (a CSS `calc-size()`, which reads as no number here) names it in `--fit-least` and takes that or its own
+ * height, the smaller (Budget's two lists, I-047).
+ */
 function leastHeight(column: HTMLElement): number {
   return Array.from(column.children).reduce((sum, part) => {
     const style = getComputedStyle(part);
-    const min = parseFloat(style.minHeight);
+    const height = part.getBoundingClientRect().height;
+    const named = parseFloat(style.getPropertyValue('--fit-least'));
+    const min = Number.isNaN(named) ? parseFloat(style.minHeight) : Math.min(named, height);
     return (
       sum +
-      (Number.isNaN(min) || min === 0 ? part.getBoundingClientRect().height : min) +
+      (Number.isNaN(min) || min === 0 ? height : min) +
       parseFloat(style.marginTop) +
       parseFloat(style.marginBottom)
     );

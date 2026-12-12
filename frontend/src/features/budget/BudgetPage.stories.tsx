@@ -7,6 +7,7 @@ import { BudgetPage } from './BudgetPage';
 import {
   monthInDollars,
   monthWithRentInDollars,
+  monthWithLongLists,
   monthWithNothingInGroups,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
@@ -70,6 +71,8 @@ interface BudgetProps {
   salaryInDollars?: boolean;
   /** I-050: the month's budget lowered to 46 000 under the 47 500 its groups take. */
   overPlanned?: boolean;
+  /** I-047: eleven rows in how the month is planned and ten spent outside the plan. */
+  longLists?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
    * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
@@ -86,6 +89,7 @@ function BudgetScreen({
   dollars = false,
   salaryInDollars = false,
   overPlanned = false,
+  longLists = false,
   family,
 }: BudgetProps) {
   const month = thisMonth();
@@ -133,7 +137,9 @@ function BudgetScreen({
                               ? monthInDollars(asked)
                               : overPlanned
                                 ? { ...plannedMonth(asked), total: 46_000 }
-                                : plannedMonth(asked)
+                                : longLists
+                                  ? monthWithLongLists(asked)
+                                  : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -156,7 +162,8 @@ function BudgetScreen({
     <MemoryRouter initialEntries={[`/budget${search}`]}>
       <MockFetch routes={routes}>
         <WhoseMoneyContext.Provider value={family ? FAMILY_LENS : NOBODY_ELSE}>
-          <main>
+          {/* I-047: the page scrolls in its own area, as in the app's shell, so the desktop's month column fits the window */}
+          <main style={longLists ? { height: '100dvh', overflowY: 'auto' } : undefined}>
             <BudgetPage />
           </main>
         </WhoseMoneyContext.Provider>
@@ -261,6 +268,22 @@ export const SpentOutsideThePlan: Story = {
     await expect(
       subscriptions.getByText('+ 150 ₴ in categories without a budget'),
     ).toBeInTheDocument();
+  },
+};
+
+/**
+ * Both lists under the month long (I-047): on the desktop *How the 50 000 ₴ is planned* and *Spent outside the plan*
+ * each take half of the month's column and scroll in it, their titles staying.
+ */
+export const LongListsDesktop: Story = {
+  args: { longLists: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(
+      await page.findByRole('region', { name: 'Spent outside the plan' }),
+    ).toHaveTextContent('Software');
+    await expect(page.getByRole('region', { name: /is planned$/ })).toHaveTextContent('Parking');
   },
 };
 

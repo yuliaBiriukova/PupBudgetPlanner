@@ -33,7 +33,7 @@ import {
   StartMonthDialog,
 } from './BudgetDialogs';
 import { Bar } from './parts';
-import { OutsidePlan, PlanSplit } from './MonthColumn';
+import { MonthHalves, OutsidePlan, PlanSplit } from './MonthColumn';
 import { SlipWithBar } from './BudgetSlip';
 import { useBudgetMonth } from './useBudgetMonth';
 import { ReminderCard } from './Reminder';
@@ -270,13 +270,7 @@ function PlannedMonth({
       }}
     />
   );
-  const panels = family ? (
-    <>
-      <WhoSpent family={family} />
-      <PlanSplit lines={lines} />
-      {outside}
-    </>
-  ) : (
+  const lists = (
     <>
       <PlanSplit lines={lines} />
       {outside}
@@ -309,10 +303,11 @@ function PlannedMonth({
       />
       <div className={classes.columns}>
         {/* The desktop: the month's column sticks under the slim bar and fits the window, as Transactions' (FitColumn);
-          only the spending outside the plan scrolls in it, as Transactions' "Where it went" (owner's review of PR #115) */}
+          its two lists share the room left, half each, each scrolling in it (I-047) */}
         {wide && (
           <FitColumn fit className={classes.left}>
-            {panels}
+            {family && <WhoSpent family={family} />}
+            <MonthHalves>{lists}</MonthHalves>
             <div className={classes.wideOnly}>
               {!family && isThisMonth && <ReminderCard />}
               {deleteButton}
@@ -335,7 +330,8 @@ function PlannedMonth({
           {/* The two panels after the groups on the phone and tablet too (owner's review of PR #115) */}
           {!wide && (
             <div className={classes.narrowOnly}>
-              {panels}
+              {family && <WhoSpent family={family} />}
+              {lists}
               {!family && isThisMonth && <ReminderCard />}
               {deleteButton}
             </div>

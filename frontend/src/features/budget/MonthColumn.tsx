@@ -1,5 +1,5 @@
 import { UnstyledButton } from '@mantine/core';
-import { useId, type CSSProperties } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
@@ -72,7 +72,7 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
       </section>
     );
   return (
-    <section className={classes.panel} aria-labelledby={titleId}>
+    <section className={cx(classes.panel, classes.scrolling)} aria-labelledby={titleId}>
       {title}
       <div className={classes.split} aria-hidden data-testid="plan-split">
         {parts.map((part, index) => (
@@ -85,47 +85,50 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
           <span className={classes.free} style={{ '--part': width(free) } as CSSProperties} />
         )}
       </div>
-      <div className={classes.list}>
-        {parts.map((part, index) => (
-          <UnstyledButton
-            key={part.key}
-            className={cx(classes.row, classes.legendRow)}
-            onClick={() => {
-              document
-                .getElementById(part.target)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-          >
-            <span
-              className={classes.swatch}
-              style={{ '--shade': shade(index) } as CSSProperties}
-              aria-hidden
-            />
-            {part.group == null ? (
-              <span>{part.name}</span>
-            ) : (
-              <span className={classes.rowName}>
+      {/* On the desktop the legend scrolls under its title and bar, in its half of the column (I-047) */}
+      <FadingScrollArea className={cx(classes.scroll, classes.planScroll)}>
+        <div className={cx(classes.list, classes.scrolled)}>
+          {parts.map((part, index) => (
+            <UnstyledButton
+              key={part.key}
+              className={cx(classes.row, classes.legendRow)}
+              onClick={() => {
+                document
+                  .getElementById(part.target)
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              <span
+                className={classes.swatch}
+                style={{ '--shade': shade(index) } as CSSProperties}
+                aria-hidden
+              />
+              {part.group == null ? (
                 <span>{part.name}</span>
-                <span className={classes.dim}>{part.group}</span>
+              ) : (
+                <span className={classes.rowName}>
+                  <span>{part.name}</span>
+                  <span className={classes.dim}>{part.group}</span>
+                </span>
+              )}
+              <span className={classes.num}>{money(part.amount)}</span>
+              <span className={cx(classes.num, classes.dim, classes.share)}>
+                {t('budget.split.share', { share: share(part.amount) })}
               </span>
-            )}
-            <span className={classes.num}>{money(part.amount)}</span>
-            <span className={cx(classes.num, classes.dim, classes.share)}>
-              {t('budget.split.share', { share: share(part.amount) })}
-            </span>
-          </UnstyledButton>
-        ))}
-        {free > 0 && (
-          <div className={cx(classes.row, classes.legendRow)}>
-            <span className={cx(classes.swatch, classes.free)} aria-hidden />
-            <span className={classes.dim}>{t('budget.split.free')}</span>
-            <span className={classes.num}>{money(free)}</span>
-            <span className={cx(classes.num, classes.dim, classes.share)}>
-              {t('budget.split.share', { share: share(free) })}
-            </span>
-          </div>
-        )}
-      </div>
+            </UnstyledButton>
+          ))}
+          {free > 0 && (
+            <div className={cx(classes.row, classes.legendRow)}>
+              <span className={cx(classes.swatch, classes.free)} aria-hidden />
+              <span className={classes.dim}>{t('budget.split.free')}</span>
+              <span className={classes.num}>{money(free)}</span>
+              <span className={cx(classes.num, classes.dim, classes.share)}>
+                {t('budget.split.share', { share: share(free) })}
+              </span>
+            </div>
+          )}
+        </div>
+      </FadingScrollArea>
     </section>
   );
 }
@@ -134,7 +137,8 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
  * Spent outside the plan (F-033, owner's review of PR #115): this month's spending in categories without a budget,
  * biggest first, as Transactions' "Where it went" rows (the amount, its share of the month's spending and a bar). The
  * groups list only categories with a budget, so this is where the rest of the money shows; a row opens New budget with
- * its category picked. On the desktop its list scrolls inside the month's column. The family's month has it too (I-046).
+ * its category picked. On the desktop its list scrolls in its half of the month's column (I-047). The family's month has
+ * it too (I-046).
  */
 export function OutsidePlan({
   lines,
@@ -157,13 +161,13 @@ export function OutsidePlan({
   const sum = rows.reduce((total, row) => total + row.spent, 0);
   const max = rows[0]?.spent ?? 0;
   return (
-    <section className={cx(classes.panel, classes.outside)} aria-labelledby={titleId}>
+    <section className={cx(classes.panel, classes.scrolling)} aria-labelledby={titleId}>
       <h2 id={titleId} className={classes.title}>
         {t('budget.outside.title')}
       </h2>
       <p className={classes.lead}>{t('budget.outside.lead', { amount: money(sum) })}</p>
-      <FadingScrollArea className={classes.outsideScroll}>
-        <ul className={cx(tx.bars, classes.bars)}>
+      <FadingScrollArea className={classes.scroll}>
+        <ul className={cx(tx.bars, classes.scrolled)}>
           {rows.map((row) => (
             <li key={row.id}>
               <UnstyledButton
@@ -190,4 +194,13 @@ export function OutsidePlan({
       </FadingScrollArea>
     </section>
   );
+}
+
+/**
+ * The desktop's two lists under the month (I-047, owner 2026-12-12): *How the … is planned* and *Spent outside the plan*
+ * each get half of the column's room and scroll in it; one that needs less than half gives the rest to the other. A
+ * grid's rows grow evenly from nothing, each stopping at its content (CSS's track sizing), so nothing is measured.
+ */
+export function MonthHalves({ children }: { children: ReactNode }) {
+  return <div className={classes.halves}>{children}</div>;
 }

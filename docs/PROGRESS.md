@@ -2,6 +2,28 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-12 (I-047)
+
+**Done**
+- [I-047](changes/improvements/I-047-month-column-halves/I-047-month-column-halves.md): on the desktop *How the … is
+  planned* and *Spent outside the plan* share the Budget page's month column, half each, each list scrolling under its
+  title (the plan's bar stays too); a list needing less than half gives the rest to the other. A person's and the
+  family's month alike; the phone and tablet unchanged (approved 2026-12-12, "Approved, build it"; no design round).
+- Built with CSS only: the two panels in one grid (`MonthHalves`) whose `minmax(0, auto)` rows grow evenly and stop at
+  their content. In a short window they keep a row and a half each (`calc-size()`, never more than they need; 160 px
+  without it); `FitColumn` reads that least from a new `--fit-least` (Transactions' column sets none).
+- Fixed on the way: `BACKLOG.md` had F-038 `In progress` with no branch; it's `Todo`, as its description says.
+- Tests: the budget, transactions and shared UI unit tests (unchanged, none look at layout); E2E `budget.spec.ts`,
+  `family-budget.spec.ts`, `transactions.spec.ts`; before the push every suite once (Vitest 524, backend 829, E2E 161
+  passed). No test file changed, so no 3-runs-in-a-row check. New story `LongListsDesktop` (its page scrolls in its own area, as
+  in the app's shell). Screenshots of a person's month with long lists and the family's month at 1440 px, light and
+  dark, scrolled to the slim bar and squeezed to the least height; the phone at 375 px, light and dark, unchanged.
+- Test data: the E2E runs made `e2e-…@example.com` people, `E2E …` families and invite links on the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-051's design round (builds on I-050's "over the budget"), then I-049, F-038, F-039.
+
 ## 2026-12-12 (B-033, I-050)
 
 **Done**

@@ -107,6 +107,98 @@ export function monthWithSpendingOutsideThePlan(month: string): MonthBudget {
   };
 }
 
+/**
+ * A month whose two lists under it are long (I-047): Daily living, Health and Car planned by category (no budget of their
+ * own), so *How the … is planned* has eleven rows, and ten categories spent without a budget in *Spent outside the plan*.
+ */
+export function monthWithLongLists(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  const unplanned = (id: string, name: string, spent: number) => ({
+    id,
+    name,
+    budget: null,
+    spent,
+  });
+  const groupOf = (id: string) => {
+    const group = planned.groups.find((g) => g.id === id);
+    if (!group) throw new Error(`No group ${id}`);
+    return group;
+  };
+  const subscriptions = groupOf('g-subs');
+  const groups: MonthBudget['groups'] = [
+    groupOf('g-home'),
+    {
+      id: 'g-daily',
+      name: 'Daily living',
+      budget: null,
+      spent: 15_946,
+      unbudgeted: 3_550,
+      categories: [
+        { id: 'c-food', name: 'Food', budget: 13_000, spent: 7_149 },
+        { id: 'c-eating', name: 'Eating out', budget: 2_000, spent: 2_607 },
+        { id: 'c-transport', name: 'Transportation', budget: 1_500, spent: 640 },
+        { id: 'c-household', name: 'Household', budget: 1_200, spent: 1_100 },
+        { id: 'c-toiletries', name: 'Toiletries', budget: 800, spent: 900 },
+        unplanned('c-clothing', 'Clothing', 1_890),
+        unplanned('c-gifts', 'Gifts', 1_200),
+        unplanned('c-daily-other', 'Other', 460),
+      ],
+    },
+    {
+      id: 'g-fun',
+      name: 'Entertainment',
+      budget: 2_000,
+      spent: 1_516,
+      unbudgeted: 0,
+      categories: [
+        unplanned('c-activities', 'Activities', 696),
+        unplanned('c-books', 'Books', 520),
+        unplanned('c-hobbies', 'Hobbies', 300),
+      ],
+    },
+    {
+      ...subscriptions,
+      spent: 650,
+      unbudgeted: 150,
+      categories: [...subscriptions.categories, unplanned('c-software', 'Software', 150)],
+    },
+    {
+      id: 'g-health',
+      name: 'Health',
+      budget: null,
+      spent: 1_430,
+      unbudgeted: 380,
+      categories: [
+        { id: 'c-doctor', name: 'Doctor/Dentist', budget: 1_500, spent: 1_050 },
+        unplanned('c-pharmacy', 'Pharmacy', 380),
+      ],
+    },
+    {
+      id: 'g-car',
+      name: 'Car',
+      budget: null,
+      spent: 4_240,
+      unbudgeted: 640,
+      categories: [
+        { id: 'c-fuel', name: 'Fuel', budget: 3_000, spent: 2_900 },
+        { id: 'c-parking', name: 'Parking', budget: 600, spent: 700 },
+        unplanned('c-car-service', 'Service', 640),
+      ],
+    },
+  ];
+  const spent = groups.reduce((sum, group) => sum + Number(group.spent), 0);
+  return {
+    ...planned,
+    spent,
+    saved: {
+      ...planned.saved,
+      leftOfBudgets: Number(planned.total) - spent,
+      net: Number(planned.income) - spent,
+    },
+    groups,
+  };
+}
+
 /** A month never planned; `startFrom` the last planned one, if any. */
 export function notPlannedMonth(month: string, startFrom: string | null): MonthBudget {
   const planned = plannedMonth(month);
