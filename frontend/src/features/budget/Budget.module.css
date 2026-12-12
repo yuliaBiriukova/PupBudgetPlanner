@@ -337,6 +337,13 @@
   margin-left: auto;
 }
 
+/* As the currency picker's label beside it, so the amount and the currency line up (I-042) */
+.amountLabel {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .amountInput input {
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -472,6 +479,28 @@
 }
 
 /* Over the total: the slip's red, as its bar past the budget */
+/* What's left of a total kept in another currency, in the report currency under it (I-042); doubled to win over the
+   slip's big figures */
+/* What's left in the total's own currency (I-042): beside the big figure, under it on a narrow slip */
+.slipAbout {
+  margin-left: 10px;
+  color: var(--pup-card-solid-muted);
+  font-family: var(--mantine-font-family);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+@container slip (max-width: 560px) {
+  .slipAbout {
+    display: block;
+    margin-top: 2px;
+    margin-left: 0;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+}
+
 .slipOver {
   color: var(--pup-card-solid-debt);
 }
@@ -507,4 +536,26 @@
   grid-template-columns: minmax(0, 1fr) 7.5rem;
   gap: 12px;
   align-items: start;
+}
+
+/* ---------- The month's budget (I-044) ---------- */
+/* What it is, under its field, quiet as a field's description */
+.totalHint {
+  margin: 4px 0 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* The slip's income line: what came in stands out as the slip's other figures, the extra in its green */
+.incomeLine b {
+  color: var(--pup-card-on-solid);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.incomeMore {
+  color: var(--pup-slip-received);
+  white-space: nowrap;
 }

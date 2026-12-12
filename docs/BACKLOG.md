@@ -94,6 +94,7 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md) | 🎨 Monthly budget: a total for the month, budgets per group and category, each within the one above; plan each month (prefilled from the last), see what's left on a Budget page, when adding an expense and on Transactions; a reminder on the 1st, banner and push (Q-013; added 2026-11-16) | Medium | Done |
 | [F-034](changes/features/F-034-saving-jars/F-034-saving-jars.md) | 🎨 Saving jars: symbolic jars for goals (car, apartment) that set money aside inside real accounts; planned in the month's budget; the month's saved money can go into a jar (Q-014; added 2026-11-16; after F-033) | Medium | Done |
+| [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) | 🎨 Pay an expense from a jar: *From jar* in the expense form takes it out of the jar, and the Budget page counts it in "Paid from jars", not against its category or the month (budget flow review; added 2026-12-11) | Medium | In progress |
 
 ### M14 — Family planning
 
@@ -110,7 +111,7 @@ owner asks for one.
 | [I-001](changes/improvements/I-001-working-agreement-rules/I-001-working-agreement-rules.md) | Working agreement: PR hand-off, Playwright checks, change docs first, design references | High | Done |
 | [I-003](changes/improvements/I-003-owner-approval-before-implementation/I-003-owner-approval-before-implementation.md) | Owner approval before implementation (backend or frontend) | High | Done |
 | [I-004](changes/improvements/I-004-custom-scroll-bars/I-004-custom-scroll-bars.md) | 🎨 Custom scroll bars; a dialog scrolls inside itself | Medium | Done |
-| [I-005](changes/improvements/I-005-people-pagination/I-005-people-pagination.md) | 🎨 Pages on the People list; "Select all" picks the current page | Medium | Todo |
+| [I-005](changes/improvements/I-005-people-pagination/I-005-people-pagination.md) | 🎨 Pages on the People list; "Select all" picks the current page | Medium | In progress |
 | [I-006](changes/improvements/I-006-delete-old-invite-links/I-006-delete-old-invite-links.md) | 🎨 Delete invite links (one or many, Select all per group; family owners on the Family page too); morning cron job deletes old ones after 30 days (raised to High 2026-11-12) | High | Done |
 | [I-007](changes/improvements/I-007-remove-test-data-after-tests/I-007-remove-test-data-after-tests.md) | Remove test accounts and data after tests; E2E tests clean up after themselves | High | Done |
 | [I-008](changes/improvements/I-008-instant-click-feedback/I-008-instant-click-feedback.md) | Instant response to clicks on check boxes and dialog buttons (closed: fine on production) | High | Done |
@@ -147,6 +148,11 @@ owner asks for one.
 | [I-039](changes/improvements/I-039-jars-in-other-currencies-in-budget/I-039-jars-in-other-currencies-in-budget.md) | Jars in another currency (a dollar *Pillow*) can be planned in the month's budget and get its saved money; today the Budget page shows only hryvnia jars, and no Jars card at all without one (owner, added 2026-12-09) | Medium | Done |
 | [I-040](changes/improvements/I-040-default-categories-update/I-040-default-categories-update.md) | Default categories for new people: Fuel → Gas, Services and Service & repairs → Service & repair, Tax → Taxes, the expense Gifts back in Home expenses after Bank fees (owner, added 2026-12-09) | Low | Done |
 | [I-041](changes/improvements/I-041-budget-lines-in-other-currencies/I-041-budget-lines-in-other-currencies.md) | A category's budget in another currency: the New budget dialog's amount gets a currency, the plan's by default (rent planned in dollars), in a person's plan and the family's; instead of a family-currency picker (owner, added 2026-12-09; Q-019) | Medium | Done |
+| [I-042](changes/improvements/I-042-month-budget-currency/I-042-month-budget-currency.md) | The month's and a group's budget in their own currency (salary in dollars), categories still defaulting to the report currency; every plan keeps its currencies, so changing the report currency no longer rewrites plans (budget flow review; added 2026-12-11) | High | Done |
+| [I-043](changes/improvements/I-043-jar-money-in-month-left/I-043-jar-money-in-month-left.md) | Money planned for or put into jars comes out of what's left of the month, so spending it again shows the month over; the family's month gets *Put into jars* too (budget flow review; added 2026-12-11) | Medium | Done |
+| [I-044](changes/improvements/I-044-month-budget-required/I-044-month-budget-required.md) | 🎨 The month's budget is required, named as what you expect to earn, with "Income so far" under it (budget flow review; added 2026-12-11) | Medium | Done |
+| [I-045](changes/improvements/I-045-delete-family-plan/I-045-delete-family-plan.md) | Delete the family's month plan, as a person's: anyone in the family can (owner, budget flow review; added 2026-12-11) | Low | Done |
+| [I-046](changes/improvements/I-046-where-it-goes-spending/I-046-where-it-goes-spending.md) | 🎨 *Spent outside the plan* on the family's month too: there spending without a budget showed nowhere in the column, and *Where the … goes* read "Not in any group, 100 %" (owner, added 2026-12-11; scope changed 2026-12-12) | Medium | Done |
 
 ## Bugfixes
 
@@ -183,3 +189,4 @@ owner asks for one.
 | [B-029](changes/bugfixes/B-029-settings-switch-height/B-029-settings-switch-height.md) | Settings: the Theme switch is taller than the app's pill switch (71 px, not 52): it stretches to its title's height (found in F-033's prototype, 2026-11-16) | Low | Done (in F-033) |
 | [B-030](changes/bugfixes/B-030-date-dependent-unit-tests/B-030-date-dependent-unit-tests.md) | Unit tests that fail on some dates because they depend on today's date: two since December 2026 (the Jars page's monthly pace, the Reports link to Rent), more in January 2027 and later (Reports, Transactions, report), and a racy Accounts check (found in I-036's checks, 2026-12-02) | High | Done |
 | [B-031](changes/bugfixes/B-031-aspnetcore-security-update/B-031-aspnetcore-security-update.md) | The backend doesn't build: ASP.NET Core Identity 10.0.14 has a known vulnerability (GHSA-47j5-f64q-w7xc), and NuGet's audit warning is an error; the packages move to 10.0.16 (found in I-041's CI, 2026-12-10) | High | Done |
+| [B-032](changes/bugfixes/B-032-saved-money-ignores-overspending/B-032-saved-money-ignores-overspending.md) | The month's saved money "left of budgets" ignores overspending and spending outside the plan, so spent money can go into jars; it becomes the total − all spending (budget flow review, 2026-12-11) | High | Done |

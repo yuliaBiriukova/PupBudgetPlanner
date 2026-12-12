@@ -1248,7 +1248,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Plans a month not planned yet: a copy of the last planned one, or empty. */
+        /**
+         * Plans a month not planned yet: a copy of the last planned one, or empty with its budget, what the person expects
+         *     to earn (I-044). Refused when the month to copy has no budget.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1305,7 +1308,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** The month's total; no amount removes it. Refused when the groups would take more. */
+        /**
+         * The month's budget (its total), in the given currency (none: the report currency, I-042). Refused without an
+         *     amount, since every planned month has its budget (I-044), and when the groups would take more at today's NBU rate.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1354,7 +1360,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** An expense group's own budget; refused when its categories or the total don't fit. */
+        /**
+         * An expense group's own budget, in the given currency (none: the report currency, I-042); refused when its
+         *     categories or the total don't fit.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1415,8 +1424,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * An expense category's budget, in another currency than the month's when it is given (I-041); refused when its
-         *     group or the total doesn't hold it at today's NBU rate.
+         * An expense category's budget, in the given currency (none: the report currency, I-041); refused when its group or
+         *     the total doesn't hold it at today's NBU rate.
          */
         put: {
             parameters: {
@@ -2318,7 +2327,49 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Deletes the family's plan of month (`yyyy-MM`) for everyone in it (I-045): its total and
+         *     every group, category and jar line. Anyone in the family may. The month is then not planned, as if never
+         *     started; transactions, jars and money put into them stay.
+         */
+        delete: {
+            parameters: {
+                query?: {
+                    month?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -2333,7 +2384,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Plans the family's month: a copy of its last planned one, or empty. Whoever plans first plans it for all. */
+        /**
+         * Plans the family's month: a copy of its last planned one, or empty with its budget, what the family expects to
+         *     earn together (I-044). Whoever plans first plans it for all.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -5253,7 +5307,8 @@ export interface components {
          * @description An expense group on the Budget page: its own budget (none when it counts with its categories' sum) and what was spent
          *     against it. With its own budget, or nothing planned, Spent is all its categories' spending; without
          *     its own budget but with planned categories, only theirs, and Unbudgeted is what the others spent
-         *     (I-037; otherwise 0).
+         *     (I-037; otherwise 0). Its own budget and what was spent against it are in Currency when the budget
+         *     is kept in another currency than the month's (I-042, each expense at the NBU rate of its day); none: the month's.
          */
         BudgetGroupLine: {
             /** Format: uuid */
@@ -5266,6 +5321,7 @@ export interface components {
             categories: components["schemas"]["BudgetCategoryLine"][];
             /** Format: double */
             unbudgeted: number | string;
+            currency?: null | string;
         };
         /**
          * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
@@ -5503,8 +5559,8 @@ export interface components {
         };
         /**
          * @description The family's month on the Budget page (F-036): Month as a person's month reads (its groups and
-         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income
-         *     or saved money), who spent it,
+         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income,
+         *     and its saved money only what's left of its budget, I-043), who spent it,
          *     Splits of every group and category and TotalSplit of the month by person, and
          *     PrivateMoneyOf: the people some of whose money isn't counted, because it is on a Hidden account or
          *     in a private category (Q-017 point 3). Without a family, InFamily is false and the rest empty.
@@ -5773,7 +5829,12 @@ export interface components {
          *     plan's order, and Saved its saved money (F-034). JarRates: units of the month's
          *     currency for one unit of each other currency the person's jars are in, at today's NBU rate (I-039); a currency
          *     without a rate isn't listed. LineRates: the same for the currencies its categories' budgets are
-         *     kept in (I-041); the groups and the total count those budgets at these rates.
+         *     kept in (I-041), the groups' and the total's (I-042); the groups and the total count those budgets at these rates.
+         *     Total is in TotalCurrency when it is kept in another currency than the month's
+         *     (I-042: a salary in dollars), and TotalSpent is then all the month's expenses in it, each at the NBU
+         *     rate of its day; none: the month's currency and Spent. A month not planned has the budget of the
+         *     month it starts from (StartFromTotal, which "Start from …" copies, I-044), in
+         *     StartFromCurrency when that is kept in another currency than the month's.
          */
         MonthBudget: {
             month: string;
@@ -5796,6 +5857,12 @@ export interface components {
             lineRates: {
                 [key: string]: number | string;
             };
+            totalCurrency?: null | string;
+            /** Format: double */
+            totalSpent?: null | number | string;
+            /** Format: double */
+            startFromTotal?: null | number | string;
+            startFromCurrency?: null | string;
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
@@ -5994,10 +6061,13 @@ export interface components {
             cardStyle: components["schemas"]["CardStyle"];
         };
         /**
-         * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the groups'
-         *     budgets (nothing over counted), Net the month's income minus its expenses (as in the report);
-         *     IntoJars is what went into jars from this month's saved money already, in the month's currency
-         *     (I-039).
+         * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the month's
+         *     budget, the total less all the month's spending and never below zero (B-032), Net the month's
+         *     income minus its expenses (as in the report; 0 for the family's month, which has no income). IntoJars
+         *     is the month's jar money (I-043), in the month's currency (I-039): what was put into jars by hand during the month
+         *     (less what was taken out, never below zero) and the month's saved money put into jars already. It comes out of what's
+         *     left of the month, so the month's left is its total − spent − IntoJars, and only
+         *     LeftOfBudgets − IntoJars can still go into jars.
          */
         SavedMoney: {
             /** Format: double */
@@ -6021,12 +6091,16 @@ export interface components {
         };
         /**
          * @description Month's (`yyyy-MM`) saved money split across jars; what isn't given out stays free. Together
-         *             the parts and what went in from that month's saved money before may not be more than Way's amount.
+         *             the parts and the month's jar money (I-043) may not be more than Way's amount. With
+         *             Family, the family's month's saved money (I-043): only what's left of its budget, only into the
+         *             family's jars, from the person's own accounts.
          */
         SavedMoneyRequest: {
             month: string;
             way: components["schemas"]["SavedMoneyWay"];
             parts: components["schemas"]["SavedMoneyPart"][];
+            /** @default false */
+            family: boolean;
         };
         /**
          * @description Which of the month's two kinds of saved money is split (F-034).
@@ -6082,9 +6156,9 @@ export interface components {
             toAmount?: null | number | string;
         };
         /**
-         * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. A category's budget may be kept
-         *     in another Currency than the month's (I-041); none, or the month's, is the month's. The total and
-         *     a group's budget are always in the month's.
+         * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. The total's, a group's and a
+         *     category's budget are kept in Currency (I-041, I-042); none: the report currency (the family's
+         *     currency for the family's plan). A jar's is always in the jar's.
          */
         SetBudgetRequest: {
             month: string;
@@ -6130,11 +6204,16 @@ export interface components {
         };
         /**
          * @description Plans Month: with CopyLast as a copy of the last planned month before it (all
-         *     three levels and the jars), otherwise empty.
+         *     three levels and the jars, its budget too), otherwise empty with Total, the month's budget, what
+         *     the person (or the family) expects to earn, kept in Currency (none: the report currency, the
+         *     family's for the family's plan). Every planned month has its budget (I-044).
          */
         StartMonthRequest: {
             month: string;
             copyLast: boolean;
+            /** Format: double */
+            total?: null | number | string;
+            currency?: null | string;
         };
         /**
          * @description One transaction as the lists show it, with its account's and category's names and the account's currency: an

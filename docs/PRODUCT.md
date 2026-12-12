@@ -105,7 +105,25 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    (F-021).
 8. **Jars are not accounts and not spending** (F-034). Money put into a jar stays on its account: the balance,
    reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
-   aside for jars within its total, but money put into jars doesn't count as spent.
+   aside for jars within its total, but money put into jars doesn't count as spent. It does come out of what's left
+   of the month (I-043): the month's left is its budget − spent − the money put into jars by hand during it (*Put in*
+   less *Take out*, never below zero) and its saved money put into jars; spending past that shows the month over.
+   A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
+   the family's month the family's jars; the family's month has saved money too, what's left of its budget, which goes
+   into the family's jars.
+9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept
+   in a currency, the report currency by default (a salary in dollars, rent in dollars). Changing the report currency
+   changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at
+   the NBU rate of its day; the levels are checked against each other at today's NBU rate. The month's saved money, the
+   Transactions box and the quick-add line stay in the report currency, a dollar total counted at today's rate.
+10. **Every planned month has its budget: what you expect to earn** (I-044). A month is planned only with it:
+    *Start from* a month copies its budget, *Start empty* asks for it first. It can be changed, never removed, and a
+    group's, category's or jar's budget can't plan a month without it. The slip says how much came in against it
+    ("Income so far: 32 000 ₴ of 45 000 ₴"); income above it doesn't change it ("2 000 ₴ more than planned"), the
+    extra shows in saved money. The family's month the same, with what the family expects to earn together.
+11. **Saved money is never money already spent** (B-032). The month's saved money "left of the budgets" is its budget
+    less everything it spent, over a group's budget or outside the plan included, never below zero. The other way,
+    income minus expenses, is as in the report. Only what one of them saved can go into jars.
 
 ## Default categories
 

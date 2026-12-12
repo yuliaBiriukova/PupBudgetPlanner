@@ -65,3 +65,27 @@ month's currency),
 - The reminder on the 1st is unchanged: the saved money is offered on the Budget page, by a past month's *… is over*
   card at the end of its Jars card.
 - A shared family jar is left for later.
+
+## Update (B-032, 2026-12-11): saved money is what's left of the month's budget
+
+"Left of the budgets" added each group's leftover floored at zero, so one group's overspending never took from
+another's leftover and spending in groups with nothing planned wasn't counted: a month that spent 14 000 of its
+13 000 could put 4 000 into jars. Now it is the month's total less all the month's spending, never below zero, in the
+report currency (a total kept in another currency at today's NBU rate, I-042). Every planned month has a total
+(I-044). Income minus expenses is unchanged.
+
+## Update (I-043, 2026-12-11): jar money comes out of what's left of the month
+
+Q-014's "jar money isn't an expense, the month's spent and left don't change" let a person put 15 000 of a 20 000
+month into a jar, spend 10 000 more and still read "within the month". Now the month's jar money comes out of what's
+left of it: the money put into jars by hand during the month (*Put in* less *Take out*, by the day of the move) and the
+month's saved money put into jars (by the month it was), never below zero. It still isn't spending: *Spent*, reports
+and balances don't change. Moves between jars and planned jar lines not filled yet don't count.
+
+- **Whose month** (owner, 2026-12-11): a person's month counts their own jars and their own month's saved money
+  (into any jar, a family one too); the family's month counts the family's jars, whoever put the money in, and the
+  family's month's saved money. A jar move gets a `for_family` flag for the family's saved money.
+- **One number for both**: the API's saved money `intoJars` is this jar money, so the saved money card offers only
+  what the month's left still has, and the page takes the same number out of the month's left.
+- **The family's month** gets saved money: what's left of its budget (it has no income), put into the family's jars
+  from each person's own accounts.

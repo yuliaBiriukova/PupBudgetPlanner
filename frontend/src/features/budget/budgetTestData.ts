@@ -17,10 +17,10 @@ export function plannedMonth(month: string): MonthBudget {
     total: 50_000,
     spent: 31_482,
     ratesMissing: false,
-    // F-034: the month's income, no jars planned; left of the budgets 5 000 + 9 714 + 1 304
+    // F-034: the month’s income, no jars planned; B-032: left of the budget is the total less all spending
     income: 52_000,
     jars: [],
-    saved: { leftOfBudgets: 16_018, net: 52_000 - 31_482, intoJars: 0 },
+    saved: { leftOfBudgets: 50_000 - 31_482, net: 52_000 - 31_482, intoJars: 0 },
     // I-039: the person's dollar jar at today's rate
     jarRates: { USD: 41.35 },
     lineRates: {},
@@ -114,10 +114,30 @@ export function notPlannedMonth(month: string, startFrom: string | null): MonthB
     ...planned,
     planned: false,
     startFrom,
+    // I-044: the budget Start from … copies
+    startFromTotal: startFrom == null ? null : 50_000,
     total: null,
     groups: planned.groups.map((group) => ({
       ...group,
       budget: null,
+      categories: group.categories.map((category) => ({ ...category, budget: null })),
+    })),
+  };
+}
+
+/**
+ * The month with its 50 000 budget and nothing planned in any group (I-046): all its 31 482 spent in categories without
+ * a budget, as the API sends it (I-037: a group without its own budget counts it as `unbudgeted`).
+ */
+export function monthWithNothingInGroups(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  return {
+    ...planned,
+    groups: planned.groups.map((group) => ({
+      ...group,
+      budget: null,
+      spent: 0,
+      unbudgeted: group.categories.reduce((sum, c) => sum + Number(c.spent), 0),
       categories: group.categories.map((category) => ({ ...category, budget: null })),
     })),
   };
@@ -143,6 +163,25 @@ export function monthWithRentInDollars(month: string): MonthBudget {
             ),
           }
         : group,
+    ),
+  };
+}
+
+/**
+ * The planned month with its total kept in dollars (I-042: a salary in dollars): $1 300, 53 755 ₴ at today's 41.35 ₴,
+ * $760 spent against it (each expense at its day's rate); and Daily living's own budget in dollars, $600 (24 810 ₴),
+ * $300 spent. The groups take 23 000 + 24 810 + 2 000 + 500 = 50 310 ₴.
+ */
+export function monthInDollars(month: string): MonthBudget {
+  const planned = plannedMonth(month);
+  return {
+    ...planned,
+    total: 1_300,
+    totalCurrency: 'USD',
+    totalSpent: 760,
+    lineRates: { USD: 41.35 },
+    groups: planned.groups.map((group) =>
+      group.id === 'g-daily' ? { ...group, budget: 600, spent: 300, currency: 'USD' } : group,
     ),
   };
 }

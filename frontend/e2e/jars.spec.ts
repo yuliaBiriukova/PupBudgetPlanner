@@ -143,7 +143,7 @@ test('jars are planned in the month within its total, and its saved money is spl
   const walletId = await personWithWallet(page.request, 'jars-budget');
   await newJar(page.request, 'Car', 400_000);
   await newJar(page.request, 'Laptop', 32_000);
-  // This month: 30 000 in total, Daily living 10 000, 2 000 spent on food: 8 000 left of the budgets
+  // This month: 30 000 in total, Daily living 10 000, 2 000 spent on food: 28 000 left of the budget (B-032)
   const categories = (await (await page.request.get('/api/categories')).json()) as {
     groups: { id: string; name: string; categories: { id: string; name: string }[] }[];
   };
@@ -182,9 +182,11 @@ test('jars are planned in the month within its total, and its saved money is spl
   const laptop = jars.getByTestId('budget-jar-row').filter({ hasText: 'Laptop' });
   await expect(car).toContainText(`${money(5_000)} to go`);
   await expect(laptop).toContainText(`${money(4_000)} to go`);
-  // The jars' plan is a part of the total beside the groups, not spending
-  await expect(page.getByText(`${money(11_000)} of the total isn’t in any group.`)).toBeVisible();
-  const split = page.getByRole('region', { name: /^Where the .* goes$/ });
+  // The jars' plan is a part of the month's budget beside the groups, not spending
+  await expect(
+    page.getByText(`${money(11_000)} of the budget isn’t planned in any group.`),
+  ).toBeVisible();
+  const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(9_000));
 
   // More than the month's total: refused with what goes over
@@ -193,20 +195,20 @@ test('jars are planned in the month within its total, and its saved money is spl
   await dialog.getByLabel(`To set aside in ${monthName}`).fill('25000');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(
-    dialog.getByText(`${money(9_000)} over ${monthName}’s total of ${money(30_000)}`),
+    dialog.getByText(`${money(9_000)} over ${monthName}’s budget of ${money(30_000)}`),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
   // The saved money: filled by the plan, then one amount changed by hand; the rest stays free
-  await expect(jars).toContainText(`${money(8_000)}left of the budgets`);
+  await expect(jars).toContainText(`${money(28_000)}left of the budgets`);
   await jars.getByRole('button', { name: 'Put into jars' }).click();
   dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
   await dialog.getByRole('button', { name: `Fill by ${monthName}’s plan` }).click();
   await expect(dialog.getByLabel('Into Car')).toHaveValue('5000');
-  await expect(dialog.getByLabel('Into Laptop')).toHaveValue('3000');
+  await expect(dialog.getByLabel('Into Laptop')).toHaveValue('4000');
   await dialog.getByLabel('Into Laptop').fill('2000');
-  await expect(dialog).toContainText(`Stays free ${money(1_000)}`);
+  await expect(dialog).toContainText(`Stays free ${money(21_000)}`);
   // Each jar's account once an amount is typed: the wallet, with what of it is free
   await expect(dialog.getByRole('button', { name: /^From: Wallet/ })).toHaveCount(2);
   await expect(dialog.getByRole('button', { name: /^From: Wallet/ }).first()).toContainText(
@@ -214,13 +216,14 @@ test('jars are planned in the month within its total, and its saved money is spl
   );
   await dialog.getByRole('button', { name: `Put ${money(7_000)} into jars` }).click();
   await expect(
-    page.getByText(`${money(7_000)} put into jars, ${money(1_000)} stays free`),
+    page.getByText(`${money(7_000)} put into jars, ${money(21_000)} stays free`),
   ).toBeVisible();
   await expect(car).toContainText('Set aside');
   await expect(laptop).toContainText(`${money(2_000)} to go`);
   await expect(jars).toContainText(`${money(7_000)} of it is in jars already.`);
-  // Not an expense: the month's left doesn't change
-  await expect(page.getByTestId('month-left')).toHaveText(money(28_000));
+  // Not an expense, but it comes out of what's left of the month (I-043): spent stays, left goes down
+  await expect(page.getByTestId('month-left')).toHaveText(money(21_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(7_000)} into jars`);
 
   // The jar's window names the month's saved money
   await page.goto('/jars');
@@ -233,12 +236,122 @@ test('jars are planned in the month within its total, and its saved money is spl
   await expect(dialog.getByText(`${monthName}’s saved money`)).toBeVisible();
 });
 
+test('money spent over a group’s budget or outside the plan isn’t saved (B-032)', async ({
+  page,
+}) => {
+  const walletId = await personWithWallet(page.request, 'jars-overspent');
+  const jarId = await newJar(page.request, 'Car', 400_000);
+  // 13 000 in total, Daily living 10 000 and Home expenses 3 000; 6 000 on food, 5 000 on rent and 3 000 on
+  // Entertainment, which has no budget: Daily living leaves 4 000, but the month spent 14 000 of its 13 000
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { id: string; name: string; categories: { id: string; name: string }[] }[];
+  };
+  const group = (name: string) => categories.groups.find((g) => g.name === name);
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 13_000 });
+  await send(page.request, 'put', `/api/budget/groups/${group('Daily living')?.id ?? ''}`, {
+    month,
+    amount: 10_000,
+  });
+  await send(page.request, 'put', `/api/budget/groups/${group('Home expenses')?.id ?? ''}`, {
+    month,
+    amount: 3_000,
+  });
+  for (const [groupName, amount] of [
+    ['Daily living', 6_000],
+    ['Home expenses', 5_000],
+    ['Entertainment', 3_000],
+  ] as const) {
+    await send(page.request, 'post', '/api/transactions', {
+      type: 'Expense',
+      date: today,
+      note: null,
+      accountId: walletId,
+      categoryId: group(groupName)?.categories[0]?.id,
+      amount,
+    });
+  }
+
+  await page.goto('/budget');
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await expect(saved).toContainText(`${money(0)}left of the budgets`);
+  await expect(saved.getByText('Nothing to put into jars')).toBeVisible();
+  await expect(saved.getByRole('button', { name: 'Put into jars' })).toHaveCount(0);
+
+  // Nor through the API: the 4 000 Daily living left can't go into a jar
+  const response = await page.request.post('/api/jars/saved-money', {
+    headers: await antiforgery(page.request),
+    data: {
+      month,
+      way: 'LeftOfBudgets',
+      parts: [{ jarId, accountId: walletId, amount: 4_000 }],
+    },
+  });
+  expect(response.status()).toBe(400);
+  expect(await response.text()).toContain('more than the month');
+});
+
+test('money put into a jar comes out of the month’s left, and spending past it shows the month over (I-043)', async ({
+  page,
+}) => {
+  const walletId = await personWithWallet(page.request, 'jars-left');
+  const jarId = await newJar(page.request, 'Car', 400_000);
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { id: string; name: string; categories: { id: string; name: string }[] }[];
+  };
+  const food = categories.groups
+    .find((g) => g.name === 'Daily living')
+    ?.categories.find((c) => c.name === 'Food')?.id;
+  // A month of 20 000; 15 000 put into the car's jar by hand on the Jars page
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 });
+  const moveMoney = (action: 'In' | 'Out', amount: number) =>
+    send(page.request, 'post', `/api/jars/${jarId}/moves`, {
+      action,
+      accountId: walletId,
+      amount,
+      toJarId: null,
+    });
+  await moveMoney('In', 15_000);
+
+  await page.goto('/budget');
+  const left = page.getByTestId('month-left');
+  await expect(left).toHaveText(money(5_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(15_000)} into jars`);
+
+  // 10 000 more spent: 5 000 over, as any other over
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Expense',
+    date: today,
+    note: null,
+    accountId: walletId,
+    categoryId: food,
+    amount: 10_000,
+  });
+  await page.reload();
+  const slip = page.getByRole('region', { name: 'The month' });
+  await expect(slip).toContainText(`Over of ${money(20_000)}`);
+  await expect(left).toHaveText(money(5_000));
+  // The saved money: 10 000 left of the budget, all of it in the jar already
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await expect(saved).toContainText(`${money(15_000)} of it is in jars already.`);
+  await expect(saved.getByText('Nothing more to put into jars')).toBeVisible();
+  // The Transactions page's box says the month is over too
+  await page.goto('/transactions');
+  await expect(page.getByTestId('budget-summary')).toContainText(`${money(5_000)} over`);
+
+  // 8 000 taken back out: 3 000 left
+  await moveMoney('Out', 8_000);
+  await page.goto('/budget');
+  await expect(slip).toContainText(`Left of ${money(20_000)}`);
+  await expect(left).toHaveText(money(3_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(7_000)} into jars`);
+});
+
 test('a jar in dollars is planned in dollars and gets the month’s saved money (I-039)', async ({
   page,
 }) => {
   await personWithWallet(page.request, 'jars-dollars');
   await newJar(page.request, 'Pillow', 10_000, 'USD');
-  // This month: 30 000 in total, Daily living 10 000 and nothing spent: 10 000 left of the budgets
+  // This month: 30 000 in total, Daily living 10 000 and nothing spent: 30 000 left of the budget (B-032)
   const categories = (await (await page.request.get('/api/categories')).json()) as {
     groups: { id: string; name: string }[];
   };
@@ -271,7 +384,7 @@ test('a jar in dollars is planned in dollars and gets the month’s saved money 
   await expect(pillow).toContainText('$100 to go');
   await expect(pillow).toContainText(`$0 of $100 ≈ ${money(inHryvnias)} set aside`);
   // In hryvnias it is a part of the total beside the groups
-  const split = page.getByRole('region', { name: /^Where the .* goes$/ });
+  const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(inHryvnias));
 
   // The saved money is in hryvnias: filled by the plan, from the hryvnia wallet
@@ -283,7 +396,7 @@ test('a jar in dollars is planned in dollars and gets the month’s saved money 
   await expect(dialog.getByRole('button', { name: /^From: Wallet/ })).toBeVisible();
   await dialog.getByRole('button', { name: `Put ${money(inHryvnias)} into jars` }).click();
   await expect(
-    page.getByText(`${money(inHryvnias)} put into jars, ${money(10_000 - inHryvnias)} stays free`),
+    page.getByText(`${money(inHryvnias)} put into jars, ${money(30_000 - inHryvnias)} stays free`),
   ).toBeVisible();
   await expect(pillow).toContainText('Set aside');
   await expect(jars).toContainText(`${money(inHryvnias)} of it is in jars already.`);

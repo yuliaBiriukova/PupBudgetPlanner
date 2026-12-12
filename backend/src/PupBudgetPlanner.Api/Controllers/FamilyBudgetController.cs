@@ -25,12 +25,7 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     public async Task<ActionResult<FamilyMonthBudget>> Month(
         [FromQuery] string? month, CancellationToken cancellationToken)
     {
-        foreach (var error in monthValidator.Validate(new BudgetMonthQuery(month)).Errors)
-        {
-            ModelState.AddModelError(JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName), error.ErrorMessage);
-        }
-
-        if (!ModelState.IsValid)
+        if (!ValidQuery(month))
         {
             return ValidationProblem(ModelState);
         }
@@ -38,7 +33,40 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
         return Ok(await budgets.MonthAsync(UserId, BudgetMonths.Parse(month)!.Value, cancellationToken));
     }
 
-    /// <summary>Plans the family's month: a copy of its last planned one, or empty. Whoever plans first plans it for all.</summary>
+    /// <summary>
+    /// Deletes the family's plan of <paramref name="month"/> (<c>yyyy-MM</c>) for everyone in it (I-045): its total and
+    /// every group, category and jar line. Anyone in the family may. The month is then not planned, as if never
+    /// started; transactions, jars and money put into them stay.
+    /// </summary>
+    [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete([FromQuery] string? month, CancellationToken cancellationToken)
+    {
+        if (!ValidQuery(month))
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        return BudgetController.ResultOf(
+            this, await budgets.DeleteAsync(UserId, BudgetMonths.Parse(month)!.Value, cancellationToken));
+    }
+
+    private bool ValidQuery(string? month)
+    {
+        foreach (var error in monthValidator.Validate(new BudgetMonthQuery(month)).Errors)
+        {
+            ModelState.AddModelError(JsonNamingPolicy.CamelCase.ConvertName(error.PropertyName), error.ErrorMessage);
+        }
+
+        return ModelState.IsValid;
+    }
+
+    /// <summary>
+    /// Plans the family's month: a copy of its last planned one, or empty with its budget, what the family expects to
+    /// earn together (I-044). Whoever plans first plans it for all.
+    /// </summary>
     [HttpPost("start")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -46,7 +74,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Start(StartMonthRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.StartAsync(UserId, MonthOf(request.Month), request.CopyLast, cancellationToken));
+            this,
+            await budgets.StartAsync(
+                UserId, MonthOf(request.Month), request.CopyLast, request.Total, request.Currency, cancellationToken));
 
     /// <summary>The family's total for the month; no amount removes it. Refused when the groups would take more.</summary>
     [HttpPut("total")]
@@ -55,7 +85,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetTotal(SetBudgetRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.SetTotalAsync(UserId, MonthOf(request.Month), request.Amount, cancellationToken));
+            this,
+            await budgets.SetTotalAsync(
+                UserId, MonthOf(request.Month), request.Amount, request.Currency, cancellationToken));
 
     /// <summary>A Family group's own budget, by the signed-in person's copy of the group.</summary>
     [HttpPut("groups/{id:guid}")]
@@ -64,7 +96,9 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetGroup(Guid id, SetBudgetRequest request, CancellationToken cancellationToken) =>
         BudgetController.ResultOf(
-            this, await budgets.SetGroupAsync(UserId, MonthOf(request.Month), id, request.Amount, cancellationToken));
+            this,
+            await budgets.SetGroupAsync(
+                UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
     /// A Family category's budget, by the signed-in person's copy of the category; in another currency than the

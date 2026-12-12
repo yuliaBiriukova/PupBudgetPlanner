@@ -24,10 +24,12 @@ export interface BudgetCategory {
 export interface BudgetGroup {
   id: string;
   name: string;
+  /** In `currency` when its own budget is kept in another one than the month's (I-042), with `spent`. */
   budget: number | null;
   spent: number;
   unbudgeted: number;
   categories: BudgetCategory[];
+  currency: string | null;
 }
 
 /**
@@ -58,14 +60,23 @@ export interface SavedMoneyData {
 /**
  * One month of the person's budget (F-033) as the API sends it, amounts as numbers. `planned` is false for a month
  * never planned, whose `startFrom` names the last planned month before it (`2026-10`). `spent` is all the month's
- * expenses, in the report currency `currency`.
+ * expenses, in the report currency `currency`. The total is in `totalCurrency` when it is kept in another one (I-042:
+ * a salary in dollars), and `totalSpent` is then all the month's expenses in it, each at the NBU rate of its day.
  */
 export interface MonthBudgetData {
   month: string;
   currency: string;
   planned: boolean;
   startFrom: string | null;
+  /**
+   * The budget of the month Start from … copies (I-044), in `startFromCurrency` when that is kept in another
+   * currency; none for a planned month.
+   */
+  startFromTotal: number | null;
+  startFromCurrency: string | null;
   total: number | null;
+  totalCurrency: string | null;
+  totalSpent: number | null;
   spent: number;
   groups: BudgetGroup[];
   ratesMissing: boolean;
@@ -79,7 +90,7 @@ export interface MonthBudgetData {
    * (I-039): `{ USD: 41.35 }`. A currency without a rate isn't listed.
    */
   jarRates: Record<string, number>;
-  /** The same for the currencies its categories' budgets are kept in (I-041). */
+  /** The same for the currencies its categories' (I-041), groups' and total's (I-042) budgets are kept in. */
   lineRates: Record<string, number>;
 }
 
@@ -94,7 +105,11 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
   currency: data.currency,
   planned: data.planned,
   startFrom: data.startFrom,
+  startFromTotal: optional(data.startFromTotal ?? null),
+  startFromCurrency: data.startFromCurrency ?? null,
   total: optional(data.total),
+  totalCurrency: data.totalCurrency ?? null,
+  totalSpent: optional(data.totalSpent ?? null),
   spent: amount(data.spent),
   groups: data.groups.map((group) => ({
     id: group.id,
@@ -102,6 +117,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     budget: optional(group.budget),
     spent: amount(group.spent),
     unbudgeted: amount(group.unbudgeted),
+    currency: group.currency ?? null,
     categories: group.categories.map((category) => ({
       id: category.id,
       name: category.name,
@@ -266,7 +282,8 @@ async function setFamilyBudget(
 
 /**
  * Sets or (no amount) removes one budget of `month`, in your own plan or the family's (`scope`, F-036); the month is
- * planned (empty) first if it wasn't. A category's budget may be in another `currency` than the month's (I-041).
+ * planned (empty) first if it wasn't. The total's, a group's (I-042) and a category's (I-041) budget may be in another
+ * `currency` than the month's.
  */
 export function useSetBudget(month: string, scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
@@ -322,10 +339,21 @@ export function useStartMonth(scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ month, copyLast }: { month: string; copyLast: boolean }) => {
+    mutationFn: async ({
+      month,
+      copyLast,
+      total,
+      currency,
+    }: {
+      month: string;
+      copyLast: boolean;
+      /** Starting empty: the month's budget, what you expect to earn (I-044), in `currency` (none: the month's). */
+      total?: number;
+      currency?: string;
+    }) => {
       const { response } = await apiClient.POST(
         scope === 'family' ? '/api/budget/family/start' : '/api/budget/start',
-        { body: { month, copyLast } },
+        { body: copyLast ? { month, copyLast } : { month, copyLast, total, currency } },
       );
       // Planned already (another device or tab): what's there is what the page shows next
       if (!response.ok && response.status !== 409)
@@ -337,16 +365,18 @@ export function useStartMonth(scope: PlanScope = 'me') {
 
 /**
  * Deletes `month`'s plan (owner's review of PR #115): its total and every group and category budget; the month is then
- * not planned. Gone already (another device or tab) is what was asked for.
+ * not planned. Your own or the family's (`scope`, I-045: anyone in the family deletes it for everyone). Gone already
+ * (another device, tab or person) is what was asked for.
  */
-export function useDeletePlan() {
+export function useDeletePlan(scope: PlanScope = 'me') {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (month: string) => {
-      const { response } = await apiClient.DELETE('/api/budget', {
-        params: { query: { month } },
-      });
+      const { response } = await apiClient.DELETE(
+        scope === 'family' ? '/api/budget/family' : '/api/budget',
+        { params: { query: { month } } },
+      );
       if (!response.ok && response.status !== 404)
         throw new Error(`Couldn't delete the plan: ${String(response.status)}`);
     },

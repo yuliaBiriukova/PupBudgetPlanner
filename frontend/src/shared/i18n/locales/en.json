@@ -1109,21 +1109,28 @@
     },
     "empty": {
       "title": "{{month}} has no budget yet",
-      "textFrom": "Start from {{from}}’s: the same total, groups and categories. Then change any line you need.",
-      "text": "Set a total for the month, or a budget for a group or a category.",
+      "textFrom": "Start from {{from}}’s: the same budget ({{budget}}), groups and categories. Then change any line you need.",
+      "text": "Start with what you expect to earn this month, then plan the groups and jars inside it.",
       "startFrom": "Start from {{from}}",
       "startEmpty": "Start empty",
       "started": "{{month}} starts from {{from}}’s plan. Change what you need.",
       "error": "Couldn’t plan the month. Check the connection and try again.",
       "title_family": "The family’s {{month}} has no budget yet",
-      "text_family": "Set a total for the family’s month, or a budget for one of the family’s groups or categories. Anyone in the family can change it.",
-      "textFrom_family": "Start from the family’s {{from}}: the same total, groups and categories. Then anyone in the family can change any line.",
-      "started_family": "The family’s {{month}} starts from {{from}}’s plan. Change what you need."
+      "text_family": "Start with what the family expects to earn together this month, then plan its groups and jars. Anyone in the family can change it.",
+      "textFrom_family": "Start from the family’s {{from}}: the same budget ({{budget}}), groups and categories. Then anyone in the family can change any line.",
+      "started_family": "The family’s {{month}} starts from {{from}}’s plan. Change what you need.",
+      "planTitle": "Plan {{month}}",
+      "planTitle_family": "Plan the family’s {{month}}",
+      "start": "Start {{month}}",
+      "cancel": "Cancel",
+      "shared": "The groups and jars share it. You can change it later."
     },
     "hero": {
       "left": "Left of {{total}}",
       "over": "Over of {{total}}",
       "notSpent": "Not spent of {{total}}",
+      "keptTotal": "{{total}} ≈ {{inMonth}}",
+      "leftAbout": "≈ {{amount}}",
       "daysToGo_one": "Today is the last day.",
       "daysToGo_other": "{{count}} days to go.",
       "noCarry": "What’s left doesn’t carry over to the next month."
@@ -1140,19 +1147,24 @@
     "slip": {
       "label": "The month",
       "spent": "Spent",
-      "setTotal": "Set a total",
-      "changeTotal": "Change total",
-      "share": "{{share}} % of the total spent",
-      "unplanned": "<b>{{amount}}</b> of the total isn’t in any group.",
+      "changeTotal": "Change budget",
+      "share": "{{share}} % of the budget spent",
+      "shareWithJars": "{{share}} % of the budget spent or put into jars",
+      "intoJars": "{{amount}} into jars",
+      "unplanned": "<b>{{amount}}</b> of the budget isn’t planned in any group.",
       "leftShort": "{{amount}} left",
       "overShort": "{{amount}} over",
       "spentShort": "{{amount}} spent",
-      "backToTop": "Back to the top"
+      "backToTop": "Back to the top",
+      "incomeSoFar": "Income so far: <b>{{income}}</b> of {{budget}}",
+      "incomePast": "Income: <b>{{income}}</b> of {{budget}}",
+      "incomeMore": "Income <b>{{income}}</b>, <more>{{more}} more than planned</more>"
     },
     "split": {
-      "title": "Where the {{total}} goes",
+      "title": "How the {{total}} is planned",
       "share": "{{share}} %",
-      "free": "Not in any group"
+      "free": "Not planned in a group",
+      "none": "No group has a budget yet."
     },
     "outside": {
       "title": "Spent outside the plan",
@@ -1162,14 +1174,17 @@
     "deletePlan": {
       "action": "Delete {{month}}’s plan",
       "title": "Delete {{month}}’s plan?",
-      "text": "Its total and every group and category budget go. Transactions stay, and you can plan {{month}} again.",
+      "title_family": "Delete {{month}}’s family plan?",
+      "text": "Its budget and every group and category budget go. Transactions stay, and you can plan {{month}} again.",
+      "text_family": "The family’s budget and every group, category and jar budget in it go, for everyone in the family. Transactions, jars and the money in them stay, and anyone in the family can plan {{month}} again.",
       "keep": "Keep",
       "confirm": "Delete plan",
       "done": "{{month}}’s plan is deleted.",
+      "done_family": "The family’s {{month}} plan is deleted.",
       "error": "Couldn’t delete the plan. Check the connection and try again."
     },
     "dialog": {
-      "totalTitle": "{{month}} in total",
+      "totalTitle": "{{month}}’s budget",
       "newTitle": "New budget in {{group}}",
       "budgetFor": "Budget for {{month}}",
       "noBudget": "No budget",
@@ -1185,9 +1200,9 @@
       "groupInside": "Its categories’ budgets: <b>{{amount}}</b>. The group’s budget can’t be smaller.",
       "fitsInGroup": "{{group}}: <b>{{budget}}</b>. Its other categories take <b>{{others}}</b>, so up to <b>{{fits}}</b> fits here.",
       "fitsInNewGroup": "{{group}}: <b>{{budget}}</b>. Its categories take <b>{{others}}</b>, so up to <b>{{fits}}</b> fits here.",
-      "onlyTotal": "{{group}} has no budget of its own: this counts only in the month’s total.",
-      "groupsTake": "The groups take <b>{{amount}}</b>. The total can’t be smaller.",
-      "groupsAndJarsTake": "The groups take <b>{{amount}}</b> and the jars <b>{{jars}}</b>. The total can’t be smaller.",
+      "onlyTotal": "{{group}} has no budget of its own: this counts only in the month’s budget.",
+      "groupsTake": "The groups take <b>{{amount}}</b>. The budget can’t be smaller.",
+      "groupsAndJarsTake": "The groups take <b>{{amount}}</b> and the jars <b>{{jars}}</b>. The budget can’t be smaller.",
       "overGroup": "Its categories add up to {{inside}}, {{over}} more than {{group}}’s {{budget}}.",
       "overTotal": "The groups add up to {{inside}}, {{over}} more than the month’s {{budget}}.",
       "overTotalJars": "The groups and jars add up to {{inside}}, {{over}} more than the month’s {{budget}}.",
@@ -1195,7 +1210,12 @@
       "currency": "Currency",
       "inMonth": "≈ {{amount}} at today’s NBU rate",
       "noRate": "No NBU rate for {{currency}} today: pick another currency or try later.",
-      "noRateSave": "There is no NBU rate for this currency today. Try again later."
+      "noRateSave": "There is no NBU rate for this currency today. Try again later.",
+      "totalLabel": "Month’s budget",
+      "totalHint": "What you expect to earn this month.",
+      "totalHint_family": "What the family expects to earn together this month.",
+      "totalMissing": "Enter what you expect to earn this month.",
+      "totalMissing_family": "Enter what the family expects to earn together this month."
     },
     "banner": {
       "text": "<b>{{month}} has no budget yet.</b> Start from {{from}}’s plan and change what you need.",
@@ -1405,10 +1425,10 @@
       "jar": "Jar",
       "amountLabel": "To set aside in {{month}}",
       "typeAmount": "Enter an amount like 5000.",
-      "over": "{{over}} over {{month}}’s total of {{total}}: the groups’ budgets and the jars may not be more than it.",
+      "over": "{{over}} over {{month}}’s budget of {{total}}: the groups’ budgets and the jars may not be more than it.",
       "pace": "{{amount}} a month makes it by {{month}}",
       "setAside": "Set aside this month:",
-      "room": "Room left in {{month}}’s total:",
+      "room": "Room left in {{month}}’s budget:",
       "remove": "Remove from plan",
       "save": "Save",
       "planned": "{{jar}}: {{amount}} in {{month}}’s plan",
@@ -1425,7 +1445,9 @@
       "net": "income minus expenses",
       "already": "{{amount}} of it is in jars already.",
       "put": "Put into jars",
-      "nothing": "Nothing to put into jars: more was spent than is left or came in."
+      "nothing": "Nothing to put into jars: more was spent than is left or came in.",
+      "nothingFamily": "Nothing to put into jars: nothing is left of the family’s budget.",
+      "nothingMore": "Nothing more to put into jars: what was saved is in jars already."
     },
     "split": {
       "title": "{{month}}’s saved money into jars",
@@ -1440,7 +1462,7 @@
       "free": "Stays free",
       "putAmount": "Put {{amount}} into jars",
       "tooMuch": "{{over}} more than the {{saved}} saved: lower an amount.",
-      "hint": "Money put into jars isn’t spent: it stays on the account, set aside for the jar. {{month}}’s spending and budgets don’t change.",
+      "hint": "Money put into jars isn’t spent: it stays on the account, set aside for the jar. It comes out of what’s left of {{month}}, not its spending.",
       "done": "{{given}} put into jars, {{free}} stays free",
       "error": "Couldn’t put the money into jars. Check the connection and try again."
     },

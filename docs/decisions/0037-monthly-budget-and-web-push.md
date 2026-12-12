@@ -73,3 +73,22 @@ is. The group's and the total's rules count it in the month's currency at today'
 as `lineRates`), refused only for what a change makes worse, as jars in other currencies are (I-039), so the rate
 moving never blocks other lines. Setting one in a currency without a rate today is refused (409). The total and a
 group's own budget stay in the month's currency.
+
+## Update (I-042, 2026-12-11): every amount kept with its currency
+
+A plan kept its amounts but not their currency: they were read in whatever the report currency was that day, so
+changing it (UAH → USD) turned a 30 000 ₴ plan into $30 000, past months included. Now every amount carries its
+currency: `budget_months.total_currency` (none without a total), `group_budgets.currency` and
+`category_budgets.currency` (required; the family's tables the same). The migration `KeepBudgetCurrencies` filled
+them with the owner's report currency (the family owner's for a family's plan), as the plans had been read. A new
+budget is in the report currency unless another is picked; the month's total in dollars doesn't change that default.
+
+The plan is counted in the report currency of the day it is read: `BudgetMonth.PlanAt(currency, jarRates, lineRates)`
+converts every line kept in another currency at today's NBU rate (none without a rate), and `BudgetPlan` keeps the
+original amounts of those lines (`Foreign`, `ForeignTotal`, `ForeignGroups`). An overflow of a level kept in another
+currency is said in it (`BudgetOverflow.Currency`). The page shows a total and a group's own budget kept in another
+currency in it, and what's left of them in it (each expense at the NBU rate of its day: `TotalSpent`, a group line's
+`Currency`), with today's rate in `lineRates`. What was spent in the month, who spent it (the family's), the saved
+money, the Transactions box and the quick-add line stay in the report currency, the total counted at today's rate;
+the slip shows what's left of a dollar total big in hryvnias, with what's left in dollars beside it (owner,
+2026-12-11).

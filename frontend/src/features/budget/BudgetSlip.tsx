@@ -1,11 +1,5 @@
 import { ActionIcon, UnstyledButton } from '@mantine/core';
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconChevronUp,
-  IconPencil,
-  IconPlus,
-} from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight, IconChevronUp, IconPencil } from '@tabler/icons-react';
 import { forwardRef, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
@@ -21,8 +15,10 @@ interface SlipProps {
   loading?: boolean;
   ratesMissing: boolean;
   onMonth: (month: string) => void;
-  /** Change total (Set a total): only on a planned month. */
+  /** Change budget: only on a planned month, which always has its budget (I-044). */
   onEditTotal?: () => void;
+  /** The month's income so far, in the report currency, for the line under the bar (I-044); a planned month. */
+  income?: number;
 }
 
 /** ‹ and › around the month: back to 2000, forward to next month (as far as the API goes). */
@@ -65,8 +61,14 @@ export function SlipWithBar(props: SlipProps) {
   const slip = useRef<HTMLElement>(null);
   const away = useAway(slip);
   const { month, lines, onMonth } = props;
+  // Left and spent are in the report currency (I-042, owner 2026-12-11); a total kept in another currency gives
+  // what's left in it only when the report currency's figure can't be counted
+  const kept = lines?.total.kept;
   const money = lines && moneyIn(lines.currency);
-  const left = lines?.total.left;
+  const inReport = lines?.total.left != null || !kept;
+  const leftMoney = lines && moneyIn(inReport ? lines.currency : kept.currency);
+  const left = inReport ? lines?.total.left : kept.left;
+  const spent = lines?.total.spent;
   return (
     <>
       <div className={cx(tx.miniWrap, classes.slimWrap)} data-on={away || undefined}>
@@ -81,17 +83,17 @@ export function SlipWithBar(props: SlipProps) {
             </span>
           </span>
           <MonthStep month={month} step={1} onMonth={onMonth} />
-          {money && (
+          {money && leftMoney && (
             <span className={tx.miniFigures}>
               {left != null && (
                 <span className={left < 0 ? classes.slipOver : undefined}>
                   {t(left < 0 ? 'budget.slip.overShort' : 'budget.slip.leftShort', {
-                    amount: money(Math.abs(left)),
+                    amount: leftMoney(Math.abs(left)),
                   })}
                 </span>
               )}
               <span className={classes.slimSpent}>
-                {t('budget.slip.spentShort', { amount: money(lines.total.spent) })}
+                {t('budget.slip.spentShort', { amount: money(spent ?? 0) })}
               </span>
             </span>
           )}
@@ -138,12 +140,12 @@ function useAway(slip: RefObject<HTMLElement | null>) {
 }
 
 /**
- * The month on the slip: ‹ the month › and Change total (Set a total) at the end of the row; what's left of the total
- * (over, or not spent of a past month) and what was spent big; the slip's bar for the share of the total spent; the
- * days to go and the part of the total in no group. A month not planned has only what was spent.
+ * The month on the slip: ‹ the month › and Change budget at the end of the row; what's left of the month's budget (over,
+ * or not spent of a past month) and what was spent big; the slip's bar for the share of it spent; the income against
+ * it (I-044); the days to go and the part of it in no group. A month not planned has only what was spent.
  */
 const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
-  { month, lines, loading, ratesMissing, onMonth, onEditTotal },
+  { month, lines, loading, ratesMissing, onMonth, onEditTotal, income },
   ref,
 ) {
   const { t } = useTranslation();
@@ -163,19 +165,13 @@ const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
         <MonthStep month={month} step={1} onMonth={onMonth} />
         {onEditTotal && lines && (
           <UnstyledButton className={tx.add} onClick={onEditTotal}>
-            {lines.total.budget == null ? (
-              <IconPlus size={20} stroke={1.7} aria-hidden />
-            ) : (
-              <IconPencil size={20} stroke={1.7} aria-hidden />
-            )}
-            <span className={tx.addLabel}>
-              {t(lines.total.budget == null ? 'budget.slip.setTotal' : 'budget.slip.changeTotal')}
-            </span>
+            <IconPencil size={20} stroke={1.7} aria-hidden />
+            <span className={tx.addLabel}>{t('budget.slip.changeTotal')}</span>
           </UnstyledButton>
         )}
       </div>
       {lines ? (
-        <Figures lines={lines} ratesMissing={ratesMissing} />
+        <Figures lines={lines} ratesMissing={ratesMissing} income={income} />
       ) : (
         loading && (
           <div className={tx.figuresLoading} aria-hidden="true">
@@ -188,18 +184,48 @@ const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
   );
 });
 
-function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boolean }) {
+function Figures({
+  lines,
+  ratesMissing,
+  income,
+}: {
+  lines: MonthLines;
+  ratesMissing: boolean;
+  income?: number;
+}) {
   const { t } = useTranslation();
   const money = moneyIn(lines.currency);
-  const { total, month } = lines;
+  const { month } = lines;
+  // A total kept in another currency (I-042): the total in it with the report currency beside it; what's left in
+  // the report currency with the kept currency's figure under it; spent in the report currency (owner, 2026-12-11)
+  const kept = lines.total.kept;
+  const total = kept ?? lines.total;
+  const keptMoney = moneyIn(kept?.currency ?? lines.currency);
+  const inReport = lines.total.left != null;
+  const left = inReport ? lines.total.left : total.left;
+  const leftMoney = inReport ? money : keptMoney;
   const past = month < thisMonth();
-  const share = total.budget ? Math.round((total.spent / total.budget) * 100) : 0;
-  const over = total.left != null && total.left < 0;
-  const amounts = total.budget != null ? { total: money(total.budget) } : undefined;
+  // I-043: the month's jar money takes its part of the budget as spending does
+  const { intoJars } = lines.total;
+  const used = lines.total.spent + intoJars;
+  const share = lines.total.budget ? Math.round((used / lines.total.budget) * 100) : 0;
+  const over = left != null && left < 0;
+  const amounts =
+    total.budget == null
+      ? undefined
+      : {
+          total:
+            kept && lines.total.budget
+              ? t('budget.hero.keptTotal', {
+                  total: keptMoney(kept.budget),
+                  inMonth: money(lines.total.budget),
+                })
+              : money(total.budget),
+        };
   return (
     <>
       <dl className={tx.figures}>
-        {amounts && total.left != null && (
+        {amounts && left != null && (
           <div>
             <dt>
               {over
@@ -208,24 +234,45 @@ function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boo
                   ? t('budget.hero.notSpent', amounts)
                   : t('budget.hero.left', amounts)}
             </dt>
-            <dd className={over ? classes.slipOver : undefined} data-testid="month-left">
-              {money(Math.abs(total.left))}
+            {/* The total's own currency beside what's left, under it on a narrow slip (owner, 2026-12-11) */}
+            <dd className={over ? classes.slipOver : undefined}>
+              <span data-testid="month-left">{leftMoney(Math.abs(left))}</span>
+              {kept && inReport && (
+                <span className={classes.slipAbout}>
+                  {t('budget.hero.leftAbout', { amount: keptMoney(Math.abs(kept.left)) })}
+                </span>
+              )}
             </dd>
           </div>
         )}
         <div>
           <dt>{t('budget.slip.spent')}</dt>
-          <dd>{money(total.spent)}</dd>
+          <dd>
+            {money(lines.total.spent)}
+            {/* What part of the budget went into jars (I-043): "Spent 12 000 ₴, 15 000 ₴ into jars" */}
+            {intoJars > 0 && (
+              <span className={classes.slipAbout} data-testid="month-into-jars">
+                {t('budget.slip.intoJars', { amount: money(intoJars) })}
+              </span>
+            )}
+          </dd>
         </div>
       </dl>
       {total.budget != null && (
         <div
           className={tx.ratio}
           role="img"
-          aria-label={t('budget.slip.share', { share: String(share) })}
+          aria-label={t(intoJars > 0 ? 'budget.slip.shareWithJars' : 'budget.slip.share', {
+            share: String(share),
+          })}
         >
           <span style={{ '--share': `${String(Math.min(100, share))}%` } as CSSProperties} />
         </div>
+      )}
+      {income != null && lines.total.budget != null && (
+        <p className={cx(tx.caption, classes.incomeLine)} data-testid="month-income">
+          <IncomeLine income={income} budget={lines.total.budget} past={past} money={money} />
+        </p>
       )}
       <p className={tx.caption}>
         {past
@@ -246,5 +293,40 @@ function Figures({ lines, ratesMissing }: { lines: MonthLines; ratesMissing: boo
       </p>
       {ratesMissing && <p className={tx.caption}>{t('budget.ratesMissing')}</p>}
     </>
+  );
+}
+
+/**
+ * The month's income against its budget (I-044), in the report currency: "Income so far: 32 000 ₴ of 45 000 ₴" (a
+ * past month "Income: …"); above it, what came in and how much more, in the slip's green. The budget doesn't grow with
+ * it (owner, 2026-12-11): the extra shows in saved money.
+ */
+function IncomeLine({
+  income,
+  budget,
+  past,
+  money,
+}: {
+  income: number;
+  budget: number;
+  past: boolean;
+  money: (amount: number) => string;
+}) {
+  // Rounded as shown, so 45 000.4 isn't "0 ₴ more"
+  const more = Math.round(income) - Math.round(budget);
+  if (more > 0)
+    return (
+      <Trans
+        i18nKey="budget.slip.incomeMore"
+        values={{ income: money(income), more: money(more) }}
+        components={{ b: <b />, more: <span className={classes.incomeMore} /> }}
+      />
+    );
+  return (
+    <Trans
+      i18nKey={past ? 'budget.slip.incomePast' : 'budget.slip.incomeSoFar'}
+      values={{ income: money(income), budget: money(budget) }}
+      components={{ b: <b /> }}
+    />
   );
 }

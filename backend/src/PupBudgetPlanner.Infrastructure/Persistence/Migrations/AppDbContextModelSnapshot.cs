@@ -363,6 +363,12 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("total");
 
+                    b.Property<string>("TotalCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("total_currency")
+                        .IsFixedLength();
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
@@ -393,6 +399,7 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnName("amount");
 
                     b.Property<string>("Currency")
+                        .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("character(3)")
                         .HasColumnName("currency")
@@ -431,6 +438,12 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("total");
 
+                    b.Property<string>("TotalCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("total_currency")
+                        .IsFixedLength();
+
                     b.HasKey("Id")
                         .HasName("pk_family_budget_months");
 
@@ -457,6 +470,7 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnName("amount");
 
                     b.Property<string>("Currency")
+                        .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("character(3)")
                         .HasColumnName("currency")
@@ -541,6 +555,13 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("amount");
 
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency")
+                        .IsFixedLength();
+
                     b.HasKey("FamilyBudgetMonthId", "GroupLink")
                         .HasName("pk_family_group_budgets");
 
@@ -589,6 +610,13 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("amount");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency")
+                        .IsFixedLength();
 
                     b.HasKey("BudgetMonthId", "GroupId")
                         .HasName("pk_group_budgets");
@@ -1001,6 +1029,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date")
                         .HasColumnName("date");
+
+                    b.Property<bool>("ForFamily")
+                        .HasColumnType("boolean")
+                        .HasColumnName("for_family");
 
                     b.Property<Guid>("JarId")
                         .HasColumnType("uuid")

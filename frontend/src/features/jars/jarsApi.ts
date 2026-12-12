@@ -270,16 +270,25 @@ export function useMoveJarMoney() {
 
 export type SavedMoneyWay = Schemas['SavedMoneyWay'];
 
-/** A month's saved money split across jars, each part from an account (F-034). */
+/**
+ * A month's saved money split across jars, each part from an account (F-034); with `family`, the family's month's, into
+ * the family's jars (I-043).
+ */
 export function usePutSavedMoney() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async (request: {
+    mutationFn: async ({
+      family = false,
+      ...request
+    }: {
       month: string;
       way: SavedMoneyWay;
       parts: { jarId: string; accountId: string; amount: number }[];
+      family?: boolean;
     }) => {
-      const { response } = await apiClient.POST('/api/jars/saved-money', { body: request });
+      const { response } = await apiClient.POST('/api/jars/saved-money', {
+        body: { ...request, family },
+      });
       if (!response.ok) throw await refusalOf(response, "Couldn't put the money into jars");
     },
     onSettled: refresh,

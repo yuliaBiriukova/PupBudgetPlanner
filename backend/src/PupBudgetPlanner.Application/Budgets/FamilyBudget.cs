@@ -19,8 +19,8 @@ public sealed record FamilyLineSplit(Guid Id, IReadOnlyList<decimal> Spent);
 
 /// <summary>
 /// The family's month on the Budget page (F-036): <paramref name="Month"/> as a person's month reads (its groups and
-/// categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income
-/// or saved money), who spent it,
+/// categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income,
+/// and its saved money only what's left of its budget, I-043), who spent it,
 /// <paramref name="Splits"/> of every group and category and <paramref name="TotalSplit"/> of the month by person, and
 /// <paramref name="PrivateMoneyOf"/>: the people some of whose money isn't counted, because it is on a Hidden account or
 /// in a private category (Q-017 point 3). Without a family, <paramref name="InFamily"/> is false and the rest empty.
@@ -118,6 +118,8 @@ public static class FamilyBudgetBuilder
     /// budgets kept in other currencies (I-041).</param>
     /// <param name="jars">The family's jars in the plan (F-037), with what everyone set aside in them in the month.</param>
     /// <param name="jarRates">Today's rates for the family's jars in other currencies, as a person's month has them.</param>
+    /// <param name="intoJars">The family's month's jar money (I-043), in its currency: what anyone put into the family's
+    /// jars by hand during the month and the month's saved money put into them.</param>
     public static FamilyMonthBudget Build(
         DateOnly month,
         string currency,
@@ -129,7 +131,8 @@ public static class FamilyBudgetBuilder
         IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
         IReadOnlyDictionary<string, decimal>? lineRates = null,
         IReadOnlyList<BudgetJarLine>? jars = null,
-        IReadOnlyDictionary<string, decimal>? jarRates = null)
+        IReadOnlyDictionary<string, decimal>? jarRates = null,
+        decimal intoJars = 0)
     {
         // The viewer's copy of each Family category and group, by link
         var categoryOf = familyGroups.SelectMany(group => group.Categories)
@@ -164,7 +167,7 @@ public static class FamilyBudgetBuilder
         BudgetPlan? budgets = null;
         if (plan is not null)
         {
-            var byLinks = plan.PlanAt(lineRates ?? new Dictionary<string, decimal>());
+            var byLinks = plan.PlanAt(currency, lineRates ?? new Dictionary<string, decimal>());
             budgets = new BudgetPlan(
                 byLinks.Total,
                 byLinks.Groups.Where(group => groupOf.ContainsKey(group.Key))
@@ -173,47 +176,40 @@ public static class FamilyBudgetBuilder
                     .ToDictionary(category => categoryOf[category.Key], category => category.Value),
                 new Dictionary<Guid, decimal>(),
                 (byLinks.Foreign ?? new Dictionary<Guid, ForeignBudget>())
-                    .Where(line => categoryOf.ContainsKey(line.Key) && line.Value.Currency != currency)
-                    .ToDictionary(line => categoryOf[line.Key], line => line.Value));
+                    .Where(line => categoryOf.ContainsKey(line.Key))
+                    .ToDictionary(line => categoryOf[line.Key], line => line.Value),
+                byLinks.ForeignTotal,
+                (byLinks.ForeignGroups ?? new Dictionary<Guid, ForeignBudget>())
+                    .Where(line => groupOf.ContainsKey(line.Key))
+                    .ToDictionary(line => groupOf[line.Key], line => line.Value));
         }
 
-        // A category's budget in another currency (I-041) counts each one's expenses in it in that currency
-        var inLines = new Dictionary<(Guid Person, Guid Category), decimal>();
-        foreach (var person in people)
-        {
-            var rows = spending
-                .Where(row => !row.Kept && row.PersonId == person.Id && categoryOf.ContainsKey(row.CategoryLink))
-                .Select(row => new BudgetSpending(row.Date, row.Currency, categoryOf[row.CategoryLink], row.Amount));
-            foreach (var (categoryId, amount) in BudgetBuilder.SpentInLines(budgets, rows, rates, ref missing))
-            {
-                inLines[(person.Id, categoryId)] = amount;
-            }
-        }
-
-        var inCurrency = byPerson
-            .GroupBy(pair => pair.Key.Category)
-            .Select(same => new BudgetSpending(month, currency, same.Key, same.Sum(pair => pair.Value)))
+        // Everyone's counted expenses by the viewer's category ids; a budget kept in another currency (I-041, I-042)
+        // counts them in it, each at the NBU rate of its day
+        var rows = spending
+            .Where(row => !row.Kept && categoryOf.ContainsKey(row.CategoryLink))
+            .Select(row => (row.PersonId,
+                Row: new BudgetSpending(row.Date, row.Currency, categoryOf[row.CategoryLink], row.Amount)))
             .ToList();
-        var spentInLines = inLines.GroupBy(pair => pair.Key.Category)
-            .ToDictionary(same => same.Key, same => same.Sum(pair => pair.Value));
         var built = BudgetBuilder.Build(
             month,
             currency,
             familyGroups,
             budgets,
             startFrom,
-            inCurrency,
+            rows.Select(row => row.Row).ToList(),
             [],
-            NoRates,
+            rates,
             jars ?? [],
-            0,
+            intoJars,
             jarRates,
-            lineRates,
-            spentInLines);
+            lineRates);
         built = built with
         {
-            RatesMissing = missing,
-            Saved = new SavedMoney(0, 0, 0),
+            RatesMissing = missing || built.RatesMissing,
+            // I-043: the family's saved money is what's left of its budget (its total − all its spending, B-032); it has
+            // no income, so no income − expenses way
+            Saved = built.Saved with { Net = 0 },
         };
 
         IReadOnlyList<decimal> SplitOf(IEnumerable<Guid> categoryIds)
@@ -225,6 +221,25 @@ public static class FamilyBudgetBuilder
                 .ToList();
         }
 
+        // A line kept in another currency splits in it (I-041, I-042)
+        IReadOnlyList<decimal> SplitIn(string? lineCurrency, IEnumerable<Guid> categoryIds)
+        {
+            if (lineCurrency is null)
+            {
+                return SplitOf(categoryIds);
+            }
+
+            var ids = categoryIds.ToHashSet();
+            var unused = false;
+            return people
+                .Select(person => BudgetBuilder.SpentIn(
+                    lineCurrency,
+                    rows.Where(row => row.PersonId == person.Id && ids.Contains(row.Row.CategoryId)).Select(row => row.Row),
+                    rates,
+                    ref unused))
+                .ToList();
+        }
+
         var splits = new List<FamilyLineSplit>();
         foreach (var group in built.Groups)
         {
@@ -233,14 +248,13 @@ public static class FamilyBudgetBuilder
             var plannedOnly = group.Budget is null && group.Categories.Any(category => category.Budget is not null);
             splits.Add(new FamilyLineSplit(
                 group.Id,
-                SplitOf(plannedOnly
-                    ? group.Categories.Where(category => category.Budget is not null).Select(category => category.Id)
-                    : familyGroups.First(shape => shape.Id == group.Id).Categories.Select(category => category.Id))));
-            splits.AddRange(group.Categories.Select(category => new FamilyLineSplit(
-                category.Id,
-                category.Currency is null
-                    ? SplitOf([category.Id])
-                    : people.Select(person => inLines.GetValueOrDefault((person.Id, category.Id))).ToList())));
+                SplitIn(
+                    group.Currency,
+                    plannedOnly
+                        ? group.Categories.Where(category => category.Budget is not null).Select(category => category.Id)
+                        : familyGroups.First(shape => shape.Id == group.Id).Categories.Select(category => category.Id))));
+            splits.AddRange(group.Categories.Select(category =>
+                new FamilyLineSplit(category.Id, SplitIn(category.Currency, [category.Id]))));
         }
 
         // Whose money is left out (Q-017 point 3): only of the Family categories, so the page says it only when it matters
@@ -254,6 +268,7 @@ public static class FamilyBudgetBuilder
             built,
             people,
             splits,
+            // Who spent the month: in the family's currency, as the slip's Spent (I-042, owner 2026-12-11)
             SplitOf(categoryOf.Values),
             privateMoneyOf);
     }
@@ -277,17 +292,37 @@ public interface IFamilyBudgetService
 {
     Task<FamilyMonthBudget> MonthAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);
 
-    Task<BudgetResult> StartAsync(Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken);
+    /// <summary>
+    /// Plans the family's month: a copy of the family's last planned one, or empty with <paramref name="total"/> in
+    /// <paramref name="currency"/>, what the family expects to earn together (I-044).
+    /// </summary>
+    Task<BudgetResult> StartAsync(
+        Guid userId,
+        DateOnly month,
+        bool copyLast,
+        decimal? total,
+        string? currency,
+        CancellationToken cancellationToken);
 
-    Task<BudgetResult> SetTotalAsync(Guid userId, DateOnly month, decimal? amount, CancellationToken cancellationToken);
+    /// <summary>The month's total, in <paramref name="currency"/> (none: the family's currency, I-042).</summary>
+    Task<BudgetResult> SetTotalAsync(
+        Guid userId, DateOnly month, decimal? amount, string? currency, CancellationToken cancellationToken);
 
-    /// <summary>A Family group's own budget; <paramref name="groupId"/> is the member's copy of it.</summary>
+    /// <summary>
+    /// A Family group's own budget; <paramref name="groupId"/> is the member's copy of it. Kept in
+    /// <paramref name="currency"/> (none: the family's currency, I-042).
+    /// </summary>
     Task<BudgetResult> SetGroupAsync(
-        Guid userId, DateOnly month, Guid groupId, decimal? amount, CancellationToken cancellationToken);
+        Guid userId,
+        DateOnly month,
+        Guid groupId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// A Family category's budget; <paramref name="categoryId"/> is the member's copy of it. Kept in
-    /// <paramref name="currency"/> when another than the family's (I-041).
+    /// <paramref name="currency"/> (none: the family's currency, I-041).
     /// </summary>
     Task<BudgetResult> SetCategoryAsync(
         Guid userId,
@@ -303,4 +338,11 @@ public interface IFamilyBudgetService
     /// </summary>
     Task<BudgetResult> SetJarAsync(
         Guid userId, DateOnly month, Guid jarId, decimal? amount, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Deletes the family's plan of the month for everyone in it (I-045): its total and every group, category and jar
+    /// line. The month is then not planned, as if never started; transactions, jars and money put into them stay.
+    /// Anyone in the family may; <see cref="BudgetOutcome.NotPlanned"/> when the month has no plan.
+    /// </summary>
+    Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken);
 }

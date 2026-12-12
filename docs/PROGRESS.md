@@ -2,6 +2,195 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-12 (I-045)
+
+**Done**
+- [I-045](changes/improvements/I-045-delete-family-plan/I-045-delete-family-plan.md): the family's month plan can be
+  deleted as a person's, by anyone in the family (approved 2026-12-12, "Approved, build it", with the dialog's wording;
+  no design round). *Delete November's plan* shows in the family's month where a person's has it; its dialog *Delete
+  November's family plan?* says it goes for everyone in the family and what stays. `DELETE api/budget/family?month=`
+  takes the month's total and every group, category and jar line; the month is then not planned for everyone, with
+  *Start from …* / *Start empty*. Transactions, jars and money put into them stay.
+- Tests: `FamilyBudgetControllerTests` (a member deletes; not in a family, a month not planned, a wrong month);
+  `FamilyBudget.test.tsx` (the dialog's texts, the request, the month then not planned; the old check that the family's
+  month has no delete button now says it has one); E2E `family-budget.spec.ts` (someone outside the family is refused,
+  Andriy, not the owner, deletes it, Olena sees it not planned and her spending stays). The changed unit and E2E files ran
+  3 times in a row. Screenshots of the family's month and the dialog at 375 and 1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot spec (deleted) made `e2e-…@example.com` people, `E2E …` families
+  and invite links against the `dev` database, removed by the clean-up teardown after each run. Nothing was made by
+  hand.
+
+**Next**
+- F-038 (pay an expense from a jar), its design round.
+
+## 2026-12-12 (I-046)
+
+**Done**
+- [I-046](changes/improvements/I-046-where-it-goes-spending/I-046-where-it-goes-spending.md): the family's month shows
+  *Spent outside the plan* in its month column, as a person's month does (its rows open New budget in the family's
+  plan), and the plan's block says it is the plan: *How the 60 000 ₴ is planned* (was *Where the … goes*), *Not planned
+  in a group* (was *Not in any group*), and under the slip's bar "… of the budget isn't planned in any group.", on both
+  months. Final prototype approved on 2026-12-12 ("Approved, build it"); the prototype story is deleted. Owner's review
+  of PR #139: with no group planned the block shows only "No group has a budget yet." instead of an empty outlined bar, and a
+  group without its own budget is listed as its planned categories (Food, Daily living under it), not as the group.
+- Design round: Mobbin references (Copilot, YNAB, Monarch, Wise) and 3 variants of the block showing spending (one bar
+  with the spending filled in, Planned / Spent bars with a table, the block said as the plan). The owner saw they repeat
+  *Spent outside the plan*, kept the block, and narrowed the change to the family's month, where that spending showed
+  nowhere in the column; then asked for the "planned" wording.
+- Tests: `FamilyBudget.test.tsx` (the family's spending outside the plan and its row's dialog; none when all is
+  planned), `BudgetPage.test.tsx` (the new texts); E2E `family-budget.spec.ts` (both people's spending without a budget
+  in the family's block), `budget.spec.ts` and `jars.spec.ts` (the new texts). A *Family spent outside the plan* story.
+  The changed unit and E2E files ran 3 times in a row; frontend unit 521, backend and E2E all passing. Screenshots of
+  the family's and a person's Budget page at 375 and 1440 px, light and dark.
+- Test data: the E2E runs made `e2e-…@example.com` people and `E2E …` families and invite links against the `dev`
+  database, removed by the clean-up teardown after each run. Nothing was made by hand.
+- Seen in the round, not changed: a group without a budget whose spending is all in categories without one reads
+  "Nothing spent" on its card (I-037's way), and the family's *Who spent it* card is narrow on the phone.
+
+**Next**
+- F-038 (pay an expense from a jar), its design round.
+
+## 2026-12-12 (I-043)
+
+**Done**
+- [I-043](changes/improvements/I-043-jar-money-in-month-left/I-043-jar-money-in-month-left.md): money put into jars
+  comes out of what's left of the month (approved 2026-12-11, "Approved, build it"). The month's left (slip, slim bar,
+  Transactions box, quick-add) is budget − spent − the month's jar money: *Put in* less *Take out* during the month,
+  never below zero, and the month's saved money put into jars. Spending past it shows the month over. Under *Spent*
+  the slip reads "15 000 ₴ into jars". Moves between jars and planned jar lines not filled yet don't count.
+- Two answers while approving: money put by hand into a **family** jar counts in the family's month (a person's
+  month counts only their own jars), and taking out old savings doesn't raise the month's left.
+- The family's month gets saved money: what's left of its budget, into the family's jars only (`family: true` on
+  `POST /api/jars/saved-money`, a `for_family` column on jar moves, migration `AddFamilySavedMoney`).
+- The API's saved money `intoJars` is now the month's jar money, hand put-ins included, so the card offers only what
+  the month's left still has ("Nothing more to put into jars: what was saved is in jars already."). ADR 0038 has an
+  update, PRODUCT.md business rule 8, OPEN_QUESTIONS Q-014 notes the change.
+- Tests: `JarTests` (the month's jar money, never below zero), `FamilyBudgetBuilderTests` (the family's saved money),
+  `JarValidatorTests` (the family's way); `budget.test.ts`, `BudgetPage.test.tsx`, `FamilyBudget.test.tsx`; E2E
+  `jars.spec.ts` (put in, spend over, take out) and `family-jars.spec.ts` (the family's month and saved money), the
+  earlier `jars.spec.ts` check that jar money left the month's left alone updated. Backend 840, frontend unit 518
+  (`TransactionsPage.test.tsx` timed out once while the E2E suite ran, then passed alone), E2E all passing.
+  Screenshots of the slip, the saved money card, the Transactions box and the family's card and split sheet at 375 and
+  1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot spec made `e2e-…@example.com` people, two `E2E …` families and
+  their invite links against the `dev` database, removed by the clean-up teardown after each run. Nothing was made by
+  hand.
+
+**Next**
+- F-038 (pay an expense from a jar) or I-046's design round.
+
+## 2026-12-11 (B-032)
+
+**Done**
+- [B-032](changes/bugfixes/B-032-saved-money-ignores-overspending/B-032-saved-money-ignores-overspending.md): the
+  month's saved money "left of the budgets" is now the month's budget less all its spending, never below zero, in the
+  report currency (approved 2026-12-11). Before, each group's leftover was added up, so overspending in one group and
+  spending outside the plan were ignored. A month that spent 14 000 of its 13 000 offered 4 000 for jars; now it
+  says 0 ₴ and "Nothing to put into jars", and the API refuses it. Income minus expenses is unchanged. ADR 0038 has
+  an update, PRODUCT.md business rule 11. The family's month still has no saved money (I-043 adds it).
+- Tests: a `BudgetBuilderTests` regression test (failed with 4 000 before the fix) and one for spending in unplanned
+  categories; the earlier saved-money tests follow the new rule. E2E `jars.spec.ts`: amounts updated and a new test
+  for the bug (card and API). Backend 836, frontend unit 514, E2E all passing (`jars.spec.ts` 3 times in a row; the
+  PWA spec against `vite preview`). Screenshots of the *Saved money* card at 375 and 1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot spec made `e2e-…@example.com` people against the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-043 (jar money out of the month's left, the family's saved money), or I-046's design round.
+
+## 2026-12-11 (I-044)
+
+**Done**
+- [I-044](changes/improvements/I-044-month-budget-required/I-044-month-budget-required.md): every planned month has
+  its budget, what you expect to earn. Design round: Mobbin references (GoPay, Origin, YNAB, Monarch, Buddy), 3
+  prototype stories, the owner's mix ("V2 sheet + V1 line"), final prototype approved on 2026-12-11 ("Approved,
+  build it"). The prototype stories are deleted.
+- *Start from November* copies its budget and says how much; *Start empty* opens *Plan December* (a sheet on the
+  phone): *Month’s budget* and its currency, empty, required. *Change budget* (was *Change total*) has no *Remove*.
+  Under the slip's bar: "Income so far: 32 000 ₴ of 45 000 ₴", above the budget "Income 52 000 ₴, 2 000 ₴ more than
+  planned". The texts say budget, not total. The family's month the same.
+- API: starting empty takes the total (and its currency); removing it, or planning a month by a group's, category's
+  or jar's budget alone, is refused (400). PRODUCT.md business rule 10; F-033's criterion and DESIGN_RULES follow.
+- Tests: backend validator and controller tests (start with a budget, a month without it refused); frontend unit
+  tests (start empty asks for the budget, no *Remove*, the income line, the family's start); E2E `budget.spec.ts`
+  (start empty through the sheet, income above the budget, the API rules), `family-budget.spec.ts`, `jars.spec.ts`.
+  Screenshots of the sheet, the slip and *Change budget* in the app at 360, 375 and 1440 px, light and dark.
+- Test data: the E2E runs and a throwaway screenshot test made `e2e-…@example.com` people against the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- B-032 (honest saved money), which counts saved money against this budget.
+
+## 2026-12-11 (Plan: I-046)
+
+**Done**
+- [I-046](changes/improvements/I-046-where-it-goes-spending/I-046-where-it-goes-spending.md) added to the backlog
+  (Medium, 🎨): *Where the … goes* splits the total only by the groups' budgets, so with nothing planned in groups it
+  read "Not in any group, 100 %" after 1 000 ₴ was spent in Daily living (owner, while checking I-042). Three options
+  for the design round are in its description. Nothing built.
+
+**Next**
+- I-046's design round when it is picked: references, 3 prototype stories, the owner's choice and approval.
+
+## 2026-12-11 (I-042)
+
+**Done**
+- [I-042](changes/improvements/I-042-month-budget-currency/I-042-month-budget-currency.md): the month's total and a
+  group's own budget can be kept in another currency (a salary in dollars), as a category's since I-041. Approved by
+  the owner on 2026-12-11 ("Approved, build it"), no prototype round.
+- Every amount of a plan now keeps its currency (`total_currency`, `group_budgets.currency`, `category_budgets.currency`
+  and the family's tables; migration `KeepBudgetCurrencies` filled them with the owner's report currency). Changing the
+  report currency changes no plan.
+- The rules count a plan in the report currency at today's NBU rate; an overflow of a level kept in dollars is said in
+  dollars. The slip shows a dollar total in dollars ("Left of $1 300 ≈ 53 755 ₴"), what's left big in the report
+  currency (22 273 ₴) with "≈ $540" beside it (under it on a narrow slip), and spent in the report currency (owner's review); the saved money, the Transactions box and
+  the quick-add line stay in the report currency too. The family's month works the same, *Who spent it* in the
+  report currency. The total's and a group's amount line up with the currency beside them (owner's review).
+- ADR 0037 has an update; ADR 0040, PRODUCT.md (business rule 9), ARCHITECTURE.md and DESIGN_RULES follow.
+- Tests: backend Domain 196, Application 316, Api 232, Infrastructure 81; frontend unit tests for the budget, jars and
+  transactions features; E2E `budget.spec.ts` (new: a month planned in dollars, the report currency changed),
+  `family-budget.spec.ts`, `jars.spec.ts`. Screenshots of the new *Salary in dollars* story, the total's and a group's
+  dialog at 375 and 1440 px, light and dark.
+- Test data: the E2E runs made `e2e-…@example.com` people against the `dev` database, removed by the clean-up
+  teardown after each run. Nothing was made by hand. The migration ran on `dev` when the API started.
+
+**Next**
+- I-044 (the month's budget required): its final prototype first. Then B-032, which counts saved money against this
+  total.
+
+## 2026-12-11 (Plan: budget flow review follow-ups)
+
+**Done**
+- Reviewed the budget planning flow as built (F-033, F-034, F-036, F-037, I-037 – I-041): a diagram and eight findings,
+  sent to the owner as a page (not in the repo). The owner kept findings 5 (Start from copies the plan, not the
+  spending), 7 (an expense in a Family category counts in both plans) and 8 (anyone changes the family's plan) as they
+  are.
+- Planned the rest on `plan/budget-flow-gaps`, nothing built:
+  - [I-042](changes/improvements/I-042-month-budget-currency/I-042-month-budget-currency.md) (High): the month's budget in
+    its own currency, categories still defaulting to the report currency; plans keep their currencies, so a report
+    currency change no longer rewrites them.
+  - [B-032](changes/bugfixes/B-032-saved-money-ignores-overspending/B-032-saved-money-ignores-overspending.md) (High):
+    "left of budgets" becomes the total − all spending.
+  - [I-043](changes/improvements/I-043-jar-money-in-month-left/I-043-jar-money-in-month-left.md) (Medium): jar money
+    comes out of the month's left (owner: putting 15 000 into a jar and spending 10 000 more is going over).
+  - [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) (Medium, 🎨): pay an expense from a jar.
+  - [I-044](changes/improvements/I-044-month-budget-required/I-044-month-budget-required.md) (Medium, 🎨): the month's
+    budget required, as what you expect to earn.
+- No test data was made.
+
+- The owner answered every change's questions (recorded in each description file) and asked for one more change:
+  [I-045](changes/improvements/I-045-delete-family-plan/I-045-delete-family-plan.md) (Low, to confirm): delete the
+  family's month plan, anyone in the family. B-032's root cause and fix are approved; I-042 needs no prototype round.
+  Owner's answers that changed the plan: the saved money, Transactions box and quick-add line stay in the report
+  currency with a dollar total; no special case for plans made earlier (there are none); *Start empty* has no hint;
+  the family's month gets *Put into jars* too.
+
+**Next**
+- The owner confirmed I-043's jar money (only what is put in by hand this month; a planned line not filled yet
+  doesn't lower "left") and I-045's priority (Low).
+- The owner approves each change; build order I-042, I-044, B-032, I-043,
+  F-038, I-045.
+
 ## 2026-12-10 (F-037: family jars, built)
 
 **Done**

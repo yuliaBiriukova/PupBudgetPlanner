@@ -5,6 +5,7 @@ using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Transactions;
+using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Budgets;
@@ -71,14 +72,13 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                 stay, await DepartedSpendingAsync(departure, month, last, links, cancellationToken)));
         }
 
-        // The days with money in another currency, or spent in a category whose budget is in another one (I-041)
-        var foreign = plan?.Categories.Where(line => line.Currency is not null && line.Currency != context.Currency)
-            .ToDictionary(line => line.CategoryLink, line => line.Currency!) ?? [];
+        // The days with money in another currency, or, when a budget is kept in another one (I-041, I-042), spent in a
+        // third
+        var foreign = plan?.LineCurrencies.Where(code => code != context.Currency).ToList() ?? [];
         var ratesOf = new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>();
         foreach (var day in spending
                      .Where(row => !row.Kept && (row.Currency != context.Currency ||
-                                                 (foreign.TryGetValue(row.CategoryLink, out var code) &&
-                                                  code != row.Currency)))
+                                                 foreign.Any(code => code != row.Currency)))
                      .Select(row => row.Date)
                      .Distinct())
         {
@@ -86,7 +86,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         }
 
         var people = await PeopleAsync(userId, family, spending.Select(row => row.PersonId), cancellationToken);
-        var lineRates = await LineRates.TodayAsync(rates, clock, foreign.Values, context.Currency, cancellationToken);
+        var lineRates = await LineRates.TodayAsync(rates, clock, foreign, context.Currency, cancellationToken);
         // The family's jars (F-037): what the month plans for them and what everyone set aside in them
         var jars = await JarPlanLines.LinesAsync(
             dbContext,
@@ -95,7 +95,10 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             last,
             cancellationToken);
         var jarRates = await JarRatesAsync(family.Id, context.Currency, cancellationToken);
-        return FamilyBudgetBuilder.Build(
+        // The family's month's jar money (I-043): it comes out of what's left of the month
+        var intoJars = await MonthJarMoney.OfFamilyAsync(
+            dbContext, rates, family.Id, month, context.Currency, cancellationToken);
+        var built = FamilyBudgetBuilder.Build(
             month,
             context.Currency,
             context.Groups,
@@ -106,7 +109,27 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             ratesOf,
             lineRates,
             jars,
-            jarRates.ByCurrency);
+            jarRates.ByCurrency,
+            intoJars);
+
+        // The budget Start from … copies (I-044), as the page says it
+        if (startFrom is not { } from)
+        {
+            return built;
+        }
+
+        var copied = await dbContext.FamilyBudgetMonths.AsNoTracking()
+            .Where(other => other.FamilyId == family.Id && other.Month == from)
+            .Select(other => new { other.Total, other.TotalCurrency })
+            .SingleAsync(cancellationToken);
+        return built with
+        {
+            Month = built.Month with
+            {
+                StartFromTotal = copied.Total,
+                StartFromCurrency = copied.TotalCurrency is { } kept && kept != context.Currency ? kept : null,
+            },
+        };
     }
 
     /// <summary>Today's NBU rates for the family's jars in other currencies than its own (as I-039 for a person's).</summary>
@@ -146,6 +169,25 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                 : null,
             cancellationToken,
             jarId: jarId);
+    }
+
+    public async Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken)
+    {
+        var familyId = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.UserId == userId)
+            .Select(member => (Guid?)member.FamilyId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (familyId is null)
+        {
+            return new BudgetResult(BudgetOutcome.NoFamily);
+        }
+
+        month = BudgetMonth.FirstDayOf(month);
+        // Its group, category and jar lines go with it (cascade)
+        var deleted = await dbContext.FamilyBudgetMonths
+            .Where(plan => plan.FamilyId == familyId && plan.Month == month)
+            .ExecuteDeleteAsync(cancellationToken);
+        return new BudgetResult(deleted == 0 ? BudgetOutcome.NotPlanned : BudgetOutcome.Done);
     }
 
     /// <summary>
@@ -231,7 +273,12 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
     }
 
     public async Task<BudgetResult> StartAsync(
-        Guid userId, DateOnly month, bool copyLast, CancellationToken cancellationToken)
+        Guid userId,
+        DateOnly month,
+        bool copyLast,
+        decimal? total,
+        string? currency,
+        CancellationToken cancellationToken)
     {
         month = BudgetMonth.FirstDayOf(month);
         var context = await ContextAsync(userId, cancellationToken);
@@ -276,6 +323,26 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             started.Jars.Remove(gone);
         }
 
+        // Every planned month has its budget, what the family expects to earn together (I-044): an empty one starts
+        // with it, a copy brings last month's
+        if (!copyLast && total is not null)
+        {
+            var kept = currency ?? context.Currency;
+            if (kept != context.Currency &&
+                !(await LineRates.TodayAsync(rates, clock, [kept], context.Currency, cancellationToken))
+                    .ContainsKey(kept))
+            {
+                return new BudgetResult(BudgetOutcome.NoRate);
+            }
+
+            started.SetTotal(total, kept);
+        }
+
+        if (started.Total is null)
+        {
+            return new BudgetResult(BudgetOutcome.BudgetRequired);
+        }
+
         dbContext.FamilyBudgetMonths.Add(started);
         try
         {
@@ -290,23 +357,40 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         return BudgetResult.Done;
     }
 
+    /// <summary>
+    /// The month's budget (its total), kept in <paramref name="currency"/>, the family's by default (I-042); changed,
+    /// never removed (I-044).
+    /// </summary>
     public Task<BudgetResult> SetTotalAsync(
-        Guid userId, DateOnly month, decimal? amount, CancellationToken cancellationToken) =>
-        ChangeAsync(userId, month, _ => true, plan => plan.SetTotal(amount), cancellationToken);
+        Guid userId, DateOnly month, decimal? amount, string? currency, CancellationToken cancellationToken) =>
+        amount is null
+            ? Task.FromResult(new BudgetResult(BudgetOutcome.BudgetRequired))
+            : ChangeAsync(
+                userId,
+                month,
+                context => plan => plan.SetTotal(amount, currency ?? context.Currency),
+                cancellationToken,
+                currency,
+                startsMonth: true);
 
+    /// <summary>A Family group's own budget, kept in <paramref name="currency"/>, the family's by default (I-042).</summary>
     public Task<BudgetResult> SetGroupAsync(
-        Guid userId, DateOnly month, Guid groupId, decimal? amount, CancellationToken cancellationToken) =>
+        Guid userId,
+        DateOnly month,
+        Guid groupId,
+        decimal? amount,
+        string? currency,
+        CancellationToken cancellationToken) =>
         ChangeAsync(
             userId,
             month,
             context => context.Groups.FirstOrDefault(group => group.Id == groupId)?.FamilyLink is { } link
-                ? plan => plan.SetGroup(link, amount)
+                ? plan => plan.SetGroup(link, amount, currency ?? context.Currency)
                 : null,
-            cancellationToken);
+            cancellationToken,
+            amount is null ? null : currency);
 
-    /// <summary>
-    /// A Family category's budget, kept in <paramref name="currency"/> when it is another than the family's (I-041).
-    /// </summary>
+    /// <summary>A Family category's budget, kept in <paramref name="currency"/>, the family's by default (I-041).</summary>
     public Task<BudgetResult> SetCategoryAsync(
         Guid userId,
         DateOnly month,
@@ -319,7 +403,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             month,
             context => context.Groups.SelectMany(group => group.Categories)
                 .FirstOrDefault(category => category.Id == categoryId)?.FamilyLink is { } link
-                ? plan => plan.SetCategory(link, amount, currency == context.Currency ? null : currency)
+                ? plan => plan.SetCategory(link, amount, currency ?? context.Currency)
                 : null,
             cancellationToken,
             amount is null ? null : currency);
@@ -333,18 +417,21 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         ChangeAsync(userId, month, context => exists(context.Groups) ? change : null, cancellationToken);
 
     /// <summary>
-    /// Changes one line of the family's month, planning it (empty) first if it wasn't; refused when it makes a level hold
+    /// Changes one line of the family's month; only the month's budget (<paramref name="startsMonth"/>) plans a month not
+    /// planned yet, any other line is refused there (I-044). Refused when it makes a level hold
     /// more than it may (F-033's rules, by links). <paramref name="changeOf"/> gives the change for the member's Family
-    /// groups, none when the group or category isn't one of them. Categories' budgets in other currencies count at
-    /// today's NBU rate (I-041); setting one in <paramref name="categoryCurrency"/> without a rate today is refused.
+    /// groups, none when the group or category isn't one of them. The total's, groups' and categories' budgets in other
+    /// currencies count at today's NBU rate (I-041, I-042); setting one in <paramref name="lineCurrency"/> without a rate
+    /// today is refused.
     /// </summary>
     private async Task<BudgetResult> ChangeAsync(
         Guid userId,
         DateOnly month,
         Func<FamilyContext, Action<FamilyBudgetMonth>?> changeOf,
         CancellationToken cancellationToken,
-        string? categoryCurrency = null,
-        Guid? jarId = null)
+        string? lineCurrency = null,
+        Guid? jarId = null,
+        bool startsMonth = false)
     {
         month = BudgetMonth.FirstDayOf(month);
         var context = await ContextAsync(userId, cancellationToken);
@@ -361,6 +448,12 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         var plan = await PlanOfAsync(context.Family.Id, month, tracked: true, cancellationToken);
         if (plan is null)
         {
+            // Only the month's budget plans a month (I-044): a line alone would leave it without one
+            if (!startsMonth)
+            {
+                return new BudgetResult(BudgetOutcome.BudgetRequired);
+            }
+
             plan = FamilyBudgetMonth.Start(context.Family.Id, month, clock.GetUtcNow());
             dbContext.FamilyBudgetMonths.Add(plan);
         }
@@ -368,24 +461,24 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         var lineRates = await LineRates.TodayAsync(
             rates,
             clock,
-            plan.Categories.Select(line => line.Currency).Append(categoryCurrency).OfType<string>(),
+            plan.LineCurrencies.Append(lineCurrency).OfType<string>(),
             context.Currency,
             cancellationToken);
-        if (categoryCurrency is not null && !lineRates.ContainsKey(categoryCurrency))
+        if (lineCurrency is not null && !lineRates.ContainsKey(lineCurrency))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
         }
 
         // The family's jars in other currencies at today's rate (F-037, as I-039 for a person's)
         var jarRates = await JarRatesAsync(context.Family.Id, context.Currency, cancellationToken);
-        var before = plan.PlanAt(lineRates, jarRates.ForRules);
+        var before = plan.PlanAt(context.Currency, lineRates, jarRates.ForRules);
         change(plan);
         if (jarId is { } changed && jarRates.Missing.Contains(changed) && plan.Jars.Any(line => line.JarId == changed))
         {
             return new BudgetResult(BudgetOutcome.NoRate);
         }
 
-        if (plan.PlanAt(lineRates, jarRates.ForRules).WorseThan(before, context.Shapes) is { } overflow)
+        if (plan.PlanAt(context.Currency, lineRates, jarRates.ForRules).WorseThan(before, context.Shapes) is { } overflow)
         {
             return new BudgetResult(BudgetOutcome.Overflow, overflow);
         }

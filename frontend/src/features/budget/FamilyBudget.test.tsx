@@ -14,7 +14,12 @@ import { WHO_KEY } from '../family/WhoseProvider';
 import { shiftMonth, thisMonth } from './budget';
 import { AmountLeft } from './BudgetLines';
 import { monthWithRentInDollars, plannedMonth } from './budgetTestData';
-import { familyMonth, familyNotPlanned } from './familyBudgetTestData';
+import {
+  familyMonth,
+  familyMonthWithSpendingOutsideThePlan,
+  familyNotPlanned,
+} from './familyBudgetTestData';
+import { setScreenWidth } from '../../test/screen';
 
 const month = thisMonth();
 
@@ -72,15 +77,132 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     const who = screen.getByRole('region', { name: 'Who spent it' });
     expect(who).toHaveTextContent('You5 240 ₴');
     expect(who).toHaveTextContent('Andriy27 860 ₴');
-    // Not your own plan's parts: no jars or deleting the plan
-    expect(screen.queryByRole('button', { name: /^Delete .*’s plan$/ })).not.toBeInTheDocument();
+    // Anyone in the family can delete it (I-045)
+    expect(screen.getAllByRole('button', { name: /^Delete .*’s plan$/ }).length).toBeGreaterThan(0);
+  });
+
+  it('deletes the family’s plan for everyone after asking, and the month is then not planned (I-045)', async () => {
+    let deleted = false;
+    const sent = useFamilyBudget((asked) =>
+      deleted ? familyNotPlanned(asked, shiftMonth(asked, -1)) : familyMonth(asked),
+    );
+    server.use(
+      http.delete('/api/budget/family', ({ request }) => {
+        const url = new URL(request.url);
+        sent.push({ url: `DELETE ${url.pathname}${url.search}`, body: null });
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await screen.findByTestId('month-left', {}, LOADED);
+    // The desktop's button under the month and the phone's after the groups: one shows, by the CSS
+    const [deleteButton] = screen.getAllByRole('button', { name: /^Delete .*’s plan$/ });
+    if (!deleteButton) throw new Error('no Delete plan button');
+    await user.click(deleteButton);
+    const dialog = await screen.findByRole('dialog', { name: /^Delete .*’s family plan\?$/ });
+    expect(dialog).toHaveTextContent(
+      'The family’s budget and every group, category and jar budget in it go, for everyone in the family. Transactions, jars and the money in them stay, and anyone in the family can plan',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
+
+    expect(await screen.findByText(/^The family’s .* plan is deleted\.$/)).toBeInTheDocument();
+    expect(sent).toEqual([{ url: `DELETE /api/budget/family?month=${month}`, body: null }]);
+    expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent(
+      /^The family’s .* has no budget yet$/,
+    );
+    expect(screen.getByRole('button', { name: /^Start from/ })).toBeVisible();
+  });
+
+  it('lists the family’s spending without a budget in Spent outside the plan, under how its total is planned (I-046)', async () => {
+    setScreenWidth(1280);
+    useFamilyBudget((asked) => familyMonthWithSpendingOutsideThePlan(asked));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 60.000.₴ is planned$/ },
+      LOADED,
+    );
+    expect(plan).toHaveTextContent('Home expenses25 000 ₴42 %');
+    expect(plan).toHaveTextContent('Not planned in a group35 000 ₴58 %');
+    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent(
+      '35 000 ₴ of the budget isn’t planned in any group.',
+    );
+    const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
+    expect(outside).toHaveTextContent('11 460 ₴ in categories without a budget');
+    const rows = within(outside).getAllByRole('button');
+    expect(rows).toHaveLength(2);
+    // Their share of the family's month: 33 100 spent
+    expect(rows[0]).toHaveTextContent('Food9 860 ₴30%');
+    expect(rows[1]).toHaveTextContent('Eating out1 600 ₴5%');
+    // A row opens New budget in the family's plan with its category picked
+    await user.click(rows[0] ?? outside);
+    const dialog = await screen.findByRole('dialog', { name: 'New budget in Daily living' });
+    expect(within(dialog).getByRole('radio', { name: 'Food' })).toBeChecked();
+  });
+
+  it('has no Spent outside the plan when the family spent only in categories with a budget (I-046)', async () => {
+    setScreenWidth(1280);
+    useFamilyBudget((asked) => familyMonth(asked));
+    renderApp('/budget');
+
+    // The column has drawn: its plan's block is there, Daily living (no budget of its own) as its categories
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 60.000.₴ is planned$/ },
+      LOADED,
+    );
+    const legend = within(plan).getAllByRole('button');
+    expect(legend).toHaveLength(3);
+    for (const [row, text] of [
+      [legend[0], 'Home expenses25 000 ₴42 %'],
+      [legend[1], 'FoodDaily living14 000 ₴23 %'],
+      [legend[2], 'Eating outDaily living3 000 ₴5 %'],
+    ] as const)
+      expect(row).toHaveTextContent(text);
+    expect(
+      screen.queryByRole('region', { name: 'Spent outside the plan' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the family’s total kept in dollars in dollars, and what was spent and by whom in hryvnias (I-042)', async () => {
+    useFamilyBudget((asked) => {
+      const family = familyMonth(asked);
+      return {
+        ...family,
+        month: {
+          ...family.month,
+          total: 1_500,
+          totalCurrency: 'USD',
+          totalSpent: 800,
+          lineRates: { USD: 41.35 },
+        },
+      };
+    });
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('28 925 ₴');
+    const slip = screen.getByRole('region', { name: 'The month' });
+    expect(slip).toHaveTextContent('Left of $1 500 ≈ 62 025 ₴');
+    // What's left in hryvnias (62 025 − 33 100 ₴) with the dollars under it, and spent in hryvnias
+    expect(slip).toHaveTextContent('28 925 ₴≈ $700');
+    expect(slip).toHaveTextContent('Spent33 100 ₴');
+    expect(screen.getByRole('region', { name: 'Who spent it' })).toHaveTextContent(
+      'Andriy27 860 ₴',
+    );
   });
 
   it('changes the family’s plan by your copy of the category', async () => {
     const sent = useFamilyBudget((asked) => familyMonth(asked));
     renderApp('/budget');
 
-    await userEvent.click(await screen.findByRole('button', { name: /^Food/ }, LOADED));
+    // Food's row in its group's card (the plan's block lists Food too since I-046)
+    const daily = await screen.findByRole('region', { name: 'Daily living' }, LOADED);
+    await userEvent.click(within(daily).getByRole('button', { name: /^Food/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Food' });
     const field = within(dialog).getByRole('textbox');
     await userEvent.clear(field);
@@ -94,7 +216,58 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     });
   });
 
-  it('plans the family’s jars in the family’s month, without the saved money (F-037)', async () => {
+  it('puts the family’s saved money into the family’s jars, what’s left of its budget only (I-043)', async () => {
+    useFamilyBudget((asked) => familyMonth(asked));
+    const posted: unknown[] = [];
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_IN_FAMILY)),
+      http.post('/api/jars/saved-money', async ({ request }) => {
+        posted.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    const saved = within(jars).getByRole('region', { name: 'Saved money' });
+    // 60 000 − 33 100 left of the family's budget; no income, so no income minus expenses
+    expect(saved).toHaveTextContent('26 900 ₴left of the budgets');
+    expect(saved).not.toHaveTextContent('income minus expenses');
+    await user.click(within(saved).getByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    const ways = within(dialog).getAllByRole('radio');
+    expect(ways).toHaveLength(1);
+    expect(ways[0]).toHaveTextContent('26 900 ₴left of the budgets');
+    // Only the family's jars
+    expect(
+      within(dialog)
+        .getAllByRole('textbox')
+        .map((box) => box.getAttribute('aria-label')),
+    ).toEqual(['Into Apartment', 'Into Italy in September']);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Into Apartment' }), '5000');
+    await user.click(within(dialog).getByRole('button', { name: /^Put .* into jars$/ }));
+
+    await waitFor(() => {
+      expect(posted).toEqual([
+        {
+          month,
+          way: 'LeftOfBudgets',
+          parts: [
+            {
+              jarId: expect.any(String) as unknown,
+              accountId: expect.any(String) as unknown,
+              amount: 5_000,
+            },
+          ],
+          family: true,
+        },
+      ]);
+    });
+  });
+
+  it('plans the family’s jars in the family’s month (F-037)', async () => {
     const sent = useFamilyBudget((asked) => familyMonth(asked));
     server.use(
       http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
@@ -103,7 +276,6 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     renderApp('/budget');
 
     const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
-    expect(within(jars).queryByRole('button', { name: 'Put into jars' })).not.toBeInTheDocument();
     await userEvent.click(within(jars).getByRole('button', { name: /^Plan a jar for/ }));
     const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
     expect(
@@ -143,6 +315,24 @@ describe('the family’s plan on the Budget page (F-036)', () => {
 
     await waitFor(() => {
       expect(sent).toEqual([{ url: '/api/budget/family/start', body: { month, copyLast: true } }]);
+    });
+  });
+
+  it('starts the family’s month empty with what the family expects to earn together (I-044)', async () => {
+    const sent = useFamilyBudget((asked) => familyNotPlanned(asked, null));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await user.click(await screen.findByRole('button', { name: 'Start empty' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan the family’s / });
+    expect(dialog).toHaveTextContent('What the family expects to earn together this month.');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Month’s budget' }), '90000');
+    await user.click(within(dialog).getByRole('button', { name: /^Start / }));
+
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/family/start', body: { month, copyLast: false, total: 90_000 } },
+      ]);
     });
   });
 

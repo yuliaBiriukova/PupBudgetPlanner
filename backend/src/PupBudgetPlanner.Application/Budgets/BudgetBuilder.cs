@@ -50,26 +50,45 @@ public static class BudgetBuilder
 
         foreach (var row in spending)
         {
-            if (!foreign.TryGetValue(row.CategoryId, out var line))
+            if (foreign.TryGetValue(row.CategoryId, out var line))
             {
-                continue;
+                spent[row.CategoryId] = spent.GetValueOrDefault(row.CategoryId) +
+                                        SpentIn(line.Currency, [row], rates, ref missing);
             }
-
-            var amount = row.Amount;
-            if (row.Currency != line.Currency)
-            {
-                // Through hryvnias, multiplied before divided: 415 ₴ at 41.5 is $10, not $9.99…
-                var day = rates.GetValueOrDefault(row.Date);
-                var from = day is null ? null : Conversion.Rate(row.Currency, Currencies.Hryvnia, day);
-                var to = day is null ? null : Conversion.Rate(line.Currency, Currencies.Hryvnia, day);
-                missing |= from is null || to is null;
-                amount = from is { } f && to is { } t && t != 0 ? row.Amount * f / t : 0;
-            }
-
-            spent[row.CategoryId] = spent.GetValueOrDefault(row.CategoryId) + amount;
         }
 
         return spent;
+    }
+
+    /// <summary>
+    /// <paramref name="spending"/> in <paramref name="currency"/>: each expense at the NBU rate of its day, one in that
+    /// currency as it is (a budget kept in another currency, I-041, I-042). <paramref name="missing"/> is set when a
+    /// day had no rate; that expense counts as nothing.
+    /// </summary>
+    public static decimal SpentIn(
+        string currency,
+        IEnumerable<BudgetSpending> spending,
+        IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
+        ref bool missing)
+    {
+        var sum = 0m;
+        foreach (var row in spending)
+        {
+            if (row.Currency == currency)
+            {
+                sum += row.Amount;
+                continue;
+            }
+
+            // Through hryvnias, multiplied before divided: 415 ₴ at 41.5 is $10, not $9.99…
+            var day = rates.GetValueOrDefault(row.Date);
+            var from = day is null ? null : Conversion.Rate(row.Currency, Currencies.Hryvnia, day);
+            var to = day is null ? null : Conversion.Rate(currency, Currencies.Hryvnia, day);
+            missing |= from is null || to is null;
+            sum += from is { } f && to is { } t && t != 0 ? row.Amount * f / t : 0;
+        }
+
+        return sum;
     }
 
     /// <summary>
@@ -94,7 +113,7 @@ public static class BudgetBuilder
             month,
             currency,
             groups,
-            plan?.PlanAt(new Dictionary<Guid, decimal>(), lineRates ?? new Dictionary<string, decimal>()),
+            plan?.PlanAt(currency, null, lineRates ?? new Dictionary<string, decimal>()),
             startFrom,
             spending,
             income,
@@ -109,6 +128,8 @@ public static class BudgetBuilder
     /// the ids of <paramref name="groups"/>; the family's month (F-036) comes this way. A category's budget in another
     /// currency (I-041) shows in it, with what was spent in it from <paramref name="spentInLines"/> (worked out from
     /// <paramref name="spending"/> when none); <paramref name="lineRates"/> are today's rates the page converts it with.
+    /// A group's own budget and the total kept in another currency (I-042) show in it the same way, with what was spent
+    /// against them in it; the saved money stays in <paramref name="currency"/>.
     /// </summary>
     public static MonthBudget Build(
         DateOnly month,
@@ -176,54 +197,72 @@ public static class BudgetBuilder
                 var planned = group.Categories.Where(category => budgets?.Categories.ContainsKey(category.Id) == true)
                     .Sum(category => spent.GetValueOrDefault(category.Id));
                 var measured = own is null && categories.Any(line => line.Budget is not null) ? planned : all;
+                if (budgets?.ForeignGroupOf(group.Id) is { } kept && kept.Currency != currency)
+                {
+                    // I-042: a group's own budget in another currency counts all its spending in it
+                    var rows = spending.Where(row => group.Categories.Any(category => category.Id == row.CategoryId));
+                    return new BudgetGroupLine(
+                        group.Id,
+                        group.Name,
+                        kept.Amount,
+                        SpentIn(kept.Currency, rows, rates, ref missing),
+                        categories,
+                        0,
+                        kept.Currency);
+                }
+
                 return new BudgetGroupLine(group.Id, group.Name, own, measured, categories, all - measured);
             })
             .Where(line => !groups.First(group => group.Id == line.Id).IsArchived ||
                            line.Budget is not null || line.Categories.Count > 0)
             .ToList();
 
+        // I-042: a total in another currency shows in it, with all the month's spending in it
+        var foreignTotal = budgets?.ForeignTotal is { } total && total.Currency != currency ? total : null;
+        // B-032: what's left of the month is its budget (at today's rate when kept in another currency, I-042) less all
+        // it spent, over a group's budget or outside the plan too; never below zero
+        var leftOfMonth = budgets?.Total is { } monthTotal ? Math.Max(0, monthTotal - spent.Values.Sum()) : 0;
         return new MonthBudget(
             MonthText(month),
             currency,
             budgets is not null,
             budgets is null && startFrom is { } from ? MonthText(from) : null,
-            budgets?.Total,
+            foreignTotal?.Amount ?? budgets?.Total,
             spent.Values.Sum(),
             lines,
             missing,
             earned,
             jars,
             new SavedMoney(
-                budgets is null ? 0 : LeftOfBudgets(lines, budgets), Money.Whole(earned - spent.Values.Sum()), savedIntoJars),
+                Money.Whole(leftOfMonth),
+                Money.Whole(earned - spent.Values.Sum()),
+                savedIntoJars),
             jarRates ?? new Dictionary<string, decimal>(),
-            LineRatesOf(budgets, currency, lineRates));
+            LineRatesOf(budgets, currency, lineRates),
+            foreignTotal?.Currency,
+            foreignTotal is null ? null : SpentIn(foreignTotal.Currency, spending, rates, ref missing))
+        {
+            RatesMissing = missing,
+        };
     }
 
     /// <summary>
-    /// Today's rates for the currencies the month's category budgets are kept in (I-041), those of
-    /// <paramref name="lineRates"/>; the page converts them with these.
+    /// Today's rates for the currencies the month's budgets are kept in, the categories' (I-041), the groups' and the
+    /// total's (I-042), those of <paramref name="lineRates"/>; the page converts them with these.
     /// </summary>
     private static Dictionary<string, decimal> LineRatesOf(
         BudgetPlan? budgets, string currency, IReadOnlyDictionary<string, decimal>? lineRates)
     {
-        var used = budgets?.Foreign?.Values.Select(line => line.Currency).Where(code => code != currency).ToHashSet() ?? [];
+        var used = (budgets?.Foreign?.Values ?? [])
+            .Concat(budgets?.ForeignGroups?.Values ?? [])
+            .Concat(budgets?.ForeignTotal is { } total ? [total] : [])
+            .Select(line => line.Currency)
+            .Where(code => code != currency)
+            .ToHashSet();
         return (lineRates ?? new Dictionary<string, decimal>())
             .Where(pair => used.Contains(pair.Key))
             .ToDictionary(pair => pair.Key, pair => pair.Value);
     }
-
-    /// <summary>
-    /// What's left of the groups' budgets, nothing over counted (F-034): a group without its own budget counts with its
-    /// categories' sum, as on the page, against all its spending (I-037: money spent in an unplanned category isn't
-    /// saved); whole. The categories' budgets come from <paramref name="budgets"/>, in the month's currency (I-041).
-    /// </summary>
-    public static decimal LeftOfBudgets(IEnumerable<BudgetGroupLine> groups, BudgetPlan budgets) =>
-        Money.Whole(groups.Sum(group =>
-        {
-            var inside = group.Categories.Sum(category => budgets.Categories.GetValueOrDefault(category.Id));
-            var budget = group.Budget ?? inside;
-            return budget > 0 ? Math.Max(0, budget - group.Spent - group.Unbudgeted) : 0;
-        }));
 
     private static bool IsHidden(CategoryGroup group, Guid categoryId) =>
         group.IsArchived || group.Categories.First(category => category.Id == categoryId).IsArchived;

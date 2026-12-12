@@ -13,7 +13,12 @@ import {
   withBudget,
 } from './budget';
 import { toMonthBudget } from './budgetApi';
-import { monthWithRentInDollars, notPlannedMonth, plannedMonth } from './budgetTestData';
+import {
+  monthInDollars,
+  monthWithRentInDollars,
+  notPlannedMonth,
+  plannedMonth,
+} from './budgetTestData';
 
 const data = toMonthBudget(plannedMonth('2026-11'));
 
@@ -73,6 +78,25 @@ describe('a month’s lines', () => {
     expect(planOf(withCushion).jars).toEqual({ 'j-cushion': 2_067.5 });
     expect(linesOf(withCushion).jarsPlanned).toBe(2_067.5);
     expect(linesOf({ ...withCushion, jarRates: {} }).jarsPlanned).toBe(0);
+  });
+
+  it('take the month’s jar money out of what’s left of it, and show it over past that (I-043)', () => {
+    // 50 000 planned, 31 482 spent, 15 000 put into jars: 3 518 left
+    const withJars = { ...data, saved: { ...data.saved, intoJars: 15_000 } };
+    expect(linesOf(withJars).total).toMatchObject({
+      budget: 50_000,
+      spent: 31_482,
+      intoJars: 15_000,
+      left: 3_518,
+    });
+    // A category without a budget in a group without one shows the month's, jars counted
+    expect(leftFor(linesOf(withJars), 'c-doctor')).toMatchObject({ of: 'total', left: 3_518 });
+
+    // 10 000 more into jars: 6 482 over, as any other over
+    const over = { ...data, saved: { ...data.saved, intoJars: 25_000 } };
+    expect(linesOf(over).total.left).toBe(-6_482);
+    // Jar money planned but not put in yet doesn't count: only what the API says went in
+    expect(linesOf(data).total).toMatchObject({ intoJars: 0, left: 18_518 });
   });
 
   it('are empty for a month not planned', () => {
@@ -177,6 +201,71 @@ describe('a category’s budget in another currency (I-041)', () => {
         (c) => c.id === 'c-rent',
       )?.inMonth,
     ).toBeNull();
+  });
+});
+
+describe('the total and a group’s budget in another currency (I-042)', () => {
+  const dollars = toMonthBudget(monthInDollars('2026-11'));
+
+  it('count in the month’s currency at today’s rate, the total keeping what it is in dollars', () => {
+    const lines = linesOf(dollars);
+
+    expect(lines.total).toMatchObject({
+      budget: 53_755,
+      spent: 31_482,
+      left: 53_755 - 31_482,
+      kept: { currency: 'USD', budget: 1_300, spent: 760, left: 540 },
+    });
+    expect(lines.groups.find((g) => g.id === 'g-daily')).toMatchObject({
+      own: 600,
+      budget: 600,
+      spent: 300,
+      left: 300,
+      currency: 'USD',
+      inMonth: 24_810,
+    });
+    expect(lines.planned).toBe(50_310);
+    expect(lines.unplanned).toBe(53_755 - 50_310);
+    expect(planOf(dollars)).toMatchObject({ total: 53_755, groups: { 'g-daily': 24_810 } });
+  });
+
+  it('give the quick-add form a group’s left in its currency, and the month’s in the month’s', () => {
+    expect(leftFor(linesOf(dollars), 'c-clothing')).toEqual({
+      of: 'group',
+      name: 'Daily living',
+      budget: 600,
+      left: 300,
+      currency: 'USD',
+    });
+    expect(leftFor(linesOf(dollars), 'c-doctor')).toEqual({
+      of: 'total',
+      name: '',
+      budget: 53_755,
+      left: 53_755 - 31_482,
+    });
+  });
+
+  it('take the month’s jar money out of what’s left in dollars too, at today’s rate (I-043)', () => {
+    // $1 300 at 41.35; 4 135 ₴ into jars is $100
+    const lines = linesOf({ ...dollars, saved: { ...dollars.saved, intoJars: 4_135 } });
+
+    expect(lines.total).toMatchObject({
+      left: 53_755 - 31_482 - 4_135,
+      kept: { left: 540 - 100 },
+      intoJars: 4_135,
+    });
+  });
+
+  it('keep no dollars on a total in the month’s currency', () => {
+    expect(linesOf(data).total.kept).toBeNull();
+  });
+
+  it('are refused for what doesn’t fit at today’s rate', () => {
+    const plan = planOf(dollars);
+    // $1 200 is 49 620 ₴: less than the 50 310 ₴ the groups take
+    expect(newOverflows(plan, withBudget(plan, { kind: 'total' }, 1_200 * 41.35), dollars)).toEqual(
+      [expect.objectContaining({ groupId: null, inside: 50_310 })],
+    );
   });
 });
 
