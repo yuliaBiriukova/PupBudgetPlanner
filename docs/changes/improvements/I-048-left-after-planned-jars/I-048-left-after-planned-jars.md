@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | Todo |
+| Status | Dropped |
 | Branch | `improvement/I-048-left-after-planned-jars` |
 | Design | 🎨 3 prototype stories proposed (where the figure shows: the slip, the Jars card, the saved money card) |
 | Approved | — |
@@ -41,4 +41,5 @@ only 3 885 ₴ is really free, and the page shows that figure nowhere: it has to
       figure, put money in, it stays; screenshots at 375 and 1440 px, light and dark.
 
 ## Notes
+- Dropped 2026-12-12: the owner chose [I-051](../I-051-free-money/I-051-free-money.md)'s free money instead, which counts the jars planned too.
 - Owner's question of 2026-12-12 (point 3), planned on `plan/budget-layout-jars-taxes`.

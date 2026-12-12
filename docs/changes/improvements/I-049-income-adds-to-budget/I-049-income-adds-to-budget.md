@@ -17,7 +17,7 @@ income like gifts, etc." (owner, 2026-12-12). Today (I-044) the month's budget i
 hand; income above it only shows as "… more than planned" and in saved money. To plan unexpected money the person has
 to open the budget and raise it by hand.
 
-## Acceptance criteria (proposed)
+## Acceptance criteria
 - [ ] The income form (quick-add and edit) has **Add to December's budget**, off by default, shown when the
       transaction's month is planned.
 - [ ] On, saving the income raises that month's budget by its amount (in the budget's currency at the NBU rate of the
@@ -26,18 +26,19 @@ to open the budget and raise it by hand.
 - [ ] The Budget page says where the budget came from: "Month's budget 52 000 ₴ (50 000 ₴ + 2 000 ₴ added from
       income)".
 - [ ] "Income so far" counts that income as any other.
+- [ ] Kept simple (owner): one switch; when the family's month is planned too, a small *Mine / Family* choice under it.
 
-## Questions for the owner
-| # | Question | Proposal |
+## Answers (owner, 2026-12-12: agreed to the proposals; 2: "ok, but make it simple")
+| # | Question | Answer |
 |---|---|---|
 | 1 | Tied to the income (undone when it is edited or deleted), or a one-off raise you then manage by hand? | Tied to the income |
-| 2 | In a family with a family plan: add to my month's budget, the family's, or a choice? | A choice when both months are planned: *My budget* / *Family budget* |
+| 2 | In a family with a family plan: add to my month's budget, the family's, or a choice? | A choice, kept simple: one switch; only when the family's month is planned too, a small *Mine / Family* under it, *Mine* first |
 | 3 | Turned on by itself for some categories (Gifts, Side income)? | No, off every time; the person decides |
 | 4 | A month not planned yet | The option isn't shown |
-| 5 | Salary, which the budget already expects | Shown for every category alike; the person leaves it off |
 
 ## Tasks
-- [ ] Owner answers the questions and approves the description.
+- [x] Owner answers the questions (2026-12-12).
+- [ ] Owner approves the description.
 - [ ] References; 3 prototype stories in `frontend/src/prototypes/I-049-income-adds-to-budget/`; final prototype;
       approval.
 - [ ] Backend: the raise tied to the transaction, the month's budget with it; migration.

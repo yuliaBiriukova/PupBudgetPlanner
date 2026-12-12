@@ -18,7 +18,7 @@ than the month's $3 430", *Save* refused). Since F-033 (Q-013) the plan is neste
 doesn't fit the one above: the groups and jars not more than the month's budget, a group's categories not more than
 the group's budget. The page and the API both refuse.
 
-## Acceptance criteria (proposed)
+## Acceptance criteria
 - [ ] A category, group or jar line that makes the plan bigger than the month's budget saves; the dialog shows a warning
       (orange, not red), "The groups and jars add up to $3 462, $32 more than the month's $3 430. You can still save."
 - [ ] The same for a group's categories adding up to more than the group's own budget, and for lowering the month's or a
@@ -28,15 +28,16 @@ the group's budget. The page and the API both refuse.
       $32 more than the month's budget" (with I-051, the free money goes below zero).
 - [ ] Every other check stays (an amount above zero, a valid currency).
 
-## Questions for the owner
-| # | Question | Proposal |
+## Answers (owner, 2026-12-12: agreed to the proposals)
+| # | Question | Answer |
 |---|---|---|
 | 1 | Also for a group's categories over the group's own budget? | Yes, the same warning |
 | 2 | Also for lowering the month's budget under the plan? | Yes |
 | 3 | How the page shows an over-planned month | The slip's line in red: "Planned 32 $ more than the month's budget" |
 
 ## Tasks
-- [ ] Owner answers the questions and approves the description.
+- [x] Owner answers the questions (2026-12-12).
+- [ ] Owner approves the description.
 - [ ] Backend: the plan's rules (`BudgetPlan`) no longer refuse these cases; tests.
 - [ ] Frontend: warnings in the budget, group and jar dialogs; the slip's line.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules, F-033's rules, Q-013's note.

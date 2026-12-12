@@ -9,26 +9,29 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   - [I-047](changes/improvements/I-047-month-column-halves/I-047-month-column-halves.md): on the desktop the month
     column's two lists share its height, half each, each scrolling (Medium; owner agreed to the proposals).
   - [I-048](changes/improvements/I-048-left-after-planned-jars/I-048-left-after-planned-jars.md): what's left of the
-    month after the jar money planned but not put in yet (Medium; owner agreed to the proposals).
-  - [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): a ФОП's taxes (6% + ЄСВ) worked out from taxed
-    income and planned in the month; the person chooses quarterly (tax reserve) or monthly; the real payment is a
-    Taxes transaction (owner agreed to the proposal); the rest in Q-020 (Medium).
+    month after the jar money planned but not put in yet; dropped the same day for I-051.
+  - [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): taxes worked out from taxed income (accounts and
+    categories marked Taxed), built from percentages and fixed sums with a "Ukraine, ФОП group 3" preset (5% + 1% +
+    ЄСВ, checked against 2026–2027 sources); the month's Taxes line in a person's and the family's plan, changeable
+    by hand; quarterly from a tax reserve that a payment empties, or monthly. Four questions left in Q-020 (Medium).
   - [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md): the family's month shows no
     income and no "income − expenses" saved money; root cause found (the family's month never reads income), fix
     proposed (High).
   - [I-049](changes/improvements/I-049-income-adds-to-budget/I-049-income-adds-to-budget.md): an income can be added
-    to the month's budget when it's saved (Medium).
+    to the month's budget when it's saved, tied to it (Medium; questions answered).
   - [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md): planning over the month's budget
-    warns instead of refusing (High).
+    warns instead of refusing (High; questions answered).
   - [I-051](changes/improvements/I-051-free-money/I-051-free-money.md): the month's free money, its budget − what's
-    planned − what was spent past the plan (Medium); may replace I-048.
+    planned − what was spent past the plan; "over the budget" only when that goes below zero (Medium; questions
+    answered).
 - Answered in chat: side income (gifts, other income) counts in a person's "Income so far" and in saved money's
   "income − expenses", never in the month's budget, which stays what was typed (I-044). In the family's month it
   counted nowhere: B-033.
 - No test data made.
 
 **Next**
-- The owner's answers (Q-020, I-049 – I-051) and approval of B-033's fix; B-033 and I-050 (High) before F-038.
+- The owner's answers to Q-020's last four questions; approval of B-033's fix and of the descriptions; B-033 and I-050
+  (High) before F-038.
 
 ## 2026-12-12 (I-045)
 
