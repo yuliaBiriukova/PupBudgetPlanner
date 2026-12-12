@@ -115,10 +115,20 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     useFamilyBudget((asked) => familyMonth(asked));
     renderApp('/budget');
 
-    // The column has drawn: its plan's block is there
-    expect(
-      await screen.findByRole('region', { name: /^How the 60.000.₴ is planned$/ }, LOADED),
-    ).toHaveTextContent('Home expenses25 000 ₴42 %');
+    // The column has drawn: its plan's block is there, Daily living (no budget of its own) as its categories
+    const plan = await screen.findByRole(
+      'region',
+      { name: /^How the 60.000.₴ is planned$/ },
+      LOADED,
+    );
+    const legend = within(plan).getAllByRole('button');
+    expect(legend).toHaveLength(3);
+    for (const [row, text] of [
+      [legend[0], 'Home expenses25 000 ₴42 %'],
+      [legend[1], 'FoodDaily living14 000 ₴23 %'],
+      [legend[2], 'Eating outDaily living3 000 ₴5 %'],
+    ] as const)
+      expect(row).toHaveTextContent(text);
     expect(
       screen.queryByRole('region', { name: 'Spent outside the plan' }),
     ).not.toBeInTheDocument();
@@ -155,7 +165,9 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     const sent = useFamilyBudget((asked) => familyMonth(asked));
     renderApp('/budget');
 
-    await userEvent.click(await screen.findByRole('button', { name: /^Food/ }, LOADED));
+    // Food's row in its group's card (the plan's block lists Food too since I-046)
+    const daily = await screen.findByRole('region', { name: 'Daily living' }, LOADED);
+    await userEvent.click(within(daily).getByRole('button', { name: /^Food/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Food' });
     const field = within(dialog).getByRole('textbox');
     await userEvent.clear(field);

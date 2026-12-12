@@ -10,7 +10,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   plan), and the plan's block says it is the plan: *How the 60 000 ₴ is planned* (was *Where the … goes*), *Not planned
   in a group* (was *Not in any group*), and under the slip's bar "… of the budget isn't planned in any group.", on both
   months. Final prototype approved on 2026-12-12 ("Approved, build it"); the prototype story is deleted. Owner's review
-  of PR #139: with no group planned the block shows only "No group has a budget yet." instead of an empty outlined bar.
+  of PR #139: with no group planned the block shows only "No group has a budget yet." instead of an empty outlined bar, and a
+  group without its own budget is listed as its planned categories (Food, Daily living under it), not as the group.
 - Design round: Mobbin references (Copilot, YNAB, Monarch, Wise) and 3 variants of the block showing spending (one bar
   with the spending filled in, Planned / Spent bars with a table, the block said as the plan). The owner saw they repeat
   *Spent outside the plan*, kept the block, and narrowed the change to the family's month, where that spending showed

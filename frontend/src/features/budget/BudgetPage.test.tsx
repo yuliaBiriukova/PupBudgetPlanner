@@ -148,13 +148,16 @@ describe('the Budget page', () => {
       { name: /^How the 50.000.₴ is planned$/ },
       LOADED,
     );
+    // What was planned (owner's review of PR #139, I-046): groups with their own budget, and Subscriptions (none of its
+    // own) as its two categories, each named with its group
     const legend = within(split).getAllByRole('button');
-    expect(legend).toHaveLength(4);
+    expect(legend).toHaveLength(5);
     for (const [row, text] of [
       [legend[0], 'Home expenses23 000 ₴46 %'],
       [legend[1], 'Daily living22 000 ₴44 %'],
       [legend[2], 'Entertainment2 000 ₴4 %'],
-      [legend[3], 'Subscriptions500 ₴1 %'],
+      [legend[3], 'PhoneSubscriptions300 ₴1 %'],
+      [legend[4], 'Music & streamingSubscriptions200 ₴0 %'],
     ] as const)
       expect(row).toHaveTextContent(text);
     expect(split).toHaveTextContent('Not planned in a group2 500 ₴5 %');

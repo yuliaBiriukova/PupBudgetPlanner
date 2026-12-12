@@ -37,6 +37,10 @@ person's month and the family's alike (owner, 2026-12-12).
 - [x] With no group (and no jar) planned, the block shows no bar and no legend, only the line "No group has a budget
       yet." under its title (owner's review of PR #139, 2026-12-12: the empty outline read as an empty field); once one
       group has a budget, the bar and the legend are as today.
+- [x] The block lists what was planned (owner's review of PR #139, 2026-12-12): a group with its own budget as the
+      group; a group without one as each of its categories with a budget, the category's name with its group's under
+      it (every group has an "Other"). A category's row brings its group's card into view. The amounts, shares and
+      *Not planned in a group* are as before.
 - [x] Otherwise the block's bar and figures, and a person's *Spent outside the plan*, don't change.
 
 ## Tasks
