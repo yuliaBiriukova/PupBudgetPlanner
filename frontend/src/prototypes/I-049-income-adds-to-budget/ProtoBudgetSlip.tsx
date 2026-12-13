@@ -17,7 +17,7 @@ import classes from '../../features/budget/Budget.module.css';
 import { FreeBar, SlimFree } from '../../features/budget/FreeBar';
 import free from '../../features/budget/FreeBar.module.css';
 import { useVariant } from './added';
-import { IncomeMade, MadeLine, MadeSum } from './BudgetMade';
+import { IncomeMade, MadeLine, MadeSum, MadeTip } from './BudgetMade';
 
 interface SlipProps {
   month: string;
@@ -246,6 +246,11 @@ function Figures({
                 <>
                   {over ? 'Over' : past ? 'Not spent of' : 'Left of'}{' '}
                   <MadeSum month={month}>{amounts.total}</MadeSum>
+                </>
+              ) : variant === 'final' && !kept ? (
+                <>
+                  {over ? 'Over' : past ? 'Not spent of' : 'Left of'}{' '}
+                  <MadeTip month={month}>{amounts.total}</MadeTip>
                 </>
               ) : over ? (
                 t('budget.hero.over', amounts)

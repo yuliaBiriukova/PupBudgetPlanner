@@ -12,8 +12,8 @@ import {
   inBudgetCurrency,
   sumOf,
   useIncomes,
+  formVariant,
   useVariant,
-  type Variant,
   type Whose,
 } from './added';
 import s from './ToBudget.module.css';
@@ -30,7 +30,7 @@ const dayName = (date: string) =>
 
 interface ToBudgetProps {
   /** Which place of the form asks: the option shows in its variant's place only. */
-  slot: Variant;
+  slot: 1 | 2 | 3;
   /** The amount typed, in the account's currency; 0 while empty. */
   amount: number;
   currency: string;
@@ -54,7 +54,7 @@ export function ToBudget({
   onChange,
   editingId,
 }: ToBudgetProps) {
-  const variant = useVariant();
+  const variant = formVariant(useVariant());
   const month = date.slice(0, 7);
   const { data } = useQuery(monthBudgetQuery(month));
   const { incomes, familyPlanned } = useIncomes();

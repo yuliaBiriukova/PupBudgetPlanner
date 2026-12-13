@@ -1,4 +1,4 @@
-import { Popover, UnstyledButton } from '@mantine/core';
+import { Popover, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconChevronRight } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 import { monthName, moneyIn } from '../../features/budget/budget';
@@ -12,6 +12,53 @@ const money = moneyIn('UAH');
 
 const dayOf = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+/**
+ * The final prototype (owner, 2026-12-13: variant 3's slip, its sum simpler, "?" for the mouse): the budget's figure in
+ * "Left of 52 000 ₴" is underlined with dots and has a hint, as the I-051 key's items: on hover (the "?" pointer), on
+ * keyboard focus and on a tap. The hint is the sum alone: what was planned, each income added, the budget.
+ */
+export function MadeTip({ month, children }: { month: string; children: ReactNode }) {
+  const { added, planned, sum } = useAdded(month);
+  if (added.length === 0) return <>{children}</>;
+  const said = `${money(planned)} planned + ${added
+    .map((income) => `${money(income.amount)} ${income.note ?? income.category}`)
+    .join(' + ')} = ${money(planned + sum)}`;
+  return (
+    <Tooltip
+      label={
+        <dl className={s.tipSum}>
+          <div>
+            <dt>Planned</dt>
+            <dd>{money(planned)}</dd>
+          </div>
+          {added.map((income) => (
+            <div key={income.id}>
+              <dt>
+                {income.category}
+                {income.note ? `, ${income.note}` : ''}
+              </dt>
+              <dd className={s.plus}>+ {money(income.amount)}</dd>
+            </div>
+          ))}
+          <div className={s.sumTotal}>
+            <dt>Budget</dt>
+            <dd>{money(planned + sum)}</dd>
+          </div>
+        </dl>
+      }
+      position="bottom-start"
+      withArrow
+      events={{ hover: true, focus: true, touch: true }}
+      classNames={{ tooltip: s.tip, arrow: s.sumArrow }}
+    >
+      <span className={s.tipFigure} tabIndex={0} data-testid="budget-made">
+        {children}
+        <VisuallyHidden>{said}</VisuallyHidden>
+      </span>
+    </Tooltip>
+  );
+}
 
 /**
  * Variant 1: a line under the slip's figures that does the sum, in the description's words: "December's budget 52 000 ₴

@@ -270,3 +270,10 @@ export const Variant2: Story = { name: 'Variant 2: The last line', args: { varia
  * how it is made, each income added a row that opens its form.
  */
 export const Variant3: Story = { name: 'Variant 3: The budget as a receipt', args: { variant: 3 } };
+
+/**
+ * The final prototype (owner, 2026-12-13): variant 1's form, variant 3's slip with its sum simpler. "Left of 52 000 ₴"
+ * has the budget's figure underlined with dots; a hint shows how it is made (planned, each income added, the budget), on
+ * hover with the "?" pointer, on keyboard focus and on a tap.
+ */
+export const Final: Story = { name: 'Final prototype', args: { variant: 'final' } };

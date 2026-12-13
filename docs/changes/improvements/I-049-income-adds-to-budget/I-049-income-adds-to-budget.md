@@ -40,7 +40,8 @@ to open the budget and raise it by hand.
 - [x] Owner answers the questions (2026-12-12).
 - [ ] Owner approves the description.
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-049-income-adds-to-budget/` (2026-12-13).
-- [ ] Final prototype; approval.
+- [x] Final prototype: variant 1's form, variant 3's Budget page, its sum simpler, "?" for the mouse (2026-12-13).
+- [ ] Owner approves the final prototype.
 - [ ] Backend: the raise tied to the transaction, the month's budget with it; migration.
 - [ ] Frontend: the form's option, the Budget page's line.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
@@ -74,6 +75,22 @@ family's month. The option is off on every new income and hidden for a month not
 
 Nothing new in the design system: the themed check box, the pill switch (*Mine / Family*), the category pills and the
 I-051 key's dotted hint.
+
+### Final prototype (2026-12-13)
+The owner's choice: "I like the variant 3 for budget page and variant 1 for transaction pop-up; simplify the budget
+receipt and use "?" for mouse". [Final prototype](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--final&nav=false&panel=false&globals=viewport.value:!undefined):
+
+- **The income form** (adding and changing; variant 1): right under the amount a check box *Add to December's budget*,
+  off on every new income, on when the income changed was added. Once on, a line under it: "December's budget 52 000 ₴
+  → 53 500 ₴", the new figure in the income green ("+ this income" while the amount is empty); an income in another
+  currency adds "≈ 2 277 ₴ at the NBU rate of 13 December". When the family's month is planned too, *Mine / Family*
+  (the pill switch, *Mine* first) between the check box and the line, which then reads "The family's December budget
+  60 000 ₴ → 61 500 ₴". Not shown for a month not planned.
+- **The Budget page** (variant 3, simpler): the slip's "Left of 52 000 ₴" has the budget's figure underlined with dots,
+  as the I-051 key's items. Its hint opens on hover (the "?" pointer), on keyboard focus and on a tap, in the page's own
+  colours: *Planned* 50 000 ₴, a row per income added ("Gifts, From mom" + 2 000 ₴ in green), and *Budget* 52 000 ₴
+  under a dashed rule. Nothing more (no title, dates, links or note). A screen reader hears "50 000 ₴ planned + 2 000 ₴
+  From mom = 52 000 ₴". Without an income added the figure is plain, as today. The family's month alike.
 
 ## Notes
 - Owner's point of 2026-12-12 (second list, point 1), planned on `plan/budget-layout-jars-taxes`.
