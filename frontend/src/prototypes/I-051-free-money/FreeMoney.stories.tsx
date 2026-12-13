@@ -127,3 +127,9 @@ export const Variant2: Story = { name: 'Variant 2: The slip as a receipt', args:
 
 /** The slip's bar shows where the budget went: spent in the plan, past it, planned and not spent yet, and free. */
 export const Variant3: Story = { name: 'Variant 3: The bar shows it', args: { variant: 3 } };
+
+/**
+ * The owner's pick (2026-12-13): variant 3's bar and key, the striped part called "Spent beyond the plan", and no "X days
+ * to go" on the slip.
+ */
+export const Final: Story = { name: 'Final prototype', args: { variant: 'final' } };

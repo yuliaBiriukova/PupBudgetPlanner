@@ -5,7 +5,7 @@ import { moneyIn, type MonthLines } from '../../features/budget/budget';
 import classes from '../../features/budget/Budget.module.css';
 import tx from '../../features/transactions/TransactionsPage.module.css';
 import { cx } from '../../shared/ui/cx';
-import { freeOf, type Free } from './free';
+import { freeOf, useVariant, type Free } from './free';
 import f from './Free.module.css';
 
 type Money = (amount: number) => string;
@@ -133,12 +133,14 @@ export function FreeReceipt({ sum, money }: { sum: Free; money: Money }) {
  */
 export function FreeBar({ lines, sum }: { lines: MonthLines; sum: Free }) {
   const money = moneyIn(lines.currency);
+  // The final prototype calls the striped part "Spent beyond the plan" (owner, 2026-12-13)
+  const beyond = useVariant() === 'final';
   const spentIn = Math.max(0, lines.total.spent - sum.pastPlan);
   const notYet = Math.max(0, sum.planned + sum.jars - spentIn);
   const whole = Math.max(sum.budget, spentIn + sum.pastPlan + notYet);
   const width = (amount: number) => `${String((amount / whole) * 100)}%`;
   const over = sum.free < 0;
-  const label = `Of the ${money(sum.budget)} budget: ${money(spentIn)} spent in the plan, ${money(sum.pastPlan)} spent past the plan, ${money(notYet)} still to spend, ${over ? `over the budget by ${money(-sum.free)}` : `${money(sum.free)} free`}.`;
+  const label = `Of the ${money(sum.budget)} budget: ${money(spentIn)} spent in the plan, ${money(sum.pastPlan)} spent ${beyond ? 'beyond' : 'past'} the plan, ${money(notYet)} still to spend, ${over ? `over the budget by ${money(-sum.free)}` : `${money(sum.free)} free`}.`;
   return (
     <>
       <div className={cx(tx.ratio, f.bar)} role="img" aria-label={label} data-testid="month-free">
@@ -157,7 +159,7 @@ export function FreeBar({ lines, sum }: { lines: MonthLines; sum: Free }) {
         {sum.pastPlan > 0 && (
           <li>
             <span className={cx(f.swatch, f.pastPlan)} />
-            Past the plan <b>{money(sum.pastPlan)}</b>
+            {beyond ? 'Spent beyond the plan' : 'Past the plan'} <b>{money(sum.pastPlan)}</b>
           </li>
         )}
         <li>

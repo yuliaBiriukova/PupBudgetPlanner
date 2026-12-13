@@ -179,21 +179,32 @@
     margin-left: 0;
   }
 
-  /* The name, the amount under it, both clear of the swatch */
+  /* The swatch, then the name and the amount under it in one column: a wrapped name stays clear of the swatch */
   .key li {
-    display: block;
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr);
+    gap: 0 6px;
+    align-content: start;
     white-space: normal;
   }
 
-  .key b {
-    display: block;
-    padding-left: 16px;
+  .key .swatch {
+    margin-top: 4px;
+  }
+
+  .key li > b {
+    grid-column: 2;
     white-space: nowrap;
   }
 
-  .key .swatch {
-    display: inline-block;
-    margin-right: 6px;
+  /* Over the budget has no swatch: its words and amount take the whole column */
+  .key .overText {
+    grid-column: 1 / -1;
+  }
+
+  .key .overText b {
+    display: block;
+    white-space: nowrap;
   }
 }
 

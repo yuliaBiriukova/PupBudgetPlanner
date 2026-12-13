@@ -4,9 +4,10 @@ import { inMonthOf, type MonthLines } from '../../features/budget/budget';
 /**
  * I-051's three directions for the month's free money on the Budget page: 1 a line that does the sum under the slip's
  * bar, 2 the slip ends like a receipt with the sum in rows, 3 the slip's bar shows where the budget went and what's free.
- * The slim bar at the top says "… free" next to "left" in all three.
+ * The slim bar at the top says "… free" next to "left" in all three. 'final' is the owner's pick (2026-12-13): variant 3,
+ * its striped part called "Spent beyond the plan", and the slip without "X days to go".
  */
-export type Variant = 1 | 2 | 3;
+export type Variant = 1 | 2 | 3 | 'final';
 
 export const VariantContext = createContext<Variant>(1);
 

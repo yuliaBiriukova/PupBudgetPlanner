@@ -82,11 +82,28 @@ down) says "20 218 ₴ left" and "4 373 ₴ free" (two lines on a phone) or "4 6
 | 2: The slip as a receipt | Below a torn line the sum in rows (budget, planned in groups, for jars, past the plan) and Free at the bottom; folded to the Free row on a phone | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
 | 3: The bar shows it | The slip's bar split into spent in the plan, past the plan (striped), still to spend, free; over the budget it runs past a mark where the budget ends | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
 
+### Final prototype (2026-12-13, not yet approved)
+The owner picked variant 3 with two changes: its striped part is called **Spent beyond the plan** (was "Past the plan"),
+and the slip no longer says **"X days to go"** (a past month keeps "What's left doesn't carry over…").
+[Free](http://localhost:6006/?path=/story/prototypes-i-051-free-money--final&nav=false&panel=false&globals=viewport.value:!undefined)
+and [over the budget](http://localhost:6006/?path=/story/prototypes-i-051-free-money--final&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over)
+
+- **The slip's bar** is the month's budget, split into what was spent in the plan, what was spent beyond it (striped, same
+  red), what's still to spend of the plan (grey) and the free part (the empty track). Over the budget the bar runs past a
+  dark mark where the budget ends.
+- **A key under the bar** names each part with its amount: "Spent in the plan 36 255 ₴", "Spent beyond the plan 5 527 ₴",
+  "Still to spend 15 845 ₴", and at the end "Free 4 373 ₴" or, in red, "Over the budget by 4 627 ₴". On a phone the key
+  is two columns, each item's amount under its name.
+- **The slim bar** at the top says "4 373 ₴ free" next to "20 218 ₴ left" (one under the other on a phone), or
+  "4 627 ₴ over the budget" in red.
+- The slip's "… isn't planned in any group" and I-050's "Over-planned by …" lines go: the bar and its key say both.
+
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
 - [ ] Owner approves the description.
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-051-free-money/` (2026-12-13).
-- [ ] Final prototype; approval.
+- [x] Final prototype: variant 3, "Spent beyond the plan", no "X days to go" (2026-12-13).
+- [ ] Owner approves the final prototype.
 - [ ] Frontend: the figure in `budget.ts` (`linesOf`), the slip and header.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
 

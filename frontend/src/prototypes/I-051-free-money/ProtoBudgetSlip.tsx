@@ -273,7 +273,7 @@ function Figures({
         </div>
       </dl>
       {total.budget != null &&
-        (variant === 3 && sum ? (
+        ((variant === 3 || variant === 'final') && sum ? (
           <FreeBar lines={lines} sum={sum} />
         ) : (
           <div
@@ -291,20 +291,23 @@ function Figures({
           <IncomeLine income={income} budget={lines.total.budget} past={past} money={money} />
         </p>
       )}
-      <p className={tx.caption}>
-        {past
-          ? t('budget.hero.noCarry')
-          : month === thisMonth()
-            ? t('budget.hero.daysToGo', { count: daysLeft(month) })
-            : ''}
-        {/* I-051: the month's free money in place of "… isn't planned in any group" and "Over-planned by …" */}
-        {variant === 1 && sum && (
-          <>
-            {' '}
-            <FreeLine sum={sum} money={money} />
-          </>
-        )}
-      </p>
+      {/* The final prototype has no "X days to go", so this month's line is gone, not left empty (owner, 2026-12-13) */}
+      {(past || variant !== 'final') && (
+        <p className={tx.caption}>
+          {past
+            ? t('budget.hero.noCarry')
+            : month === thisMonth()
+              ? t('budget.hero.daysToGo', { count: daysLeft(month) })
+              : ''}
+          {/* I-051: the month's free money in place of "… isn't planned in any group" and "Over-planned by …" */}
+          {variant === 1 && sum && (
+            <>
+              {' '}
+              <FreeLine sum={sum} money={money} />
+            </>
+          )}
+        </p>
+      )}
       {variant === 2 && sum && <FreeReceipt sum={sum} money={money} />}
       {ratesMissing && <p className={tx.caption}>{t('budget.ratesMissing')}</p>}
     </>
