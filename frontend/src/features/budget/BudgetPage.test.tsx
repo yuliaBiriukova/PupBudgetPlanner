@@ -8,6 +8,7 @@ import { server } from '../../test/server';
 import { monthName, shiftMonth, thisMonth } from './budget';
 import {
   monthInDollars,
+  monthWithLongLists,
   monthWithNothingInGroups,
   monthWithRentInDollars,
   monthWithSpendingOutsideThePlan,
@@ -63,8 +64,9 @@ describe('the Budget page', () => {
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(slip).toHaveTextContent('Over of 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
     expect(within(slip).getByTestId('month-into-jars')).toHaveTextContent('25 000 ₴ into jars');
-    expect(within(slip).getByRole('img', { name: /spent or put into jars$/ })).toHaveAccessibleName(
-      '113 % of the budget spent or put into jars',
+    // The slip's bar is the plan's (I-051): money put into jars by hand isn't in it
+    expect(within(slip).getByRole('img', { name: /^Of the 50.000.₴ budget/ })).toHaveAccessibleName(
+      /^Of the 50.000.₴ budget: 31.482.₴ spent in the plan, 0.₴ spent beyond the plan, 16.018.₴ still to spend, 2.500.₴ free\.$/,
     );
   });
 
@@ -73,11 +75,20 @@ describe('the Budget page', () => {
     renderApp('/budget');
 
     expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('18 518 ₴');
-    // On the slip, as Transactions' (owner's review of PR #115): the month, what's left and spent, the days to go
+    // On the slip, as Transactions' (owner's review of PR #115): the month, what's left and spent
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(within(slip).getByRole('heading', { level: 1 })).toHaveTextContent(month.slice(0, 4));
     expect(slip).toHaveTextContent('Spent31 482 ₴');
-    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t planned in any group.');
+    // I-051: the bar's key, what's free at its end; Eating out's 607 over is within Daily living's budget
+    const key = within(slip).getByRole('list', { name: 'Where the budget goes' });
+    const items = within(key).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('Spent in the plan 31 482 ₴');
+    expect(items[1]).toHaveTextContent('Still to spend 16 018 ₴');
+    expect(items[2]).toHaveTextContent('Free 2 500 ₴');
+    expect(items[2]).toBe(within(slip).getByTestId('month-free'));
+    // No "X days to go" any more (owner, 2026-12-13)
+    expect(slip).not.toHaveTextContent('days to go');
     expect(within(slip).getByRole('button', { name: 'Change budget' })).toBeInTheDocument();
     // I-044: the income against the budget, under the bar; 52 000 came in of the 50 000 expected
     expect(within(slip).getByTestId('month-income')).toHaveTextContent(
@@ -236,17 +247,53 @@ describe('the Budget page', () => {
     });
   });
 
-  it('says in red on the slip how much more is planned than the month’s budget (I-050)', async () => {
+  it('says in red on the slip how much more is planned than the month’s budget (I-050, I-051)', async () => {
     // The groups take 47 500 of a 46 000 budget
     useBudget((asked) => ({ ...plannedMonth(asked), total: 46_000 }));
     renderApp('/budget');
 
-    expect(await screen.findByTestId('month-over-planned', {}, LOADED)).toHaveTextContent(
-      'Over-planned by 1 500 ₴.',
+    const over = await screen.findByTestId('month-free', {}, LOADED);
+    expect(over).toHaveTextContent('Over the budget by 1 500 ₴');
+    expect(over).toHaveTextContent(
+      'What’s planned and what was spent beyond the plan come to 47 500 ₴: 1 500 ₴ more than the 46 000 ₴ budget.',
     );
-    expect(screen.getByRole('region', { name: 'The month' })).not.toHaveTextContent(
-      'isn’t planned in any group',
+    // The slim bar says it too, next to what's left
+    expect(screen.getByTestId('slim-free')).toHaveTextContent('1 500 ₴ over budget');
+    expect(screen.getByRole('region', { name: 'The month' })).not.toHaveTextContent('Free');
+  });
+
+  it('shows what was spent beyond the plan on the slip’s bar, and takes it out of the free money (I-051)', async () => {
+    // 4 720 spent in categories no budget covers and 807 over three categories' budgets, in 62 000 with 3 000 for jars
+    useBudget((asked) => ({
+      ...monthWithLongLists(asked),
+      total: 62_000,
+      jars: [
+        {
+          id: 'j-car',
+          name: 'Car',
+          icon: 'Car',
+          color: 'Blue',
+          currency: 'UAH',
+          planned: 3_000,
+          setAside: 0,
+          isClosed: false,
+        },
+      ],
+    }));
+    renderApp('/budget');
+
+    const free = await screen.findByTestId('month-free', {}, LOADED);
+    expect(free).toHaveTextContent('Free 4 373 ₴');
+    const slip = screen.getByRole('region', { name: 'The month' });
+    const beyond = within(slip).getByText('Spent beyond the plan').closest('li');
+    expect(beyond).toHaveTextContent('Spent beyond the plan 5 527 ₴');
+    expect(beyond).toHaveTextContent(
+      '4 720 ₴ spent in categories the plan has no budget for, and 807 ₴ spent over budgets. It all comes out of the free money.',
     );
+    expect(within(slip).getByText('Still to spend').closest('li')).toHaveTextContent(
+      'and 3 000 ₴ planned for jars.',
+    );
+    expect(screen.getByTestId('slim-free')).toHaveTextContent('4 373 ₴ free');
   });
 
   it('shows a category’s budget in dollars in dollars, with the hryvnias at today’s rate (I-041)', async () => {

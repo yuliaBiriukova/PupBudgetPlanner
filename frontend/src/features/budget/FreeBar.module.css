@@ -1,0 +1,179 @@
+/* The month's free money on the Budget page's slip and in its slim bar (I-051). Only the slip's own tokens. */
+
+/* The slim bar: "… free" beside "left", as quiet as "spent" */
+.slimFree {
+  color: var(--pup-card-on-solid);
+  font-weight: 400;
+}
+
+/* A phone: left and free one under the other, so the month's name keeps its room */
+@media (max-width: 30em) {
+  .stackOnPhone {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+}
+
+/* The amount in a red sentence stays red (the slip's captions make <b> white) */
+.overText.overText b {
+  color: inherit;
+}
+
+/* The slip's bar split into the budget's parts */
+.bar {
+  position: relative;
+  display: flex;
+  height: 12px;
+  overflow: visible;
+}
+
+.bar > span {
+  flex: none;
+  width: var(--part);
+  height: 100%;
+  border-radius: 0;
+}
+
+.bar > span:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.spentIn,
+.bar > .spentIn {
+  background: var(--pup-card-solid-debt);
+}
+
+.beyond,
+.bar > .beyond {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--pup-card-solid-debt) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.notYet,
+.bar > .notYet {
+  background: color-mix(in srgb, var(--pup-card-on-solid) 45%, transparent);
+}
+
+/* Where the budget ends, on a bar that runs past it */
+.bar > .budgetEnd {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: var(--at);
+  width: 2px;
+  height: auto;
+  background: var(--pup-card-on-solid);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 8px 0 0;
+  color: var(--pup-card-solid-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.key li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.key b {
+  color: var(--pup-card-on-solid);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.keyTotal {
+  margin-left: auto;
+}
+
+/* An item with a hint: its name underlined with dots, the whole item takes the focus */
+.term {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--pup-card-solid-muted);
+  text-underline-offset: 3px;
+}
+
+.hinted {
+  position: relative;
+  cursor: help;
+  border-radius: 4px;
+}
+
+.hinted:focus-visible {
+  outline: 2px solid var(--pup-card-on-solid);
+  outline-offset: 2px;
+}
+
+/* The slip on a phone (owner, 2026-12-13): one row a part, its name on the left and its amount on the right, as the
+   slip's sums read; Free (or Over the budget) last, under a dashed line, as a receipt's total */
+@container slip (max-width: 30em) {
+  .key {
+    display: grid;
+    gap: 2px;
+  }
+
+  .key li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 24px;
+  }
+
+  .key li > b,
+  .key .overText b {
+    margin-left: auto;
+  }
+
+  .keyTotal {
+    margin-top: 4px;
+    margin-left: 0;
+    padding-top: 6px;
+    border-top: 1px dashed var(--pup-card-solid-muted);
+  }
+
+  .key .overText {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+  }
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.freeSwatch {
+  background: var(--pup-slip-track);
+  box-shadow: inset 0 0 0 1px var(--pup-card-solid-muted);
+}
+
+/* The hint in the page's own colours, so it stands apart from the slip in both schemes */
+.tip {
+  border: 1px solid var(--pup-color-rule);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+  color: var(--mantine-color-text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.tipArrow {
+  border: 1px solid var(--pup-color-rule);
+  background: var(--mantine-color-body);
+}

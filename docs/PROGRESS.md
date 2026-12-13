@@ -2,6 +2,33 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-13 (I-051)
+
+**Done**
+- [I-051](changes/improvements/I-051-free-money/I-051-free-money.md): the Budget page's slip shows the month's free money.
+  Its bar is the month's budget split into *Spent in the plan*, *Spent beyond the plan* (striped: spending in categories
+  no budget covers, and over budgets), *Still to spend* (the rest of the budgets and the jars planned) and *Free*; over
+  the budget it runs past a mark where the budget ends. A key under it gives each part's amount, *Free* (or *Over the
+  budget by …* in red) at its end, one row a part on a phone; each item has a hint on hover, focus or tap. The slim bar
+  says "… free" (or "… over budget") next to "left", one under the other on a phone, the month there without its year.
+  "X days to go", "… isn't planned in any group" and I-050's "Over-planned by …" are gone. A person's and the family's
+  month alike. The final prototype (variant 3, "Spent beyond the plan", no days to go) was approved on 2026-12-13
+  ("prototype for i-051 is approved, build it") after 1 design round.
+- Built as `freeOf` in `budget.ts` (no API change) and `FreeBar.tsx` (the bar, its key and `SlimFree`). Prototype stories
+  deleted; `daysLeft` and the slip's old texts removed. PRODUCT.md has business rule 13 and "Free (the month's)" in the
+  glossary.
+- Tests: `budget.test.ts` (5 new for `freeOf`), `BudgetPage.test.tsx` (the key, the hints, over the budget, the slim bar),
+  `FamilyBudget.test.tsx`; E2E `budget.spec.ts` (over the budget, free again, the Free hint), `family-budget.spec.ts`,
+  `jars.spec.ts` updated from the old lines. New stories *Spent beyond the plan* (phone) and *… desktop* (a hint open);
+  *Over planned* checks the red total. The changed test files 3 runs in a row (Vitest 72, E2E 86 passed). Before the
+  push every suite once (Vitest 540, backend 829, E2E 162 passed). Design check of the changed stories: 0 issues. Screenshots
+  at 375 and 1440 px, light and dark: the slip, a hint open, over the budget, the slim bar.
+- Test data: the E2E runs made `e2e-…@example.com` people and `E2E …` families on the `dev` database, removed by the
+  clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-049, F-038, F-039.
+
 ## 2026-12-13 (I-052)
 
 **Done**

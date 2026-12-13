@@ -210,16 +210,14 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByText('Pick a category.')).toBeVisible();
   await dialog.getByRole('radio', { name: 'Food' }).click();
-  // More than the month's total: a warning, and it saves (I-050); the slip then says by how much, in red
+  // More than the month's total: a warning, and it saves (I-050); the slip's key then says by how much, in red (I-051)
   await dialog.getByLabel(`Budget for ${monthName}`).fill('16000');
   await expect(dialog.getByRole('status')).toHaveText(
     `This makes ${monthName} ${money(1_000)} over budget.`,
   );
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByTestId('month-over-planned')).toHaveText(
-    `Over-planned by ${money(1_000)}.`,
-  );
+  await expect(page.getByTestId('month-free')).toContainText(`Over the budget by ${money(1_000)}`);
   // Lowered to 8 000: it fits again
   const food = page
     .getByRole('region', { name: 'Daily living' })
@@ -239,6 +237,11 @@ test('a budget can be removed, a new one added in a group, and a past month open
   );
   await expect(split.getByRole('button', { name: /^Daily living/ })).toHaveCount(0);
   await expect(split).toContainText(`Not planned in a group${money(7_000)}47`);
+  // The slip's key: free again, and its hint says what it means (I-051)
+  const free = page.getByTestId('month-free');
+  await expect(free).toContainText(`Free ${money(7_000)}`);
+  await free.hover();
+  await expect(page.getByRole('tooltip')).toHaveText(en.budget.free.freeHint);
 
   // Removed: Daily living has nothing planned or spent again
   await food.click();
