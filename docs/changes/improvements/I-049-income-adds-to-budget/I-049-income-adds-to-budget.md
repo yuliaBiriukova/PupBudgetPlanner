@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | Todo |
+| Status | In progress |
 | Branch | `improvement/I-049-income-adds-to-budget` |
 | Design | 🎨 3 prototype stories required (the income form's option, what the Budget page shows of it) |
 | Approved | — |
@@ -39,11 +39,41 @@ to open the budget and raise it by hand.
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
 - [ ] Owner approves the description.
-- [ ] References; 3 prototype stories in `frontend/src/prototypes/I-049-income-adds-to-budget/`; final prototype;
-      approval.
+- [x] References; 3 prototype stories in `frontend/src/prototypes/I-049-income-adds-to-budget/` (2026-12-13).
+- [ ] Final prototype; approval.
 - [ ] Backend: the raise tied to the transaction, the month's budget with it; migration.
 - [ ] Frontend: the form's option, the Budget page's line.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
+
+## Design
+
+### References (2026-12-13)
+| Reference | What we take |
+|---|---|
+| [YNAB, add transaction (inflow)](https://mobbin.com/screens/2f051a43-5a6f-45ae-9fc8-cb1382536aa2) | Where income goes is decided in the form, as it is saved ("Ready to Assign"), not later on the budget |
+| [YNAB, plan](https://mobbin.com/screens/242acb5c-790e-478d-96c6-664d65653b88) | The money to plan is the sum of what came in, said in one place at the top |
+| [Monarch, transaction](https://mobbin.com/screens/2cc1fbdf-66b7-479d-9db3-3bd4eefe3dae) | One quiet on/off row with its consequence, at the form's end (variant 2) |
+| [Buddy, plan](https://mobbin.com/screens/78cebd3c-0057-4ffd-8de6-ec9f8534515e) | The total with a small line under it that says what it is made of (variants 1 and 2) |
+| [Cleo, budget](https://mobbin.com/screens/207509eb-1252-49bc-bff4-4524dfc83da3) | The budget's figure quiet next to the big number, dotted rows for its parts (variant 3's sum) |
+| [Rocket Money, manage budget](https://mobbin.com/screens/eaecfc68-9885-4209-8da4-b5d357e1a039) | Earnings as a row of its own with its history under it (variant 3's list of incomes added) |
+
+### Design round (2026-12-13)
+One story a variant, on the real app as Olena: December planned at 50 000 ₴, her mum's gift of 2 000 ₴ (Gifts, the
+10th) already added, so the budget is 52 000 ₴. *Add transaction* (the phone's +, then *Add income*) opens the form;
+saving an income with the option on raises the budget, and the Budget page says where it came from. A row on
+Transactions (or, in variant 3, on the budget's sum) opens the gift's form: changing it changes the raise, deleting it
+takes it off. An income on *Mono dollars* counts at the NBU rate. The *In a family* control adds Andriy and the
+family's December, planned at 60 000 ₴: *Mine / Family* shows under the option, and the lens's *Family* shows the
+family's month. The option is off on every new income and hidden for a month not planned (next month).
+
+| Variant | Thesis | Story |
+|---|---|---|
+| 1. Under the amount | A check box right under the amount, where an expense says what's left: "December's budget 52 000 ₴ → 53 500 ₴" once on. The slip says the sum under its figures in the description's words, "December's budget 52 000 ₴ (50 000 ₴ + 2 000 ₴ added from income)" | [Variant 1](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--variant-1&nav=false&panel=false&globals=viewport.value:!undefined) |
+| 2. The last line | The decision taken just before Save: the form's last line after a dashed rule, "Add 1 500 ₴ to December's budget", with what it makes and that the budget follows the income. The slip's income line says it, since the budget is what you expect to earn: "Income so far: 47 000 ₴ of 52 000 ₴. 2 000 ₴ of it added to the 50 000 ₴ you planned." | [Variant 2](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--variant-2&nav=false&panel=false&globals=viewport.value:!undefined) |
+| 3. The budget as a receipt | A pill by the categories, *Add to the budget*, and once on the budget's sum as a small receipt in the form (you planned, added before, this income, the budget). On the slip the budget's figure in "Left of 52 000 ₴" is dotted and opens how it is made, each income added a row that opens its form | [Variant 3](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--variant-3&nav=false&panel=false&globals=viewport.value:!undefined) |
+
+Nothing new in the design system: the themed check box, the pill switch (*Mine / Family*), the category pills and the
+I-051 key's dotted hint.
 
 ## Notes
 - Owner's point of 2026-12-12 (second list, point 1), planned on `plan/budget-layout-jars-taxes`.
