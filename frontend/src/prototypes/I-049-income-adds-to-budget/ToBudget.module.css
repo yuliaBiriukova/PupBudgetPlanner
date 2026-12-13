@@ -22,6 +22,17 @@
   line-height: 20px;
 }
 
+/* The brackets wrap as one piece, under the label on a phone */
+.amounts {
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.amounts b {
+  color: var(--pup-color-income);
+  font-weight: 500;
+}
+
 .change b {
   color: var(--pup-color-income);
   font-weight: 500;

@@ -98,31 +98,30 @@ export function ToBudget({
   if (variant === 1)
     return (
       <div className={s.option} data-testid="to-budget">
+        {/* The amounts in brackets beside the label (owner, 2026-12-13): the budget now, and with this income */}
         <Checkbox
-          label={`Add to ${name}'s budget`}
+          label={
+            <>
+              Add to {name}&apos;s budget{' '}
+              <span className={s.amounts} aria-live="polite">
+                (<span className={s.num}>{money(was)}</span>
+                {adds > 0 && (
+                  <>
+                    {' '}
+                    → <b className={s.num}>{money(after)}</b>
+                  </>
+                )}
+                )
+              </span>
+            </>
+          }
           checked={value.on}
           onChange={(event) => {
             set({ on: event.currentTarget.checked });
           }}
         />
         {choice}
-        {value.on && (
-          <p className={s.change} aria-live="polite">
-            <span>
-              {whose === 'Family' ? `The family's ${name} budget` : `${name}'s budget`}{' '}
-              <span className={s.num}>{money(was)}</span>
-              {adds > 0 ? (
-                <>
-                  {' '}
-                  → <b className={s.num}>{money(after)}</b>
-                </>
-              ) : (
-                ' + this income'
-              )}
-            </span>
-            {rate}
-          </p>
-        )}
+        {value.on && rate && <p className={s.change}>{rate}</p>}
       </div>
     );
 

@@ -81,11 +81,13 @@ The owner's choice: "I like the variant 3 for budget page and variant 1 for tran
 receipt and use "?" for mouse". [Final prototype](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--final&nav=false&panel=false&globals=viewport.value:!undefined):
 
 - **The income form** (adding and changing; variant 1): right under the amount a check box *Add to December's budget*,
-  off on every new income, on when the income changed was added. Once on, a line under it: "December's budget 52 000 ₴
-  → 53 500 ₴", the new figure in the income green ("+ this income" while the amount is empty); an income in another
-  currency adds "≈ 2 277 ₴ at the NBU rate of 13 December". When the family's month is planned too, *Mine / Family*
-  (the pill switch, *Mine* first) between the check box and the line, which then reads "The family's December budget
-  60 000 ₴ → 61 500 ₴". Not shown for a month not planned.
+  off on every new income, on when the income changed was added. The amounts in brackets beside its label (owner,
+  2026-12-13: "just put the amount in the brackets"): "Add to December's budget (52 000 ₴ → 53 500 ₴)", the budget now
+  in grey and with this income in the income green ("(52 000 ₴)" while the amount is empty), on or off; the brackets
+  wrap as one piece, under the label on a phone. An income in another currency adds, once on, a line "≈ 2 277 ₴ at the
+  NBU rate of 13 December" under it. When the family's month is planned too, *Mine / Family* (the pill switch, *Mine*
+  first) under the check box; *Family* makes the brackets the family's budget's ("(60 000 ₴ → 61 500 ₴)"). Not shown
+  for a month not planned.
 - **The Budget page** (variant 3, simpler): the slip's "Left of 52 000 ₴" has the budget's figure underlined with dots,
   as the I-051 key's items. Its hint opens on hover (the "?" pointer), on keyboard focus and on a tap, in the page's own
   colours: *Planned* 50 000 ₴, a row per income added ("Gifts, From mom" + 2 000 ₴ in green), and *Budget* 52 000 ₴
