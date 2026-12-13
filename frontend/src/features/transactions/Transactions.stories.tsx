@@ -9,10 +9,11 @@ import { useTransactionForm } from './transactionForm';
 import { TransactionFormProvider } from './TransactionFormProvider';
 import { TransactionsPage } from './TransactionsPage';
 import { EXPENSE_NOTES, fakeNotes, fakePage, fakeSummary } from './transactionsFakeApi';
-import { latestTransactions, SUGGESTIONS } from './transactionsTestData';
+import { latestTransactions, spreadTransactions, SUGGESTIONS } from './transactionsTestData';
 
 interface ScreenProps {
-  data?: 'latest' | 'empty' | 'loading' | 'error';
+  /** `spread`: spending in thirteen categories, more than the desktop column has room for (I-052). */
+  data?: 'latest' | 'spread' | 'empty' | 'loading' | 'error';
   /** The form opened over the page: to add, to change a transaction, from an account's card. */
   form?: 'add' | 'edit' | 'edit-exchange' | 'from-account';
   /** The NBU rates the form gets for an exchange (F-019): the day's, an earlier day's, none. */
@@ -54,6 +55,8 @@ function TransactionsScreen({
   rates = 'current',
   notes = 'some',
 }: ScreenProps) {
+  const shown = () =>
+    data === 'empty' ? [] : data === 'spread' ? spreadTransactions() : latestTransactions();
   const answer = (json: unknown) =>
     formData === 'loading' ? 'pending' : formData === 'error' ? { status: 500 } : { json };
   const routes: MockRoutes = {
@@ -63,10 +66,10 @@ function TransactionsScreen({
         : data === 'error'
           ? { status: 500 }
           : (_, query) => ({
-              json: fakePage(data === 'empty' ? [] : latestTransactions(), query),
+              json: fakePage(shown(), query),
             }),
     '/api/transactions/summary': (_, query) => ({
-      json: fakeSummary(data === 'empty' ? [] : latestTransactions(), query),
+      json: fakeSummary(shown(), query),
     }),
     '/api/accounts': answer(formData === 'no-accounts' ? EMPTY : OVERVIEW),
     '/api/categories': answer(DEFAULT_CATEGORIES),
@@ -96,7 +99,13 @@ function TransactionsScreen({
     <MemoryRouter>
       <MockFetch routes={routes}>
         <TransactionFormProvider>
-          <main>
+          {/* I-052: the page scrolls in its own area, as in the app's shell, so the desktop's column fits the window;
+            inside Storybook's 1rem padding, so the column's last gap, with its grab bar, is on screen */}
+          <main
+            style={
+              data === 'spread' ? { height: 'calc(100dvh - 2rem)', overflowY: 'auto' } : undefined
+            }
+          >
             <TransactionsPage />
           </main>
           <Opener form={form} />
@@ -130,6 +139,20 @@ export const LatestPhone: Story = {
 export const LatestPhoneDark: Story = { globals: { colorScheme: 'dark' } };
 
 export const LatestDesktop: Story = { globals: desktop };
+
+/**
+ * The desktop with spending in thirteen categories (I-052): "Where it went" scrolls in the room left in the column, and
+ * the grab bar under it makes it taller (dragged, or clicked to show all of it) or shorter.
+ */
+export const LongWhereItWentDesktop: Story = {
+  args: { data: 'spread' },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bar = await canvas.findByRole('separator', { name: 'Height of Where it went' });
+    await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  },
+};
 
 export const Empty: Story = { args: { data: 'empty' } };
 

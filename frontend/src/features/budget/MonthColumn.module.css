@@ -112,40 +112,76 @@ button.row:hover {
   color: var(--mantine-color-dimmed);
 }
 
-/* Spent outside the plan: Transactions' "Where it went" rows; on the desktop the list takes the column's room left and
-   scrolls in it, its bar in the gap beside it (as Transactions') */
+/* How the month is planned: its legend sits in a scroll area, which would cut off the rows' hover where it reaches 8 px
+   past the column's edge; the area reaches there instead (I-047) */
+.planScroll {
+  margin: 0 -8px;
+}
+
+.planScroll .list {
+  margin: 0;
+}
+
+/* The desktop's two lists under the month (I-047): How the … is planned and Spent outside the plan (Transactions' "Where
+   it went" rows) each take half of the column's room left and scroll in it, their titles staying; one needing less gives
+   the rest to the other. Their bars are in the gap beside them, as Transactions' */
 @media (min-width: 64em) {
-  /* Room for the list's own scroll bar in the gap beside it, only where it scrolls: on the phone it would reach past
-     the screen */
-  .bars {
-    padding: 0 20px 0 8px;
+  /* A grid's auto rows grow evenly from 0 to their content once the column's room is known: half each, the rest to the
+     longer list. The column's FitColumn lets it shrink (Budget.module.css keeps the other parts at their height) */
+  .halves {
+    display: grid;
+    flex: 0 1 auto !important;
+    grid-auto-rows: minmax(0, auto);
+    gap: 24px;
+    min-height: 0;
   }
 
-  .outsideScroll {
-    margin: 0 -20px 0 -8px;
+  /* A grab bar has moved (I-052): each list keeps its own height, the column isn't fitted, nothing shrinks */
+  .halves[data-grown] {
+    flex: none !important;
   }
 
-  .outside {
-    display: flex;
-    flex: 1 1 auto !important;
-    flex-direction: column;
+  /* The least it takes in a short window, a row and a half of each list, never more than the lists need (FitColumn
+     reads it in --fit-least); browsers without calc-size keep Spent outside the plan's old least (F-033) */
+  .halves:has(.scroll) {
+    --fit-least: 320px;
+
     min-height: 160px;
+    min-height: calc-size(max-content, min(size, 320px));
   }
 
-  .outside > .title,
-  .outside > .lead {
-    flex: none;
-  }
-
-  .outsideScroll {
+  .scrolling {
     display: flex;
-    flex: 1;
     flex-direction: column;
     min-height: 0;
   }
 
-  /* The column has only a max-height: the viewport takes the scroll area's room, not the whole list's (B-007) */
-  .outsideScroll > :global(.mantine-ScrollArea-viewport) {
+  .scrolling > :not(.scroll) {
+    flex: none;
+  }
+
+  /* Room for the list's own scroll bar in the gap beside it, only where it scrolls: on the phone it would reach past
+     the screen */
+  .scrolling > .scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0 -20px 0 -8px;
+  }
+
+  .scroll .scrolled {
+    margin: 0;
+    padding: 0 20px 0 8px;
+  }
+
+  /* The legend's rows have their own 8 px inside */
+  .planScroll .list {
+    padding-left: 0;
+  }
+
+  /* The scroll area takes its half, not the whole list's height (B-007) */
+  .scroll > :global(.mantine-ScrollArea-viewport) {
     flex: 1;
     height: auto;
     min-height: 0;

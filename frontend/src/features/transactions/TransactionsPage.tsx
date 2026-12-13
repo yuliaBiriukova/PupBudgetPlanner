@@ -64,6 +64,11 @@ export function TransactionsPage() {
   const fresh = useFresh(form.lastChange?.key, form.lastChange?.transactionId);
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
   const tablet = useMediaQuery(DESKTOP_QUERY, false, { getInitialValueInEffect: false });
+  /** Where it went's height once its grab bar has moved (I-052), and for what it listed then. */
+  const [whereSize, setWhereSize] = useState<{
+    listed: string;
+    height: number | null;
+  } | null>(null);
   const dayTitle = useDayTitle();
   // Whose money (F-024): someone else's lines open nothing and the slip has no Add
   const whose = useWhose();
@@ -306,8 +311,18 @@ export function TransactionsPage() {
       openAtFirst={wide}
     />
   );
+  // Where it went made taller or shorter with its grab bar (I-052), for what it lists: another period, type, account or
+  // whose money starts as it was
+  const listed = JSON.stringify([filters.period, filters.type, filters.accountId, whose.who]);
+  const whereMoved = whereSize?.listed === listed;
+  const whereHeight = whereMoved ? whereSize.height : null;
   const bars = wide && filters.type !== 'Transfer' && (
     <WhereItWent
+      height={whereHeight}
+      moved={whereMoved}
+      onResize={(height) => {
+        setWhereSize({ listed, height });
+      }}
       categories={summary.data?.categories ?? []}
       currency={summary.data?.currency ?? 'UAH'}
       income={filters.type === 'Income'}
@@ -412,7 +427,7 @@ export function TransactionsPage() {
       {!wide && budget}
       {!wide && controls}
       <div className={classes.columns} data-one={(!calendar && !bars) || undefined}>
-        <FitColumn fit={wide} className={classes.left}>
+        <FitColumn fit={wide} grown={whereHeight != null} className={classes.left}>
           {wide && budget}
           {calendar}
           {bars}
