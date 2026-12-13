@@ -94,14 +94,11 @@ receipt and use "?" for mouse". [Final prototype](http://localhost:6006/?path=/s
   under a dashed rule. Nothing more (no title, dates, links or note). A screen reader hears "50 000 ₴ planned + 2 000 ₴
   From mom = 52 000 ₴". Without an income added the figure is plain, as today. The family's month alike.
 
-#### Another slip: Planned and Income big (2026-12-13)
-The owner asked to see it as a separate prototype ("What if we make Planned as a big number, and also Income?"):
-[Final prototype: Planned and Income big](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--final-big&nav=false&panel=false&globals=viewport.value:!undefined).
-The form as above; the slip has four big figures two by two at every width: *Left* and *Spent* on top as today, *Planned*
-(the month's budget) and *Income so far* (*Income* for a past month) under them. "Left of 52 000 ₴" becomes "Left" (*Over*,
-*Not spent*). *Planned* is underlined with dots once an income was added, the whole figure taking the "?" pointer, and
-has the same hint (planned, each income added, the budget). Under *Income* a quiet line "5 000 ₴ to come" (a past month
-"… less than planned"), or "2 000 ₴ more than planned" in the slip's green; the income line under the bar goes.
+#### Tried and turned down: Planned and Income big (2026-12-13)
+The owner asked to see it as a separate prototype ("What if we make Planned as a big number, and also Income?"): the
+slip with four big figures two by two (*Left* and *Spent*, then *Planned* with the hint and *Income so far* with "… to
+come" under it), "Left of …" as "Left" and no income line under the bar. Turned down on seeing it ("this looks awful");
+its story was taken out. The slip stays as above.
 
 ## Notes
 - Owner's point of 2026-12-12 (second list, point 1), planned on `plan/budget-layout-jars-taxes`.

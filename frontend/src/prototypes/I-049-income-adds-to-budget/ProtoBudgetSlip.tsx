@@ -17,7 +17,6 @@ import classes from '../../features/budget/Budget.module.css';
 import { FreeBar, SlimFree } from '../../features/budget/FreeBar';
 import free from '../../features/budget/FreeBar.module.css';
 import { useVariant } from './added';
-import { BigFigures } from './BigFigures';
 import { IncomeMade, MadeLine, MadeSum, MadeTip } from './BudgetMade';
 
 interface SlipProps {
@@ -236,23 +235,6 @@ function Figures({
                 })
               : money(total.budget),
         };
-  // I-049, the final prototype's other slip: Planned and Income big beside Left and Spent; no income line under the bar
-  if (variant === 'big' && !kept && left != null && amounts)
-    return (
-      <>
-        <BigFigures
-          month={month}
-          left={left}
-          spent={lines.total.spent}
-          intoJars={intoJars}
-          income={income}
-          past={past}
-        />
-        {sum && <FreeBar lines={lines} sum={sum} />}
-        {past && <p className={tx.caption}>{t('budget.hero.noCarry')}</p>}
-        {ratesMissing && <p className={tx.caption}>{t('budget.ratesMissing')}</p>}
-      </>
-    );
   return (
     <>
       <dl className={tx.figures}>

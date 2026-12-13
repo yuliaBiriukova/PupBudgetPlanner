@@ -3,15 +3,11 @@ import { FAMILY, useWhose } from '../../features/family/whose';
 import type { Transaction } from '../../features/transactions/transactionsApi';
 import { RATES_TO_UAH } from '../../features/transactions/transactionsFakeApi';
 
-/**
- * The three directions of the design round, the final prototype (variant 1's form, variant 3's slip) and its other slip
- * with Planned and Income big (`big`, owner 2026-12-13).
- */
-export type Variant = 1 | 2 | 3 | 'final' | 'big';
+/** The three directions of the design round, and the final prototype (variant 1's form, variant 3's slip). */
+export type Variant = 1 | 2 | 3 | 'final';
 
 /** Where the form asks: the final prototype asks as variant 1 does. */
-export const formVariant = (variant: Variant): 1 | 2 | 3 =>
-  variant === 'final' || variant === 'big' ? 1 : variant;
+export const formVariant = (variant: Variant): 1 | 2 | 3 => (variant === 'final' ? 1 : variant);
 
 export const VariantContext = createContext<Variant>(1);
 
