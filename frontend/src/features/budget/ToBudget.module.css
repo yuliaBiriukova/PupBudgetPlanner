@@ -1,0 +1,45 @@
+/* I-049: Add to December's budget on the income form, right under the amount, as the expense's "left" line (F-033) */
+
+.option {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 44 px to tap with its label, as the app’s other check box rows (DESIGN_RULES); taken back by the margins down to
+   the grid’s gap, so it doesn’t reach over the switch under it */
+.box {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -8px;
+}
+
+/* The brackets wrap as one piece, under the label on a phone: the budget now in grey, with this income in green */
+.amounts {
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.amounts b {
+  color: var(--pup-color-income);
+  font-weight: 500;
+}
+
+/* Under the check box's label: its box is 20 px and the gap 12 px */
+.whose {
+  margin-left: 32px;
+}
+
+.rate {
+  margin: 0;
+  padding-left: 32px;
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+  line-height: 16px;
+}

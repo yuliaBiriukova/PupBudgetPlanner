@@ -5,7 +5,7 @@ namespace PupBudgetPlanner.Domain.Transactions;
 /// <summary>
 /// What a transaction is, as the form sets it: everything but who recorded it and when. A transfer (F-019) has
 /// <paramref name="ToAccountId"/> and <paramref name="ToAmount"/> and no category; an expense or an income the other
-/// way round.
+/// way round. An income may raise its month's budget, the person's or the family's (<paramref name="AddedTo"/>, I-049).
 /// </summary>
 public sealed record TransactionDetails(
     TransactionType Type,
@@ -15,7 +15,8 @@ public sealed record TransactionDetails(
     decimal Amount,
     string? Note,
     Guid? ToAccountId = null,
-    decimal? ToAmount = null);
+    decimal? ToAmount = null,
+    AddedToBudget? AddedTo = null);
 
 /// <summary>
 /// An expense or an income on one of the person's accounts (F-018), or a transfer between two of them (F-019). The
@@ -55,6 +56,12 @@ public sealed class Transaction
 
     /// <summary>Empty when there is none.</summary>
     public string? Note { get; private set; }
+
+    /// <summary>
+    /// The month's budget an income raises by its amount (I-049): the person's or the family's; none for an expense, a
+    /// transfer or an income that raises none.
+    /// </summary>
+    public AddedToBudget? AddedTo { get; private set; }
 
     public DateTimeOffset CreatedAt { get; init; }
 
@@ -138,6 +145,12 @@ public sealed class Transaction
             }
         }
 
+        if (details.AddedTo is { } addedTo &&
+            (details.Type != TransactionType.Income || !Enum.IsDefined(addedTo)))
+        {
+            throw new ArgumentException("Only an income is added to a month's budget.", nameof(details));
+        }
+
         var note = details.Note?.Trim();
         Type = details.Type;
         Date = details.Date;
@@ -147,5 +160,6 @@ public sealed class Transaction
         ToAccountId = details.ToAccountId;
         ToAmount = toAmount;
         Note = string.IsNullOrEmpty(note) ? null : note;
+        AddedTo = details.AddedTo;
     }
 }

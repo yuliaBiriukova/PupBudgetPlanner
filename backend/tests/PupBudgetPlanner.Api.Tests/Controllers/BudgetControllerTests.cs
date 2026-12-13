@@ -47,7 +47,7 @@ public sealed class BudgetControllerTests
     [Fact]
     public async Task The_month_asked_for_is_the_signed_in_persons()
     {
-        var month = new MonthBudget("2026-11", "UAH", true, null, 50_000, 120, [], false, 0, [], new SavedMoney(0, 0, 0), new Dictionary<string, decimal>(), new Dictionary<string, decimal>());
+        var month = new MonthBudget("2026-11", "UAH", true, null, 50_000, 120, [], false, 0, [], new SavedMoney(0, 0, 0), new Dictionary<string, decimal>(), new Dictionary<string, decimal>()) { Added = [] };
         budgets.MonthAsync(Person, November, Arg.Any<CancellationToken>()).Returns(month);
 
         var result = await controller.Month("2026-11", CancellationToken.None);

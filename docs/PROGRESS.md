@@ -2,6 +2,35 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-13 (I-049)
+
+**Done**
+- [I-049](changes/improvements/I-049-income-adds-to-budget/I-049-income-adds-to-budget.md): an income can be added to
+  the month's budget as it is saved. The income form (adding and changing) has *Add to December's budget* right under
+  the amount, with the budget and what it becomes in brackets ("(52 000 ₴ → 53 500 ₴)"), off on every new income, on
+  when changing one that was added, shown only for a planned month; an income in another currency says the NBU rate it
+  counts at, and *Mine / Family* shows when the family's month is planned too. The Budget page's slip has the budget's
+  figure in "Left of …" dotted, its hint listing *Planned*, each income added and the *Budget*; the family's month
+  alike. The final prototype (variant 1's form, variant 3's slip, simpler) was approved on 2026-12-13 ("prototype for
+  I-049 is approved and can be build") after 1 design round and a few revisions of the final
+  prototype.
+- Built as a flag on the income (`transactions.added_to`, migration `AddIncomeToBudget`), the raise worked out on each
+  read in the total's currency at the NBU rate of the income's day ([ADR 0042](decisions/0042-income-added-to-the-budget.md));
+  the API's month has `added`, the budget's editor changes what was planned. Prototype stories deleted. PRODUCT.md has
+  business rule 14 and "Added to the budget" in the glossary; ARCHITECTURE the column.
+- Tests: backend (Domain, the validator, `BudgetBuilder`, `FamilyBudgetBuilder`); Vitest `ToBudget.test.tsx` (new),
+  `BudgetPage.test.tsx`, `FamilyBudget.test.tsx`, `TransactionsPage.test.tsx`; E2E `budget.spec.ts` (an income added,
+  changed, deleted). New stories *Income added* (phone, desktop) and *Income to budget* (phone, desktop). The changed
+  test files 3 runs in a row (Vitest 108, E2E 44 passed). Before the push every suite once (Vitest 552, backend
+  837, E2E 164 passed; the 8 PWA tests need the production build
+  and run in CI). Screenshots at 375 and 1440 px, light and dark: the form with the box on, the slip with its
+  hint open.
+- Test data: the E2E runs made `e2e-…@example.com` people on the `dev` database, removed by the clean-up teardown after
+  each run. Nothing was made by hand.
+
+**Next**
+- F-038, F-039.
+
 ## 2026-12-13 (I-051)
 
 **Done**

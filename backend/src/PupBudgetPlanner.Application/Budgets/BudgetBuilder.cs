@@ -11,6 +11,21 @@ namespace PupBudgetPlanner.Application.Budgets;
 public sealed record BudgetSpending(DateOnly Date, string Currency, Guid CategoryId, decimal Amount);
 
 /// <summary>
+/// An income added to the month's budget (I-049) as the database has it: in its account's
+/// <paramref name="Currency"/>, with its category's name and note. <paramref name="Kept"/>: on a Hidden account or in a
+/// private category or group (F-030), so the family's month names it only to its owner.
+/// </summary>
+public sealed record IncomeToBudget(
+    Guid Id,
+    Guid PersonId,
+    DateOnly Date,
+    string Currency,
+    decimal Amount,
+    string? Category,
+    string? Note,
+    bool Kept = false);
+
+/// <summary>
 /// Works the Budget page's month out (F-033) from the person's expense groups, the month's plan and expenses, and the
 /// NBU rates of their days. Pure, so it is tested without a database.
 /// </summary>
@@ -108,7 +123,8 @@ public static class BudgetBuilder
         IReadOnlyList<BudgetJarLine> jars,
         decimal savedIntoJars,
         IReadOnlyDictionary<string, decimal>? jarRates = null,
-        IReadOnlyDictionary<string, decimal>? lineRates = null)
+        IReadOnlyDictionary<string, decimal>? lineRates = null,
+        IReadOnlyList<IncomeToBudget>? added = null)
         => Build(
             month,
             currency,
@@ -121,7 +137,8 @@ public static class BudgetBuilder
             jars,
             savedIntoJars,
             jarRates,
-            lineRates);
+            lineRates,
+            added: added);
 
     /// <summary>
     /// The same from the month's <paramref name="budgets"/> as the rules see them (none: the month isn't planned), by
@@ -129,7 +146,8 @@ public static class BudgetBuilder
     /// currency (I-041) shows in it, with what was spent in it from <paramref name="spentInLines"/> (worked out from
     /// <paramref name="spending"/> when none); <paramref name="lineRates"/> are today's rates the page converts it with.
     /// A group's own budget and the total kept in another currency (I-042) show in it the same way, with what was spent
-    /// against them in it; the saved money stays in <paramref name="currency"/>.
+    /// against them in it; the saved money stays in <paramref name="currency"/>. The incomes <paramref name="added"/> to
+    /// the month's budget (I-049) raise its total, each at the NBU rate of its day in the total's currency.
     /// </summary>
     public static MonthBudget Build(
         DateOnly month,
@@ -144,9 +162,23 @@ public static class BudgetBuilder
         decimal savedIntoJars,
         IReadOnlyDictionary<string, decimal>? jarRates,
         IReadOnlyDictionary<string, decimal>? lineRates = null,
-        IReadOnlyDictionary<Guid, decimal>? spentInLines = null)
+        IReadOnlyDictionary<Guid, decimal>? spentInLines = null,
+        IReadOnlyList<IncomeToBudget>? added = null)
     {
         var missing = false;
+        // I-049: the incomes added raise the month's budget, in the currency it is kept in
+        var addedLines = budgets is null
+            ? []
+            : AddedIn(
+                budgets.ForeignTotal is { } keptTotal && keptTotal.Currency != currency ? keptTotal.Currency : currency,
+                added ?? [],
+                rates,
+                ref missing);
+        if (budgets is not null && addedLines.Count > 0)
+        {
+            budgets = WithAdded(budgets, addedLines.Sum(line => line.Amount), currency, lineRates);
+        }
+
         spentInLines ??= SpentInLines(budgets, spending, rates, ref missing);
         decimal InCurrency(BudgetSpending row)
         {
@@ -243,7 +275,51 @@ public static class BudgetBuilder
             foreignTotal is null ? null : SpentIn(foreignTotal.Currency, spending, rates, ref missing))
         {
             RatesMissing = missing,
+            Added = addedLines,
         };
+    }
+
+    /// <summary>
+    /// The incomes added to the month's budget (I-049) in <paramref name="currency"/>, the one its total is kept in: each
+    /// at the NBU rate of its day, whole, so the budget's sum adds up as shown; the oldest first. One without a rate adds
+    /// nothing and sets <paramref name="missing"/>.
+    /// </summary>
+    public static IReadOnlyList<AddedIncome> AddedIn(
+        string currency,
+        IEnumerable<IncomeToBudget> added,
+        IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
+        ref bool missing)
+    {
+        var lines = new List<AddedIncome>();
+        foreach (var income in added.OrderBy(income => income.Date))
+        {
+            var amount = SpentIn(
+                currency, [new BudgetSpending(income.Date, income.Currency, Guid.Empty, income.Amount)], rates, ref missing);
+            lines.Add(new AddedIncome(
+                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount)));
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// <paramref name="budgets"/> with <paramref name="sum"/> added to its total (I-049), in the currency the total is
+    /// kept in: a total kept in another currency counts in the month's at today's rate, as its planned part does.
+    /// </summary>
+    private static BudgetPlan WithAdded(
+        BudgetPlan budgets, decimal sum, string currency, IReadOnlyDictionary<string, decimal>? lineRates)
+    {
+        if (budgets.ForeignTotal is { } kept && kept.Currency != currency)
+        {
+            var rate = lineRates?.GetValueOrDefault(kept.Currency) ?? 0;
+            return budgets with
+            {
+                Total = (budgets.Total ?? 0) + (sum * rate),
+                ForeignTotal = kept with { Amount = kept.Amount + sum },
+            };
+        }
+
+        return budgets with { Total = (budgets.Total ?? 0) + sum };
     }
 
     /// <summary>

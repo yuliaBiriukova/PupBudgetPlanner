@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-049-income-adds-to-budget` |
 | Design | 🎨 3 prototype stories required (the income form's option, what the Budget page shows of it) |
 | Approved | 2026-12-13 ("prototype for I-049 is approved and can be build") |
@@ -18,15 +18,15 @@ hand; income above it only shows as "… more than planned" and in saved money. 
 to open the budget and raise it by hand.
 
 ## Acceptance criteria
-- [ ] The income form (quick-add and edit) has **Add to December's budget**, off by default, shown when the
+- [x] The income form (quick-add and edit) has **Add to December's budget**, off by default, shown when the
       transaction's month is planned.
-- [ ] On, saving the income raises that month's budget by its amount (in the budget's currency at the NBU rate of the
+- [x] On, saving the income raises that month's budget by its amount (in the budget's currency at the NBU rate of the
       income's day, I-042).
-- [ ] The raise stays tied to the income: editing its amount or date changes it, deleting the income takes it back off.
-- [ ] The Budget page says where the budget came from: "Month's budget 52 000 ₴ (50 000 ₴ + 2 000 ₴ added from
-      income)".
-- [ ] "Income so far" counts that income as any other.
-- [ ] Kept simple (owner): one switch; when the family's month is planned too, a small *Mine / Family* choice under it.
+- [x] The raise stays tied to the income: editing its amount or date changes it, deleting the income takes it back off.
+- [x] The Budget page says where the budget came from: "Month's budget 52 000 ₴ (50 000 ₴ + 2 000 ₴ added from
+      income)" (built as the final prototype's hint on the slip's budget figure).
+- [x] "Income so far" counts that income as any other.
+- [x] Kept simple (owner): one switch; when the family's month is planned too, a small *Mine / Family* choice under it.
 
 ## Answers (owner, 2026-12-12: agreed to the proposals; 2: "ok, but make it simple")
 | # | Question | Answer |
@@ -42,9 +42,9 @@ to open the budget and raise it by hand.
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-049-income-adds-to-budget/` (2026-12-13).
 - [x] Final prototype: variant 1's form, variant 3's Budget page, its sum simpler, "?" for the mouse (2026-12-13).
 - [x] Owner approves the final prototype (2026-12-13).
-- [ ] Backend: the raise tied to the transaction, the month's budget with it; migration.
-- [ ] Frontend: the form's option, the Budget page's line.
-- [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
+- [x] Backend: the raise tied to the transaction, the month's budget with it; migration (2026-12-13).
+- [x] Frontend: the form's option, the Budget page's line (2026-12-13).
+- [x] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules (2026-12-13).
 
 ## Design
 
@@ -78,7 +78,7 @@ I-051 key's dotted hint.
 
 ### Final prototype (2026-12-13, approved 2026-12-13)
 The owner's choice: "I like the variant 3 for budget page and variant 1 for transaction pop-up; simplify the budget
-receipt and use "?" for mouse". [Final prototype](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--final&nav=false&panel=false&globals=viewport.value:!undefined):
+receipt and use "?" for mouse". The final prototype (its stories deleted once built; the real stories below show it):
 
 - **The income form** (adding and changing; variant 1): right under the amount a check box *Add to December's budget*,
   off on every new income, on when the income changed was added. The amounts in brackets beside its label (owner,
@@ -99,6 +99,27 @@ The owner asked to see it as a separate prototype ("What if we make Planned as a
 slip with four big figures two by two (*Left* and *Spent*, then *Planned* with the hint and *Income so far* with "… to
 come" under it), "Left of …" as "Left" and no income line under the bar. Turned down on seeing it ("this looks awful");
 its story was taken out. The slip stays as above.
+
+## Implementation (2026-12-13)
+- **Data** ([ADR 0042](../../../decisions/0042-income-added-to-the-budget.md)): `transactions.added_to` (`Mine` /
+  `Family`, incomes only; migration `AddIncomeToBudget`). Saving keeps it only when the month is planned on that side.
+  No amount is stored: each read of the month adds its incomes to the total, in the total's currency at the NBU rate of
+  the income's day, rounded to whole units (`BudgetBuilder.AddedIn`), and lists them in `MonthBudget.added`. Deleting a
+  month's plan clears its incomes' flags. The family's month counts its members' *Family* incomes while they are in it;
+  another member's kept income (Hidden account, private category) is listed as "Andriy's income".
+- **Form**: `ToBudget.tsx` (the check box with the amounts in brackets, *Mine / Family*, the NBU rate line) in
+  `TransactionDialog`, with `useBudgetsToAdd` (`toBudgetData.ts`) reading the person's and the family's month.
+- **Slip**: `BudgetMade.tsx`, the budget figure's hint, in `BudgetSlip`; the budget's editor shows and saves what was
+  planned (the total less the incomes added).
+- **Stories**: *Budget page › Income added* (phone) and *… desktop*; *Transactions › Income to budget phone* and
+  *… desktop* (the form, the box turned on).
+  - [Income added](http://localhost:6006/?path=/story/budget-budget-page--income-added&nav=false&panel=false&globals=viewport.value:!undefined)
+  - [Income added, desktop](http://localhost:6006/?path=/story/budget-budget-page--income-added-desktop&nav=false&panel=false&globals=viewport.value:!undefined)
+  - [Income to budget, phone](http://localhost:6006/?path=/story/transactions-transactions-page-and-quick-add--income-to-budget-phone&nav=false&panel=false&globals=viewport.value:!undefined)
+  - [Income to budget, desktop](http://localhost:6006/?path=/story/transactions-transactions-page-and-quick-add--income-to-budget-desktop&nav=false&panel=false&globals=viewport.value:!undefined)
+- **Tests**: backend (Domain, validator, `BudgetBuilder`, `FamilyBudgetBuilder`); Vitest `ToBudget.test.tsx`,
+  `BudgetPage.test.tsx`, `FamilyBudget.test.tsx`, `TransactionsPage.test.tsx`; E2E `budget.spec.ts` (added, changed,
+  deleted).
 
 ## Notes
 - Owner's point of 2026-12-12 (second list, point 1), planned on `plan/budget-layout-jars-taxes`.

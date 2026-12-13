@@ -52,6 +52,15 @@ public sealed record BudgetJarLine(
 public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal IntoJars);
 
 /// <summary>
+/// An income added to the month's budget (I-049: a gift, a bonus): whose it is, its day, its category and note, and what
+/// it adds, in the currency the month's budget is shown in (its <see cref="MonthBudget.TotalCurrency"/> when the total
+/// is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
+/// account or in a private category (F-030) comes without its category and note.
+/// </summary>
+public sealed record AddedIncome(
+    Guid Id, Guid PersonId, DateOnly Date, string? Category, string? Note, decimal Amount);
+
+/// <summary>
 /// One person's month on the Budget page (F-033), in their report currency. <paramref name="Planned"/>: the month has a
 /// plan (also an empty one); otherwise the amounts are none and <paramref name="StartFrom"/> names the last planned month
 /// before it, which "Start from …" copies (none when there is none). <paramref name="Spent"/> is all the month's
@@ -66,7 +75,8 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// (I-042: a salary in dollars), and <paramref name="TotalSpent"/> is then all the month's expenses in it, each at the NBU
 /// rate of its day; none: the month's currency and <paramref name="Spent"/>. A month not planned has the budget of the
 /// month it starts from (<paramref name="StartFromTotal"/>, which "Start from …" copies, I-044), in
-/// <paramref name="StartFromCurrency"/> when that is kept in another currency than the month's.
+/// <paramref name="StartFromCurrency"/> when that is kept in another currency than the month's. The total is the
+/// budget as planned and the incomes <see cref="Added"/> to it (I-049).
 /// </summary>
 public sealed record MonthBudget(
     string Month,
@@ -85,7 +95,14 @@ public sealed record MonthBudget(
     string? TotalCurrency = null,
     decimal? TotalSpent = null,
     decimal? StartFromTotal = null,
-    string? StartFromCurrency = null);
+    string? StartFromCurrency = null)
+{
+    /// <summary>
+    /// The incomes added to the month's budget (I-049), the oldest first: the total has them in it, so what was planned
+    /// is the total less their sum. None for a month not planned.
+    /// </summary>
+    public required IReadOnlyList<AddedIncome> Added { get; init; }
+}
 
 /// <summary>
 /// Sets one budget of <paramref name="Month"/> (<c>yyyy-MM</c>); no amount removes it. The total's, a group's and a

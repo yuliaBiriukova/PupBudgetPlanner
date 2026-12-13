@@ -11,6 +11,7 @@ import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import type { AccountsOverview } from '../accounts/accountsApi';
 import { OVERVIEW, TOTAL } from '../accounts/accountsTestData';
+import { plannedMonth } from '../budget/budgetTestData';
 import { DEFAULT_CATEGORIES } from '../categories/categoriesTestData';
 import { OLENA_ID } from '../family/familyTestData';
 import { addDays, today } from './days';
@@ -820,6 +821,53 @@ describe('adding a transaction', () => {
         amount: 1500,
         categoryId: categoryId('Other', 'Income'),
       });
+    });
+  });
+
+  it('adds an income to the month’s budget only when asked to (I-049)', async () => {
+    const sent = transactionsServer();
+    server.use(
+      http.get('/api/budget', ({ request }) =>
+        HttpResponse.json(plannedMonth(new URL(request.url).searchParams.get('month') ?? '')),
+      ),
+    );
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.click(within(form).getByText('Income'));
+    const income = await screen.findByRole('dialog', { name: 'Add income' });
+    await userEvent.type(within(income).getByLabelText('Amount'), '1500');
+    await userEvent.click(within(income).getByRole('radio', { name: 'Gifts' }));
+    const box = await within(income).findByRole('checkbox', { name: /^Add to November’s budget/ });
+    expect(box).not.toBeChecked();
+    expect(within(income).getByTestId('to-budget')).toHaveTextContent('(50 000 ₴ → 51 500 ₴)');
+    await userEvent.click(box);
+    await userEvent.click(within(income).getByRole('button', { name: 'Save income' }));
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ type: 'Income', amount: 1500, addedTo: 'Mine' });
+    });
+  });
+
+  it('saves an income without adding it to the budget by default (I-049)', async () => {
+    const sent = transactionsServer();
+    server.use(
+      http.get('/api/budget', ({ request }) =>
+        HttpResponse.json(plannedMonth(new URL(request.url).searchParams.get('month') ?? '')),
+      ),
+    );
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.click(within(form).getByText('Income'));
+    const income = await screen.findByRole('dialog', { name: 'Add income' });
+    await userEvent.type(within(income).getByLabelText('Amount'), '1500');
+    await userEvent.click(within(income).getByRole('radio', { name: 'Gifts' }));
+    expect(await within(income).findByRole('checkbox')).not.toBeChecked();
+    await userEvent.click(within(income).getByRole('button', { name: 'Save income' }));
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ type: 'Income', amount: 1500, addedTo: null });
     });
   });
 

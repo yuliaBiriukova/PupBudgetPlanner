@@ -1128,6 +1128,11 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("account_id");
 
+                    b.Property<string>("AddedTo")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("added_to");
+
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -1190,6 +1195,8 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
 
                     b.ToTable("transactions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_transactions_added_to_income", "added_to IS NULL OR type = 'Income'");
+
                             t.HasCheckConstraint("ck_transactions_transfer_shape", "(type = 'Transfer' AND to_account_id IS NOT NULL AND to_amount IS NOT NULL\n    AND category_id IS NULL AND to_account_id <> account_id)\nOR (type <> 'Transfer' AND to_account_id IS NULL AND to_amount IS NULL\n    AND category_id IS NOT NULL)");
                         });
                 });

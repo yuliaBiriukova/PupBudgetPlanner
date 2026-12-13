@@ -27,8 +27,10 @@ import {
   type Plan,
 } from './budget';
 import {
+  addedSumOf,
   BudgetRefused,
   isNoRate,
+  plannedTotalOf,
   useDeletePlan,
   useSetBudget,
   useStartMonth,
@@ -192,9 +194,10 @@ export function EditBudgetDialog({
     target.kind === 'total'
       ? (lines.total.kept?.currency ?? data.currency)
       : (line?.currency ?? data.currency);
+  // The month's budget as planned: the incomes added to it (I-049) stay on top of what is typed
   const current =
     target.kind === 'total'
-      ? data.total
+      ? plannedTotalOf(data)
       : target.kind === 'group'
         ? (group?.own ?? null)
         : target.kind === 'category'
@@ -209,8 +212,10 @@ export function EditBudgetDialog({
   const rate = rateToday(currency);
   const hasCurrency = target.kind !== 'jar';
   const noRate = hasCurrency && rate == null;
-  // The rules count every budget in the month's currency at today's rate (I-041, I-042)
-  const inMonth = value == null || !hasCurrency ? value : value * (rate ?? 0);
+  // The rules count every budget in the month's currency at today's rate (I-041, I-042), the total with the incomes
+  // added to it (I-049)
+  const added = target.kind === 'total' ? addedSumOf(data) * (rateToday(keptIn) ?? 0) : 0;
+  const inMonth = value == null || !hasCurrency ? value : value * (rate ?? 0) + added;
   const issues = newOverflows(plan, withBudget(plan, target, inMonth), data);
   // Every planned month has its budget (I-044): it is changed, not removed
   const missing = target.kind === 'total' && value == null;

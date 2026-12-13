@@ -1310,7 +1310,8 @@ export interface paths {
         get?: never;
         /**
          * The month's budget (its total), in the given currency (none: the report currency, I-042). Refused without an
-         *     amount, since every planned month has its budget (I-044), and when the groups would take more at today's NBU rate.
+         *     amount, since every planned month has its budget (I-044). Lower than what is planned in it is kept: the page warns
+         *     (I-050).
          */
         put: {
             parameters: {
@@ -1361,8 +1362,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * An expense group's own budget, in the given currency (none: the report currency, I-042); refused when its
-         *     categories or the total don't fit.
+         * An expense group's own budget, in the given currency (none: the report currency, I-042); kept also when
+         *     its categories or the total don't fit (I-050).
          */
         put: {
             parameters: {
@@ -1424,8 +1425,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * An expense category's budget, in the given currency (none: the report currency, I-041); refused when its group or
-         *     the total doesn't hold it at today's NBU rate.
+         * An expense category's budget, in the given currency (none: the report currency, I-041); kept also when its group
+         *     or the total doesn't hold it (I-050).
          */
         put: {
             parameters: {
@@ -1488,7 +1489,7 @@ export interface paths {
         get?: never;
         /**
          * What the month plans to set aside into an open jar in its currency (F-034); no amount takes it out of the plan.
-         *     Refused when the groups and jars would take more than the total.
+         *     Kept also when the groups and jars take more than the total (I-050).
          */
         put: {
             parameters: {
@@ -2453,7 +2454,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** The family's total for the month; no amount removes it. Refused when the groups would take more. */
+        /** The family's total for the month; kept also when the groups take more (I-050). */
         put: {
             parameters: {
                 query?: never;
@@ -2636,7 +2637,7 @@ export interface paths {
         get?: never;
         /**
          * What the family's month plans to set aside into one of its open jars, in the jar's currency (F-037); no amount
-         *     takes it out of the plan. Refused when the groups and jars would take more than the total.
+         *     takes it out of the plan. Kept also when the groups and jars take more than the total (I-050).
          */
         put: {
             parameters: {
@@ -5256,11 +5257,31 @@ export interface components {
             /** @default false */
             forFamily: boolean;
         };
+        /**
+         * @description An income added to the month's budget (I-049: a gift, a bonus): whose it is, its day, its category and note, and what
+         *     it adds, in the currency the month's budget is shown in (its string? MonthBudget.TotalCurrency when the total
+         *     is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
+         *     account or in a private category (F-030) comes without its category and note.
+         */
+        AddedIncome: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: date */
+            date: string;
+            category: null | string;
+            note: null | string;
+            /** Format: double */
+            amount: number | string;
+        };
         /** @description The id of what was added. */
         AddedItem: {
             /** Format: uuid */
             id: string;
         };
+        /** @enum {unknown} */
+        AddedToBudget: "Mine" | "Family" | null;
         /**
          * @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end).
          *     bool AddGroupRequest.ForFamily: every member gets it (F-035).
@@ -5559,8 +5580,8 @@ export interface components {
         };
         /**
          * @description The family's month on the Budget page (F-036): Month as a person's month reads (its groups and
-         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income,
-         *     and its saved money only what's left of its budget, I-043), who spent it,
+         *     categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); its income
+         *     is its members' (B-033), and its saved money both ways, I-043), who spent it,
          *     Splits of every group and category and TotalSplit of the month by person, and
          *     PrivateMoneyOf: the people some of whose money isn't counted, because it is on a Hidden account or
          *     in a private category (Q-017 point 3). Without a family, InFamily is false and the rest empty.
@@ -5834,7 +5855,8 @@ export interface components {
          *     (I-042: a salary in dollars), and TotalSpent is then all the month's expenses in it, each at the NBU
          *     rate of its day; none: the month's currency and Spent. A month not planned has the budget of the
          *     month it starts from (StartFromTotal, which "Start from …" copies, I-044), in
-         *     StartFromCurrency when that is kept in another currency than the month's.
+         *     StartFromCurrency when that is kept in another currency than the month's. The total is the
+         *     budget as planned and the incomes IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it (I-049).
          */
         MonthBudget: {
             month: string;
@@ -5863,6 +5885,11 @@ export interface components {
             /** Format: double */
             startFromTotal?: null | number | string;
             startFromCurrency?: null | string;
+            /**
+             * @description The incomes added to the month's budget (I-049), the oldest first: the total has them in it, so what was planned
+             *     is the total less their sum. None for a month not planned.
+             */
+            added: components["schemas"]["AddedIncome"][];
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
@@ -6137,7 +6164,9 @@ export interface components {
         /**
          * @description A new transaction or the changed one, as the form sends it (F-018). A transfer (F-019) has
          *     ToAccountId and no category; ToAmount is what the To account got, needed
-         *     between two currencies only (between accounts in one currency it is the amount itself).
+         *     between two currencies only (between accounts in one currency it is the amount itself). An income may raise its
+         *     month's budget, the person's or the family's (AddedTo, I-049); kept only while that month is
+         *     planned.
          */
         SaveTransactionRequest: {
             type: components["schemas"]["TransactionType"];
@@ -6154,6 +6183,7 @@ export interface components {
             toAccountId?: null | string;
             /** Format: double */
             toAmount?: null | number | string;
+            addedTo?: null | components["schemas"]["AddedToBudget"];
         };
         /**
          * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. The total's, a group's and a
@@ -6219,6 +6249,7 @@ export interface components {
          * @description One transaction as the lists show it, with its account's and category's names and the account's currency: an
          *     archived account or category is still named. A transfer (F-019) has no category; it has its To account's name and
          *     currency and what that account got instead. OwnerId is whose it is: only they change it (F-024).
+         *     AddedTo: the month's budget an income raises (I-049).
          */
         TransactionItem: {
             /** Format: uuid */
@@ -6244,6 +6275,7 @@ export interface components {
             toCurrency?: null | string;
             /** Format: double */
             toAmount?: null | number | string;
+            addedTo?: null | components["schemas"]["AddedToBudget"];
         };
         /**
          * @description A page of the list, newest day first and, within a day, the last added first. Next is where the

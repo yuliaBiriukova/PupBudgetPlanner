@@ -7,6 +7,7 @@ import { scrollParentOf } from '../../shared/ui/scrollParent';
 import tx from '../transactions/TransactionsPage.module.css';
 import { freeOf, moneyIn, monthName, shiftMonth, thisMonth, type MonthLines } from './budget';
 import classes from './Budget.module.css';
+import { MadeTip, type BudgetMadeOf } from './BudgetMade';
 import { FreeBar, SlimFree } from './FreeBar';
 import free from './FreeBar.module.css';
 
@@ -21,6 +22,8 @@ interface SlipProps {
   onEditTotal?: () => void;
   /** The month's income so far, in the report currency, for the line under the bar (I-044); a planned month. */
   income?: number;
+  /** The incomes added to the month's budget (I-049): its figure says how it is made. */
+  made?: BudgetMadeOf;
 }
 
 /** ‹ and › around the month: back to 2000, forward to next month (as far as the API goes). */
@@ -150,7 +153,7 @@ function useAway(slip: RefObject<HTMLElement | null>) {
  * its key (I-051); the income against it (I-044). A month not planned has only what was spent.
  */
 const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
-  { month, lines, loading, ratesMissing, onMonth, onEditTotal, income },
+  { month, lines, loading, ratesMissing, onMonth, onEditTotal, income, made },
   ref,
 ) {
   const { t } = useTranslation();
@@ -176,7 +179,7 @@ const BudgetSlip = forwardRef<HTMLElement, SlipProps>(function BudgetSlip(
         )}
       </div>
       {lines ? (
-        <Figures lines={lines} ratesMissing={ratesMissing} income={income} />
+        <Figures lines={lines} ratesMissing={ratesMissing} income={income} made={made} />
       ) : (
         loading && (
           <div className={tx.figuresLoading} aria-hidden="true">
@@ -193,10 +196,12 @@ function Figures({
   lines,
   ratesMissing,
   income,
+  made,
 }: {
   lines: MonthLines;
   ratesMissing: boolean;
   income?: number;
+  made?: BudgetMadeOf;
 }) {
   const { t } = useTranslation();
   const money = moneyIn(lines.currency);
@@ -231,11 +236,28 @@ function Figures({
         {amounts && left != null && (
           <div>
             <dt>
-              {over
-                ? t('budget.hero.over', amounts)
-                : past
-                  ? t('budget.hero.notSpent', amounts)
-                  : t('budget.hero.left', amounts)}
+              {/* I-049: the budget's figure says how it is made, once an income was added to it */}
+              {made && made.added.length > 0 && total.budget != null ? (
+                <Trans
+                  i18nKey={
+                    over
+                      ? 'budget.hero.overMade'
+                      : past
+                        ? 'budget.hero.notSpentMade'
+                        : 'budget.hero.leftMade'
+                  }
+                  values={amounts}
+                  components={{
+                    total: <MadeTip {...made} budget={total.budget} money={keptMoney} />,
+                  }}
+                />
+              ) : over ? (
+                t('budget.hero.over', amounts)
+              ) : past ? (
+                t('budget.hero.notSpent', amounts)
+              ) : (
+                t('budget.hero.left', amounts)
+              )}
             </dt>
             {/* The total's own currency beside what's left, under it on a narrow slip (owner, 2026-12-11) */}
             <dd className={over ? classes.slipOver : undefined}>

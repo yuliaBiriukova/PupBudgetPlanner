@@ -5,7 +5,9 @@ namespace PupBudgetPlanner.Application.Transactions;
 /// <summary>
 /// A new transaction or the changed one, as the form sends it (F-018). A transfer (F-019) has
 /// <paramref name="ToAccountId"/> and no category; <paramref name="ToAmount"/> is what the To account got, needed
-/// between two currencies only (between accounts in one currency it is the amount itself).
+/// between two currencies only (between accounts in one currency it is the amount itself). An income may raise its
+/// month's budget, the person's or the family's (<paramref name="AddedTo"/>, I-049); kept only while that month is
+/// planned.
 /// </summary>
 public sealed record SaveTransactionRequest(
     TransactionType Type,
@@ -15,12 +17,14 @@ public sealed record SaveTransactionRequest(
     decimal Amount,
     string? Note,
     Guid? ToAccountId = null,
-    decimal? ToAmount = null);
+    decimal? ToAmount = null,
+    AddedToBudget? AddedTo = null);
 
 /// <summary>
 /// One transaction as the lists show it, with its account's and category's names and the account's currency: an
 /// archived account or category is still named. A transfer (F-019) has no category; it has its To account's name and
 /// currency and what that account got instead. <paramref name="OwnerId"/> is whose it is: only they change it (F-024).
+/// <paramref name="AddedTo"/>: the month's budget an income raises (I-049).
 /// </summary>
 public sealed record TransactionItem(
     Guid Id,
@@ -37,7 +41,8 @@ public sealed record TransactionItem(
     Guid? ToAccountId = null,
     string? ToAccountName = null,
     string? ToCurrency = null,
-    decimal? ToAmount = null);
+    decimal? ToAmount = null,
+    AddedToBudget? AddedTo = null);
 
 /// <summary>An account's balance before and after a save or a delete, for the notification that counts it.</summary>
 public sealed record BalanceChange(Guid AccountId, decimal Before, decimal After);

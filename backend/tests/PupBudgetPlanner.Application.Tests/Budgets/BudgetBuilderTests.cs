@@ -408,5 +408,70 @@ public sealed class BudgetBuilderTests
         budget.Saved.LeftOfBudgets.Should().Be(750);
     }
 
+    [Fact]
+    public void An_income_added_raises_the_months_budget_and_says_so()
+    {
+        // I-049: 30 000 ₴ planned, a 2 000 ₴ gift and $50 at 41.5 ₴ added
+        IncomeToBudget[] added =
+        [
+            new(Guid.CreateVersion7(), Person, November2, "USD", 50, "Salary", null),
+            new(Guid.CreateVersion7(), Person, November, "UAH", 2_000, "Gifts", "From mom"),
+        ];
+        var spending = new BudgetSpending[] { new(November2, "UAH", Food.Id, 1_000) };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, Planned(), null, spending, [], Rates, [], 0, added: added);
+
+        budget.Total.Should().Be(30_000 + 2_000 + 2_075);
+        // The oldest first, each in the budget's currency at its day's rate
+        budget.Added.Select(line => (line.Category, line.Note, line.Amount)).Should().Equal(
+            ("Gifts", "From mom", 2_000m), ("Salary", (string?)null, 2_075m));
+        budget.Added[0].PersonId.Should().Be(Person);
+        // What's left of the month counts the raised budget
+        budget.Saved.LeftOfBudgets.Should().Be(30_000 + 2_000 + 2_075 - 1_000);
+        budget.RatesMissing.Should().BeFalse();
+    }
+
+    [Fact]
+    public void An_income_added_to_a_budget_in_dollars_adds_in_dollars_at_its_days_rate()
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(1_000, "USD");
+        IncomeToBudget[] added = [new(Guid.CreateVersion7(), Person, November2, "UAH", 4_150, "Gifts", null)];
+        var today = new Dictionary<string, decimal> { ["USD"] = 42m };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, plan, null, [], [], Rates, [], 0, null, today, added);
+
+        budget.Total.Should().Be(1_100);
+        budget.TotalCurrency.Should().Be("USD");
+        budget.Added.Single().Amount.Should().Be(100);
+        // In hryvnias at today's rate, as the planned part
+        budget.Saved.LeftOfBudgets.Should().Be(1_100 * 42);
+    }
+
+    [Fact]
+    public void An_income_added_without_a_rate_on_its_day_adds_nothing_and_says_so()
+    {
+        IncomeToBudget[] added = [new(Guid.CreateVersion7(), Person, November3, "USD", 50, "Gifts", null)];
+
+        var budget = BudgetBuilder.Build(November, "UAH", Groups, Planned(), null, [], [], Rates, [], 0, added: added);
+
+        budget.Total.Should().Be(30_000);
+        budget.Added.Single().Amount.Should().Be(0);
+        budget.RatesMissing.Should().BeTrue();
+    }
+
+    [Fact]
+    public void A_month_not_planned_has_no_incomes_added()
+    {
+        IncomeToBudget[] added = [new(Guid.CreateVersion7(), Person, November2, "UAH", 2_000, "Gifts", null)];
+
+        var budget = BudgetBuilder.Build(November, "UAH", Groups, null, null, [], [], Rates, [], 0, added: added);
+
+        budget.Total.Should().BeNull();
+        budget.Added.Should().BeEmpty();
+    }
+
     private static decimal Money(decimal amount) => PupBudgetPlanner.Domain.Money.Whole(amount);
 }

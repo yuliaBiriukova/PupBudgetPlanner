@@ -1138,7 +1138,10 @@
       "notSpent": "Not spent of {{total}}",
       "keptTotal": "{{total}} ≈ {{inMonth}}",
       "leftAbout": "≈ {{amount}}",
-      "noCarry": "What’s left doesn’t carry over to the next month."
+      "noCarry": "What’s left doesn’t carry over to the next month.",
+      "leftMade": "Left of <total>{{total}}</total>",
+      "overMade": "Over of <total>{{total}}</total>",
+      "notSpentMade": "Not spent of <total>{{total}}</total>"
     },
     "line": {
       "of": "{{spent}} of {{budget}}",
@@ -1183,6 +1186,25 @@
       "overHint_jars": "What’s planned (groups and jars) and what was spent beyond the plan come to {{all}}: {{free}} more than the {{budget}} budget.",
       "freeShort": "{{amount}} free",
       "overShort": "{{amount}} over budget"
+    },
+    "made": {
+      "planned": "Planned",
+      "budget": "Budget",
+      "income": "{{category}}, {{note}}",
+      "incomeNoNote": "{{category}}",
+      "someones": "{{name}}’s income",
+      "kept": "Income",
+      "said": "{{planned}} planned + {{parts}} = {{budget}}",
+      "part": "{{amount}} {{what}}"
+    },
+    "toBudget": {
+      "label": "Add to {{month}}’s budget",
+      "amounts": "(<num>{{was}}</num> → <after>{{after}}</after>)",
+      "amountsNow": "(<num>{{was}}</num>)",
+      "rate": "≈ {{amount}} at the NBU rate of {{day}}",
+      "whose": "Whose budget",
+      "mine": "Mine",
+      "family": "Family"
     },
     "split": {
       "title": "How the {{total}} is planned",

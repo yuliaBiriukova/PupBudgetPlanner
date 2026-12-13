@@ -132,6 +132,9 @@ public static class FamilyBudgetBuilder
     /// jars by hand during the month and the month's saved money put into them.</param>
     /// <param name="income">Each one's income while in the family (B-033); that kept from the family isn't counted. The
     /// month's income, and its saved money's income − expenses.</param>
+    /// <param name="added">The incomes added to the family's month's budget while their owners were in the family
+    /// (I-049). They raise it whoever's they are, the owner chose to; one kept from the family is named only to its
+    /// owner.</param>
     public static FamilyMonthBudget Build(
         DateOnly month,
         string currency,
@@ -145,7 +148,8 @@ public static class FamilyBudgetBuilder
         IReadOnlyList<BudgetJarLine>? jars = null,
         IReadOnlyDictionary<string, decimal>? jarRates = null,
         decimal intoJars = 0,
-        IReadOnlyList<FamilyIncome>? income = null)
+        IReadOnlyList<FamilyIncome>? income = null,
+        IReadOnlyList<IncomeToBudget>? added = null)
     {
         // The viewer's copy of each Family category and group, by link
         var categoryOf = familyGroups.SelectMany(group => group.Categories)
@@ -218,7 +222,12 @@ public static class FamilyBudgetBuilder
             jars ?? [],
             intoJars,
             jarRates,
-            lineRates);
+            lineRates,
+            added: (added ?? [])
+                .Select(row => row.Kept && !people.Any(person => person.Id == row.PersonId && person.IsYou)
+                    ? row with { Category = null, Note = null }
+                    : row)
+                .ToList());
         // I-043, B-033: the family's saved money two ways, as a person's: what's left of its budget (its total − all its
         // spending, B-032), and its members' income − all its spending
         built = built with { RatesMissing = missing || built.RatesMissing };
