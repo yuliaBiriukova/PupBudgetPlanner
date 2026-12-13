@@ -8,7 +8,7 @@
 | Status | In progress |
 | Branch | `improvement/I-049-income-adds-to-budget` |
 | Design | 🎨 3 prototype stories required (the income form's option, what the Budget page shows of it) |
-| Approved | — |
+| Approved | 2026-12-13 ("prototype for I-049 is approved and can be build") |
 
 ## Goal
 
@@ -38,10 +38,10 @@ to open the budget and raise it by hand.
 
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
-- [ ] Owner approves the description.
+- [x] Owner approves the description (with the final prototype, 2026-12-13).
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-049-income-adds-to-budget/` (2026-12-13).
 - [x] Final prototype: variant 1's form, variant 3's Budget page, its sum simpler, "?" for the mouse (2026-12-13).
-- [ ] Owner approves the final prototype.
+- [x] Owner approves the final prototype (2026-12-13).
 - [ ] Backend: the raise tied to the transaction, the month's budget with it; migration.
 - [ ] Frontend: the form's option, the Budget page's line.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
@@ -76,7 +76,7 @@ family's month. The option is off on every new income and hidden for a month not
 Nothing new in the design system: the themed check box, the pill switch (*Mine / Family*), the category pills and the
 I-051 key's dotted hint.
 
-### Final prototype (2026-12-13)
+### Final prototype (2026-12-13, approved 2026-12-13)
 The owner's choice: "I like the variant 3 for budget page and variant 1 for transaction pop-up; simplify the budget
 receipt and use "?" for mouse". [Final prototype](http://localhost:6006/?path=/story/prototypes-i-049-income-adds-to-budget--final&nav=false&panel=false&globals=viewport.value:!undefined):
 
