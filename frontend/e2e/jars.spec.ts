@@ -182,10 +182,9 @@ test('jars are planned in the month within its total, and its saved money is spl
   const laptop = jars.getByTestId('budget-jar-row').filter({ hasText: 'Laptop' });
   await expect(car).toContainText(`${money(5_000)} to go`);
   await expect(laptop).toContainText(`${money(4_000)} to go`);
-  // The jars' plan is a part of the month's budget beside the groups, not spending
-  await expect(
-    page.getByText(`${money(11_000)} of the budget isn’t planned in any group.`),
-  ).toBeVisible();
+  // The jars' plan is a part of the month's budget beside the groups, not spending: 30 000 less Daily living's 10 000
+  // and the jars' 9 000 is free (I-051); the food is within Daily living's budget
+  await expect(page.getByTestId('month-free')).toContainText(`Free ${money(11_000)}`);
   const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(9_000));
 

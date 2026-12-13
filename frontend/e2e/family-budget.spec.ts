@@ -204,9 +204,8 @@ test('the family’s month lists what both spent without a budget in Spent outsi
     const plan = page.getByRole('region', { name: `How the ${money(20_000)} is planned` });
     await expect(plan).toContainText(en.budget.split.none);
     await expect(plan.getByTestId('plan-split')).toHaveCount(0);
-    await expect(page.getByRole('region', { name: 'The month' })).toContainText(
-      `${money(20_000)} of the budget isn’t planned in any group.`,
-    );
+    // The family's free money (I-051): its budget less the 1 000 both spent without a budget
+    await expect(page.getByTestId('month-free')).toContainText(`Free ${money(19_000)}`);
     // The family's spending without a budget, both people's, under it
     const outside = page.getByRole('region', { name: en.budget.outside.title });
     await expect(outside).toContainText(`${money(1_000)} in categories without a budget`);

@@ -83,6 +83,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 | Family | A group of people who see each other's finances. |
 | Jar | A saving goal (a car, an apartment) that sets money aside inside real accounts; one currency, a goal and a month, both optional (F-034). |
 | Free money | What of an account is not in jars: its balance less its jar money. |
+| Free (the month's) | What of the month's budget nothing has claimed yet: the budget less what's planned and what was spent beyond the plan (I-051). |
 
 ## Business rules
 
@@ -128,7 +129,16 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 12. **A plan may be bigger than its budget** (I-050, changes Q-013's rule). A category's budget may make its group's
     categories more than the group's own budget, and the groups and jars may add up to more than the month's budget; a
     month's or group's budget may be lowered under what is planned in it. The dialog warns in orange ("This makes
-    December 32 $ over budget.") and saves; the slip says in red "Over-planned by 32 $."
+    December 32 $ over budget.") and saves; the slip says in red "Over the budget by 32 $" (I-051, rule 13).
+13. **The month's free money** (I-051). The Budget page's slip shows what of the month's budget is free: its budget
+    less what's planned (the groups and the jars) and what was spent beyond the plan. A planned line (a group with its
+    own budget, else a category with one) counts as the larger of its budget and its spending; spending in a category
+    no budget covers (no budget of its own, in a group without one) counts in full. Spending outside the plan that still
+    fits in the free money isn't "over", it only lowers the free money. Only when the plan and the spending beyond it
+    come to more than the month's budget does the slip say, in red, "Over the budget by …". A category over its budget
+    inside a group with its own budget takes nothing more of the month while the group fits. Money put into jars by hand
+    isn't part of it (rule 8: it comes out of what's left). A person's and the family's month alike; quick-add and the
+    Transactions box keep "left".
 
 ## Default categories
 

@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-051-free-money` |
 | Design | 🎨 3 prototype stories required (where the figure shows and how it reads below zero) |
-| Approved | — |
+| Approved | 2026-12-13, the description with the final prototype ("prototype for i-051 is approved, build it") |
 
 ## Goal
 
@@ -18,17 +18,17 @@ the budget − the planned groups − the jars planned: it doesn't count what wa
 that is gone.
 
 ## Acceptance criteria
-- [ ] The Budget page shows **Free: X** = the month's budget − what's planned (groups and categories, jars) − what was
+- [x] The Budget page shows **Free: X** = the month's budget − what's planned (groups and categories, jars) − what was
       spent past the plan.
-- [ ] "Spent past the plan" = spending in categories without a budget (*Spent outside the plan*) + what a planned
+- [x] "Spent past the plan" = spending in categories without a budget (*Spent outside the plan*) + what a planned
       category or group spent above its budget (a line counts as the larger of its budget and its spending).
-- [ ] Spending outside the plan that still fits in the free money isn't "over": it just wasn't planned, and the free
+- [x] Spending outside the plan that still fits in the free money isn't "over": it just wasn't planned, and the free
       money goes down by it (owner, 2026-12-12).
-- [ ] Only when the planned lines + the planned jars + the spending past the plan come to more than the month's budget
+- [x] Only when the planned lines + the planned jars + the spending past the plan come to more than the month's budget
       does the page say the month **went over the budget**, by how much ("Over the budget by 6 000 ₴"), in red.
-- [ ] It replaces the slip's "… isn't planned in any group" line; it also shows in the sticky header next to "left".
-- [ ] Only the Budget page: quick-add and the Transactions box keep "left".
-- [ ] A person's month and the family's month alike.
+- [x] It replaces the slip's "… isn't planned in any group" line; it also shows in the sticky header next to "left".
+- [x] Only the Budget page: quick-add and the Transactions box keep "left".
+- [x] A person's month and the family's month alike.
 
 ## Answers (owner, 2026-12-12)
 | # | Question | Answer |
@@ -70,6 +70,8 @@ one. So:
   (Clothing, Activities): in the prototype it says 6 236 ₴ while the free money counts 4 720 ₴ of it.
 
 ### Variants (2026-12-13)
+The prototype stories were deleted when the change was built; the links below no longer open.
+
 Each shows the person's month as Olena on the real app (the family's month uses the same slip). This month
 (`month: free`): 62 000 ₴, 49 100 ₴ planned in groups, 3 000 ₴ for the Car jar, 5 527 ₴ past the plan (4 720 ₴
 outside it, 807 ₴ over three categories' budgets): **4 373 ₴ free**, where today's slip says "9 900 ₴ isn't planned".
@@ -82,11 +84,13 @@ down) says "20 218 ₴ left" and "4 373 ₴ free" (two lines on a phone) or "4 6
 | 2: The slip as a receipt | Below a torn line the sum in rows (budget, planned in groups, for jars, past the plan) and Free at the bottom; folded to the Free row on a phone | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
 | 3: The bar shows it | The slip's bar split into spent in the plan, past the plan (striped), still to spend, free; over the budget it runs past a mark where the budget ends | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
 
-### Final prototype (2026-12-13, not yet approved)
+### Final prototype (2026-12-13, approved 2026-12-13)
 The owner picked variant 3 with two changes: its striped part is called **Spent beyond the plan** (was "Past the plan"),
 and the slip no longer says **"X days to go"** (a past month keeps "What's left doesn't carry over…").
-[Free](http://localhost:6006/?path=/story/prototypes-i-051-free-money--final&nav=false&panel=false&globals=viewport.value:!undefined)
-and [over the budget](http://localhost:6006/?path=/story/prototypes-i-051-free-money--final&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over)
+Built as the real stories (the prototype's stories are deleted):
+[Spent beyond the plan](http://localhost:6006/?path=/story/budget-budget-page--spent-beyond-the-plan&nav=false&panel=false&globals=viewport.value:!undefined),
+[on the desktop with a hint open](http://localhost:6006/?path=/story/budget-budget-page--spent-beyond-the-plan-desktop&nav=false&panel=false&globals=viewport.value:!undefined)
+and [over the budget](http://localhost:6006/?path=/story/budget-budget-page--over-planned&nav=false&panel=false&globals=viewport.value:!undefined).
 
 - **The slip's bar** is the month's budget, split into what was spent in the plan, what was spent beyond it (striped, same
   red), what's still to spend of the plan (grey) and the free part (the empty track). Over the budget the bar runs past a
@@ -115,12 +119,22 @@ and [over the budget](http://localhost:6006/?path=/story/prototypes-i-051-free-m
 
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
-- [ ] Owner approves the description.
+- [x] Owner approves the description (2026-12-13, with the final prototype).
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-051-free-money/` (2026-12-13).
 - [x] Final prototype: variant 3, "Spent beyond the plan", no "X days to go" (2026-12-13).
-- [ ] Owner approves the final prototype.
-- [ ] Frontend: the figure in `budget.ts` (`linesOf`), the slip and header.
-- [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
+- [x] Owner approves the final prototype (2026-12-13: "prototype for i-051 is approved, build it").
+- [x] Frontend: the figure in `budget.ts` (`freeOf`), the slip's bar and key (`FreeBar`) and the slim bar (`SlimFree`);
+      "X days to go", "… isn't planned in any group" and "Over-planned by …" removed (2026-12-13).
+- [x] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rule 13 and glossary, DESIGN_RULES "Screen decisions".
+
+## Built (2026-12-13)
+- `freeOf(lines)` in `budget.ts` counts the figure from the month's lines (no API change): `beyond` = `outside` (spending in
+  categories without a budget in a group without its own) + `overLines` (each planned line's spending above its budget);
+  `spentIn` = spent − beyond; `notYet` = planned + jars − spentIn; `free` = budget − planned − jars − beyond.
+- `FreeBar.tsx`: the bar, its key with the hints (Mantine `Tooltip` on hover, focus and touch, the hint also read by a
+  screen reader) and `SlimFree` for the slim bar. "Over" is decided on the rounded figure, so a month a fraction of a
+  hryvnia over isn't "0 ₴ over".
+- Money put into jars by hand (I-043) isn't in the bar: it comes out of what's left, not out of the plan (rule 8).
 
 ## Notes
 - Owner's point of 2026-12-12 (second list, point 3), planned on `plan/budget-layout-jars-taxes`.

@@ -1,7 +1,7 @@
-/* I-051's prototype: the month's free money on the slip and in the slim bar. Only the slip's own tokens. */
+/* The month's free money on the Budget page's slip and in its slim bar (I-051). Only the slip's own tokens. */
 
 /* The slim bar: "… free" beside "left", as quiet as "spent" */
-.headerFree {
+.slimFree {
   color: var(--pup-card-on-solid);
   font-weight: 400;
 }
@@ -22,76 +22,7 @@
   color: inherit;
 }
 
-/* Variant 2: the slip ends like a receipt, below a torn line */
-.receipt {
-  /* As narrow as a receipt, so each amount stays near its name on the desktop's wide slip */
-  max-width: 26rem;
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--pup-card-solid-muted);
-}
-
-.rows {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 4px;
-  font-size: 14px;
-}
-
-.rows > div {
-  display: flex;
-  gap: 16px;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.rows dt {
-  color: var(--pup-card-solid-muted);
-}
-
-.rows dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rowNote {
-  display: block;
-  font-size: 12px;
-  line-height: 1.3;
-}
-
-.total {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  width: 100%;
-  min-height: 44px;
-  color: var(--pup-card-on-solid);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.chevron {
-  color: var(--pup-card-solid-muted);
-  transition: transform 150ms ease-out;
-}
-
-.chevron[data-open] {
-  transform: rotate(180deg);
-}
-
-.totalAmount {
-  margin-left: auto;
-  font-family: var(--pup-font-display);
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 300;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-/* Variant 3: the slip's bar split into the budget's parts */
+/* The slip's bar split into the budget's parts */
 .bar {
   position: relative;
   display: flex;
@@ -115,8 +46,8 @@
   background: var(--pup-card-solid-debt);
 }
 
-.pastPlan,
-.bar > .pastPlan {
+.beyond,
+.bar > .beyond {
   background: repeating-linear-gradient(
     -45deg,
     var(--pup-card-solid-debt) 0 3px,
@@ -164,7 +95,7 @@
   font-weight: 500;
 }
 
-.keyFree {
+.keyTotal {
   margin-left: auto;
 }
 
@@ -186,7 +117,6 @@
   outline-offset: 2px;
 }
 
-/* The slip on a phone: the key in two columns, Free in the second */
 /* The slip on a phone (owner, 2026-12-13): one row a part, its name on the left and its amount on the right, as the
    slip's sums read; Free (or Over the budget) last, under a dashed line, as a receipt's total */
 @container slip (max-width: 30em) {
@@ -207,7 +137,7 @@
     margin-left: auto;
   }
 
-  .keyFree {
+  .keyTotal {
     margin-top: 4px;
     margin-left: 0;
     padding-top: 6px;

@@ -129,9 +129,8 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     );
     expect(plan).toHaveTextContent('Home expenses25 000 ₴42 %');
     expect(plan).toHaveTextContent('Not planned in a group35 000 ₴58 %');
-    expect(screen.getByRole('region', { name: 'The month' })).toHaveTextContent(
-      '35 000 ₴ of the budget isn’t planned in any group.',
-    );
+    // I-051: the family's free money, less the 11 460 spent outside the plan
+    expect(screen.getByTestId('month-free')).toHaveTextContent('Free 23 540 ₴');
     const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
     expect(outside).toHaveTextContent('11 460 ₴ in categories without a budget');
     const rows = within(outside).getAllByRole('button');

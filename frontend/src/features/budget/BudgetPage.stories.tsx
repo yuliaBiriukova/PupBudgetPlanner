@@ -73,6 +73,8 @@ interface BudgetProps {
   overPlanned?: boolean;
   /** I-047: thirteen rows in how the month is planned and nine spent outside the plan. */
   longLists?: boolean;
+  /** I-051: `longLists` in a 62 000 budget: 5 527 spent beyond the plan, 7 373 free. */
+  beyondPlan?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
    * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
@@ -90,6 +92,7 @@ function BudgetScreen({
   salaryInDollars = false,
   overPlanned = false,
   longLists = false,
+  beyondPlan = false,
   family,
 }: BudgetProps) {
   const month = thisMonth();
@@ -139,7 +142,9 @@ function BudgetScreen({
                                 ? { ...plannedMonth(asked), total: 46_000 }
                                 : longLists
                                   ? monthWithLongLists(asked)
-                                  : plannedMonth(asked)
+                                  : beyondPlan
+                                    ? { ...monthWithLongLists(asked), total: 62_000 }
+                                    : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -242,16 +247,45 @@ export const NothingInGroups: Story = {
 };
 
 /**
- * A plan bigger than the month's budget (I-050): the slip says by how much in red, and the plan's bar is filled by
- * the groups. A budget dialog opened from here warns in orange as an amount is typed, and still saves.
+ * A plan bigger than the month's budget (I-050): the slip's key ends with "Over the budget by 1 500 ₴" in red (I-051),
+ * its bar running past a mark where the budget ends, and the plan's bar is filled by the groups. A budget dialog opened
+ * from here warns in orange as an amount is typed, and still saves.
  */
 export const OverPlanned: Story = {
   args: { overPlanned: true },
   globals: desktop,
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByTestId('month-over-planned')).toHaveTextContent(
-      'Over-planned by 1 500 ₴.',
+    await expect(await within(canvasElement).findByTestId('month-free')).toHaveTextContent(
+      'Over the budget by 1 500 ₴',
     );
+  },
+};
+
+/**
+ * The month's free money (I-051): the slip's bar split into what was spent in the plan, beyond it (striped: 4 720 in
+ * categories no budget covers, 807 over three categories' budgets), still to spend, and free; the key under it with a
+ * hint on each item (hover, focus or tap). The slim bar at the top says "7 373 ₴ free" next to what's left.
+ */
+export const SpentBeyondThePlan: Story = {
+  args: { beyondPlan: true },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('month-free')).toHaveTextContent(
+      'Free 7 373 ₴',
+    );
+  },
+};
+
+/** The free money on the desktop, the hint of *Spent beyond the plan* open. */
+export const SpentBeyondThePlanDesktop: Story = {
+  args: { beyondPlan: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByTestId('month-free');
+    canvas.getByText('Spent beyond the plan').closest('li')?.focus();
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('tooltip'),
+    ).toHaveTextContent('It all comes out of the free money.');
   },
 };
 
