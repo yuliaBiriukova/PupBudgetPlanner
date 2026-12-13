@@ -277,3 +277,13 @@ export const Variant3: Story = { name: 'Variant 3: The budget as a receipt', arg
  * hover with the "?" pointer, on keyboard focus and on a tap.
  */
 export const Final: Story = { name: 'Final prototype', args: { variant: 'final' } };
+
+/**
+ * The final prototype with another slip (owner, 2026-12-13: "What if we make Planned as a big number, and also Income?"):
+ * four big figures, Left, Spent, Planned (the month's budget, its sum as a hint) and Income ("… to come" or "… more than
+ * planned" under it); "Left of …" is "Left" and the income line under the bar goes. The form as the final prototype's.
+ */
+export const FinalBig: Story = {
+  name: 'Final prototype: Planned and Income big',
+  args: { variant: 'big' },
+};
