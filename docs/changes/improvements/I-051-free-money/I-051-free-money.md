@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | Todo |
+| Status | In progress |
 | Branch | `improvement/I-051-free-money` |
 | Design | 🎨 3 prototype stories required (where the figure shows and how it reads below zero) |
 | Approved | — |
@@ -39,10 +39,54 @@ that is gone.
 | 4 | Also in quick-add and the Transactions box? | No, only the Budget page |
 | 5 | A planned category that spent more than its budget: does the extra lower the free money? | Yes (owner agreed to Claude's reading of "spent over budget") |
 
+## Design
+
+### References (Mobbin, 2026-12-13)
+| Reference | What we take |
+|---|---|
+| [YNAB, web plan](https://mobbin.com/screens/0d32968a-5a3f-4199-82bd-732ec95b471b) | The same idea as ours: overspending lowers the money still to give a job ("Cash overspending in October reduced the money ready to assign"); said in plain words next to the figure |
+| [Monarch, iOS budget](https://mobbin.com/screens/b25abb5c-c486-4d4d-b556-628849a12245) | "Left to budget" as one labelled line right under the month, not another card |
+| [Rocket Money, web budget](https://mobbin.com/screens/4286a6d9-9156-4584-b357-75139cc0d722) | The sum written out as rows (budget, spend, remaining) beside the big figure: variant 2's receipt |
+| [Revolut, budget](https://mobbin.com/screens/b578103d-3eca-4520-b50f-1698113428d7) | Budget, spent, upcoming and left to spend as a short list under the hero figure |
+| [Mercury, team spend](https://mobbin.com/screens/547fac1b-14c4-4895-b697-557f7db6c097) | One bar split into its parts with a key under it: variant 3 |
+| [Copilot, iOS dashboard](https://mobbin.com/screens/621c9abc-9a8b-4913-b964-b76ae33f8319) | "$577 left out of $2,927" with a small "$99 under" beside it: a second figure kept quiet next to the main one |
+
+### Brief
+- **Who and when:** Olena mid-month, about to spend on something not in the plan (a gift, a repair) or to add a budget
+  line; on the phone after a purchase, on the desktop when planning.
+- **The one job:** say how much of the month's budget nothing has claimed yet, or that the month is already promised
+  past its budget and by how much.
+- **The subject's world:** the household ledger's "what's left after everything's put aside"; the slip is already a
+  receipt (its torn edge).
+- **Feeling:** honest — no money shown as free that's already gone.
+
+### How the figure is counted (Claude's reading, for the owner to confirm)
+Free = the month's budget − each planned line counted as the larger of its budget and its spending − the jars planned −
+spending outside the plan. A **line** is a group with its own budget, else a category with a budget in a group without
+one. So:
+- A group with its own budget is one line: its categories spend inside it. Eating out 2 607 ₴ of 2 000 ₴ inside Daily
+  living's 22 000 ₴ takes nothing more of the month, nor does Clothing (no budget) inside it.
+- But *Spent outside the plan* lists every category without a budget, also those inside a group with its own budget
+  (Clothing, Activities): in the prototype it says 6 236 ₴ while the free money counts 4 720 ₴ of it.
+
+### Variants (2026-12-13)
+Each shows the person's month as Olena on the real app (the family's month uses the same slip). This month
+(`month: free`): 62 000 ₴, 49 100 ₴ planned in groups, 3 000 ₴ for the Car jar, 5 527 ₴ past the plan (4 720 ₴
+outside it, 807 ₴ over three categories' budgets): **4 373 ₴ free**, where today's slip says "9 900 ₴ isn't planned".
+`month: over`: the same spending in 50 000 ₴ without the jar, **over the budget by 4 627 ₴**. The slim bar (scroll
+down) says "20 218 ₴ left" and "4 373 ₴ free" (two lines on a phone) or "4 627 ₴ over the budget" in red, in all three.
+
+| Variant | Thesis | Free | Over the budget |
+|---|---|---|---|
+| 1: A line that does the sum | Where "… isn't planned" was: "Free: 4 373 ₴ after the plan, the jars and 5 527 ₴ spent past the plan." | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-1&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-1&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
+| 2: The slip as a receipt | Below a torn line the sum in rows (budget, planned in groups, for jars, past the plan) and Free at the bottom; folded to the Free row on a phone | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
+| 3: The bar shows it | The slip's bar split into spent in the plan, past the plan (striped), still to spend, free; over the budget it runs past a mark where the budget ends | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined) | [link](http://localhost:6006/?path=/story/prototypes-i-051-free-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined&args=month:over) |
+
 ## Tasks
 - [x] Owner answers the questions (2026-12-12).
 - [ ] Owner approves the description.
-- [ ] References; 3 prototype stories in `frontend/src/prototypes/I-051-free-money/`; final prototype; approval.
+- [x] References; 3 prototype stories in `frontend/src/prototypes/I-051-free-money/` (2026-12-13).
+- [ ] Final prototype; approval.
 - [ ] Frontend: the figure in `budget.ts` (`linesOf`), the slip and header.
 - [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules.
 

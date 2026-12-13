@@ -1,0 +1,210 @@
+/* I-051's prototype: the month's free money on the slip and in the slim bar. Only the slip's own tokens. */
+
+/* The slim bar: "… free" beside "left", as quiet as "spent" */
+.headerFree {
+  color: var(--pup-card-on-solid);
+  font-weight: 400;
+}
+
+/* A phone: left and free one under the other, so the month's name keeps its room */
+@media (max-width: 30em) {
+  .stackOnPhone {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+}
+
+/* The amount in a red sentence stays red (the slip's captions make <b> white) */
+.overText.overText b {
+  color: inherit;
+}
+
+/* Variant 2: the slip ends like a receipt, below a torn line */
+.receipt {
+  /* As narrow as a receipt, so each amount stays near its name on the desktop's wide slip */
+  max-width: 26rem;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--pup-card-solid-muted);
+}
+
+.rows {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.rows > div {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rows dt {
+  color: var(--pup-card-solid-muted);
+}
+
+.rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rowNote {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.total {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  color: var(--pup-card-on-solid);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.chevron {
+  color: var(--pup-card-solid-muted);
+  transition: transform 150ms ease-out;
+}
+
+.chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+.totalAmount {
+  margin-left: auto;
+  font-family: var(--pup-font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* Variant 3: the slip's bar split into the budget's parts */
+.bar {
+  position: relative;
+  display: flex;
+  height: 12px;
+  overflow: visible;
+}
+
+.bar > span {
+  flex: none;
+  width: var(--part);
+  height: 100%;
+  border-radius: 0;
+}
+
+.bar > span:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.spentIn,
+.bar > .spentIn {
+  background: var(--pup-card-solid-debt);
+}
+
+.pastPlan,
+.bar > .pastPlan {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--pup-card-solid-debt) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.notYet,
+.bar > .notYet {
+  background: color-mix(in srgb, var(--pup-card-on-solid) 45%, transparent);
+}
+
+/* Where the budget ends, on a bar that runs past it */
+.bar > .budgetEnd {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: var(--at);
+  width: 2px;
+  height: auto;
+  background: var(--pup-card-on-solid);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 8px 0 0;
+  color: var(--pup-card-solid-muted);
+  font-size: 13px;
+  list-style: none;
+}
+
+.key li {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.key b {
+  color: var(--pup-card-on-solid);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.keyFree {
+  margin-left: auto;
+}
+
+/* The slip on a phone: the key in two columns, Free in the second */
+@container slip (max-width: 30em) {
+  .key {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .keyFree {
+    margin-left: 0;
+  }
+
+  /* The name, the amount under it, both clear of the swatch */
+  .key li {
+    display: block;
+    white-space: normal;
+  }
+
+  .key b {
+    display: block;
+    padding-left: 16px;
+    white-space: nowrap;
+  }
+
+  .key .swatch {
+    display: inline-block;
+    margin-right: 6px;
+  }
+}
+
+.swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.freeSwatch {
+  background: var(--pup-slip-track);
+  box-shadow: inset 0 0 0 1px var(--pup-card-solid-muted);
+}
