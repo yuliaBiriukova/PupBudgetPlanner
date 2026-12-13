@@ -93,9 +93,24 @@ and [over the budget](http://localhost:6006/?path=/story/prototypes-i-051-free-m
   dark mark where the budget ends.
 - **A key under the bar** names each part with its amount: "Spent in the plan 36 255 ₴", "Spent beyond the plan 5 527 ₴",
   "Still to spend 15 845 ₴", and at the end "Free 4 373 ₴" or, in red, "Over the budget by 4 627 ₴". On a phone the key
-  is two columns, each item's amount under its name.
-- **The slim bar** at the top says "4 373 ₴ free" next to "20 218 ₴ left" (one under the other on a phone), or
-  "4 627 ₴ over the budget" in red.
+  is one row a part, the name on the left and the amount on the right; Free (or Over the budget) last, under a dashed line
+  as a receipt's total (owner, 2026-12-13: the two-column key didn't read well).
+- **A hint on each item** (owner, 2026-12-13): its name is underlined with dots; hovering it, focusing it with the keyboard
+  or tapping it on a phone shows what the part means, with this month's amounts, in the page's own colours over the slip:
+  - Spent in the plan: "What was spent within budgets: each planned category or group up to its budget."
+  - Spent beyond the plan: "4 720 ₴ spent in categories the plan has no budget for, and 807 ₴ spent over budgets. It all
+    comes out of the free money."
+  - Still to spend: "What's planned and not spent yet: the rest of each budget, and 3 000 ₴ planned for jars."
+  - Free: "The budget less what's planned (groups and jars) and what was spent beyond the plan: money nothing is set aside
+    for yet."
+  - Over the budget by: "What's planned and what was spent beyond the plan come to 54 627 ₴: 4 627 ₴ more than the
+    50 000 ₴ budget."
+- **The slim bar** at the top says "4 373 ₴ free" next to "20 218 ₴ left", or "4 627 ₴ over budget" in red. On a phone
+  the two are one under the other and the month is shown without its year (the slip has it), so they fit without cutting
+  off the ˄ button (owner, 2026-12-13).
+- **Why "beyond" and not "outside":** *Spent outside the plan* already names the list of categories without a budget
+  (6 236 ₴ in the prototype, those inside a group with its own budget too). The striped part is a different sum (5 527 ₴):
+  those categories that no budget covers, plus what was spent over budgets. One name for two sums would confuse.
 - The slip's "… isn't planned in any group" and I-050's "Over-planned by …" lines go: the bar and its key say both.
 
 ## Tasks

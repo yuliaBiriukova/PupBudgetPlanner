@@ -1,6 +1,6 @@
-import { UnstyledButton } from '@mantine/core';
+import { Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconChevronDown } from '@tabler/icons-react';
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { moneyIn, type MonthLines } from '../../features/budget/budget';
 import classes from '../../features/budget/Budget.module.css';
 import tx from '../../features/transactions/TransactionsPage.module.css';
@@ -16,7 +16,7 @@ export function HeaderFree({ lines }: { lines: MonthLines }) {
   if (!sum) return null;
   const money = moneyIn(lines.currency);
   return sum.free < 0 ? (
-    <span className={classes.slipOver}>{money(-sum.free)} over the budget</span>
+    <span className={classes.slipOver}>{money(-sum.free)} over budget</span>
   ) : (
     <span className={f.headerFree}>{money(sum.free)} free</span>
   );
@@ -151,34 +151,87 @@ export function FreeBar({ lines, sum }: { lines: MonthLines; sum: Free }) {
           <span className={f.budgetEnd} style={{ '--at': width(sum.budget) } as CSSProperties} />
         )}
       </div>
-      <ul className={f.key} aria-hidden>
-        <li>
+      <ul className={f.key}>
+        <KeyItem hint="What was spent within budgets: each planned category or group up to its budget.">
           <span className={cx(f.swatch, f.spentIn)} />
-          Spent in the plan <b>{money(spentIn)}</b>
-        </li>
+          <span className={f.term}>Spent in the plan</span> <b>{money(spentIn)}</b>
+        </KeyItem>
         {sum.pastPlan > 0 && (
-          <li>
+          <KeyItem hint={beyondHint(sum, money)}>
             <span className={cx(f.swatch, f.pastPlan)} />
-            {beyond ? 'Spent beyond the plan' : 'Past the plan'} <b>{money(sum.pastPlan)}</b>
-          </li>
+            <span className={f.term}>
+              {beyond ? 'Spent beyond the plan' : 'Past the plan'}
+            </span>{' '}
+            <b>{money(sum.pastPlan)}</b>
+          </KeyItem>
         )}
-        <li>
+        <KeyItem
+          hint={`What's planned and not spent yet: the rest of each budget${sum.jars > 0 ? `, and ${money(sum.jars)} planned for jars` : ''}.`}
+        >
           <span className={cx(f.swatch, f.notYet)} />
-          Still to spend <b>{money(notYet)}</b>
-        </li>
-        <li className={f.keyFree}>
-          {over ? (
+          <span className={f.term}>Still to spend</span> <b>{money(notYet)}</b>
+        </KeyItem>
+        {over ? (
+          <KeyItem
+            className={f.keyFree}
+            hint={`What's planned${sum.jars > 0 ? ' (groups and jars)' : ''} and what was spent beyond the plan come to ${money(sum.budget - sum.free)}: ${money(-sum.free)} more than the ${money(sum.budget)} budget.`}
+          >
             <span className={cx(classes.slipOver, f.overText)}>
-              Over the budget by <b>{money(-sum.free)}</b>
+              <span className={f.term}>Over the budget by</span> <b>{money(-sum.free)}</b>
             </span>
-          ) : (
-            <>
-              <span className={cx(f.swatch, f.freeSwatch)} />
-              Free <b>{money(sum.free)}</b>
-            </>
-          )}
-        </li>
+          </KeyItem>
+        ) : (
+          <KeyItem
+            className={f.keyFree}
+            hint={`The budget less what's planned${sum.jars > 0 ? ' (groups and jars)' : ''} and what was spent beyond the plan: money nothing is set aside for yet.`}
+          >
+            <span className={cx(f.swatch, f.freeSwatch)} />
+            <span className={f.term}>Free</span> <b>{money(sum.free)}</b>
+          </KeyItem>
+        )}
       </ul>
     </>
+  );
+}
+
+/** What "Spent beyond the plan" is made of, with this month's amounts. */
+function beyondHint(sum: Free, money: Money) {
+  const parts = [
+    sum.outside > 0 ? `${money(sum.outside)} spent in categories the plan has no budget for` : null,
+    sum.overLines > 0 ? `${money(sum.overLines)} spent over budgets` : null,
+  ].filter(Boolean);
+  return `${parts.join(', and ')}. It all comes out of the free money.`.replace(/^./, (c) =>
+    c.toUpperCase(),
+  );
+}
+
+/**
+ * An item of the bar's key with its hint (owner, 2026-12-13): shown on hover, on keyboard focus and on a tap on a phone;
+ * a screen reader reads it with the item. The dotted underline on its name says there is one.
+ */
+function KeyItem({
+  hint,
+  className,
+  children,
+}: {
+  hint: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip
+      label={hint}
+      multiline
+      w={260}
+      withArrow
+      position="bottom-start"
+      events={{ hover: true, focus: true, touch: true }}
+      classNames={{ tooltip: f.tip, arrow: f.tipArrow }}
+    >
+      <li className={cx(f.hinted, className)} tabIndex={0}>
+        {children}
+        <VisuallyHidden>{hint}</VisuallyHidden>
+      </li>
+    </Tooltip>
   );
 }

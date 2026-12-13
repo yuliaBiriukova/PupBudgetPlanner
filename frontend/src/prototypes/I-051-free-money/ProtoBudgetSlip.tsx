@@ -88,8 +88,9 @@ export function SlipWithBar(props: SlipProps) {
             <span className={classes.titleLong}>
               {monthName(month)} {month.slice(0, 4)}
             </span>
+            {/* A phone: the month without its year, so left and free keep their room (I-051; the slip has the year) */}
             <span className={classes.titleShort} aria-hidden>
-              {monthName(month, 'short')} {month.slice(0, 4)}
+              {monthName(month, 'short')}
             </span>
           </span>
           <MonthStep month={month} step={1} onMonth={onMonth} />
