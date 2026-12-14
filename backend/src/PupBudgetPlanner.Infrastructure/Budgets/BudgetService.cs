@@ -28,7 +28,7 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         var spending = await (
                 from transaction in dbContext.Transactions.AsNoTracking()
                 where transaction.UserId == userId && transaction.Type == TransactionType.Expense &&
-                      transaction.Date >= month && transaction.Date <= last
+                      !transaction.NotCounted && transaction.Date >= month && transaction.Date <= last
                 join account in dbContext.Accounts on transaction.AccountId equals account.Id
                 group transaction by new { transaction.Date, account.Currency, transaction.CategoryId }
                 into same
@@ -46,8 +46,15 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                 select new BudgetSpending(same.Key.Date, same.Key.Currency, Guid.Empty, same.Sum(t => t.Amount)))
             .ToListAsync(cancellationToken);
 
-        // I-049: the incomes added to the month's budget, tied to them, so each change counts
-        var added = plan is null ? [] : await AddedAsync(userId, month, last, cancellationToken);
+        // I-049: the incomes added to the month's budget, tied to them, so each change counts; I-053: and the money
+        // taken out of the person's own jars to spend
+        var added = plan is null
+            ? []
+            : (await AddedAsync(userId, month, last, cancellationToken))
+            .Concat(await TakenOutAsync(userId, month, cancellationToken))
+            .ToList();
+        // I-053: the expenses left out of the budget, for the saved money and to say how much
+        var notCounted = await NotCountedAsync(userId, month, last, cancellationToken);
 
         // Only the days with money in another currency need their rates (kept once asked for, ADR 0019), and, when a
         // budget is kept in another one (I-041, I-042), those with spending in a third
@@ -56,6 +63,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         foreach (var day in spending.Concat(income)
                      .Where(row => row.Currency != currency || foreign.Any(code => code != row.Currency))
                      .Select(row => row.Date)
+                     .Concat(added.Where(row => row.Currency != currency || foreign.Count > 0).Select(row => row.Date))
+                     .Concat(notCounted.Where(row => row.Currency != currency).Select(row => row.Date))
                      .Distinct())
         {
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
@@ -79,7 +88,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
             intoJars,
             jarRates.ByCurrency,
             lineRates,
-            added);
+            added,
+            notCounted);
 
         // The budget Start from … copies (I-044), as the page says it
         if (startFrom is not { } from)
@@ -116,6 +126,40 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
              category.Name,
              transaction.Note,
              false))
+        .ToListAsync(cancellationToken);
+
+    /// <summary>
+    /// The money taken out of the person's own jars in <paramref name="month"/> and added to its budget (I-053), in the
+    /// jars' currencies, with their names.
+    /// </summary>
+    private Task<List<IncomeToBudget>> TakenOutAsync(Guid userId, DateOnly month, CancellationToken cancellationToken) =>
+        (from move in dbContext.JarMoves.AsNoTracking()
+         where move.Kind == JarMoveKind.TakeOut && move.Month == month && !move.ForFamily
+         join account in dbContext.Accounts on move.AccountId equals account.Id
+         where account.UserId == userId
+         join jar in dbContext.Jars on move.JarId equals jar.Id
+         orderby move.Date, move.CreatedAt
+         select new IncomeToBudget(
+             move.Id, account.UserId, move.Date, jar.Currency, -move.Amount, null, null, false, jar.Name))
+        .ToListAsync(cancellationToken);
+
+    /// <summary>The person's expenses of the month left out of the budget (I-053), with their accounts' currencies.</summary>
+    private Task<List<ExpenseLeftOut>> NotCountedAsync(
+        Guid userId, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
+        (from transaction in dbContext.Transactions.AsNoTracking()
+         where transaction.UserId == userId && transaction.Type == TransactionType.Expense && transaction.NotCounted &&
+               transaction.Date >= month && transaction.Date <= last
+         join account in dbContext.Accounts on transaction.AccountId equals account.Id
+         join category in dbContext.Categories on transaction.CategoryId equals category.Id
+         orderby transaction.Date, transaction.CreatedAt
+         select new ExpenseLeftOut(
+             transaction.Id,
+             transaction.UserId,
+             transaction.Date,
+             account.Currency,
+             transaction.Amount,
+             category.Name,
+             transaction.Note))
         .ToListAsync(cancellationToken);
 
     /// <summary>
@@ -308,6 +352,11 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                                   transaction.Date >= month && transaction.Date <= last)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
+        // And so is the money taken out of the person's jars to spend (I-053): it is plain money taken out again
+        await dbContext.JarMoves
+            .Where(move => move.Kind == JarMoveKind.TakeOut && move.Month == month && !move.ForFamily &&
+                           dbContext.Accounts.Any(account => account.Id == move.AccountId && account.UserId == userId))
+            .ExecuteUpdateAsync(set => set.SetProperty(move => move.Month, (DateOnly?)null), cancellationToken);
 
         // Its group, category and jar budgets go with it (cascade)
         var deleted = await dbContext.BudgetMonths

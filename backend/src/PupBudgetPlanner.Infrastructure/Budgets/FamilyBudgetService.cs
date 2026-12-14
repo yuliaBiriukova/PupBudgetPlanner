@@ -4,6 +4,7 @@ using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Families;
+using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Domain.Transactions;
 using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
@@ -51,11 +52,15 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         var income = new List<FamilyIncome>();
         // I-049: the incomes added to the family's month's budget, while their owners were in the family
         var added = new List<IncomeToBudget>();
+        // I-053: the expenses in the Family categories left out of the budget, as their spending would count
+        var notCounted = new List<ExpenseLeftOut>();
         foreach (var member in family.Members)
         {
             var stay = new FamilyStay(Kyiv.DateOf(member.JoinedAt), null);
             spending.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await MemberSpendingAsync(member.UserId, month, last, links, cancellationToken)));
+            notCounted.AddRange((await NotCountedAsync(member.UserId, month, last, links, null, cancellationToken))
+                .Where(row => stay.Covers(row.Date)));
             income.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await IncomeAsync(member.UserId, month, last, cancellationToken)));
             if (plan is not null)
@@ -80,6 +85,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
 
             spending.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await DepartedSpendingAsync(departure, month, last, links, cancellationToken)));
+            notCounted.AddRange((await NotCountedAsync(departure.UserId, month, last, links, departure.Id, cancellationToken))
+                .Where(row => stay.Covers(row.Date)));
             income.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await IncomeAsync(departure.UserId, month, last, cancellationToken)));
             if (plan is not null)
@@ -87,6 +94,12 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                 added.AddRange((await AddedAsync(departure.UserId, month, last, cancellationToken))
                     .Where(row => stay.Covers(row.Date)));
             }
+        }
+
+        // I-053: the money anyone took out of the family's jars to spend, added to its budget
+        if (plan is not null)
+        {
+            added.AddRange(await TakenOutAsync(family.Id, month, cancellationToken));
         }
 
         // The days with money in another currency, or, when a budget is kept in another one (I-041, I-042), spent in a
@@ -100,6 +113,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                      .Concat(income.Where(row => !row.Kept && row.Currency != context.Currency).Select(row => row.Date))
                      .Concat(added.Where(row => row.Currency != context.Currency || foreign.Count > 0)
                          .Select(row => row.Date))
+                     .Concat(notCounted.Where(row => row.Currency != context.Currency).Select(row => row.Date))
                      .Distinct())
         {
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
@@ -132,7 +146,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             jarRates.ByCurrency,
             intoJars,
             income,
-            added);
+            added,
+            notCounted);
 
         // The budget Start from … copies (I-044), as the page says it
         if (startFrom is not { } from)
@@ -220,6 +235,11 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                                   transaction.Date >= month && transaction.Date <= last)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
+        // And so is the money taken out of the family's jars to spend (I-053): it is plain money taken out again
+        await dbContext.JarMoves
+            .Where(move => move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForFamily &&
+                           dbContext.Jars.Any(jar => jar.Id == move.JarId && jar.FamilyId == familyId))
+            .ExecuteUpdateAsync(set => set.SetProperty(move => move.Month, (DateOnly?)null), cancellationToken);
 
         // Its group, category and jar lines go with it (cascade)
         var deleted = await dbContext.FamilyBudgetMonths
@@ -256,7 +276,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         var rows = await (
                 from transaction in dbContext.Transactions.AsNoTracking()
                 where transaction.UserId == userId && transaction.Type == TransactionType.Expense &&
-                      transaction.Date >= first && transaction.Date <= until
+                      !transaction.NotCounted && transaction.Date >= first && transaction.Date <= until
                 join category in dbContext.Categories on transaction.CategoryId equals category.Id
                 where category.FamilyLink != null && links.Contains(category.FamilyLink.Value)
                 join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
@@ -329,6 +349,61 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
              account.FamilySees == AccountShare.Hidden || category.IsPrivate || categoryGroup.IsPrivate))
         .ToListAsync(cancellationToken);
 
+    /// <summary>
+    /// The money anyone took out of the family's jars in <paramref name="month"/> and added to the family's budget
+    /// (I-053), in the jars' currencies, with their names: a family jar is everyone's, so it is named to all.
+    /// </summary>
+    private Task<List<IncomeToBudget>> TakenOutAsync(Guid familyId, DateOnly month, CancellationToken cancellationToken) =>
+        (from move in dbContext.JarMoves.AsNoTracking()
+         where move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForFamily
+         join jar in dbContext.Jars on move.JarId equals jar.Id
+         where jar.FamilyId == familyId
+         join account in dbContext.Accounts on move.AccountId equals account.Id
+         orderby move.Date, move.CreatedAt
+         select new IncomeToBudget(
+             move.Id, account.UserId, move.Date, jar.Currency, -move.Amount, null, null, false, jar.Name))
+        .ToListAsync(cancellationToken);
+
+    /// <summary>
+    /// A member's (or, with <paramref name="departureId"/>, someone who left, by the links their categories had then)
+    /// expenses in the Family categories left out of the budget (I-053). Those kept from the family (F-030) aren't
+    /// counted in it anyway, so they aren't here.
+    /// </summary>
+    private Task<List<ExpenseLeftOut>> NotCountedAsync(
+        Guid userId,
+        DateOnly first,
+        DateOnly until,
+        IReadOnlyCollection<Guid> links,
+        Guid? departureId,
+        CancellationToken cancellationToken)
+    {
+        var left =
+            from transaction in dbContext.Transactions.AsNoTracking()
+            where transaction.UserId == userId && transaction.Type == TransactionType.Expense &&
+                  transaction.NotCounted && transaction.Date >= first && transaction.Date <= until
+            join category in dbContext.Categories on transaction.CategoryId equals category.Id
+            join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
+            join account in dbContext.Accounts on transaction.AccountId equals account.Id
+            where account.FamilySees != AccountShare.Hidden && !category.IsPrivate && !categoryGroup.IsPrivate
+            select new { transaction, category, account };
+        left = departureId is { } departure
+            ? left.Where(row => dbContext.FamilyDepartureCategories.Any(had =>
+                had.FamilyDepartureId == departure && had.CategoryId == row.category.Id &&
+                links.Contains(had.FamilyLink)))
+            : left.Where(row => row.category.FamilyLink != null && links.Contains(row.category.FamilyLink.Value));
+        return left
+            .OrderBy(row => row.transaction.Date).ThenBy(row => row.transaction.CreatedAt)
+            .Select(row => new ExpenseLeftOut(
+                row.transaction.Id,
+                row.transaction.UserId,
+                row.transaction.Date,
+                row.account.Currency,
+                row.transaction.Amount,
+                row.category.Name,
+                row.transaction.Note))
+            .ToListAsync(cancellationToken);
+    }
+
     /// <summary>The same for someone who left, by the links their categories had then.</summary>
     private async Task<List<FamilySpending>> DepartedSpendingAsync(
         FamilyDeparture departure,
@@ -340,7 +415,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         var rows = await (
                 from transaction in dbContext.Transactions.AsNoTracking()
                 where transaction.UserId == departure.UserId && transaction.Type == TransactionType.Expense &&
-                      transaction.Date >= first && transaction.Date <= until
+                      !transaction.NotCounted && transaction.Date >= first && transaction.Date <= until
                 join had in dbContext.FamilyDepartureCategories on transaction.CategoryId equals had.CategoryId
                 where had.FamilyDepartureId == departure.Id && links.Contains(had.FamilyLink)
                 join category in dbContext.Categories on had.CategoryId equals category.Id

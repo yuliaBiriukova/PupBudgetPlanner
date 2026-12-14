@@ -473,5 +473,48 @@ public sealed class BudgetBuilderTests
         budget.Added.Should().BeEmpty();
     }
 
+
+    [Fact]
+    public void Money_taken_out_of_a_jar_to_spend_raises_the_budget_with_the_jars_name()
+    {
+        // I-053: 12 000 ₴ out of Summer in the Carpathians and $100 out of a dollar jar at 41.5 ₴, both to spend
+        IncomeToBudget[] added =
+        [
+            new(Guid.CreateVersion7(), Person, November2, "USD", 100, null, null, Jar: "Dollar cushion"),
+            new(Guid.CreateVersion7(), Person, November, "UAH", 12_000, null, null, Jar: "Summer in the Carpathians"),
+        ];
+
+        var budget = BudgetBuilder.Build(November, "UAH", Groups, Planned(), null, [], [], Rates, [], 0, added: added);
+
+        budget.Total.Should().Be(30_000 + 12_000 + 4_150);
+        budget.Added.Select(line => (line.Jar, line.Category, line.Amount)).Should().Equal(
+            ("Summer in the Carpathians", (string?)null, 12_000m), ("Dollar cushion", (string?)null, 4_150m));
+    }
+
+    [Fact]
+    public void An_expense_not_counted_is_left_out_of_the_month_but_not_out_of_its_saved_money()
+    {
+        // I-053: a 34 000 ₴ laptop and a $10 one, not counted, beside 1 000 ₴ of food that is; 50 000 ₴ earned
+        var spending = new BudgetSpending[] { new(November2, "UAH", Food.Id, 1_000) };
+        var income = new BudgetSpending[] { new(November2, "UAH", Guid.Empty, 50_000) };
+        ExpenseLeftOut[] notCounted =
+        [
+            new(Guid.CreateVersion7(), Person, November2, "USD", 10, "Electronics", "Cable"),
+            new(Guid.CreateVersion7(), Person, November, "UAH", 34_000, "Electronics", "MacBook Air"),
+        ];
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, Planned(), null, spending, income, Rates, [], 0, notCounted: notCounted);
+
+        budget.Spent.Should().Be(1_000);
+        budget.Groups.Single(group => group.Id == DailyLiving.Id).Spent.Should().Be(1_000);
+        budget.Saved.LeftOfBudgets.Should().Be(30_000 - 1_000);
+        // Income minus all the expenses, as the report has it
+        budget.Saved.Net.Should().Be(50_000 - 1_000 - 34_000 - 415);
+        // The oldest first, in the month's currency at its day's rate
+        budget.NotCounted.Select(expense => (expense.Note, expense.Amount)).Should().Equal(
+            ("MacBook Air", 34_000m), ("Cable", 415m));
+        budget.NotCounted[0].PersonId.Should().Be(Person);
+    }
     private static decimal Money(decimal amount) => PupBudgetPlanner.Domain.Money.Whole(amount);
 }

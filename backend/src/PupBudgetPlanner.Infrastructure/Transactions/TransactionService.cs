@@ -321,7 +321,8 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             request.CategoryId,
             request.Amount,
             request.Note,
-            AddedTo: await AddedToAsync(userId, request, cancellationToken)));
+            AddedTo: await AddedToAsync(userId, request, cancellationToken),
+            NotCounted: request.NotCounted && request.Type == TransactionType.Expense));
     }
 
     /// <summary>
@@ -404,7 +405,8 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             toAccount == null ? null : toAccount.Name,
             toAccount == null ? null : toAccount.Currency,
             transaction.ToAmount,
-            transaction.AddedTo);
+            transaction.AddedTo,
+            transaction.NotCounted);
 
     /// <summary>The accounts' balances now: what <see cref="BalanceSheet"/> makes of their transactions.</summary>
     private async Task<Dictionary<Guid, decimal>> BalancesAsync(

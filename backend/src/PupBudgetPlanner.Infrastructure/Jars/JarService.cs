@@ -218,7 +218,23 @@ internal sealed class JarService(
         var share = JarMoney.AccountShareOf(place, amount);
         if (request.Action == JarMoveAction.Out)
         {
-            dbContext.JarMoves.Add(JarMove.Of(jar.Id, account.Id, today, JarMoveKind.TakeOut, -amount, -share, now));
+            // I-053: added to this month's budget, the family's for a family jar, only while it is planned
+            var thisMonth = new DateOnly(today.Year, today.Month, 1);
+            var toBudget = request.ToBudget && (jar.FamilyId is { } familyId
+                ? await dbContext.FamilyBudgetMonths.AsNoTracking()
+                    .AnyAsync(plan => plan.FamilyId == familyId && plan.Month == thisMonth, cancellationToken)
+                : await dbContext.BudgetMonths.AsNoTracking()
+                    .AnyAsync(plan => plan.UserId == userId && plan.Month == thisMonth, cancellationToken));
+            dbContext.JarMoves.Add(JarMove.Of(
+                jar.Id,
+                account.Id,
+                today,
+                JarMoveKind.TakeOut,
+                -amount,
+                -share,
+                now,
+                month: toBudget ? thisMonth : null,
+                forFamily: toBudget && jar.IsFamily));
         }
         else
         {
@@ -430,7 +446,8 @@ internal sealed class JarService(
                         .Select(move => HistoryLine(move, accounts[move.AccountId], userId, jar.Currency, otherNames))
                         .ToList(),
                     plan,
-                    own.Where(move => move.Date >= thisMonth).Sum(move => move.Amount),
+                    // A take-out added to the month's budget (I-053) isn't jar money of the month
+                    own.Where(move => move.Date >= thisMonth && !move.AddedToBudget).Sum(move => move.Amount),
                     jar.ClosedAt,
                     jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null);
             })

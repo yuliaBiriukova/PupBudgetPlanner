@@ -183,4 +183,28 @@ public sealed class TransactionTests
                 owner, Details(TransactionType.Income) with { AddedTo = (AddedToBudget)7 }, Now))
             .Should().Throw<ArgumentException>();
     }
+
+    [Fact]
+    public void An_expense_is_left_out_of_the_budget_until_it_is_changed_back()
+    {
+        // I-053
+        var expense = Details() with { NotCounted = true };
+        var transaction = Transaction.Create(Guid.CreateVersion7(), expense, Now);
+
+        transaction.NotCounted.Should().BeTrue();
+
+        transaction.Update(expense with { NotCounted = false }, Now.AddHours(1));
+
+        transaction.NotCounted.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Only_an_expense_is_left_out_of_the_budget()
+    {
+        var owner = Guid.CreateVersion7();
+
+        FluentActions.Invoking(() => Transaction.Create(
+                owner, Details(TransactionType.Income) with { NotCounted = true }, Now))
+            .Should().Throw<ArgumentException>();
+    }
 }

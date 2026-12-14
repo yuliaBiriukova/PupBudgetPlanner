@@ -114,6 +114,35 @@ public sealed class JarTests
             .Should().Be(0);
     }
 
+
+    [Fact]
+    public void Money_taken_out_to_the_months_budget_isnt_the_months_jar_money()
+    {
+        // I-053: 12 000 ₴ put into New laptop in December, all 32 000 ₴ taken out to spend: the budget is raised by
+        // 32 000 ₴ instead, so the month still set 12 000 ₴ aside
+        var december = new DateOnly(2026, 12, 1);
+        var moves = new[]
+        {
+            Of(JarMoveKind.PutIn, new DateOnly(2026, 12, 2), 12_000),
+            Of(JarMoveKind.TakeOut, new DateOnly(2026, 12, 3), -32_000, december),
+        };
+
+        moves[1].Move.AddedToBudget.Should().BeTrue();
+        moves[0].Move.AddedToBudget.Should().BeFalse();
+        JarMoney.PutInDuring(december, moves).Should().Be(12_000);
+    }
+
+    [Fact]
+    public void A_plain_take_out_still_counts_against_the_months_jar_money()
+    {
+        var december = new DateOnly(2026, 12, 1);
+
+        JarMoney.PutInDuring(
+                december,
+                [Of(JarMoveKind.PutIn, new DateOnly(2026, 12, 2), 12_000),
+                    Of(JarMoveKind.TakeOut, new DateOnly(2026, 12, 3), -5_000)])
+            .Should().Be(7_000);
+    }
     [Fact]
     public void Moves_are_whole()
     {

@@ -120,4 +120,14 @@ public sealed class TransactionValidatorTests
             .Should().Equal("Only an income is added to the month's budget.");
         Errors(income with { AddedTo = (AddedToBudget)7 }).Should().Equal("Pick whose budget it goes to.");
     }
+
+    [Fact]
+    public void Only_an_expense_is_left_out_of_the_budget()
+    {
+        // I-053
+        Validator.Validate(Valid() with { NotCounted = true }).IsValid.Should().BeTrue();
+
+        Errors(Valid() with { Type = TransactionType.Income, NotCounted = true })
+            .Should().Equal("Only an expense is left out of the budget.");
+    }
 }

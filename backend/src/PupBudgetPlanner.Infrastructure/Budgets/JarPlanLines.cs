@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using PupBudgetPlanner.Application.Budgets;
 using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.ExchangeRates;
+using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Budgets;
@@ -56,7 +57,7 @@ internal static class JarPlanLines
 
     /// <summary>
     /// The month's plan for jars, in the order they were planned, with what went in that month less what came out: on
-    /// any account, so a family jar's is everyone's.
+    /// any account, so a family jar's is everyone's. A take-out added to the month's budget (I-053) isn't counted.
     /// </summary>
     public static async Task<IReadOnlyList<BudgetJarLine>> LinesAsync(
         AppDbContext dbContext,
@@ -74,7 +75,8 @@ internal static class JarPlanLines
         var jars = await dbContext.Jars.AsNoTracking().Where(jar => ids.Contains(jar.Id))
             .ToDictionaryAsync(jar => jar.Id, cancellationToken);
         var setAside = await dbContext.JarMoves.AsNoTracking()
-            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last)
+            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last &&
+                           !(move.Kind == JarMoveKind.TakeOut && move.Month != null))
             .GroupBy(move => move.JarId)
             .Select(moves => new { JarId = moves.Key, Amount = moves.Sum(move => move.Amount) })
             .ToDictionaryAsync(row => row.JarId, row => row.Amount, cancellationToken);
