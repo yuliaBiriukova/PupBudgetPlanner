@@ -8,7 +8,7 @@
 | Status | In progress |
 | Branch | `improvement/I-053-spending-jar-money` |
 | Design | 🎨 3 prototype stories required (the *Take out* window's box, the expense form's box, what the Budget page shows of them) |
-| Approved | — (description approved 2026-12-14; the final prototype comes first) |
+| Approved | 2026-12-14 (description, and the final prototype: "Approved, build it") |
 
 ## Goal
 
@@ -65,7 +65,7 @@ Both:
 ## Tasks
 - [x] Owner approves the description, with the answers above (2026-12-14: "Approved as written").
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-053-spending-jar-money/` (round 1, 2026-12-14).
-- [ ] Final prototype; owner approves it.
+- [x] Final prototype; owner approves it (2026-12-14: "Approved, build it").
 - [ ] Backend: a take-out added to the budget (the month's budget with it, rule 8's sum without it); an expense's
       "not in the budget" flag left out of the person's and the family's month; migration; ADR.
 - [ ] Frontend: the *Take out* window's box, the expense form's box, the slip's hint, the Budget page's line, the
@@ -121,7 +121,7 @@ Chosen variant (2026-12-14): variant 1, "but do not add any text after the check
   "34 000 ₴ not counted" beside *Spent*, with a hint listing them; the budget figure's hint lists the take-outs added;
   the jar's history line and the Transactions row's mark are as in round 1.
 
-Final prototype approved: —
+Final prototype approved: 2026-12-14 ("Approved, build it").
 
 ## Tests
 - Unit: the month's budget with a take-out added; rule 8's sum without it (the example above); a person's and a family
