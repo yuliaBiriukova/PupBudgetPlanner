@@ -101,14 +101,6 @@ export const shiftMonth = (month: string, by: number) =>
 export const monthName = (month: string, style: 'long' | 'short' = 'long') =>
   dayjs(`${month}-01`).format(style === 'long' ? 'MMMM' : 'MMM');
 
-/** Days left in the month, today counted; 0 for a past month, all of them for one to come. */
-export function daysLeft(month: string, now: string = today()) {
-  const days = dayjs(`${month}-01`).daysInMonth();
-  if (month < now.slice(0, 7)) return 0;
-  if (month > now.slice(0, 7)) return days;
-  return days - Number(now.slice(8)) + 1;
-}
-
 const line = (id: string, name: string, budget: number | null, spent: number): Line => ({
   id,
   name,
@@ -236,6 +228,64 @@ export function linesOf(data: MonthBudgetData): MonthLines {
     jarsPlanned,
     unplanned: total == null ? null : total - planned - jarsPlanned,
     isEmpty: data.total == null && planned === 0,
+  };
+}
+
+/** The month's free money (I-051), in the month's currency. */
+export interface Free {
+  budget: number;
+  /** What the groups take: a group's own budget, else its categories' (as `MonthLines.planned`). */
+  planned: number;
+  /** What the month plans for jars. */
+  jars: number;
+  /** What the planned lines (a group with its own budget, else a category with one) spent above their budgets. */
+  overLines: number;
+  /** Spent in categories no budget covers: without a budget of their own, in a group without one. */
+  outside: number;
+  /** Spent beyond the plan: `overLines` + `outside`. */
+  beyond: number;
+  /** Spent within the budgets: each planned line up to its budget. */
+  spentIn: number;
+  /** Planned and not spent yet: the rest of the budgets, and the jars planned. */
+  notYet: number;
+  /** budget − planned − jars − beyond; below zero the month went over its budget by as much. */
+  free: number;
+}
+
+/**
+ * The month's free money (I-051, owner 2026-12-12): its budget less what's planned (groups and jars) and what was spent
+ * beyond the plan; none for a month without a budget. Each planned line counts as the larger of its budget and its
+ * spending. A group with its own budget is one line: its categories, with a budget or without, spend inside it, so a
+ * category over its budget within its group's takes nothing more of the month. A group without its own budget is its
+ * categories: one with a budget is a line, one without spends beyond the plan.
+ */
+export function freeOf(lines: MonthLines): Free | null {
+  const budget = lines.total.budget;
+  if (budget == null) return null;
+  let overLines = 0;
+  let outside = 0;
+  for (const group of lines.groups) {
+    if (group.own != null) {
+      overLines += Math.max(0, group.spent - inMonthOf(group));
+      continue;
+    }
+    for (const category of group.categories) {
+      if (category.budget == null) outside += category.spent;
+      else overLines += Math.max(0, category.spent - inMonthOf(category));
+    }
+  }
+  const beyond = overLines + outside;
+  const spentIn = Math.max(0, lines.total.spent - beyond);
+  return {
+    budget,
+    planned: lines.planned,
+    jars: lines.jarsPlanned,
+    overLines,
+    outside,
+    beyond,
+    spentIn,
+    notYet: Math.max(0, lines.planned + lines.jarsPlanned - spentIn),
+    free: budget - lines.planned - lines.jarsPlanned - beyond,
   };
 }
 

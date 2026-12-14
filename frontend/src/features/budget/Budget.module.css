@@ -363,6 +363,21 @@
   margin-top: 1px;
 }
 
+/* I-050: a plan bigger than its budget warns, the save goes through */
+.warning {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--pup-color-warning-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.warning > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
 /* The new budget's dialog: the category's label row as the quick-add form's, its pills, then the budget */
 .pickHead {
   display: flex;

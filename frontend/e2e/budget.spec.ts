@@ -130,15 +130,14 @@ test('a month starts from the last, and what an expense leaves shows in the form
   await expect(eatingOut).toContainText(`${money(500)} of ${money(3_000)}`);
   await expect(page.getByTestId('month-left')).toHaveText(money(19_500));
 
-  // A budget that doesn't fit its group: Save is blocked with what goes over
+  // A budget that doesn't fit its group warns as it is typed, and could still be saved (I-050)
   await eatingOut.click();
   dialog = page.getByRole('dialog', { name: 'Eating out' });
   const field = dialog.getByLabel(`Budget for ${monthName}`);
   await expect(field).toHaveValue('3 000');
   await field.fill('12000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText(
-    `Its categories add up to ${money(12_000)}, ${money(2_000)} more than Daily living’s ${money(10_000)}.`,
+  await expect(dialog.getByRole('status')).toHaveText(
+    `This makes Daily living ${money(2_000)} over budget.`,
   );
   await field.fill('4000');
   await dialog.getByRole('button', { name: 'Save' }).click();
@@ -211,19 +210,24 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog.getByText('Pick a category.')).toBeVisible();
   await dialog.getByRole('radio', { name: 'Food' }).click();
-  // More than the month's total: refused
+  // More than the month's total: a warning, and it saves (I-050); the slip's key then says by how much, in red (I-051)
   await dialog.getByLabel(`Budget for ${monthName}`).fill('16000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByRole('alert')).toContainText(
-    `The groups add up to ${money(16_000)}, ${money(1_000)} more than the month’s ${money(15_000)}.`,
+  await expect(dialog.getByRole('status')).toHaveText(
+    `This makes ${monthName} ${money(1_000)} over budget.`,
   );
-  await dialog.getByLabel(`Budget for ${monthName}`).fill('8000');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('month-free')).toContainText(`Over the budget by ${money(1_000)}`);
+  // Lowered to 8 000: it fits again
   const food = page
     .getByRole('region', { name: 'Daily living' })
     .getByTestId('budget-row')
     .filter({ hasText: 'Food' });
+  await food.click();
+  dialog = page.getByRole('dialog', { name: 'Food' });
+  await dialog.getByLabel(`Budget for ${monthName}`).fill('8000');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
   await expect(food).toContainText(`${money(8_000)} left`);
   // Under the month: Food takes 8 000 of the 15 000, named with its group, as Daily living has no budget of its own
   // (owner's review of PR #139, I-046); the rest is in no group
@@ -233,6 +237,11 @@ test('a budget can be removed, a new one added in a group, and a past month open
   );
   await expect(split.getByRole('button', { name: /^Daily living/ })).toHaveCount(0);
   await expect(split).toContainText(`Not planned in a group${money(7_000)}47`);
+  // The slip's key: free again, and its hint says what it means (I-051)
+  const free = page.getByTestId('month-free');
+  await expect(free).toContainText(`Free ${money(7_000)}`);
+  await free.hover();
+  await expect(page.getByRole('tooltip')).toHaveText(en.budget.free.freeHint);
 
   // Removed: Daily living has nothing planned or spent again
   await food.click();
@@ -512,7 +521,10 @@ test('the month is planned in dollars, and changing the report currency leaves t
   await expect(slip).not.toContainText('≈');
 });
 
-test('the API keeps each level within the one above it', async ({ request, isMobile }) => {
+test('the API plans each level, also over the one above it (I-050)', async ({
+  request,
+  isMobile,
+}) => {
   test.skip(isMobile, 'The API is the same on the phone');
   const ids = await plannedLastMonth(request, 'budget-api');
 
@@ -538,32 +550,29 @@ test('the API keeps each level within the one above it', async ({ request, isMob
   expect(planned.total).toBe(20_000);
   expect(planned.groups.find((g) => g.id === ids.dailyLiving)?.budget).toBe(10_000);
 
-  // Categories over their group, the group below its categories, the groups over the total: refused with what goes over
-  const food = await send(request, 'put', `/api/budget/categories/${ids.food}`, {
-    month,
-    amount: 8_000,
-  });
-  expect(food.status()).toBe(400);
-  expect(((await food.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
-    "Its categories add up to 11,000, 1,000 more than the group's 10,000.",
-  );
-  expect(
-    (
-      await send(request, 'put', `/api/budget/groups/${ids.dailyLiving}`, { month, amount: 2_000 })
-    ).status(),
-  ).toBe(400);
-  expect(
-    (
-      await send(request, 'put', `/api/budget/categories/${ids.phone}`, { month, amount: 10_001 })
-    ).status(),
-  ).toBe(400);
-  const smaller = await send(request, 'put', '/api/budget/total', { month, amount: 9_000 });
-  expect(smaller.status()).toBe(400);
-  expect(((await smaller.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
-    "The groups add up to 10,000, 1,000 more than the month's budget of 9,000.",
+  // Categories over their group, the group below its categories, the groups over the total: kept, the page warns
+  // (I-050)
+  for (const [url, amount] of [
+    [`/api/budget/categories/${ids.food}`, 8_000],
+    [`/api/budget/groups/${ids.dailyLiving}`, 2_000],
+    [`/api/budget/categories/${ids.phone}`, 10_001],
+    ['/api/budget/total', 9_000],
+  ] as const) {
+    expect((await send(request, 'put', url, { month, amount })).status(), url).toBe(204);
+  }
+  const over = (await (await request.get(`/api/budget?month=${month}`)).json()) as typeof planned;
+  expect(over.total).toBe(9_000);
+  expect(over.groups.find((g) => g.id === ids.dailyLiving)?.budget).toBe(2_000);
+  expect(over.groups.flatMap((g) => g.categories).find((c) => c.id === ids.food)?.budget).toBe(
+    8_000,
   );
 
-  // What fits is saved; no amount removes it
+  // Any amount is saved; no amount removes it
+  expect(
+    (
+      await send(request, 'put', `/api/budget/categories/${ids.food}`, { month, amount: null })
+    ).status(),
+  ).toBe(204);
   expect(
     (
       await send(request, 'put', `/api/budget/categories/${ids.phone}`, { month, amount: 300 })
@@ -604,4 +613,200 @@ test('the API keeps each level within the one above it', async ({ request, isMob
   // Two months ahead is too far
   const far = dayjs(`${month}-01`).add(2, 'month').format('YYYY-MM');
   expect((await request.get(`/api/budget?month=${far}`)).status()).toBe(400);
+});
+
+test('on the desktop a long list’s grab bar shows all of it or makes it shorter, on Budget and Transactions (I-052)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    isMobile,
+    'The grab bar is the desktop column’s; the phone lists everything in the page',
+  );
+  // The desktop the design was made for: room enough for a list to be made shorter
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const ids = await plannedLastMonth(page.request, 'budget-grab');
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { kind: string; categories: { id: string }[] }[];
+  };
+  // This month planned with Eating out only, and spending in 14 categories without a budget: a long list on both pages
+  expect(
+    (
+      await send(page.request, 'post', '/api/budget/start', {
+        month,
+        copyLast: false,
+        total: 50_000,
+      })
+    ).status(),
+  ).toBe(204);
+  expect(
+    (
+      await send(page.request, 'put', `/api/budget/categories/${ids.eatingOut}`, {
+        month,
+        amount: 3_000,
+      })
+    ).status(),
+  ).toBe(204);
+  const spent = categories.groups
+    .filter((g) => g.kind === 'Expense')
+    .flatMap((g) => g.categories.map((c) => c.id))
+    .filter((id) => id !== ids.eatingOut)
+    .slice(0, 14);
+  for (const [index, categoryId] of spent.entries()) {
+    const saved = await send(page.request, 'post', '/api/transactions', {
+      type: 'Expense',
+      date: today,
+      note: null,
+      accountId: ids.wallet,
+      categoryId,
+      amount: 100 * (index + 1),
+    });
+    expect(saved.ok()).toBe(true);
+  }
+  const heightOf = async (block: Locator) => (await block.boundingBox())?.height ?? 0;
+  // The fitted column is taller once the page has scrolled (it sticks under the slim bar): heights are compared at the top
+  const toTop = () =>
+    page.locator('main').evaluate((el) => {
+      el.scrollTo(0, 0);
+    });
+  /** How many pixels of its rows the list hides. */
+  const hidden = (block: Locator) =>
+    block.evaluate((el) => {
+      const viewport = el.querySelector('.mantine-ScrollArea-viewport');
+      return viewport ? viewport.scrollHeight - viewport.clientHeight : -1;
+    });
+
+  await page.goto('/budget');
+  const outside = page.getByRole('region', { name: 'Spent outside the plan' });
+  const plan = page.getByRole('region', { name: /is planned$/ });
+  const bar = page.getByRole('separator', { name: 'Height of Spent outside the plan' });
+  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  expect(await hidden(outside)).toBeGreaterThan(1);
+  const before = { outside: await heightOf(outside), plan: await heightOf(plan) };
+
+  // A click shows all of it; the plan's list keeps its size
+  await bar.click();
+  await expect(bar).toHaveAttribute('aria-valuetext', '100% of its rows show');
+  expect(await hidden(outside)).toBeLessThanOrEqual(1);
+  expect(await heightOf(outside)).toBeGreaterThan(before.outside);
+  expect(Math.abs((await heightOf(plan)) - before.plan)).toBeLessThan(1);
+  // A second click puts it back
+  await bar.click();
+  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  await toTop();
+  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+
+  // ↑ makes it a row shorter, Home puts it back
+  await bar.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
+  expect(await heightOf(outside)).toBeCloseTo(before.outside - 44, 0);
+  await page.keyboard.press('Home');
+  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+  await toTop();
+  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+
+  // Dragged up 60 px, it's 60 px shorter
+  const box = await bar.boundingBox();
+  if (!box) throw new Error('no grab bar');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60, { steps: 6 });
+  await page.mouse.up();
+  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
+  expect(await heightOf(outside)).toBeCloseTo(before.outside - 60, 0);
+
+  // Transactions' Where it went has the same bar
+  await page.goto('/transactions');
+  const where = page.getByRole('region', { name: 'Where it went' });
+  const whereBar = page.getByRole('separator', { name: 'Height of Where it went' });
+  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
+  expect(await hidden(where)).toBeGreaterThan(1);
+  await whereBar.click();
+  await expect(whereBar).toHaveAttribute('aria-valuetext', '100% of its rows show');
+  expect(await hidden(where)).toBeLessThanOrEqual(1);
+  await whereBar.click();
+  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
+  expect(await hidden(where)).toBeGreaterThan(1);
+});
+
+test('an income added to the month’s budget raises it, says so on the slip, and follows the income (I-049)', async ({
+  page,
+  isMobile,
+}) => {
+  await plannedLastMonth(page.request, 'budget-income');
+  expect(
+    (await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 })).status(),
+  ).toBe(204);
+  const save = (dialog: Locator, desktopName: string) =>
+    dialog.getByRole('button', {
+      name: isMobile ? new RegExp(`^(${form.save}|${desktopName})$`) : desktopName,
+      exact: !isMobile,
+    });
+  const toBudget = (dialog: Locator) =>
+    dialog.getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) });
+
+  // The income form: off at first, the budget and what it becomes beside it
+  await page.goto('/transactions');
+  let dialog = await openAddForm(page, isMobile, 'Income');
+  await expect(toBudget(dialog)).not.toBeChecked();
+  await expect(dialog.getByTestId('to-budget')).toContainText(`(${money(20_000)})`);
+  await typeAmount(dialog, isMobile, '1500');
+  await expect(dialog.getByTestId('to-budget')).toContainText(
+    `(${money(20_000)} → ${money(21_500)})`,
+  );
+  await toBudget(dialog).check();
+  await dialog.getByRole('radio', { name: 'Salary' }).click();
+  await save(dialog, form.saveIncome).click();
+  await expect(page.getByText('Income saved.')).toBeVisible();
+
+  // The Budget page: the slip's budget is raised, and its hint says what it is made of
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(21_500));
+  const figure = page.getByTestId('budget-made');
+  await expect(figure).toContainText(money(21_500));
+  await figure.focus();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText(`Planned${money(20_000)}`);
+  await expect(tip).toContainText(`Salary+ ${money(1_500)}`);
+  await expect(tip).toContainText(`Budget${money(21_500)}`);
+
+  // Editing the income's amount changes the raise; the box stays on
+  await page.goto('/transactions');
+  const row = page
+    .getByRole('region', { name: /^Today, / })
+    .getByRole('button', { name: /Salary/ });
+  await row.click();
+  dialog = page.getByRole('dialog', { name: 'Edit income' });
+  await expect(toBudget(dialog)).toBeChecked();
+  if (isMobile) {
+    await dialog.getByLabel(form.amount, { exact: true }).click();
+    for (let i = 0; i < 4; i++) await dialog.getByRole('button', { name: form.key.back }).click();
+  } else await dialog.getByLabel(form.amount, { exact: true }).fill('');
+  await typeAmount(dialog, isMobile, '2000');
+  await expect(dialog.getByTestId('to-budget')).toContainText(
+    `(${money(20_000)} → ${money(22_000)})`,
+  );
+  await save(dialog, form.saveChanges).click();
+  await expect(page.getByText('Changes saved. Wallet:')).toBeVisible();
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(22_000));
+  await expect(page.getByTestId('budget-made')).toContainText(money(22_000));
+
+  // Deleting it takes the raise away: the budget is plain again
+  await page.goto('/transactions');
+  await row.click();
+  await page
+    .getByRole('dialog', { name: 'Edit income' })
+    .getByRole('button', { name: form.deleteLabel.Income })
+    .click();
+  await page
+    .getByRole('dialog', { name: en.transactions.delete.title.Income })
+    .getByRole('button', { name: en.transactions.delete.confirm })
+    .click();
+  await expect(page.getByText('Deleted. Wallet:')).toBeVisible();
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(20_000));
+  await expect(page.getByText(`Left of ${money(20_000)}`)).toBeVisible();
+  await expect(page.getByTestId('budget-made')).toHaveCount(0);
 });

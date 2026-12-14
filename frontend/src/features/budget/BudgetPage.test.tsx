@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
-import { shiftMonth, thisMonth } from './budget';
+import { monthName, shiftMonth, thisMonth } from './budget';
 import {
   monthInDollars,
+  monthWithLongLists,
   monthWithNothingInGroups,
   monthWithRentInDollars,
   monthWithSpendingOutsideThePlan,
@@ -63,8 +64,9 @@ describe('the Budget page', () => {
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(slip).toHaveTextContent('Over of 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
     expect(within(slip).getByTestId('month-into-jars')).toHaveTextContent('25 000 ₴ into jars');
-    expect(within(slip).getByRole('img', { name: /spent or put into jars$/ })).toHaveAccessibleName(
-      '113 % of the budget spent or put into jars',
+    // The slip's bar is the plan's (I-051): money put into jars by hand isn't in it
+    expect(within(slip).getByRole('img', { name: /^Of the 50.000.₴ budget/ })).toHaveAccessibleName(
+      /^Of the 50.000.₴ budget: 31.482.₴ spent in the plan, 0.₴ spent beyond the plan, 16.018.₴ still to spend, 2.500.₴ free\.$/,
     );
   });
 
@@ -73,11 +75,20 @@ describe('the Budget page', () => {
     renderApp('/budget');
 
     expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('18 518 ₴');
-    // On the slip, as Transactions' (owner's review of PR #115): the month, what's left and spent, the days to go
+    // On the slip, as Transactions' (owner's review of PR #115): the month, what's left and spent
     const slip = screen.getByRole('region', { name: 'The month' });
     expect(within(slip).getByRole('heading', { level: 1 })).toHaveTextContent(month.slice(0, 4));
     expect(slip).toHaveTextContent('Spent31 482 ₴');
-    expect(slip).toHaveTextContent('2 500 ₴ of the budget isn’t planned in any group.');
+    // I-051: the bar's key, what's free at its end; Eating out's 607 over is within Daily living's budget
+    const key = within(slip).getByRole('list', { name: 'Where the budget goes' });
+    const items = within(key).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('Spent in the plan 31 482 ₴');
+    expect(items[1]).toHaveTextContent('Still to spend 16 018 ₴');
+    expect(items[2]).toHaveTextContent('Free 2 500 ₴');
+    expect(items[2]).toBe(within(slip).getByTestId('month-free'));
+    // No "X days to go" any more (owner, 2026-12-13)
+    expect(slip).not.toHaveTextContent('days to go');
     expect(within(slip).getByRole('button', { name: 'Change budget' })).toBeInTheDocument();
     // I-044: the income against the budget, under the bar; 52 000 came in of the 50 000 expected
     expect(within(slip).getByTestId('month-income')).toHaveTextContent(
@@ -210,7 +221,7 @@ describe('the Budget page', () => {
     expect(sent).toEqual([{ url: `DELETE /api/budget?month=${month}`, body: null }]);
   });
 
-  it('blocks a budget that doesn’t fit its group and saves one that does', async () => {
+  it('warns about a budget that doesn’t fit its group and saves it anyway (I-050)', async () => {
     const sent = useBudget(plannedMonth);
     const user = userEvent.setup();
     renderApp('/budget');
@@ -223,21 +234,66 @@ describe('the Budget page', () => {
     const field = within(dialog).getByRole('textbox');
     await user.clear(field);
     await user.type(field, '9000');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Its categories add up to 23 500 ₴, 1 500 ₴ more than Daily living’s 22 000 ₴.',
+    // Said as it is typed, in orange, not as an error: the field isn't red
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'This makes Daily living 1 500 ₴ over budget.',
     );
-    expect(sent).toEqual([]);
-
-    await user.clear(field);
-    await user.type(field, '3000');
+    expect(field).not.toHaveAttribute('aria-invalid', 'true');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Eating out' })).toBeNull();
+      expect(sent).toEqual([
+        { url: '/api/budget/categories/c-eating', body: { month, amount: 9_000 } },
+      ]);
     });
-    expect(sent).toEqual([
-      { url: '/api/budget/categories/c-eating', body: { month, amount: 3_000 } },
-    ]);
+  });
+
+  it('says in red on the slip how much more is planned than the month’s budget (I-050, I-051)', async () => {
+    // The groups take 47 500 of a 46 000 budget
+    useBudget((asked) => ({ ...plannedMonth(asked), total: 46_000 }));
+    renderApp('/budget');
+
+    const over = await screen.findByTestId('month-free', {}, LOADED);
+    expect(over).toHaveTextContent('Over the budget by 1 500 ₴');
+    expect(over).toHaveTextContent(
+      'What’s planned and what was spent beyond the plan come to 47 500 ₴: 1 500 ₴ more than the 46 000 ₴ budget.',
+    );
+    // The slim bar says it too, next to what's left
+    expect(screen.getByTestId('slim-free')).toHaveTextContent('1 500 ₴ over budget');
+    expect(screen.getByRole('region', { name: 'The month' })).not.toHaveTextContent('Free');
+  });
+
+  it('shows what was spent beyond the plan on the slip’s bar, and takes it out of the free money (I-051)', async () => {
+    // 4 720 spent in categories no budget covers and 807 over three categories' budgets, in 62 000 with 3 000 for jars
+    useBudget((asked) => ({
+      ...monthWithLongLists(asked),
+      total: 62_000,
+      jars: [
+        {
+          id: 'j-car',
+          name: 'Car',
+          icon: 'Car',
+          color: 'Blue',
+          currency: 'UAH',
+          planned: 3_000,
+          setAside: 0,
+          isClosed: false,
+        },
+      ],
+    }));
+    renderApp('/budget');
+
+    const free = await screen.findByTestId('month-free', {}, LOADED);
+    expect(free).toHaveTextContent('Free 4 373 ₴');
+    const slip = screen.getByRole('region', { name: 'The month' });
+    const beyond = within(slip).getByText('Spent beyond the plan').closest('li');
+    expect(beyond).toHaveTextContent('Spent beyond the plan 5 527 ₴');
+    expect(beyond).toHaveTextContent(
+      '4 720 ₴ spent in categories the plan has no budget for, and 807 ₴ spent over budgets. It all comes out of the free money.',
+    );
+    expect(within(slip).getByText('Still to spend').closest('li')).toHaveTextContent(
+      'and 3 000 ₴ planned for jars.',
+    );
+    expect(screen.getByTestId('slim-free')).toHaveTextContent('4 373 ₴ free');
   });
 
   it('shows a category’s budget in dollars in dollars, with the hryvnias at today’s rate (I-041)', async () => {
@@ -329,17 +385,18 @@ describe('the Budget page', () => {
     await user.type(amount, '1000');
     await user.click(within(dialog).getByRole('button', { name: /^Currency/ }));
     await user.click(await screen.findByRole('button', { name: /^USD/, hidden: true }, LOADED));
-    // $1 000 is 41 350 ₴: less than the 47 500 ₴ the groups take, said in dollars
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    // $1 000 is 41 350 ₴: less than the 47 500 ₴ the groups take, said in dollars, and it still saves (I-050)
     expect(
       await within(dialog).findByText(
-        `The groups add up to ${shown(1_149, 'USD')}, ${shown(149, 'USD')} more than the month’s ${shown(1_000, 'USD')}.`,
+        `This makes ${monthName(month)} ${shown(149, 'USD')} over budget.`,
       ),
     ).toBeInTheDocument();
-    expect(sent).toEqual([]);
 
     await user.clear(amount);
     await user.type(amount, '1300');
+    // $1 300 holds them: no warning
+    expect(await within(dialog).findByText(/≈ 53 755 ₴ at today’s NBU rate/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole('status')).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -414,6 +471,79 @@ describe('the Budget page', () => {
       await within(dialog).findByText('Enter what you expect to earn this month.'),
     ).toBeInTheDocument();
     expect(sent).toEqual([]);
+  });
+
+  it('says how the month’s budget is made once an income was added to it, and changes only what was planned (I-049)', async () => {
+    // 50 000 ₴ planned, mum's 2 000 ₴ and a 1 500 ₴ bonus added
+    const sent = useBudget((asked) => ({
+      ...plannedMonth(asked),
+      total: 53_500,
+      added: [
+        {
+          id: 'gift',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: 'Gifts',
+          note: 'From mom',
+          amount: 2_000,
+        },
+        {
+          id: 'bonus',
+          personId: 'olena',
+          date: `${asked}-04`,
+          category: 'Bonus',
+          note: null,
+          amount: 1_500,
+        },
+      ],
+    }));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    expect(figure).toHaveTextContent('53 500 ₴');
+    // A screen reader hears the sum
+    expect(figure).toHaveTextContent(
+      '50 000 ₴ planned + 2 000 ₴ From mom + 1 500 ₴ Bonus = 53 500 ₴',
+    );
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(
+      within(hint)
+        .getAllByRole('term')
+        .map((term) =>
+          `${term.textContent} ${term.nextElementSibling?.textContent ?? ''}`.replace(
+            /\u00a0/g,
+            ' ',
+          ),
+        ),
+    ).toEqual([
+      'Planned 50 000 ₴',
+      'Gifts, From mom + 2 000 ₴',
+      'Bonus + 1 500 ₴',
+      'Budget 53 500 ₴',
+    ]);
+
+    // Change budget changes what was planned; the incomes stay on top of it
+    await user.click(screen.getByRole('button', { name: 'Change budget' }));
+    const dialog = await screen.findByRole('dialog', { name: /’s budget$/ });
+    const amount = within(dialog).getByRole('textbox', { name: 'Month’s budget' });
+    expect(amount).toHaveValue('50 000');
+    await user.clear(amount);
+    await user.type(amount, '48000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: '/api/budget/total', body: { month, amount: 48_000 } }]);
+    });
+  });
+
+  it('shows the month’s budget plain while no income was added to it (I-049)', async () => {
+    useBudget((asked) => plannedMonth(asked));
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toBeInTheDocument();
+    expect(screen.getByText(/^Left of 50 000 ₴$/)).toBeInTheDocument();
+    expect(screen.queryByTestId('budget-made')).not.toBeInTheDocument();
   });
 
   it('says when the budget couldn’t be loaded', async () => {
@@ -513,7 +643,7 @@ describe('the reminder banner', () => {
     expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
   });
 
-  it('plans a dollar jar in dollars and checks it against the total in hryvnias (I-039)', async () => {
+  it('plans a dollar jar in dollars and warns when it goes over the total in hryvnias (I-039, I-050)', async () => {
     // Only the dollar jar is open: before I-039 the card wasn't drawn at all
     const sent = useBudget(plannedMonth);
     server.use(
@@ -530,15 +660,12 @@ describe('the reminder banner', () => {
     // $100 is 4 135 ₴ at 41.35; the total's room is 50 000 − 47 500
     await user.type(field, '100');
     expect(dialog).toHaveTextContent('≈ 4 135 ₴ at today’s NBU rate');
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(dialog).toHaveTextContent(/1 635 ₴ over \p{L}+’s budget of 50 000 ₴/u);
-    expect(sent).toEqual([]);
-
-    await user.clear(field);
-    await user.type(field, '50');
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      /^This makes \p{L}+ 1 635 ₴ over budget\.$/u,
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => {
-      expect(sent).toEqual([{ url: '/api/budget/jars/cushion', body: { month, amount: 50 } }]);
+      expect(sent).toEqual([{ url: '/api/budget/jars/cushion', body: { month, amount: 100 } }]);
     });
   });
 

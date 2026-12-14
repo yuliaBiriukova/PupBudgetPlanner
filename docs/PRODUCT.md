@@ -83,6 +83,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 | Family | A group of people who see each other's finances. |
 | Jar | A saving goal (a car, an apartment) that sets money aside inside real accounts; one currency, a goal and a month, both optional (F-034). |
 | Free money | What of an account is not in jars: its balance less its jar money. |
+| Added to the budget | An income that raises its month's budget by its amount, tied to it (I-049). |
+| Free (the month's) | What of the month's budget nothing has claimed yet: the budget less what's planned and what was spent beyond the plan (I-051). |
 
 ## Business rules
 
@@ -109,21 +111,44 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    of the month (I-043): the month's left is its budget − spent − the money put into jars by hand during it (*Put in*
    less *Take out*, never below zero) and its saved money put into jars; spending past that shows the month over.
    A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
-   the family's month the family's jars; the family's month has saved money too, what's left of its budget, which goes
-   into the family's jars.
+   the family's month the family's jars; the family's month has saved money too, both ways (its members' income, B-033),
+   which goes into the family's jars.
 9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept
    in a currency, the report currency by default (a salary in dollars, rent in dollars). Changing the report currency
    changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at
-   the NBU rate of its day; the levels are checked against each other at today's NBU rate. The month's saved money, the
+   the NBU rate of its day; the levels are compared with each other at today's NBU rate. The month's saved money, the
    Transactions box and the quick-add line stay in the report currency, a dollar total counted at today's rate.
 10. **Every planned month has its budget: what you expect to earn** (I-044). A month is planned only with it:
     *Start from* a month copies its budget, *Start empty* asks for it first. It can be changed, never removed, and a
     group's, category's or jar's budget can't plan a month without it. The slip says how much came in against it
     ("Income so far: 32 000 ₴ of 45 000 ₴"); income above it doesn't change it ("2 000 ₴ more than planned"), the
-    extra shows in saved money. The family's month the same, with what the family expects to earn together.
+    extra shows in saved money, unless that income is added to the budget (rule 14). The family's month the same, with what the family expects to earn together, and its
+    income is its members' income while in the family, less what is on a Hidden account or in a private category (B-033).
 11. **Saved money is never money already spent** (B-032). The month's saved money "left of the budgets" is its budget
     less everything it spent, over a group's budget or outside the plan included, never below zero. The other way,
     income minus expenses, is as in the report. Only what one of them saved can go into jars.
+12. **A plan may be bigger than its budget** (I-050, changes Q-013's rule). A category's budget may make its group's
+    categories more than the group's own budget, and the groups and jars may add up to more than the month's budget; a
+    month's or group's budget may be lowered under what is planned in it. The dialog warns in orange ("This makes
+    December 32 $ over budget.") and saves; the slip says in red "Over the budget by 32 $" (I-051, rule 13).
+13. **The month's free money** (I-051). The Budget page's slip shows what of the month's budget is free: its budget
+    less what's planned (the groups and the jars) and what was spent beyond the plan. A planned line (a group with its
+    own budget, else a category with one) counts as the larger of its budget and its spending; spending in a category
+    no budget covers (no budget of its own, in a group without one) counts in full. Spending outside the plan that still
+    fits in the free money isn't "over", it only lowers the free money. Only when the plan and the spending beyond it
+    come to more than the month's budget does the slip say, in red, "Over the budget by …". A category over its budget
+    inside a group with its own budget takes nothing more of the month while the group fits. Money put into jars by hand
+    isn't part of it (rule 8: it comes out of what's left). A person's and the family's month alike; quick-add and the
+    Transactions box keep "left".
+14. **An income can be added to the month's budget** (I-049). The income form (adding and changing) has *Add to
+    December's budget* right under the amount, with the budget and what it becomes in brackets: off on every new
+    income, never on by itself, shown only when the income's month is planned. On, the month's budget is what was
+    planned plus that income, in the budget's currency at the NBU rate of the income's day. The raise stays tied to
+    the income: changing its amount or date changes it, deleting it takes it off; deleting the month's plan clears it.
+    When the family's month is planned too, *Mine / Family* picks whose budget it goes to; the family's month counts
+    its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
+    hint lists *Planned*, each income added and the *Budget*; "Income so far" counts the income as any other. The
+    budget's editor changes what was planned.
 
 ## Default categories
 

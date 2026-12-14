@@ -7,6 +7,7 @@ import { BudgetPage } from './BudgetPage';
 import {
   monthInDollars,
   monthWithRentInDollars,
+  monthWithLongLists,
   monthWithNothingInGroups,
   monthWithSpendingOutsideThePlan,
   notPlannedMonth,
@@ -68,11 +69,19 @@ interface BudgetProps {
   dollars?: boolean;
   /** I-042: the month's total ($1 300) and Daily living's own budget ($600) kept in dollars. */
   salaryInDollars?: boolean;
+  /** I-050: the month's budget lowered to 46 000 under the 47 500 its groups take. */
+  overPlanned?: boolean;
+  /** I-047: thirteen rows in how the month is planned and nine spent outside the plan. */
+  longLists?: boolean;
+  /** I-051: `longLists` in a 62 000 budget: 5 527 spent beyond the plan, 7 373 free. */
+  beyondPlan?: boolean;
   /**
    * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
    * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
    */
   family?: 'planned' | 'private' | 'notPlanned' | 'outside';
+  /** I-049: 50 000 ₴ planned, mum's 2 000 ₴ and a 1 500 ₴ bonus added: the month's budget is 53 500 ₴. */
+  incomeAdded?: boolean;
 }
 
 /** The Budget page (F-033) with a fake API. */
@@ -83,7 +92,11 @@ function BudgetScreen({
   nothingInGroups = false,
   dollars = false,
   salaryInDollars = false,
+  overPlanned = false,
+  longLists = false,
+  beyondPlan = false,
   family,
+  incomeAdded = false,
 }: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
@@ -128,7 +141,15 @@ function BudgetScreen({
                             ? monthWithRentInDollars(asked)
                             : salaryInDollars
                               ? monthInDollars(asked)
-                              : plannedMonth(asked)
+                              : overPlanned
+                                ? { ...plannedMonth(asked), total: 46_000 }
+                                : longLists
+                                  ? monthWithLongLists(asked)
+                                  : beyondPlan
+                                    ? { ...monthWithLongLists(asked), total: 62_000 }
+                                    : incomeAdded
+                                      ? withIncomeAdded(plannedMonth(asked))
+                                      : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -151,7 +172,11 @@ function BudgetScreen({
     <MemoryRouter initialEntries={[`/budget${search}`]}>
       <MockFetch routes={routes}>
         <WhoseMoneyContext.Provider value={family ? FAMILY_LENS : NOBODY_ELSE}>
-          <main>
+          {/* I-047: the page scrolls in its own area, as in the app's shell, so the desktop's month column fits the window;
+            inside Storybook's 1rem padding, so the column's last gap, with its grab bar (I-052), is on screen */}
+          <main
+            style={longLists ? { height: 'calc(100dvh - 2rem)', overflowY: 'auto' } : undefined}
+          >
             <BudgetPage />
           </main>
         </WhoseMoneyContext.Provider>
@@ -188,6 +213,33 @@ function withFamilyJar(data: ReturnType<typeof familyMonth>): ReturnType<typeof 
 const FAMILY_LENS = whoseOf(FAMILY, familyOf('Couple')?.members ?? [], OLENA_ID, () => undefined);
 
 const desktop = { viewport: { value: 'desktop', isRotated: false } };
+
+/** I-049: mum's 2 000 ₴ and a 1 500 ₴ bonus added to the month's 50 000 ₴. */
+function withIncomeAdded(month: ReturnType<typeof plannedMonth>): ReturnType<typeof plannedMonth> {
+  return {
+    ...month,
+    total: 53_500,
+    saved: { ...month.saved, leftOfBudgets: Number(month.saved.leftOfBudgets) + 3_500 },
+    added: [
+      {
+        id: 'gift',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: 'Gifts',
+        note: 'From mom',
+        amount: 2_000,
+      },
+      {
+        id: 'bonus',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: 'Salary',
+        note: 'Bonus',
+        amount: 1_500,
+      },
+    ],
+  };
+}
 
 const meta = {
   title: 'Budget/Budget page',
@@ -227,6 +279,67 @@ export const NothingInGroups: Story = {
 };
 
 /**
+ * A plan bigger than the month's budget (I-050): the slip's key ends with "Over the budget by 1 500 ₴" in red (I-051),
+ * its bar running past a mark where the budget ends, and the plan's bar is filled by the groups. A budget dialog opened
+ * from here warns in orange as an amount is typed, and still saves.
+ */
+export const OverPlanned: Story = {
+  args: { overPlanned: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('month-free')).toHaveTextContent(
+      'Over the budget by 1 500 ₴',
+    );
+  },
+};
+
+/**
+ * The month's free money (I-051): the slip's bar split into what was spent in the plan, beyond it (striped: 4 720 in
+ * categories no budget covers, 807 over three categories' budgets), still to spend, and free; the key under it with a
+ * hint on each item (hover, focus or tap). The slim bar at the top says "7 373 ₴ free" next to what's left.
+ */
+export const SpentBeyondThePlan: Story = {
+  args: { beyondPlan: true },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('month-free')).toHaveTextContent(
+      'Free 7 373 ₴',
+    );
+  },
+};
+
+/** The free money on the desktop, the hint of *Spent beyond the plan* open. */
+export const SpentBeyondThePlanDesktop: Story = {
+  args: { beyondPlan: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByTestId('month-free');
+    canvas.getByText('Spent beyond the plan').closest('li')?.focus();
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('tooltip'),
+    ).toHaveTextContent('It all comes out of the free money.');
+  },
+};
+
+/**
+ * Incomes added to the month's budget (I-049): the slip's "Left of 53 500 ₴" has its figure underlined with dots; its
+ * hint (hover, focus or a tap) says how the budget is made: *Planned* 50 000 ₴, each income added in green, *Budget*.
+ */
+export const IncomeAdded: Story = {
+  args: { incomeAdded: true },
+  play: async ({ canvasElement }) => {
+    const figure = await within(canvasElement).findByTestId('budget-made');
+    figure.focus();
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('tooltip'),
+    ).toHaveTextContent('Planned50 000 ₴');
+  },
+};
+
+/** The same on the desktop. */
+export const IncomeAddedDesktop: Story = { ...IncomeAdded, globals: desktop };
+
+/**
  * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,
  * and the 150 shows apart in a quiet line.
  */
@@ -245,8 +358,31 @@ export const SpentOutsideThePlan: Story = {
   },
 };
 
-/** A category's dialog with an amount that doesn't fit its group: Save is blocked with what goes over. */
-export const DialogBlocked: Story = {
+/**
+ * Both lists under the month long (I-047): on the desktop *How the 50 000 ₴ is planned* and *Spent outside the plan*
+ * each take half of the month's column and scroll in it, their titles staying. Since I-052 a grab bar under each makes
+ * it taller (dragged, or clicked to show all of it) or shorter, the other keeping its size.
+ */
+export const LongListsDesktop: Story = {
+  args: { longLists: true },
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(
+      await page.findByRole('region', { name: 'Spent outside the plan' }),
+    ).toHaveTextContent('Software');
+    await expect(page.getByRole('region', { name: /is planned$/ })).toHaveTextContent('Parking');
+    await expect(
+      await page.findByRole('separator', { name: 'Height of Spent outside the plan' }),
+    ).toHaveAttribute('aria-valuetext', 'As it was');
+  },
+};
+
+/**
+ * A category's dialog with an amount that doesn't fit its group (I-050): an orange warning says what goes over, and Save
+ * still saves.
+ */
+export const DialogWarns: Story = {
   globals: desktop,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -257,8 +393,9 @@ export const DialogBlocked: Story = {
     const field = within(dialog).getByRole('textbox');
     await userEvent.clear(field);
     await userEvent.type(field, '9000');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
-    await expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+    await expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'This makes Daily living 1 500 ₴ over budget.',
+    );
   },
 };
 
@@ -378,7 +515,7 @@ export const Family: Story = {
 
 /**
  * The family's jars in the family's plan (F-037): its own Jars card plans the family's jars, and the family's saved
- * money, what's left of its budget, goes into them (I-043). The 14 000 put in comes out of the month's left.
+ * money, what's left of its budget or its income minus expenses (B-033), goes into them (I-043). The 14 000 put in comes out of the month's left.
  */
 export const FamilyJars: Story = {
   args: { family: 'planned', jars: true },
@@ -387,7 +524,7 @@ export const FamilyJars: Story = {
     const jars = await within(canvasElement).findByRole('region', { name: 'Jars' });
     await expect(within(jars).getByText('Italy in September')).toBeInTheDocument();
     await expect(within(jars).getByRole('region', { name: 'Saved money' })).toHaveTextContent(
-      'left of the budgets',
+      'income minus expenses',
     );
   },
 };

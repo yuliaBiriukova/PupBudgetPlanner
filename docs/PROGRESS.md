@@ -2,6 +2,166 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-13 (I-049)
+
+**Done**
+- [I-049](changes/improvements/I-049-income-adds-to-budget/I-049-income-adds-to-budget.md): an income can be added to
+  the month's budget as it is saved. The income form (adding and changing) has *Add to December's budget* right under
+  the amount, with the budget and what it becomes in brackets ("(52 000 ₴ → 53 500 ₴)"), off on every new income, on
+  when changing one that was added, shown only for a planned month; an income in another currency says the NBU rate it
+  counts at, and *Mine / Family* shows when the family's month is planned too. The Budget page's slip has the budget's
+  figure in "Left of …" dotted, its hint listing *Planned*, each income added and the *Budget*; the family's month
+  alike. The final prototype (variant 1's form, variant 3's slip, simpler) was approved on 2026-12-13 ("prototype for
+  I-049 is approved and can be build") after 1 design round and a few revisions of the final
+  prototype.
+- Built as a flag on the income (`transactions.added_to`, migration `AddIncomeToBudget`), the raise worked out on each
+  read in the total's currency at the NBU rate of the income's day ([ADR 0042](decisions/0042-income-added-to-the-budget.md));
+  the API's month has `added`, the budget's editor changes what was planned. Prototype stories deleted. PRODUCT.md has
+  business rule 14 and "Added to the budget" in the glossary; ARCHITECTURE the column.
+- Tests: backend (Domain, the validator, `BudgetBuilder`, `FamilyBudgetBuilder`); Vitest `ToBudget.test.tsx` (new),
+  `BudgetPage.test.tsx`, `FamilyBudget.test.tsx`, `TransactionsPage.test.tsx`; E2E `budget.spec.ts` (an income added,
+  changed, deleted). New stories *Income added* (phone, desktop) and *Income to budget* (phone, desktop). The changed
+  test files 3 runs in a row (Vitest 108, E2E 44 passed). Before the push every suite once (Vitest 552, backend
+  837, E2E 164 passed; the 8 PWA tests need the production build
+  and run in CI). Screenshots at 375 and 1440 px, light and dark: the form with the box on, the slip with its
+  hint open.
+- Test data: the E2E runs made `e2e-…@example.com` people on the `dev` database, removed by the clean-up teardown after
+  each run. Nothing was made by hand.
+
+**Next**
+- F-038, F-039.
+
+## 2026-12-13 (I-051)
+
+**Done**
+- [I-051](changes/improvements/I-051-free-money/I-051-free-money.md): the Budget page's slip shows the month's free money.
+  Its bar is the month's budget split into *Spent in the plan*, *Spent beyond the plan* (striped: spending in categories
+  no budget covers, and over budgets), *Still to spend* (the rest of the budgets and the jars planned) and *Free*; over
+  the budget it runs past a mark where the budget ends. A key under it gives each part's amount, *Free* (or *Over the
+  budget by …* in red) at its end, one row a part on a phone; each item has a hint on hover, focus or tap. The slim bar
+  says "… free" (or "… over budget") next to "left", one under the other on a phone, the month there without its year.
+  "X days to go", "… isn't planned in any group" and I-050's "Over-planned by …" are gone. A person's and the family's
+  month alike. The final prototype (variant 3, "Spent beyond the plan", no days to go) was approved on 2026-12-13
+  ("prototype for i-051 is approved, build it") after 1 design round.
+- Built as `freeOf` in `budget.ts` (no API change) and `FreeBar.tsx` (the bar, its key and `SlimFree`). Prototype stories
+  deleted; `daysLeft` and the slip's old texts removed. PRODUCT.md has business rule 13 and "Free (the month's)" in the
+  glossary.
+- Tests: `budget.test.ts` (5 new for `freeOf`), `BudgetPage.test.tsx` (the key, the hints, over the budget, the slim bar),
+  `FamilyBudget.test.tsx`; E2E `budget.spec.ts` (over the budget, free again, the Free hint), `family-budget.spec.ts`,
+  `jars.spec.ts` updated from the old lines. New stories *Spent beyond the plan* (phone) and *… desktop* (a hint open);
+  *Over planned* checks the red total. The changed test files 3 runs in a row (Vitest 72, E2E 86 passed). Before the
+  push every suite once (Vitest 540, backend 829, E2E 162 passed). Design check of the changed stories: 0 issues. Screenshots
+  at 375 and 1440 px, light and dark: the slip, a hint open, over the budget, the slim bar.
+- Test data: the E2E runs made `e2e-…@example.com` people and `E2E …` families on the `dev` database, removed by the
+  clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-049, F-038, F-039.
+
+## 2026-12-13 (I-052)
+
+**Done**
+- [I-052](changes/improvements/I-052-expand-scroll-blocks/I-052-expand-scroll-blocks.md), with I-047 in PR #144: a grab
+  bar like the sheets', smaller (24 × 3 px), in the gap under each scrolling list of the desktop column (Budget's two
+  lists, Transactions' *Where it went*), shown while the list hides rows or once moved. Dragged it makes the list taller
+  or shorter, a click shows all of it or puts it back, ↑ ↓ / Enter / Home on the keyboard; what's under it moves, the other
+  list keeps its size, and a column longer than the window moves with the page until its end shows. Not remembered. The
+  final prototype was approved on 2026-12-13 ("Approved, build it") after 4 design rounds.
+- Built as `shared/ui/GrabBar` (with `listRoomOf` and `useHidesRows`), Budget's `HalfList` / `MonthHalves` heights,
+  `WhereItWent`'s `height`, and `FitColumn`'s new `grown`. Prototype stories deleted.
+- Found while checking: a list put back with Enter lost the keyboard's focus for a render before it was measured again;
+  the bar now stays once moved.
+- Tests: new `GrabBar.test.tsx` (10) and an E2E test in `budget.spec.ts` on both pages at 1440 × 900; new stories
+  *Transactions / Long where it went desktop* and *Shared / GrabBar*. Every suite once before the push (Vitest 534,
+  backend 829, E2E 162 passed); the changed test files 3 runs in a row. Design check of the three stories: 0 issues.
+  Screenshots of both pages at 1440 px light and dark (bars, a list opened, dragged, put back, the long column at the
+  page's end) and at 375 px (unchanged).
+- Test data: the E2E runs made `e2e-…@example.com` people on the `dev` database, removed by the clean-up teardown
+  after each run. Nothing was made by hand.
+
+**Next**
+- I-051's design round (builds on I-050's "over the budget"), then I-049, F-038, F-039.
+
+## 2026-12-12 (I-047)
+
+**Done**
+- [I-047](changes/improvements/I-047-month-column-halves/I-047-month-column-halves.md): on the desktop *How the … is
+  planned* and *Spent outside the plan* share the Budget page's month column, half each, each list scrolling under its
+  title (the plan's bar stays too); a list needing less than half gives the rest to the other. A person's and the
+  family's month alike; the phone and tablet unchanged (approved 2026-12-12, "Approved, build it"; no design round).
+- Built with CSS only: the two panels in one grid (`MonthHalves`) whose `minmax(0, auto)` rows grow evenly and stop at
+  their content. In a short window they keep a row and a half each (`calc-size()`, never more than they need; 160 px
+  without it); `FitColumn` reads that least from a new `--fit-least` (Transactions' column sets none).
+- Fixed on the way: `BACKLOG.md` had F-038 `In progress` with no branch; it's `Todo`, as its description says.
+- Tests: the budget, transactions and shared UI unit tests (unchanged, none look at layout); E2E `budget.spec.ts`,
+  `family-budget.spec.ts`, `transactions.spec.ts`; before the push every suite once (Vitest 524, backend 829, E2E 161
+  passed). No test file changed, so no 3-runs-in-a-row check. New story `LongListsDesktop` (its page scrolls in its own area, as
+  in the app's shell). Screenshots of a person's month with long lists and the family's month at 1440 px, light and
+  dark, scrolled to the slim bar and squeezed to the least height; the phone at 375 px, light and dark, unchanged.
+- Test data: the E2E runs made `e2e-…@example.com` people, `E2E …` families and invite links on the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-051's design round (builds on I-050's "over the budget"), then I-049, F-038, F-039.
+
+## 2026-12-12 (B-033, I-050)
+
+**Done**
+- Both on one branch, `bugfix/B-033-I-050-family-income-over-plan`, one after the other, as the owner asked (approved
+  2026-12-12: "do B-033 and I-050 on one branch one after another").
+- [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md): the family's month counts its
+  members' income while in the family, less what is on a Hidden account or in a private category or group, as its
+  spending. "Income so far" shows it, and the family's saved money has "income − expenses" again, which *Put into jars*
+  offers for the family's jars.
+- [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md): a plan bigger than its budget saves.
+  The API no longer refuses it (a person's or the family's), the budget, new budget and jar dialogs warn in orange as
+  the amount is typed ("This makes Daily living 1 500 ₴ over budget.", the wording the owner picked on the PR), and
+  the slip says "Over-planned by 1 500 ₴." in red. The server's level rules (`BudgetPlan.Overflows`, `WorseThan`, `BudgetOverflow`, the API's "add up to" texts)
+  were removed with their tests. New colour token `--pup-color-warning-text` (light and dark); PRODUCT.md business rule
+  12, F-033's rules and Q-013 say so.
+- Tests: `FamilyBudgetBuilderTests` (income, kept income, no rate, while in the family), `FamilyBudget.test.tsx`,
+  `BudgetPage.test.tsx` (warnings that save, the slip's red line), E2E `budget.spec.ts`, `jars.spec.ts`,
+  `family-jars.spec.ts` (3 runs in a row each). Stories `OverPlanned` and `DialogWarns` (was `DialogBlocked`).
+  Screenshots of the Budget page, the slip, the budget dialog's warning, the family's slip and saved money at 375 and
+  1440 px, light and dark, looked at.
+- Test data: the E2E runs made `e2e-…@example.com` people, `E2E …` families and invite links on the `dev` database,
+  removed by the clean-up teardown after each run. Nothing was made by hand.
+
+**Next**
+- I-047 – I-049, I-051, F-039 (I-051 builds on I-050's "over the budget"); F-038's design round.
+
+## 2026-12-12 (plan: I-047 – I-051, F-039, B-033)
+
+**Done**
+- Planned the owner's points of 2026-12-12 on `plan/budget-layout-jars-taxes` (docs only, nothing built):
+  - [I-047](changes/improvements/I-047-month-column-halves/I-047-month-column-halves.md): on the desktop the month
+    column's two lists share its height, half each, each scrolling (Medium; owner agreed to the proposals).
+  - [I-048](changes/improvements/I-048-left-after-planned-jars/I-048-left-after-planned-jars.md): what's left of the
+    month after the jar money planned but not put in yet; dropped the same day for I-051.
+  - [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): taxes worked out from taxed income (accounts and
+    categories marked Taxed), built from percentages and fixed sums with a "Ukraine, ФОП group 3" preset (5% + 1% +
+    ЄСВ, checked against 2026–2027 sources); the month's Taxes line in a person's and the family's plan, changeable
+    by hand; quarterly from a tax reserve that a payment empties, or monthly; Q-020 answered, acceptance criteria
+    written (Medium).
+  - [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md): the family's month shows no
+    income and no "income − expenses" saved money; root cause found (the family's month never reads income), fix
+    proposed (High).
+  - [I-049](changes/improvements/I-049-income-adds-to-budget/I-049-income-adds-to-budget.md): an income can be added
+    to the month's budget when it's saved, tied to it (Medium; questions answered).
+  - [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md): planning over the month's budget
+    warns instead of refusing (High; questions answered).
+  - [I-051](changes/improvements/I-051-free-money/I-051-free-money.md): the month's free money, its budget − what's
+    planned − what was spent past the plan; "over the budget" only when that goes below zero (Medium; questions
+    answered).
+- Answered in chat: side income (gifts, other income) counts in a person's "Income so far" and in saved money's
+  "income − expenses", never in the month's budget, which stays what was typed (I-044). In the family's month it
+  counted nowhere: B-033.
+- No test data made.
+
+**Next**
+- The owner's approval of B-033's fix and of the descriptions (final prototypes first for the 🎨 ones); B-033 and I-050
+  (High) before F-038.
+
 ## 2026-12-12 (I-045)
 
 **Done**

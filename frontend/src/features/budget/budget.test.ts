@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   budgetText,
-  daysLeft,
+  freeOf,
   leftFor,
   linesOf,
   newOverflows,
@@ -12,10 +12,12 @@ import {
   tightest,
   withBudget,
 } from './budget';
-import { toMonthBudget } from './budgetApi';
+import { toMonthBudget, type BudgetJar } from './budgetApi';
 import {
   monthInDollars,
+  monthWithLongLists,
   monthWithRentInDollars,
+  monthWithSpendingOutsideThePlan,
   notPlannedMonth,
   plannedMonth,
 } from './budgetTestData';
@@ -348,12 +350,72 @@ describe('what the quick-add form shows (Q-015)', () => {
   });
 });
 
+describe('the month’s free money (I-051)', () => {
+  const car: BudgetJar = {
+    id: 'j-car',
+    name: 'Car',
+    icon: 'Car',
+    color: 'Blue',
+    currency: 'UAH',
+    planned: 3_000,
+    setAside: 0,
+    isClosed: false,
+  };
+
+  it('is the budget less what’s planned, the jars and what was spent beyond the plan', () => {
+    // 62 000 budget, 49 100 planned in groups, 3 000 for the Car jar; 4 720 spent in categories no budget covers and
+    // 807 over three categories' budgets
+    const long = toMonthBudget(monthWithLongLists('2026-11'));
+    const sum = freeOf(linesOf({ ...long, total: 62_000, jars: [car] }));
+
+    expect(sum).toMatchObject({
+      budget: 62_000,
+      planned: 49_100,
+      jars: 3_000,
+      outside: 4_720,
+      overLines: 807,
+      beyond: 5_527,
+      spentIn: 36_255,
+      notYet: 15_845,
+      free: 4_373,
+    });
+  });
+
+  it('goes below zero when the plan and the spending beyond it come to more than the budget', () => {
+    // The same month in 50 000 without the jar: 49 100 + 5 527 = 54 627
+    const sum = freeOf(linesOf(toMonthBudget(monthWithLongLists('2026-11'))));
+
+    expect(sum?.free).toBe(-4_627);
+    expect(sum?.notYet).toBe(12_845);
+  });
+
+  it('counts a group with its own budget as one line: a category over its budget inside it takes nothing more', () => {
+    // Eating out is 607 over its 2 000, within Daily living's 22 000; nothing is spent outside a budget
+    const sum = freeOf(linesOf(data));
+
+    expect(sum).toMatchObject({
+      overLines: 0,
+      outside: 0,
+      beyond: 0,
+      spentIn: 31_482,
+      free: 2_500,
+    });
+  });
+
+  it('lowers the free money by spending in categories without a budget, without calling it over', () => {
+    // Software, 150 without a budget in Subscriptions, a group without its own
+    const sum = freeOf(linesOf(toMonthBudget(monthWithSpendingOutsideThePlan('2026-11'))));
+
+    expect(sum).toMatchObject({ outside: 150, overLines: 0, free: 2_350 });
+  });
+
+  it('is nothing for a month without a budget', () => {
+    expect(freeOf(linesOf(toMonthBudget(notPlannedMonth('2026-12', null))))).toBeNull();
+  });
+});
+
 describe('months and amounts', () => {
-  it('count the days left, today included', () => {
-    expect(daysLeft('2026-11', '2026-11-16')).toBe(15);
-    expect(daysLeft('2026-11', '2026-11-30')).toBe(1);
-    expect(daysLeft('2026-10', '2026-11-16')).toBe(0);
-    expect(daysLeft('2026-12', '2026-11-16')).toBe(31);
+  it('step a month', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01');
   });
 

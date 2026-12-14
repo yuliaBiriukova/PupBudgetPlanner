@@ -18,6 +18,12 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
     /// </summary>
     internal const string TransferShape = "ck_transactions_transfer_shape";
 
+    /// <summary>Only an income raises a month's budget (I-049).</summary>
+    internal const string AddedToIncome = "ck_transactions_added_to_income";
+
+    /// <summary>Longest <see cref="AddedToBudget"/> name, stored as text.</summary>
+    private const int AddedToMaxLength = 10;
+
     public void Configure(EntityTypeBuilder<Transaction> builder)
     {
         builder.ToTable(table => table.HasCheckConstraint(
@@ -28,11 +34,14 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
             OR (type <> '{nameof(TransactionType.Transfer)}' AND to_account_id IS NULL AND to_amount IS NULL
                 AND category_id IS NOT NULL)
             """));
+        builder.ToTable(table => table.HasCheckConstraint(
+            AddedToIncome, $"added_to IS NULL OR type = '{nameof(TransactionType.Income)}'"));
 
         builder.Property(transaction => transaction.Type).HasConversion<string>().HasMaxLength(TypeMaxLength);
         builder.Property(transaction => transaction.Amount).HasPrecision(18, 2);
         builder.Property(transaction => transaction.ToAmount).HasPrecision(18, 2);
         builder.Property(transaction => transaction.Note).HasMaxLength(Transaction.NoteMaxLength);
+        builder.Property(transaction => transaction.AddedTo).HasConversion<string>().HasMaxLength(AddedToMaxLength);
         builder.Ignore(transaction => transaction.Movement);
 
         // A person's transactions go with their account

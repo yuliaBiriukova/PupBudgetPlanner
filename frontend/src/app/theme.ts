@@ -223,6 +223,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     '--mantine-color-error': '#b3261e',
     '--pup-color-error-bg': '#fbeceb',
     '--pup-color-error-text': '#8c1d18',
+    // Warnings that don't stop a save, in orange (I-050: a plan bigger than its budget)
+    '--pup-color-warning-text': '#8a4500',
     // Delete buttons (F-028)
     '--pup-color-danger': '#b3261e',
     '--pup-color-danger-hover': '#9c211a',
@@ -287,6 +289,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
     '--mantine-color-error': '#f2958c',
     '--pup-color-error-bg': '#3a1d1b',
     '--pup-color-error-text': '#f6b8b2',
+    '--pup-color-warning-text': '#f3b26b',
     '--pup-color-danger': '#f2958c',
     '--pup-color-danger-hover': '#f6b8b2',
     '--pup-color-on-danger': '#121315',

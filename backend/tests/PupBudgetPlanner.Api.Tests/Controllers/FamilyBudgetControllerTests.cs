@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using PupBudgetPlanner.Api.Controllers;
 using PupBudgetPlanner.Application.Budgets;
-using PupBudgetPlanner.Domain.Budgets;
 
 namespace PupBudgetPlanner.Api.Tests.Controllers;
 
@@ -83,21 +82,6 @@ public sealed class FamilyBudgetControllerTests
         var result = await controller.SetTotal(new SetBudgetRequest("2026-12", 60_000), CancellationToken.None);
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
-    }
-
-    [Fact]
-    public async Task A_group_budget_that_doesnt_fit_says_what_goes_over()
-    {
-        var group = Guid.CreateVersion7();
-        budgets.SetGroupAsync(Person, December, group, 9_000,
-            Arg.Is<string?>(currency => currency == null), Arg.Any<CancellationToken>())
-            .Returns(new BudgetResult(BudgetOutcome.Overflow, new BudgetOverflow(group, 14_000, 9_000)));
-
-        var result = await controller.SetGroup(group, new SetBudgetRequest("2026-12", 9_000), CancellationToken.None);
-
-        result.Should().BeAssignableTo<ObjectResult>().Which.Value.Should().BeOfType<ValidationProblemDetails>()
-            .Which.Errors["amount"].Should().Equal(
-                "Its categories add up to 14,000, 5,000 more than the group's 9,000.");
     }
 
     [Fact]

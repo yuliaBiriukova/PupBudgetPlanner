@@ -182,21 +182,19 @@ test('jars are planned in the month within its total, and its saved money is spl
   const laptop = jars.getByTestId('budget-jar-row').filter({ hasText: 'Laptop' });
   await expect(car).toContainText(`${money(5_000)} to go`);
   await expect(laptop).toContainText(`${money(4_000)} to go`);
-  // The jars' plan is a part of the month's budget beside the groups, not spending
-  await expect(
-    page.getByText(`${money(11_000)} of the budget isn’t planned in any group.`),
-  ).toBeVisible();
+  // The jars' plan is a part of the month's budget beside the groups, not spending: 30 000 less Daily living's 10 000
+  // and the jars' 9 000 is free (I-051); the food is within Daily living's budget
+  await expect(page.getByTestId('month-free')).toContainText(`Free ${money(11_000)}`);
   const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Jars/ })).toContainText(money(9_000));
 
-  // More than the month's total: refused with what goes over
+  // More than the month's total: a warning as it is typed, the save would go through (I-050)
   await car.click();
   let dialog = page.getByRole('dialog', { name: `Car in ${monthName}’s plan` });
   await dialog.getByLabel(`To set aside in ${monthName}`).fill('25000');
-  await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(
-    dialog.getByText(`${money(9_000)} over ${monthName}’s budget of ${money(30_000)}`),
-  ).toBeVisible();
+  await expect(dialog.getByRole('status')).toHaveText(
+    `This makes ${monthName} ${money(9_000)} over budget.`,
+  );
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 

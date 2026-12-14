@@ -350,9 +350,100 @@ public sealed class FamilyBudgetBuilderTests
                 new FamilySpending(Andriy.Id, December3, "UAH", RentLink, 18_000),
             ],
             Rates,
-            intoJars: 10_000);
+            intoJars: 10_000,
+            income: [new FamilyIncome(Olena.Id, December2, "UAH", 40_000)]);
 
-        // No income, so no income − expenses way
-        month.Month.Saved.Should().Be(new SavedMoney(60_000 - 27_860, 0, 10_000));
+        // B-033: and its income − expenses, the members' income less all its spending
+        month.Month.Saved.Should().Be(new SavedMoney(60_000 - 27_860, 40_000 - 27_860, 10_000));
+    }
+
+    [Fact]
+    public void The_familys_income_is_everyones_income_and_that_kept_from_the_family_is_left_out()
+    {
+        // B-033: "Income so far: 0 ₴" though the family received money
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            Planned(),
+            null,
+            People,
+            [new FamilySpending(Andriy.Id, December2, "UAH", GroceriesLink, 6_000)],
+            Rates,
+            income:
+            [
+                new FamilyIncome(Olena.Id, December2, "UAH", 18_000),
+                new FamilyIncome(Andriy.Id, December2, "USD", 50),
+                new FamilyIncome(Andriy.Id, December2, "UAH", 5_000, Kept: true),
+            ]);
+
+        // 18 000 + $50 at 42 ₴; the hidden 5 000 isn't counted
+        month.Month.Income.Should().Be(20_100);
+        month.Month.Saved.Net.Should().Be(20_100 - 6_000);
+    }
+
+    [Fact]
+    public void Incomes_added_raise_the_familys_budget_and_one_kept_from_the_family_is_named_only_to_its_owner()
+    {
+        // I-049: Olena's gift, Andriy's $50 bonus and his income on a Hidden account, all added to the family's month
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            Planned(),
+            null,
+            People,
+            [],
+            Rates,
+            added:
+            [
+                new IncomeToBudget(Guid.CreateVersion7(), Olena.Id, December2, "UAH", 2_000, "Gifts", "From mom"),
+                new IncomeToBudget(Guid.CreateVersion7(), Andriy.Id, December2, "USD", 50, "Bonus", null),
+                new IncomeToBudget(
+                    Guid.CreateVersion7(), Andriy.Id, December2, "UAH", 1_000, "Side job", "Secret", Kept: true),
+                new IncomeToBudget(
+                    Guid.CreateVersion7(), Olena.Id, December2, "UAH", 500, "Cashback", "Mine", Kept: true),
+            ]);
+
+        var planned = FamilyBudgetBuilder.Build(
+            December, "UAH", FamilyGroups(), Planned(), null, People, [], Rates).Month.Total;
+        month.Month.Total.Should().Be(planned + 2_000 + 2_100 + 1_000 + 500);
+        month.Month.Added.Select(line => (line.PersonId, line.Category, line.Note, line.Amount)).Should().Equal(
+            (Olena.Id, "Gifts", "From mom", 2_000m),
+            (Andriy.Id, "Bonus", (string?)null, 2_100m),
+            (Andriy.Id, (string?)null, (string?)null, 1_000m),
+            (Olena.Id, "Cashback", "Mine", 500m));
+    }
+
+    [Fact]
+    public void Income_without_a_rate_on_its_day_is_left_out_and_says_so()
+    {
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            Planned(),
+            null,
+            People,
+            [],
+            Rates,
+            income: [new FamilyIncome(Andriy.Id, December3, "USD", 100)]);
+
+        month.Month.Income.Should().Be(0);
+        month.Month.RatesMissing.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Income_counts_only_while_someone_is_in_the_family()
+    {
+        FamilyIncome[] income =
+        [
+            new(Andriy.Id, December2, "UAH", 1_000),
+            new(Andriy.Id, December20, "UAH", 4_000),
+        ];
+
+        FamilyBudgetBuilder.WhileIn(new FamilyStay(December3, null), income).Sum(row => row.Amount).Should().Be(4_000);
+        FamilyBudgetBuilder.WhileIn(new FamilyStay(December, December3), income).Sum(row => row.Amount)
+            .Should().Be(1_000);
     }
 }

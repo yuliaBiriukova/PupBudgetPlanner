@@ -78,7 +78,7 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
             await budgets.StartAsync(
                 UserId, MonthOf(request.Month), request.CopyLast, request.Total, request.Currency, cancellationToken));
 
-    /// <summary>The family's total for the month; no amount removes it. Refused when the groups would take more.</summary>
+    /// <summary>The family's total for the month; kept also when the groups take more (I-050).</summary>
     [HttpPut("total")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -117,7 +117,7 @@ public sealed class FamilyBudgetController(IFamilyBudgetService budgets, IValida
 
     /// <summary>
     /// What the family's month plans to set aside into one of its open jars, in the jar's currency (F-037); no amount
-    /// takes it out of the plan. Refused when the groups and jars would take more than the total.
+    /// takes it out of the plan. Kept also when the groups and jars take more than the total (I-050).
     /// </summary>
     [HttpPut("jars/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

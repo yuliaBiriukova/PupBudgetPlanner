@@ -1,10 +1,8 @@
-using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using PupBudgetPlanner.Application.Budgets;
-using PupBudgetPlanner.Domain.Budgets;
 
 namespace PupBudgetPlanner.Api.Controllers;
 
@@ -76,7 +74,8 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
 
     /// <summary>
     /// The month's budget (its total), in the given currency (none: the report currency, I-042). Refused without an
-    /// amount, since every planned month has its budget (I-044), and when the groups would take more at today's NBU rate.
+    /// amount, since every planned month has its budget (I-044). Lower than what is planned in it is kept: the page warns
+    /// (I-050).
     /// </summary>
     [HttpPut("total")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -86,8 +85,8 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
             UserId, MonthOf(request.Month), request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
-    /// An expense group's own budget, in the given currency (none: the report currency, I-042); refused when its
-    /// categories or the total don't fit.
+    /// An expense group's own budget, in the given currency (none: the report currency, I-042); kept also when
+    /// its categories or the total don't fit (I-050).
     /// </summary>
     [HttpPut("groups/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -98,8 +97,8 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
             UserId, MonthOf(request.Month), id, request.Amount, request.Currency, cancellationToken));
 
     /// <summary>
-    /// An expense category's budget, in the given currency (none: the report currency, I-041); refused when its group or
-    /// the total doesn't hold it at today's NBU rate.
+    /// An expense category's budget, in the given currency (none: the report currency, I-041); kept also when its group
+    /// or the total doesn't hold it (I-050).
     /// </summary>
     [HttpPut("categories/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -112,7 +111,7 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
 
     /// <summary>
     /// What the month plans to set aside into an open jar in its currency (F-034); no amount takes it out of the plan.
-    /// Refused when the groups and jars would take more than the total.
+    /// Kept also when the groups and jars take more than the total (I-050).
     /// </summary>
     [HttpPut("jars/{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -137,9 +136,6 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
                 return controller.Problem(statusCode: StatusCodes.Status409Conflict, title: "This month is planned already.");
             case BudgetOutcome.NotPlanned:
                 return controller.Problem(statusCode: StatusCodes.Status404NotFound, title: "This month isn't planned.");
-            case BudgetOutcome.Overflow:
-                controller.ModelState.AddModelError("amount", OverflowText(result.Overflow!));
-                return controller.ValidationProblem(controller.ModelState);
             case BudgetOutcome.NoRate:
                 return controller.Problem(
                     statusCode: StatusCodes.Status409Conflict,
@@ -158,16 +154,4 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
     /// <summary>Why a change that would leave a planned month without its budget is refused (I-044).</summary>
     public const string BudgetRequiredText =
         "Every planned month has its budget, what you expect to earn: start the month with it. It can be changed, not removed.";
-
-    /// <summary>What goes over and by how much (F-033), in the level's currency when it is kept in another one (I-042).</summary>
-    public static string OverflowText(BudgetOverflow overflow)
-    {
-        string Amount(decimal value) =>
-            value.ToString("#,0", CultureInfo.InvariantCulture) + (overflow.Currency is { } code ? $" {code}" : "");
-        return overflow.IsTotal
-            ? overflow.Jars > 0
-                ? $"The groups and jars add up to {Amount(overflow.Inside)}, {Amount(overflow.Over)} more than the month's budget of {Amount(overflow.Budget)}."
-                : $"The groups add up to {Amount(overflow.Inside)}, {Amount(overflow.Over)} more than the month's budget of {Amount(overflow.Budget)}."
-            : $"Its categories add up to {Amount(overflow.Inside)}, {Amount(overflow.Over)} more than the group's {Amount(overflow.Budget)}.";
-    }
 }

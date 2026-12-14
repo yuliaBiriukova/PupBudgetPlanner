@@ -19,8 +19,8 @@ public sealed record FamilyLineSplit(Guid Id, IReadOnlyList<decimal> Spent);
 
 /// <summary>
 /// The family's month on the Budget page (F-036): <paramref name="Month"/> as a person's month reads (its groups and
-/// categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); no income,
-/// and its saved money only what's left of its budget, I-043), who spent it,
+/// categories the viewer's copies of the Family ones, in the family's currency, and the family's jars (F-037); its income
+/// is its members' (B-033), and its saved money both ways, I-043), who spent it,
 /// <paramref name="Splits"/> of every group and category and <paramref name="TotalSplit"/> of the month by person, and
 /// <paramref name="PrivateMoneyOf"/>: the people some of whose money isn't counted, because it is on a Hidden account or
 /// in a private category (Q-017 point 3). Without a family, <paramref name="InFamily"/> is false and the rest empty.
@@ -39,6 +39,12 @@ public sealed record FamilyMonthBudget(
 /// </summary>
 public sealed record FamilySpending(
     Guid PersonId, DateOnly Date, string Currency, Guid CategoryLink, decimal Amount, bool Kept = false);
+
+/// <summary>
+/// One person's income of one day and one account currency (B-033), in any category. <paramref name="Kept"/>: on a Hidden
+/// account or in a private category or group (F-030), so it isn't counted, as spending kept from the family isn't.
+/// </summary>
+public sealed record FamilyIncome(Guid PersonId, DateOnly Date, string Currency, decimal Amount, bool Kept = false);
 
 /// <summary>
 /// When someone was in the family, in Kyiv's days (Q-017 point 6): from the day they joined, until the day they left
@@ -105,6 +111,10 @@ public static class FamilyBudgetBuilder
     public static IEnumerable<FamilySpending> WhileIn(FamilyStay stay, IEnumerable<FamilySpending> spending) =>
         spending.Where(row => stay.Covers(row.Date));
 
+    /// <summary>Of one person's income, what came in while they were in the family (B-033).</summary>
+    public static IEnumerable<FamilyIncome> WhileIn(FamilyStay stay, IEnumerable<FamilyIncome> income) =>
+        income.Where(row => stay.Covers(row.Date));
+
     /// <param name="month">The month's first day.</param>
     /// <param name="currency">The family's currency.</param>
     /// <param name="familyGroups">The viewer's copies, from <see cref="FamilyGroupsOf"/>.</param>
@@ -120,6 +130,11 @@ public static class FamilyBudgetBuilder
     /// <param name="jarRates">Today's rates for the family's jars in other currencies, as a person's month has them.</param>
     /// <param name="intoJars">The family's month's jar money (I-043), in its currency: what anyone put into the family's
     /// jars by hand during the month and the month's saved money put into them.</param>
+    /// <param name="income">Each one's income while in the family (B-033); that kept from the family isn't counted. The
+    /// month's income, and its saved money's income − expenses.</param>
+    /// <param name="added">The incomes added to the family's month's budget while their owners were in the family
+    /// (I-049). They raise it whoever's they are, the owner chose to; one kept from the family is named only to its
+    /// owner.</param>
     public static FamilyMonthBudget Build(
         DateOnly month,
         string currency,
@@ -132,7 +147,9 @@ public static class FamilyBudgetBuilder
         IReadOnlyDictionary<string, decimal>? lineRates = null,
         IReadOnlyList<BudgetJarLine>? jars = null,
         IReadOnlyDictionary<string, decimal>? jarRates = null,
-        decimal intoJars = 0)
+        decimal intoJars = 0,
+        IReadOnlyList<FamilyIncome>? income = null,
+        IReadOnlyList<IncomeToBudget>? added = null)
     {
         // The viewer's copy of each Family category and group, by link
         var categoryOf = familyGroups.SelectMany(group => group.Categories)
@@ -198,19 +215,22 @@ public static class FamilyBudgetBuilder
             budgets,
             startFrom,
             rows.Select(row => row.Row).ToList(),
-            [],
+            (income ?? []).Where(row => !row.Kept)
+                .Select(row => new BudgetSpending(row.Date, row.Currency, Guid.Empty, row.Amount))
+                .ToList(),
             rates,
             jars ?? [],
             intoJars,
             jarRates,
-            lineRates);
-        built = built with
-        {
-            RatesMissing = missing || built.RatesMissing,
-            // I-043: the family's saved money is what's left of its budget (its total − all its spending, B-032); it has
-            // no income, so no income − expenses way
-            Saved = built.Saved with { Net = 0 },
-        };
+            lineRates,
+            added: (added ?? [])
+                .Select(row => row.Kept && !people.Any(person => person.Id == row.PersonId && person.IsYou)
+                    ? row with { Category = null, Note = null }
+                    : row)
+                .ToList());
+        // I-043, B-033: the family's saved money two ways, as a person's: what's left of its budget (its total − all its
+        // spending, B-032), and its members' income − all its spending
+        built = built with { RatesMissing = missing || built.RatesMissing };
 
         IReadOnlyList<decimal> SplitOf(IEnumerable<Guid> categoryIds)
         {

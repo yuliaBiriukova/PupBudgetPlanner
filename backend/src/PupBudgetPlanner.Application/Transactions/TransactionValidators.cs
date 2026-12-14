@@ -50,6 +50,11 @@ public sealed class SaveTransactionRequestValidator : AbstractValidator<SaveTran
             .Must(amount => Money.Whole(amount) <= SaveAccountRequestValidator.MaxAmount)
             .WithMessage("The amount is too big.");
 
+        // I-049: only an income raises a month's budget
+        RuleFor(r => r.AddedTo).IsInEnum().WithMessage("Pick whose budget it goes to.");
+        RuleFor(r => r.AddedTo).Null().WithMessage("Only an income is added to the month's budget.")
+            .When(r => r.Type != TransactionType.Income);
+
         RuleFor(r => r.Note)
             .Must(note => note is null || note.Trim().Length <= Transaction.NoteMaxLength)
             .WithMessage($"Use at most {Transaction.NoteMaxLength} characters.");

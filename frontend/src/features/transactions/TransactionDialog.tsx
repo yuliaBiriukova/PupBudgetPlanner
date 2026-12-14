@@ -10,6 +10,8 @@ import { usePopupHistory } from '../../shared/ui/popupHistory';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { accountsQuery, type Account, type AccountsOverview } from '../accounts/accountsApi';
 import { AmountLeft } from '../budget/BudgetLines';
+import { ToBudget } from '../budget/ToBudget';
+import { useBudgetsToAdd, type ToBudgetValue } from '../budget/toBudgetData';
 import { categoriesQuery, type CategoriesOverview } from '../categories/categoriesApi';
 import { AccountField } from './AccountField';
 import { evaluate, isSum, pressKey } from './amount';
@@ -88,6 +90,8 @@ interface FormState {
   /** On the phone, the display of an exchange the keys type into. */
   keys: 'amount' | 'to';
   note: string;
+  /** I-049: add the income to its month's budget; off every time a new one is added, on when the one changed was. */
+  toBudget: ToBudgetValue;
 }
 
 interface FormErrors {
@@ -192,6 +196,7 @@ function initialState(request: FormRequest, data: FormData): FormState {
       toByHand: isExchange(transaction),
       keys: 'amount',
       note: transaction.note ?? '',
+      toBudget: { on: transaction.addedTo != null, whose: transaction.addedTo ?? 'Mine' },
     };
   }
   const type = request.type ?? 'Expense';
@@ -219,6 +224,7 @@ function initialState(request: FormRequest, data: FormData): FormState {
     toByHand: false,
     keys: 'amount',
     note: '',
+    toBudget: { on: false, whose: 'Mine' },
   };
 }
 
@@ -344,6 +350,11 @@ function TransactionForm({
   const exchange = !!account && !!toAccount && account.currency !== toAccount.currency;
   // The NBU rates of the picked day, for an exchange's second amount
   const rates = useQuery({ ...ratesQuery(form?.date ?? today()), enabled: opened && exchange });
+  // I-049: the month's budget an income can raise, the person's or the family's
+  const toBudget = useBudgetsToAdd(
+    form ? form.date : today(),
+    form ? form.toBudget : { on: false, whose: 'Mine' },
+  );
 
   // While the data loads, the title already names the type the form opens on (I-030)
   const type =
@@ -574,6 +585,8 @@ function TransactionForm({
           categoryId: transfer ? null : form.categoryId,
           amount,
           note: form.note.trim() || null,
+          // I-049: the budget an income raises, only while its month is planned (none sent for the others)
+          ...(form.type === 'Income' && { addedTo: form.toBudget.on ? toBudget.whose : null }),
           // Between accounts in one currency the API takes the amount itself as what To got
           ...(transfer && { toAccountId: form.toAccountId, toAmount: exchange ? typedTo : null }),
         },
@@ -725,6 +738,18 @@ function TransactionForm({
             currency={account?.currency}
             date={form.date}
             adding={request.kind === 'add'}
+          />
+        )}
+        {form.type === 'Income' && (
+          <ToBudget
+            amount={evaluate(form.amount) ?? 0}
+            currency={account?.currency ?? 'UAH'}
+            date={form.date}
+            value={form.toBudget}
+            onChange={(next) => {
+              change({ toBudget: next });
+            }}
+            editingId={editing?.id}
           />
         )}
         {exchange && (

@@ -1,0 +1,78 @@
+/* I-049: what the month's budget is made of, a hint on the slip's figure */
+
+/* The figure underlined with dots, as the I-051 key's items; the "?" pointer for the mouse (owner, 2026-12-13); 44 px to
+   tap (12 px above and under the line, taken back by the margins), the text where it was */
+.figure {
+  display: inline-block;
+  margin: -12px -4px;
+  padding: 12px 4px;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--pup-card-solid-muted);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+
+.figure:focus-visible {
+  outline: 2px solid var(--pup-card-on-solid);
+  outline-offset: -8px;
+}
+
+/* The hint in the page's own colours, as the I-051 key's */
+.tip {
+  min-width: 220px;
+  padding: 12px;
+  border: 1px solid var(--pup-color-rule);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+  color: var(--mantine-color-text);
+}
+
+.tipArrow {
+  border: 1px solid var(--pup-color-rule);
+  background: var(--mantine-color-body);
+}
+
+.sum {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.sum > div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.sum dt {
+  min-width: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.sum dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plus {
+  color: var(--pup-color-income);
+}
+
+/* The budget under a dashed rule, as a receipt's total */
+.total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--pup-color-rule);
+}
+
+.total dt {
+  color: var(--mantine-color-text);
+}
+
+.total dd {
+  font-weight: 500;
+}

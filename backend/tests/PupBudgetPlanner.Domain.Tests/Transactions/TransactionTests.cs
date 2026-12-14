@@ -157,4 +157,30 @@ public sealed class TransactionTests
         transaction.ToAccountId.Should().Be(Card);
         transaction.ToAmount.Should().Be(4_490m);
     }
+
+    [Fact]
+    public void An_income_raises_the_budget_it_is_added_to_until_it_is_changed_without()
+    {
+        // I-049
+        var income = Details(TransactionType.Income) with { AddedTo = AddedToBudget.Family };
+        var transaction = Transaction.Create(Guid.CreateVersion7(), income, Now);
+
+        transaction.AddedTo.Should().Be(AddedToBudget.Family);
+
+        transaction.Update(income with { AddedTo = null }, Now.AddHours(1));
+
+        transaction.AddedTo.Should().BeNull();
+    }
+
+    [Fact]
+    public void Only_an_income_is_added_to_a_months_budget()
+    {
+        var owner = Guid.CreateVersion7();
+
+        FluentActions.Invoking(() => Transaction.Create(owner, Details() with { AddedTo = AddedToBudget.Mine }, Now))
+            .Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => Transaction.Create(
+                owner, Details(TransactionType.Income) with { AddedTo = (AddedToBudget)7 }, Now))
+            .Should().Throw<ArgumentException>();
+    }
 }

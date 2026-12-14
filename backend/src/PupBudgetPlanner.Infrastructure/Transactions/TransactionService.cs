@@ -4,6 +4,7 @@ using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Application.Families;
 using PupBudgetPlanner.Application.Transactions;
 using PupBudgetPlanner.Domain.Accounts;
+using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Transactions;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
@@ -314,7 +315,37 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
         }
 
         return (SaveTransactionOutcome.Saved, new TransactionDetails(
-            request.Type, request.Date, account.Id, request.CategoryId, request.Amount, request.Note));
+            request.Type,
+            request.Date,
+            account.Id,
+            request.CategoryId,
+            request.Amount,
+            request.Note,
+            AddedTo: await AddedToAsync(userId, request, cancellationToken)));
+    }
+
+    /// <summary>
+    /// The month's budget an income raises (I-049), only while that month is planned: the person's own, or their
+    /// family's (F-036). The form offers it only then; otherwise it is saved without.
+    /// </summary>
+    private async Task<AddedToBudget?> AddedToAsync(
+        Guid userId, SaveTransactionRequest request, CancellationToken cancellationToken)
+    {
+        var month = BudgetMonth.FirstDayOf(request.Date);
+        var planned = request.AddedTo switch
+        {
+            AddedToBudget.Mine => await dbContext.BudgetMonths.AsNoTracking()
+                .AnyAsync(plan => plan.UserId == userId && plan.Month == month, cancellationToken),
+            AddedToBudget.Family => await (
+                    from member in dbContext.FamilyMembers.AsNoTracking()
+                    where member.UserId == userId
+                    join plan in dbContext.FamilyBudgetMonths on member.FamilyId equals plan.FamilyId
+                    where plan.Month == month
+                    select plan.Id)
+                .AnyAsync(cancellationToken),
+            _ => false,
+        };
+        return planned && request.Type == TransactionType.Income ? request.AddedTo : null;
     }
 
     /// <summary>The person's account if it is in use, or the archived one a change already had (<paramref name="kept"/>).</summary>
@@ -372,7 +403,8 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             transaction.ToAccountId,
             toAccount == null ? null : toAccount.Name,
             toAccount == null ? null : toAccount.Currency,
-            transaction.ToAmount);
+            transaction.ToAmount,
+            transaction.AddedTo);
 
     /// <summary>The accounts' balances now: what <see cref="BalanceSheet"/> makes of their transactions.</summary>
     private async Task<Dictionary<Guid, decimal>> BalancesAsync(

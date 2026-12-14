@@ -1016,6 +1016,11 @@
     padding-bottom: 0;
   }
 
+  /* Its grab bar has moved (I-052): its own height, the column not fitted to the window */
+  .left > .where[data-grown] {
+    flex: none;
+  }
+
   .left > .fold {
     flex: none;
   }
