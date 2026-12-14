@@ -295,6 +295,41 @@ export const IncomeToBudgetDesktop: Story = {
   },
 };
 
+/**
+ * An expense with the month planned (I-053): right under the amount *Don't count in December's budget*, off; on, the
+ * budget's line under it goes, and the expense is left out of the month's budget.
+ */
+export const NotCountedPhone: Story = {
+  args: { form: 'add', planned: true },
+  play: async () => {
+    const expense = await within(document.body).findByRole('dialog', { name: 'Add expense' });
+    await userEvent.click(await within(expense).findByLabelText('Amount'));
+    const keys = await within(expense).findByRole('group', { name: 'Amount keys' });
+    for (const key of ['3', '4', '0', '0', '0'])
+      await userEvent.click(within(keys).getByRole('button', { name: key }));
+    await leaveOut(expense);
+  },
+};
+
+/** The same on the desktop. */
+export const NotCountedDesktop: Story = {
+  args: { form: 'add', planned: true },
+  globals: desktop,
+  play: async () => {
+    const expense = await within(document.body).findByRole('dialog', { name: 'Add expense' });
+    await userEvent.click(await within(expense).findByLabelText('Amount'));
+    await userEvent.keyboard('34000');
+    await leaveOut(expense);
+  },
+};
+
+/** *Don't count in December's budget* on. */
+async function leaveOut(expense: HTMLElement) {
+  const box = await within(expense).findByRole('checkbox', { name: /^Don’t count in/ });
+  await userEvent.click(box);
+  await expect(box).toBeChecked();
+}
+
 /** The form switched to an income. */
 async function incomeForm() {
   const body = within(document.body);

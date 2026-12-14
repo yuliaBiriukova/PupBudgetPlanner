@@ -2,6 +2,34 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-14 (I-053)
+
+**Done**
+- [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md): spending jar money doesn't make
+  the month look overspent. The description and its four proposals were approved ("Approved as written"); round 1 had 3
+  prototype stories; the owner chose variant 1 with nothing said under the boxes, then moved the expense's box above
+  the budget line at the form's own spacing, and approved the final prototype ("Approved, build it").
+  - The jar's *Take out* window has *Add to December's budget (50 000 ₴ → 62 000 ₴)*, off every time, shown for a
+    planned month. On, the month's budget is raised (a family jar raises the family's month) and the take-out isn't in
+    the month's jar money; the budget's hint lists "Taken out of Car"; the jar's history says "…, added to December's
+    budget".
+  - The expense form has *Don't count in December's budget* right under the amount. On, the budget line goes and the
+    expense is left out of the month's budget (person and family) but stays in reports, balances and the saved money's
+    income − expenses; the slip says "34 500 ₴ not counted" beside *Spent* with a hint listing them; the Transactions
+    row has a crossed-out calculator.
+  - Backend: `transactions.not_counted` (migration `LeaveExpenseOutOfBudget`), take-outs kept on `jar_moves.month`;
+    [ADR 0043](decisions/0043-jar-money-spent-in-the-budget.md). PRODUCT.md rule 8, new rule 15 and the glossary;
+    ARCHITECTURE.md.
+  - Prototype stories deleted; new stories *Jars page › Take out to budget*, *Budget page › Jar money spent* and
+    *Transactions › Not counted*.
+- Known, kept as approved: the raise is on the month, not a group, so a group with its own budget can still turn red.
+- Test data: the E2E tests and a screenshot run made `e2e-budget-jar-…`, `e2e-jars-…` and `e2e-i053-shots-…` people on
+  the `dev` database; the cleanup teardown removed them after each run. Nothing else was made; the owner's data
+  untouched.
+
+**Next**
+- The owner reviews the I-053 PR; then F-039's design round (its tax reserve is paid with I-053's boxes).
+
 ## 2026-12-14 (F-038 dropped, I-053 planned)
 
 **Done**

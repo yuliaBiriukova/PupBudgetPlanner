@@ -4,6 +4,7 @@ import { listOf } from '../family/privacy';
 import { othersIn } from './jars';
 import type { Jar, JarFamily, JarHistoryLine } from './jarsApi';
 import { monthLong } from './jarTexts';
+import { monthName } from '../budget/budget';
 
 /** The others' names in words: "Andriy", "Andriy and Iryna". */
 export function useOthersNames() {
@@ -42,6 +43,18 @@ export function useFamilyHistoryText(family: JarFamily) {
               amount: formatMoney(line.accountAmount, line.accountCurrency),
             });
       case 'TakeOut':
+        // I-053: money taken out to spend says it raised the family's month's budget
+        if (line.month)
+          return line.accountName === null
+            ? t('jars.familyHistory.takeOutHiddenToBudget', {
+                who: name,
+                month: monthName(line.month),
+              })
+            : t('jars.familyHistory.takeOutToBudget', {
+                who: name,
+                account: line.accountName,
+                month: monthName(line.month),
+              });
         return line.accountName === null
           ? t('jars.familyHistory.takeOutHidden', { who: name })
           : t('jars.familyHistory.takeOut', { who: name, account: line.accountName });

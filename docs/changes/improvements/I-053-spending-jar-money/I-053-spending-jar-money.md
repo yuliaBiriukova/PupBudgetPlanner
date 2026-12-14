@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-053-spending-jar-money` |
 | Design | 🎨 3 prototype stories required (the *Take out* window's box, the expense form's box, what the Budget page shows of them) |
 | Approved | 2026-12-14 (description, and the final prototype: "Approved, build it") |
@@ -27,32 +27,32 @@ own case:
 ## Acceptance criteria
 
 *Take out* adds to the budget:
-- [ ] The jar's *Take out* window has **Add to December's budget** (the month of the take-out's day), with the budget
+- [x] The jar's *Take out* window has **Add to December's budget** (the month of the take-out's day), with the budget
       and what it becomes in brackets, as I-049's income box. It is off on every take-out, and shown only when that
       month is planned.
-- [ ] On, the month's budget is raised by the amount taken out, in the budget's currency at the NBU rate of the day
+- [x] On, the month's budget is raised by the amount taken out, in the budget's currency at the NBU rate of the day
       (I-042). That take-out then doesn't count in rule 8's "*Put in* less *Take out*", so the money isn't counted
       twice. Example: a month that put 12 000 ₴ into *New laptop* takes 32 000 ₴ out with the box on and spends
       34 000 ₴. Its left goes down by 2 000 ₴.
-- [ ] A take-out can't be changed or deleted (F-034), so the raise stays. Putting the money back counts as any
+- [x] A take-out can't be changed or deleted (F-034), so the raise stays. Putting the money back counts as any
       *Put in*, and deleting the month's plan clears the raise (as I-049).
-- [ ] A person's jar raises that person's month. A family jar (F-037) raises the family's month, if it is planned.
-- [ ] The slip's budget hint (I-049) lists each take-out added, next to the incomes added:
+- [x] A person's jar raises that person's month. A family jar (F-037) raises the family's month, if it is planned.
+- [x] The slip's budget hint (I-049) lists each take-out added, next to the incomes added:
       "Taken out of New laptop +32 000 ₴".
-- [ ] The jar's history line says so: "Taken out to Mono black, added to December's budget".
+- [x] The jar's history line says so: "Taken out to Mono black, added to December's budget".
 
 *Don't count in the budget*:
-- [ ] The expense form (quick-add and edit) has **Don't count in the budget**, off on every new expense.
-- [ ] On, the expense is left out of the Budget page: its category, its group, the month's *Spent*, the free money
+- [x] The expense form (quick-add and edit) has **Don't count in the budget**, off on every new expense.
+- [x] On, the expense is left out of the Budget page: its category, its group, the month's *Spent*, the free money
       (rule 13), the quick-add "left" line and the Transactions page's budget box. This holds for a person's month and
       the family's.
-- [ ] It still counts everywhere else: the Transactions list, reports, the account's balance (rules 2–3) and the
+- [x] It still counts everywhere else: the Transactions list, reports, the account's balance (rules 2–3) and the
       month's saved money "income minus expenses" (rule 11, as in the report).
-- [ ] The Budget page shows how much was left out of the month, in one quiet place (designed in the round), so the
+- [x] The Budget page shows how much was left out of the month, in one quiet place (designed in the round), so the
       spending isn't hidden. The Transactions row has a small mark.
 
 Both:
-- [ ] Kept simple: two boxes, no jar picked on the expense and no link between the expense and the jar.
+- [x] Kept simple: two boxes, no jar picked on the expense and no link between the expense and the jar.
 
 ## Questions (Claude's proposals; the owner approved them with the description, 2026-12-14)
 | # | Question | Proposal |
@@ -66,11 +66,14 @@ Both:
 - [x] Owner approves the description, with the answers above (2026-12-14: "Approved as written").
 - [x] References; 3 prototype stories in `frontend/src/prototypes/I-053-spending-jar-money/` (round 1, 2026-12-14).
 - [x] Final prototype; owner approves it (2026-12-14: "Approved, build it").
-- [ ] Backend: a take-out added to the budget (the month's budget with it, rule 8's sum without it); an expense's
-      "not in the budget" flag left out of the person's and the family's month; migration; ADR.
-- [ ] Frontend: the *Take out* window's box, the expense form's box, the slip's hint, the Budget page's line, the
+- [x] Backend: a take-out added to the budget (the month's budget with it, rule 8's sum without it); an expense's
+      "not in the budget" flag left out of the person's and the family's month; migration `LeaveExpenseOutOfBudget`;
+      [ADR 0043](../../../decisions/0043-jar-money-spent-in-the-budget.md).
+- [x] Frontend: the *Take out* window's box, the expense form's box, the slip's hint, the Budget page's line, the
       Transactions row's mark, the jar's history line.
-- [ ] Tests (below); docs: PRODUCT.md business rules 8 and 14 (or a new one), the glossary, ARCHITECTURE.md.
+- [x] Tests (below); docs: PRODUCT.md business rules 8 and 14 and a new rule 15, the glossary, ARCHITECTURE.md.
+- [x] Prototype stories deleted; new stories *Jars page › Take out to budget*, *Budget page › Jar money spent* and
+      *Transactions › Not counted* (phone and desktop each).
 
 ## Design
 
@@ -124,15 +127,25 @@ Chosen variant (2026-12-14): variant 1, "but do not add any text after the check
 Final prototype approved: 2026-12-14 ("Approved, build it").
 
 ## Tests
-- Unit: the month's budget with a take-out added; rule 8's sum without it (the example above); a person's and a family
-  jar; an expense not in the budget left out of category, group, month, free money and the family's month, still in
-  the report.
-- E2E (Playwright): put money into a jar, take it out with the box on, spend it, the month stays within budget; an
-  expense with *Don't count in the budget* leaves the month's *Spent* as it was and shows in the report.
-- Screens checked in Playwright screenshots (phone / desktop, light / dark): the *Take out* window, the expense form,
-  the slip's hint, the Budget page's line, the Transactions row.
+- Unit (xUnit): rule 8's sum without a take-out added to the budget (the example above: 12 000 ₴ in, 32 000 ₴ out
+  with the box on → 12 000 ₴ still the month's jar money) and with a plain take-out; only *Out* can be added to the
+  budget; only an expense can be left out (the Domain and the validator); the month's budget raised by a take-out,
+  listed with its jar's name; an expense not counted left out of *Spent* and every line but in the saved money's
+  income − expenses, for a person's month and the family's.
+- Unit (Vitest): the *Take out* window's box (off, its amounts, sent as `toBudget`) and the jar's history line; the
+  expense form's box (shown only for a planned month, hides the budget line, sent as `notCounted`, ticked when
+  changing an expense left out); the Transactions row's mark; the budget hint's "Taken out of …"; the slip's
+  "34 500 ₴ not counted" and its hint, nothing while every expense counts.
+- E2E (`budget.spec.ts`, desktop and phone): put 10 000 ₴ into a jar, take 4 000 ₴ out with the box on → the history
+  line, the budget 24 000 ₴ with "Taken out of Trip" in its hint, the month's jar money still 10 000 ₴; an expense with
+  *Don't count* → its budget line goes, the Transactions row has the mark, the month's left is as it was and the slip
+  says "3 000 ₴ not counted".
+- Screens checked in Playwright screenshots (375 / 1440 px, light / dark): the *Take out* window, the expense form,
+  the slip's hints, the Transactions row, the jar's history.
 
 ## Notes
+- Known, kept as approved: money added to the month's budget raises the month, not a group. Spent in a category whose
+  group has its own budget, it still turns that group red, though the month is within budget (found in round 1).
 - Replaces [F-038](../../features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md), dropped 2026-12-14 after its first
   design round.
 - [F-039](../../features/F-039-fop-taxes/F-039-fop-taxes.md)'s tax reserve is paid with it instead of F-038's *From jar*.

@@ -5261,7 +5261,8 @@ export interface components {
          * @description An income added to the month's budget (I-049: a gift, a bonus): whose it is, its day, its category and note, and what
          *     it adds, in the currency the month's budget is shown in (its string? MonthBudget.TotalCurrency when the total
          *     is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
-         *     account or in a private category (F-030) comes without its category and note.
+         *     account or in a private category (F-030) comes without its category and note. Money taken out of a jar to spend
+         *     (I-053) comes the same way, the take-out's id and the jar's name in Jar, without a category.
          */
         AddedIncome: {
             /** Format: uuid */
@@ -5274,6 +5275,7 @@ export interface components {
             note: null | string;
             /** Format: double */
             amount: number | string;
+            jar?: null | string;
         };
         /** @description The id of what was added. */
         AddedItem: {
@@ -5722,7 +5724,8 @@ export interface components {
         /**
          * @description One line of a jar's history, newest first: Amount in the jar's currency (negative out), and
          *     what it was on the account in its own currency. OtherJarName for a move between jars,
-         *     Month (`yyyy-MM`) for a month's saved money. PersonId is whose account it
+         *     Month (`yyyy-MM`) for a month's saved money, and for a take-out the month whose budget it was
+         *     added to (I-053). PersonId is whose account it
          *     is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
          *     OtherJarName is none for another member's jar of their own.
          */
@@ -5754,7 +5757,9 @@ export interface components {
         JarMoveKind: "PutIn" | "TakeOut" | "MovedIn" | "MovedOut" | "SavedMoney";
         /**
          * @description Money into a jar, out of it, or to another jar (ToJarId). Putting in from an account in another
-         *     currency converts at today's NBU rate.
+         *     currency converts at today's NBU rate. ToBudget: money taken out is added to this month's budget
+         *     to spend (I-053), the person's for their own jar and the family's for a family jar; kept only while that month is
+         *     planned.
          */
         JarMoveRequest: {
             action: components["schemas"]["JarMoveAction"];
@@ -5764,6 +5769,8 @@ export interface components {
             amount: number | string;
             /** Format: uuid */
             toJarId: null | string;
+            /** @default false */
+            toBudget: boolean;
         };
         /**
          * @description One person's money in a family jar on one of their accounts (F-037); AccountName is none for
@@ -5856,7 +5863,8 @@ export interface components {
          *     rate of its day; none: the month's currency and Spent. A month not planned has the budget of the
          *     month it starts from (StartFromTotal, which "Start from …" copies, I-044), in
          *     StartFromCurrency when that is kept in another currency than the month's. The total is the
-         *     budget as planned and the incomes IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it (I-049).
+         *     budget as planned and the incomes IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it (I-049). Spent leaves out the expenses
+         *     IReadOnlyList&lt;NotCountedExpense&gt; MonthBudget.NotCounted (I-053).
          */
         MonthBudget: {
             month: string;
@@ -5890,11 +5898,32 @@ export interface components {
              *     is the total less their sum. None for a month not planned.
              */
             added: components["schemas"]["AddedIncome"][];
+            /**
+             * @description The month's expenses left out of its budget (I-053), the oldest first: not in decimal MonthBudget.Spent or any line, but
+             *     in the saved money's income − expenses.
+             */
+            notCounted?: components["schemas"]["NotCountedExpense"][];
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
             type: components["schemas"]["TransactionType"];
             categoryIds: string[];
+        };
+        /**
+         * @description An expense left out of the month's budget (I-053: "Don't count in the budget"): whose it is, its day, its category and
+         *     note, and its amount in the month's currency at the NBU rate of its day, whole.
+         */
+        NotCountedExpense: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: date */
+            date: string;
+            category: null | string;
+            note: null | string;
+            /** Format: double */
+            amount: number | string;
         };
         /** @description The people an admin action is for: one from a row's menu, or everyone picked. */
         PeopleRequest: {
@@ -6166,7 +6195,7 @@ export interface components {
          *     ToAccountId and no category; ToAmount is what the To account got, needed
          *     between two currencies only (between accounts in one currency it is the amount itself). An income may raise its
          *     month's budget, the person's or the family's (AddedTo, I-049); kept only while that month is
-         *     planned.
+         *     planned. An expense may be left out of the budget (NotCounted, I-053).
          */
         SaveTransactionRequest: {
             type: components["schemas"]["TransactionType"];
@@ -6184,6 +6213,8 @@ export interface components {
             /** Format: double */
             toAmount?: null | number | string;
             addedTo?: null | components["schemas"]["AddedToBudget"];
+            /** @default false */
+            notCounted: boolean;
         };
         /**
          * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. The total's, a group's and a
@@ -6249,7 +6280,8 @@ export interface components {
          * @description One transaction as the lists show it, with its account's and category's names and the account's currency: an
          *     archived account or category is still named. A transfer (F-019) has no category; it has its To account's name and
          *     currency and what that account got instead. OwnerId is whose it is: only they change it (F-024).
-         *     AddedTo: the month's budget an income raises (I-049).
+         *     AddedTo: the month's budget an income raises (I-049); NotCounted: an expense left
+         *     out of the budget (I-053).
          */
         TransactionItem: {
             /** Format: uuid */
@@ -6276,6 +6308,8 @@ export interface components {
             /** Format: double */
             toAmount?: null | number | string;
             addedTo?: null | components["schemas"]["AddedToBudget"];
+            /** @default false */
+            notCounted: boolean;
         };
         /**
          * @description A page of the list, newest day first and, within a day, the last added first. Next is where the

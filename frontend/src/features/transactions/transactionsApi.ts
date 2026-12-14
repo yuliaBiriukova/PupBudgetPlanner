@@ -20,17 +20,21 @@ export type TransactionSuggestions = Schemas['TransactionSuggestions'];
  * A transaction as the pages use it; the API may send its amounts as text (decimals there). A transfer (F-019) has its
  * To account and what it got (`toAmount`), and no category.
  */
-export type Transaction = Omit<Schemas['TransactionItem'], 'amount' | 'toAmount'> & {
+export type Transaction = Omit<Schemas['TransactionItem'], 'amount' | 'toAmount' | 'notCounted'> & {
   amount: number;
   toAmount?: number | null;
+  /** An expense left out of the budget (I-053); the API always says, none here means it counts. */
+  notCounted?: boolean;
 };
 
 export type SaveTransactionRequest = Omit<
   Schemas['SaveTransactionRequest'],
-  'amount' | 'toAmount'
+  'amount' | 'toAmount' | 'notCounted'
 > & {
   amount: number;
   toAmount?: number | null;
+  /** I-053: an expense left out of the budget; none: it counts. */
+  notCounted?: boolean;
 };
 
 /** One day's NBU rates (F-017): hryvnias for one unit of each currency, by code; why when they are earlier. */
@@ -250,9 +254,10 @@ export function useSaveTransaction() {
       id?: string;
       body: SaveTransactionRequest;
     }): Promise<SavedTransaction> => {
+      const sent = { ...body, notCounted: body.notCounted ?? false };
       const { data, response } = id
-        ? await apiClient.PUT('/api/transactions/{id}', { params: { path: { id } }, body })
-        : await apiClient.POST('/api/transactions', { body });
+        ? await apiClient.PUT('/api/transactions/{id}', { params: { path: { id } }, body: sent })
+        : await apiClient.POST('/api/transactions', { body: sent });
       if (!response.ok || !data)
         throw new Error(`Couldn't save the transaction: ${String(response.status)}`);
       return { transaction: toTransaction(data.transaction), balances: toChanges(data.balances) };

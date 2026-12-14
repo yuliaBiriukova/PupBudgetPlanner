@@ -298,7 +298,7 @@ function PlannedMonth({
         month={data.month}
         lines={lines}
         income={data.income}
-        made={{ added: data.added, people: family?.people }}
+        made={{ added: data.added, people: family?.people, notCounted: data.notCounted }}
         ratesMissing={data.ratesMissing}
         onMonth={onMonth}
         onEditTotal={() => {

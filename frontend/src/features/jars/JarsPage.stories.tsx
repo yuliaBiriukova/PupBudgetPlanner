@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router';
 import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
+import { thisMonth } from '../budget/budget';
+import { plannedMonth } from '../budget/budgetTestData';
 import { JarsPage } from './JarsPage';
 import { familyOf } from '../family/familyViewsFakeApi';
 import { OLENA_ID } from '../family/familyTestData';
@@ -44,6 +46,8 @@ function JarsScreen({ data = 'jars' }: JarsProps) {
     '/api/rates': {
       json: { date: '2026-10-30', status: 'Current', rates: [{ currency: 'USD', rate: 41.35 }] },
     },
+    // I-053: this month planned at 50 000 ₴, so money taken out can be added to its budget
+    '/api/budget': (_, query) => ({ json: plannedMonth(query.get('month') ?? thisMonth()) }),
     'POST /api/jars': { json: JARS[0] },
     'PUT /api/jars/{id}': { json: JARS[0] },
     'POST /api/jars/{id}/moves': { json: JARS[0] },
@@ -113,6 +117,34 @@ export const PutIn: Story = {
     ).toBeInTheDocument();
   },
 };
+
+/**
+ * Take out to spend (I-053): under the amount *Add to December's budget*, off, with the budget now and with this money in
+ * brackets, "(50 000 ₴ → 62 000 ₴)"; on, it says nothing more.
+ */
+export const TakeOutToBudget: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const [car] = await within(canvasElement).findAllByTestId('jar-tile');
+    if (car) await userEvent.click(car);
+    const jar = await body.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
+    const dialog = await body.findByRole('dialog', { name: 'Take out of Car' });
+    await userEvent.click(await within(dialog).findByLabelText('Amount'));
+    const keys = within(dialog).queryByRole('group', { name: 'Amount keys' });
+    if (keys)
+      for (const key of ['1', '2', '0', '0', '0'])
+        await userEvent.click(within(keys).getByRole('button', { name: key }));
+    else await userEvent.keyboard('12000');
+    await userEvent.click(await within(dialog).findByRole('checkbox', { name: /budget/ }));
+    await expect(within(dialog).getByTestId('take-out-to-budget')).toHaveTextContent(
+      '(50 000 ₴ → 62 000 ₴)',
+    );
+  },
+};
+
+/** The same on the desktop. */
+export const TakeOutToBudgetDesktop: Story = { ...TakeOutToBudget, globals: desktop };
 
 /** New jar: name, icon, colour, currency, goal, month and note. */
 export const NewJar: Story = {

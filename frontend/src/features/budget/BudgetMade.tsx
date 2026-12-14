@@ -1,13 +1,18 @@
 import { Tooltip, VisuallyHidden } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AddedIncome, FamilyBudgetPerson } from './budgetApi';
+import type { AddedIncome, FamilyBudgetPerson, NotCountedExpense } from './budgetApi';
 import classes from './BudgetMade.module.css';
 
-/** What the month's budget is made of (I-049): the incomes added to it, and in the family's month who is who. */
+/**
+ * What the month's budget is made of (I-049): the incomes added to it and the money taken out of jars to spend (I-053),
+ * and in the family's month who is who.
+ */
 export interface BudgetMadeOf {
   added: AddedIncome[];
   people?: FamilyBudgetPerson[];
+  /** I-053: the month's expenses left out of its budget. */
+  notCounted?: NotCountedExpense[];
 }
 
 interface MadeTipProps extends BudgetMadeOf {
@@ -21,13 +26,15 @@ interface MadeTipProps extends BudgetMadeOf {
 /**
  * The budget's figure in the slip's "Left of 52 000 ₴" (I-049, the final prototype): underlined with dots, as the I-051
  * key's items, with a hint on hover (the "?" pointer), on keyboard focus and on a tap: what was planned, each income
- * added and the budget. A screen reader hears it as a sum. Without an income added the figure is plain.
+ * added, each jar's money taken out to spend ("Taken out of New laptop", I-053) and the budget. A screen reader hears it
+ * as a sum. With nothing added the figure is plain.
  */
 export function MadeTip({ added, people, budget, money, children }: MadeTipProps) {
   const { t } = useTranslation();
   if (added.length === 0) return <>{children}</>;
   const planned = budget - added.reduce((sum, income) => sum + income.amount, 0);
   const what = (income: AddedIncome) => {
+    if (income.jar) return t('budget.made.takenOut', { jar: income.jar });
     if (income.category)
       return income.note
         ? t('budget.made.income', { category: income.category, note: income.note })
@@ -42,7 +49,11 @@ export function MadeTip({ added, people, budget, money, children }: MadeTipProps
       .map((income) =>
         t('budget.made.part', {
           amount: money(income.amount),
-          what: income.category ? (income.note ?? income.category) : what(income),
+          what: income.jar
+            ? t('budget.made.takenOutPart', { jar: income.jar })
+            : income.category
+              ? (income.note ?? income.category)
+              : what(income),
         }),
       )
       .join(' + '),
@@ -76,6 +87,49 @@ export function MadeTip({ added, people, budget, money, children }: MadeTipProps
       <span className={classes.figure} tabIndex={0} data-testid="budget-made">
         <span aria-hidden="true">{children}</span>
         <VisuallyHidden>{said}</VisuallyHidden>
+      </span>
+    </Tooltip>
+  );
+}
+
+/**
+ * Beside the slip's *Spent*, as "15 000 ₴ into jars" (I-053, the final prototype): "34 000 ₴ not counted", underlined
+ * with dots, with a hint listing the expenses left out of the budget and their sum, *Still in reports*. Nothing while
+ * every expense counts.
+ */
+export function NotCountedAside({
+  notCounted,
+  money,
+}: {
+  notCounted: NotCountedExpense[];
+  money: (amount: number) => string;
+}) {
+  const { t } = useTranslation();
+  if (notCounted.length === 0) return null;
+  const sum = notCounted.reduce((all, expense) => all + expense.amount, 0);
+  return (
+    <Tooltip
+      label={
+        <dl className={classes.sum}>
+          {notCounted.map((expense) => (
+            <div key={expense.id}>
+              <dt>{expense.note ?? expense.category ?? t('budget.notCounted.expense')}</dt>
+              <dd>{money(expense.amount)}</dd>
+            </div>
+          ))}
+          <div className={classes.total}>
+            <dt>{t('budget.notCounted.total')}</dt>
+            <dd>{money(sum)}</dd>
+          </div>
+        </dl>
+      }
+      position="bottom-start"
+      withArrow
+      events={{ hover: true, focus: true, touch: true }}
+      classNames={{ tooltip: classes.tip, arrow: classes.tipArrow }}
+    >
+      <span className={classes.figure} tabIndex={0} data-testid="month-not-counted">
+        {t('budget.notCounted.aside', { amount: money(sum) })}
       </span>
     </Tooltip>
   );

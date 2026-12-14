@@ -595,6 +595,22 @@ describe('the Transactions page', () => {
   });
 });
 
+/** The planned month with Rent and Food as this page's Rent and Groceries, so the form shows their budget lines. */
+function plannedHere(month: string) {
+  const planned = plannedMonth(month);
+  const ids: Record<string, string> = { Rent: categoryId('Rent'), Food: categoryId('Groceries') };
+  return {
+    ...planned,
+    groups: planned.groups.map((group) => ({
+      ...group,
+      categories: group.categories.map((category) => ({
+        ...category,
+        id: ids[category.name] ?? category.id,
+      })),
+    })),
+  };
+}
+
 describe('adding a transaction', () => {
   it('picks the last account and the category last used with it; the amount is typed on the desktop', async () => {
     const sent = transactionsServer({
@@ -630,6 +646,7 @@ describe('adding a transaction', () => {
           categoryId: categoryId('Eating out'),
           amount: 1550,
           note: 'Lunch with Vlad',
+          notCounted: false,
         },
       },
     ]);
@@ -869,6 +886,48 @@ describe('adding a transaction', () => {
     await waitFor(() => {
       expect(sent[0]?.body).toMatchObject({ type: 'Income', amount: 1500, addedTo: null });
     });
+  });
+
+  it('leaves an expense out of the month’s budget only when asked to, its budget line gone (I-053)', async () => {
+    const sent = transactionsServer();
+    server.use(
+      http.get('/api/budget', ({ request }) =>
+        HttpResponse.json(plannedHere(new URL(request.url).searchParams.get('month') ?? '')),
+      ),
+    );
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.type(within(form).getByLabelText('Amount'), '1500');
+    await userEvent.click(within(form).getByRole('radio', { name: 'Rent' }));
+    const box = await within(form).findByRole('checkbox', {
+      name: 'Don’t count in November’s budget',
+    });
+    expect(box).not.toBeChecked();
+    expect(await within(form).findByTestId('amount-left')).toBeInTheDocument();
+    await userEvent.click(box);
+    expect(box).toBeChecked();
+    expect(within(form).queryByTestId('amount-left')).not.toBeInTheDocument();
+    await userEvent.click(within(form).getByRole('button', { name: 'Save expense' }));
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ type: 'Expense', amount: 1500, notCounted: true });
+    });
+  });
+
+  it('offers no Don’t count box for a month not planned (I-053)', async () => {
+    const sent = transactionsServer();
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.type(within(form).getByLabelText('Amount'), '1500');
+    await userEvent.click(within(form).getByRole('radio', { name: 'Rent' }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Save expense' }));
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ type: 'Expense', amount: 1500, notCounted: false });
+    });
+    expect(within(form).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('picks a day of the week strip, but none after today', async () => {
@@ -1367,6 +1426,35 @@ describe('changing a transaction', () => {
     ]);
     expect(sent[0]?.body).toMatchObject({ amount: 640, note: 'Silpo', date: today() });
   });
+
+  it('marks an expense left out of the budget, and its form opens with the box ticked (I-053)', async () => {
+    const [first, ...rest] = LATEST;
+    if (!first) throw new Error('The test data has no transactions');
+    const sent = transactionsServer({ latest: [{ ...first, notCounted: true }, ...rest] });
+    server.use(
+      http.get('/api/budget', ({ request }) =>
+        HttpResponse.json(plannedHere(new URL(request.url).searchParams.get('month') ?? '')),
+      ),
+    );
+    renderApp('/transactions');
+
+    const receipt = await screen.findByRole('region', { name: /^Today, / }, LOADED);
+    const row = within(receipt).getByRole('button', { name: /Groceries/ });
+    expect(within(row).getByRole('img', { name: 'Not counted in the budget' })).toBeInTheDocument();
+    await userEvent.click(row);
+    const form = await screen.findByRole('dialog', { name: 'Edit expense' });
+    const box = await within(form).findByRole('checkbox', {
+      name: 'Don’t count in November’s budget',
+    });
+    expect(box).toBeChecked();
+    expect(within(form).queryByTestId('amount-left')).not.toBeInTheDocument();
+    await userEvent.click(box);
+    await userEvent.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(sent[0]?.body).toMatchObject({ amount: 612, notCounted: false });
+    });
+  });
 });
 
 /** The last transfer: dollars sold into Mono black. */
@@ -1416,6 +1504,7 @@ describe('transfers', () => {
         categoryId: null,
         amount: 2000,
         note: 'Savings',
+        notCounted: false,
         toAccountId: 'privat',
         toAmount: null,
       },

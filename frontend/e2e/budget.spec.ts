@@ -810,3 +810,101 @@ test('an income added to the month’s budget raises it, says so on the slip, an
   await expect(page.getByText(`Left of ${money(20_000)}`)).toBeVisible();
   await expect(page.getByTestId('budget-made')).toHaveCount(0);
 });
+
+test('jar money spent doesn’t make the month look overspent: taken out to its budget, or left out of it (I-053)', async ({
+  page,
+  isMobile,
+}) => {
+  const ids = await plannedLastMonth(page.request, 'budget-jar');
+  expect(
+    (await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 })).status(),
+  ).toBe(204);
+  const jar = await send(page.request, 'post', '/api/jars', {
+    name: 'Trip',
+    icon: 'Car',
+    color: 'Blue',
+    currency: 'UAH',
+    goal: null,
+    by: null,
+    note: null,
+  });
+  const jarId = ((await jar.json()) as { id: string }).id;
+  expect(
+    (
+      await send(page.request, 'post', `/api/jars/${jarId}/moves`, {
+        action: 'In',
+        accountId: ids.wallet,
+        amount: 10_000,
+        toJarId: null,
+      })
+    ).ok(),
+  ).toBe(true);
+
+  // Take 4 000 out of the jar, added to the month's budget: the box off at first, the budget and what it becomes beside it
+  await page.goto('/jars');
+  await page.getByTestId('jar-tile').filter({ hasText: 'Trip' }).click();
+  const window = page.getByRole('dialog', { name: 'Trip' });
+  await window.getByRole('button', { name: 'Take out' }).click();
+  const out = page.getByRole('dialog', { name: 'Take out of Trip' });
+  await out.getByLabel('Amount', { exact: true }).fill('4000');
+  const toBudget = out.getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) });
+  await expect(toBudget).not.toBeChecked();
+  await expect(out.getByTestId('take-out-to-budget')).toContainText(
+    `(${money(20_000)} → ${money(24_000)})`,
+  );
+  await toBudget.check();
+  await out.getByRole('button', { name: `Take out ${money(4_000)}` }).click();
+  await expect(page.getByText(`${money(4_000)} taken out of Trip`)).toBeVisible();
+  await window.getByRole('button', { name: /^History/ }).click();
+  await expect(
+    window.getByText(`Taken out to Wallet, added to ${monthName}’s budget`),
+  ).toBeVisible();
+
+  // The Budget page: the budget is raised, its hint names the jar; the month's jar money is still all 10 000 put in
+  await page.goto('/budget');
+  const figure = page.getByTestId('budget-made');
+  await expect(figure).toContainText(money(24_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(10_000)} into jars`);
+  await figure.focus();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText(`Taken out of Trip+ ${money(4_000)}`);
+  await expect(tip).toContainText(`Budget${money(24_000)}`);
+  const left = (await page.getByTestId('month-left').textContent()) ?? '';
+
+  // An expense left out of the budget: its budget line goes when the box is on
+  await page.goto('/transactions');
+  const dialog = await openAddForm(page, isMobile, 'Expense');
+  await typeAmount(dialog, isMobile, '3000');
+  await dialog.getByRole('button', { name: form.allCategories }).click();
+  await page.getByLabel(form.searchCategories).fill('eating');
+  await page
+    .getByRole('dialog', { name: form.category })
+    .getByRole('button', { name: 'Eating out' })
+    .click();
+  await expect(dialog.getByRole('radio', { name: 'Eating out' })).toBeChecked();
+  const leaveOut = dialog.getByRole('checkbox', { name: `Don’t count in ${monthName}’s budget` });
+  await expect(leaveOut).not.toBeChecked();
+  await expect(dialog.getByTestId('amount-left')).toBeVisible();
+  await leaveOut.check();
+  await expect(leaveOut).toBeChecked();
+  await expect(dialog.getByTestId('amount-left')).toHaveCount(0);
+  await dialog
+    .getByRole('button', {
+      name: isMobile ? new RegExp(`^(${form.save}|${form.saveExpense})$`) : form.saveExpense,
+      exact: !isMobile,
+    })
+    .click();
+  await expect(page.getByText('Expense saved.')).toBeVisible();
+  const row = page
+    .getByRole('region', { name: /^Today, / })
+    .getByRole('button', { name: /Eating out/ });
+  await expect(row.getByRole('img', { name: 'Not counted in the budget' })).toBeVisible();
+
+  // The Budget page: what's left is as it was, and beside Spent what was left out, listed in its hint
+  await page.goto('/budget');
+  const aside = page.getByTestId('month-not-counted');
+  await expect(aside).toHaveText(`${money(3_000)} not counted`);
+  await expect(page.getByTestId('month-left')).toHaveText(left);
+  await aside.focus();
+  await expect(page.getByRole('tooltip')).toContainText(`Still in reports${money(3_000)}`);
+});
