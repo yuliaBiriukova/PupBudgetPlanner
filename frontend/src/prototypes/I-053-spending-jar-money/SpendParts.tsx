@@ -171,7 +171,7 @@ export function NotCountedBox({
   return (
     <div className={toBudget.option}>
       <Checkbox
-        className={toBudget.box}
+        className={cx(toBudget.box, final && classes.boxTight)}
         label={`Don’t count in ${monthName(planned.month)}’s budget`}
         checked={on}
         onChange={(event) => {

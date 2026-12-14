@@ -17,6 +17,7 @@ import { AmountLeft } from '../../features/budget/BudgetLines';
 import { ToBudget } from '../../features/budget/ToBudget';
 import { useBudgetsToAdd, type ToBudgetValue } from '../../features/budget/toBudgetData';
 import { useFinal, useSpend, useVariant } from './spend';
+import spendClasses from './Spend.module.css';
 import { CountSwitch, NotCountedBox, NotCountedToggle } from './SpendParts';
 import { categoriesQuery, type CategoriesOverview } from '../../features/categories/categoriesApi';
 import { AccountField } from '../../features/transactions/AccountField';
@@ -760,13 +761,16 @@ function TransactionForm({
           />
         )}
         {form.type === 'Expense' && !notCounted && (
-          <AmountLeft
-            categoryId={form.categoryId}
-            amount={evaluate(form.amount) ?? 0}
-            currency={account?.currency}
-            date={form.date}
-            adding={request.kind === 'add'}
-          />
+          // I-053 final prototype: under the box the line keeps the form's own gap, not its extra space under the amount
+          <div className={final ? spendClasses.underBox : undefined}>
+            <AmountLeft
+              categoryId={form.categoryId}
+              amount={evaluate(form.amount) ?? 0}
+              currency={account?.currency}
+              date={form.date}
+              adding={request.kind === 'add'}
+            />
+          </div>
         )}
         {form.type === 'Expense' && variant === 1 && !final && (
           <NotCountedBox

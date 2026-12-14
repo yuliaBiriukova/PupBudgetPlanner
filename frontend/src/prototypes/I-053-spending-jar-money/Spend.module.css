@@ -157,3 +157,18 @@
   color: var(--mantine-color-dimmed);
   vertical-align: -2px;
 }
+
+/* The final prototype: the budget's line under the box, at the form's own gap (its 12 px is for under the amount) */
+.underBox {
+  display: contents;
+}
+
+.underBox > [data-testid='amount-left'] {
+  padding-top: 0;
+}
+
+/* The final prototype: the expense's box takes only its line's height in the form, so the gaps above and under it are
+   the form's own; its 44 px to tap reaches 12 px into each gap, short of the fields around it */
+.boxTight.boxTight {
+  margin-block: -12px;
+}
