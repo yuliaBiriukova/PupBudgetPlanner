@@ -49,6 +49,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         // Everyone in the family, from the day they joined; their income too, by the same rules (B-033)
         var spending = new List<FamilySpending>();
         var income = new List<FamilyIncome>();
+        // I-049: the incomes added to the family's month's budget, while their owners were in the family
+        var added = new List<IncomeToBudget>();
         foreach (var member in family.Members)
         {
             var stay = new FamilyStay(Kyiv.DateOf(member.JoinedAt), null);
@@ -56,6 +58,11 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                 stay, await MemberSpendingAsync(member.UserId, month, last, links, cancellationToken)));
             income.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await IncomeAsync(member.UserId, month, last, cancellationToken)));
+            if (plan is not null)
+            {
+                added.AddRange((await AddedAsync(member.UserId, month, last, cancellationToken))
+                    .Where(row => stay.Covers(row.Date)));
+            }
         }
 
         // And those who left, until the day they left (Q-017 point 6)
@@ -75,6 +82,11 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                 stay, await DepartedSpendingAsync(departure, month, last, links, cancellationToken)));
             income.AddRange(FamilyBudgetBuilder.WhileIn(
                 stay, await IncomeAsync(departure.UserId, month, last, cancellationToken)));
+            if (plan is not null)
+            {
+                added.AddRange((await AddedAsync(departure.UserId, month, last, cancellationToken))
+                    .Where(row => stay.Covers(row.Date)));
+            }
         }
 
         // The days with money in another currency, or, when a budget is kept in another one (I-041, I-042), spent in a
@@ -86,6 +98,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                                                  foreign.Any(code => code != row.Currency)))
                      .Select(row => row.Date)
                      .Concat(income.Where(row => !row.Kept && row.Currency != context.Currency).Select(row => row.Date))
+                     .Concat(added.Where(row => row.Currency != context.Currency || foreign.Count > 0)
+                         .Select(row => row.Date))
                      .Distinct())
         {
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
@@ -117,7 +131,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             jars,
             jarRates.ByCurrency,
             intoJars,
-            income);
+            income,
+            added);
 
         // The budget Start from … copies (I-044), as the page says it
         if (startFrom is not { } from)
@@ -190,6 +205,22 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         }
 
         month = BudgetMonth.FirstDayOf(month);
+        // The incomes anyone in the family added to it are taken off (I-049), those who left too
+        var last = month.AddMonths(1).AddDays(-1);
+        var people = await dbContext.FamilyMembers.AsNoTracking()
+            .Where(member => member.FamilyId == familyId)
+            .Select(member => member.UserId)
+            .Concat(dbContext.FamilyDepartures.AsNoTracking()
+                .Where(departure => departure.FamilyId == familyId)
+                .Select(departure => departure.UserId))
+            .ToListAsync(cancellationToken);
+        await dbContext.Transactions
+            .Where(transaction => people.Contains(transaction.UserId) &&
+                                  transaction.AddedTo == AddedToBudget.Family &&
+                                  transaction.Date >= month && transaction.Date <= last)
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
+
         // Its group, category and jar lines go with it (cascade)
         var deleted = await dbContext.FamilyBudgetMonths
             .Where(plan => plan.FamilyId == familyId && plan.Month == month)
@@ -273,6 +304,30 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             .Select(row => new FamilyIncome(userId, row.Key.Date, row.Key.Currency, row.Amount, row.Key.Kept))
             .ToList();
     }
+
+    /// <summary>
+    /// A member's (or someone who left) incomes added to the family's month's budget (I-049), one by one; kept when on a
+    /// Hidden account or in a private category or group, so only their owner sees what they are.
+    /// </summary>
+    private Task<List<IncomeToBudget>> AddedAsync(
+        Guid userId, DateOnly first, DateOnly until, CancellationToken cancellationToken) =>
+        (from transaction in dbContext.Transactions.AsNoTracking()
+         where transaction.UserId == userId && transaction.AddedTo == AddedToBudget.Family &&
+               transaction.Date >= first && transaction.Date <= until
+         join category in dbContext.Categories on transaction.CategoryId equals category.Id
+         join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
+         join account in dbContext.Accounts on transaction.AccountId equals account.Id
+         orderby transaction.Date, transaction.CreatedAt
+         select new IncomeToBudget(
+             transaction.Id,
+             transaction.UserId,
+             transaction.Date,
+             account.Currency,
+             transaction.Amount,
+             category.Name,
+             transaction.Note,
+             account.FamilySees == AccountShare.Hidden || category.IsPrivate || categoryGroup.IsPrivate))
+        .ToListAsync(cancellationToken);
 
     /// <summary>The same for someone who left, by the links their categories had then.</summary>
     private async Task<List<FamilySpending>> DepartedSpendingAsync(

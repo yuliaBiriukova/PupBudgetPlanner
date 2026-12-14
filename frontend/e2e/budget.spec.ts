@@ -729,3 +729,84 @@ test('on the desktop a long list’s grab bar shows all of it or makes it shorte
   await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
   expect(await hidden(where)).toBeGreaterThan(1);
 });
+
+test('an income added to the month’s budget raises it, says so on the slip, and follows the income (I-049)', async ({
+  page,
+  isMobile,
+}) => {
+  await plannedLastMonth(page.request, 'budget-income');
+  expect(
+    (await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 })).status(),
+  ).toBe(204);
+  const save = (dialog: Locator, desktopName: string) =>
+    dialog.getByRole('button', {
+      name: isMobile ? new RegExp(`^(${form.save}|${desktopName})$`) : desktopName,
+      exact: !isMobile,
+    });
+  const toBudget = (dialog: Locator) =>
+    dialog.getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) });
+
+  // The income form: off at first, the budget and what it becomes beside it
+  await page.goto('/transactions');
+  let dialog = await openAddForm(page, isMobile, 'Income');
+  await expect(toBudget(dialog)).not.toBeChecked();
+  await expect(dialog.getByTestId('to-budget')).toContainText(`(${money(20_000)})`);
+  await typeAmount(dialog, isMobile, '1500');
+  await expect(dialog.getByTestId('to-budget')).toContainText(
+    `(${money(20_000)} → ${money(21_500)})`,
+  );
+  await toBudget(dialog).check();
+  await dialog.getByRole('radio', { name: 'Salary' }).click();
+  await save(dialog, form.saveIncome).click();
+  await expect(page.getByText('Income saved.')).toBeVisible();
+
+  // The Budget page: the slip's budget is raised, and its hint says what it is made of
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(21_500));
+  const figure = page.getByTestId('budget-made');
+  await expect(figure).toContainText(money(21_500));
+  await figure.focus();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText(`Planned${money(20_000)}`);
+  await expect(tip).toContainText(`Salary+ ${money(1_500)}`);
+  await expect(tip).toContainText(`Budget${money(21_500)}`);
+
+  // Editing the income's amount changes the raise; the box stays on
+  await page.goto('/transactions');
+  const row = page
+    .getByRole('region', { name: /^Today, / })
+    .getByRole('button', { name: /Salary/ });
+  await row.click();
+  dialog = page.getByRole('dialog', { name: 'Edit income' });
+  await expect(toBudget(dialog)).toBeChecked();
+  if (isMobile) {
+    await dialog.getByLabel(form.amount, { exact: true }).click();
+    for (let i = 0; i < 4; i++) await dialog.getByRole('button', { name: form.key.back }).click();
+  } else await dialog.getByLabel(form.amount, { exact: true }).fill('');
+  await typeAmount(dialog, isMobile, '2000');
+  await expect(dialog.getByTestId('to-budget')).toContainText(
+    `(${money(20_000)} → ${money(22_000)})`,
+  );
+  await save(dialog, form.saveChanges).click();
+  await expect(page.getByText('Changes saved. Wallet:')).toBeVisible();
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(22_000));
+  await expect(page.getByTestId('budget-made')).toContainText(money(22_000));
+
+  // Deleting it takes the raise away: the budget is plain again
+  await page.goto('/transactions');
+  await row.click();
+  await page
+    .getByRole('dialog', { name: 'Edit income' })
+    .getByRole('button', { name: form.deleteLabel.Income })
+    .click();
+  await page
+    .getByRole('dialog', { name: en.transactions.delete.title.Income })
+    .getByRole('button', { name: en.transactions.delete.confirm })
+    .click();
+  await expect(page.getByText('Deleted. Wallet:')).toBeVisible();
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(20_000));
+  await expect(page.getByText(`Left of ${money(20_000)}`)).toBeVisible();
+  await expect(page.getByTestId('budget-made')).toHaveCount(0);
+});

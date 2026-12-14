@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { EMPTY, OVERVIEW } from '../accounts/accountsTestData';
+import { thisMonth } from '../budget/budget';
+import { plannedMonth } from '../budget/budgetTestData';
 import { DEFAULT_CATEGORIES } from '../categories/categoriesTestData';
 import { useTransactionForm } from './transactionForm';
 import { TransactionFormProvider } from './TransactionFormProvider';
@@ -24,6 +26,8 @@ interface ScreenProps {
   saveFails?: boolean;
   /** The Note field's suggestions (I-017): the earlier notes, none at all, or still loading. */
   notes?: 'some' | 'none' | 'loading';
+  /** I-049: this month planned at 50 000 ₴ with mum's 2 000 ₴ added, so an income can be added to its budget. */
+  planned?: boolean;
 }
 
 /** Opens the form as the + or a row would. */
@@ -54,6 +58,7 @@ function TransactionsScreen({
   saveFails,
   rates = 'current',
   notes = 'some',
+  planned = false,
 }: ScreenProps) {
   const shown = () =>
     data === 'empty' ? [] : data === 'spread' ? spreadTransactions() : latestTransactions();
@@ -79,6 +84,9 @@ function TransactionsScreen({
         ? 'pending'
         : (_, query) => ({ json: notes === 'none' ? [] : fakeNotes(EXPENSE_NOTES, query) }),
     'POST /api/transactions': saveFails ? { status: 500 } : 'pending',
+    ...(planned && {
+      '/api/budget': (_, query) => ({ json: withGift(query.get('month') ?? thisMonth()) }),
+    }),
     '/api/rates': {
       json:
         rates === 'none'
@@ -113,6 +121,24 @@ function TransactionsScreen({
       </MockFetch>
     </MemoryRouter>
   );
+}
+
+/** I-049: the month planned at 50 000 ₴ with mum's 2 000 ₴ gift added, so its budget is 52 000 ₴. */
+function withGift(month: string) {
+  return {
+    ...plannedMonth(month),
+    total: 52_000,
+    added: [
+      {
+        id: 'gift',
+        personId: 'olena',
+        date: `${month}-01`,
+        category: 'Gifts',
+        note: 'From mom',
+        amount: 2_000,
+      },
+    ],
+  };
 }
 
 const desktop = { viewport: { value: 'desktop', isRotated: false } };
@@ -239,6 +265,50 @@ export const IncomePhone: Story = {
     ).toBeInTheDocument();
   },
 };
+
+/**
+ * An income with the month planned (I-049): under the amount *Add to December's budget*, off, with the budget now and
+ * with this income in brackets, "(52 000 ₴ → 53 500 ₴)"; on, saving it raises the month's budget.
+ */
+export const IncomeToBudgetPhone: Story = {
+  args: { form: 'add', planned: true },
+  play: async () => {
+    const income = await incomeForm();
+    // On the phone the amount is typed on the app's keys
+    await userEvent.click(await within(income).findByLabelText('Amount'));
+    const keys = await within(income).findByRole('group', { name: 'Amount keys' });
+    for (const key of ['1', '5', '0', '0'])
+      await userEvent.click(within(keys).getByRole('button', { name: key }));
+    await addToBudget(income);
+  },
+};
+
+/** The same on the desktop. */
+export const IncomeToBudgetDesktop: Story = {
+  args: { form: 'add', planned: true },
+  globals: desktop,
+  play: async () => {
+    const income = await incomeForm();
+    await userEvent.click(await within(income).findByLabelText('Amount'));
+    await userEvent.keyboard('1500');
+    await addToBudget(income);
+  },
+};
+
+/** The form switched to an income. */
+async function incomeForm() {
+  const body = within(document.body);
+  const form = await body.findByRole('dialog', { name: 'Add expense' });
+  await userEvent.click(await within(form).findByText('Income'));
+  return body.findByRole('dialog', { name: 'Add income' });
+}
+
+/** *Add to December's budget* on, with the budget now and with the 1 500 typed. */
+async function addToBudget(income: HTMLElement) {
+  await userEvent.click(await within(income).findByRole('checkbox', { name: /budget/ }));
+  await expect(await within(income).findByText('53 500 ₴')).toBeInTheDocument();
+  await expect(within(income).getByTestId('to-budget')).toHaveTextContent('(52 000 ₴ → 53 500 ₴)');
+}
 
 /** All categories with a search: a dropdown on the desktop. */
 export const AllCategoriesDesktop: Story = {

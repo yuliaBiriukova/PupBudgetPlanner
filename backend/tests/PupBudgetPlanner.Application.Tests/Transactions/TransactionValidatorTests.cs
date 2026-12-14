@@ -109,4 +109,15 @@ public sealed class TransactionValidatorTests
         Errors(Valid() with { ToAccountId = Guid.CreateVersion7(), ToAmount = 100m })
             .Should().Equal("Only a transfer goes to another account.", "Only a transfer goes to another account.");
     }
+
+    [Fact]
+    public void Only_an_income_is_added_to_the_months_budget()
+    {
+        var income = Valid() with { Type = TransactionType.Income, AddedTo = AddedToBudget.Family };
+        Validator.Validate(income).IsValid.Should().BeTrue();
+
+        Errors(Valid() with { AddedTo = AddedToBudget.Mine })
+            .Should().Equal("Only an income is added to the month's budget.");
+        Errors(income with { AddedTo = (AddedToBudget)7 }).Should().Equal("Pick whose budget it goes to.");
+    }
 }

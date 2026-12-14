@@ -8,7 +8,7 @@ import { LOADED, renderApp } from '../../test/render';
 import { server } from '../../test/server';
 import { familyOf } from '../family/familyViewsFakeApi';
 import { JARS_IN_FAMILY, OVERVIEW_IN_FAMILY } from '../jars/jarsTestData';
-import { OLENA_ID } from '../family/familyTestData';
+import { ANDRIY_ID, OLENA_ID } from '../family/familyTestData';
 import { FAMILY, whoseOf, WhoseMoneyContext } from '../family/whose';
 import { WHO_KEY } from '../family/WhoseProvider';
 import { shiftMonth, thisMonth } from './budget';
@@ -353,6 +353,56 @@ describe('the family’s plan on the Budget page (F-036)', () => {
 
     expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('18 518 ₴');
     expect(screen.queryByTestId('family-budget-band')).not.toBeInTheDocument();
+  });
+});
+
+describe('incomes added to the family’s budget (I-049)', () => {
+  beforeEach(() => {
+    localStorage.setItem(WHO_KEY, FAMILY);
+  });
+  afterEach(() => {
+    localStorage.removeItem(WHO_KEY);
+  });
+
+  it('says how the family’s budget is made, naming only whose an income kept from the family is', async () => {
+    useFamilyBudget((asked) => {
+      const family = familyMonth(asked);
+      return {
+        ...family,
+        month: {
+          ...family.month,
+          total: 63_000,
+          added: [
+            {
+              id: 'gift',
+              personId: OLENA_ID,
+              date: `${asked}-02`,
+              category: 'Gifts',
+              note: 'From mom',
+              amount: 2_000,
+            },
+            // Andriy's, on a Hidden account: the API sends it without its category and note
+            {
+              id: 'side',
+              personId: ANDRIY_ID,
+              date: `${asked}-03`,
+              category: null,
+              note: null,
+              amount: 1_000,
+            },
+          ],
+        },
+      };
+    });
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('family-budget-band', {}, LOADED)).toBeInTheDocument();
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(hint).toHaveTextContent(
+      'Planned60 000 ₴Gifts, From mom+ 2 000 ₴Andriy’s income+ 1 000 ₴Budget63 000 ₴',
+    );
   });
 });
 

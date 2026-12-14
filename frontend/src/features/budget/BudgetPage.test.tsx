@@ -473,6 +473,79 @@ describe('the Budget page', () => {
     expect(sent).toEqual([]);
   });
 
+  it('says how the month’s budget is made once an income was added to it, and changes only what was planned (I-049)', async () => {
+    // 50 000 ₴ planned, mum's 2 000 ₴ and a 1 500 ₴ bonus added
+    const sent = useBudget((asked) => ({
+      ...plannedMonth(asked),
+      total: 53_500,
+      added: [
+        {
+          id: 'gift',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: 'Gifts',
+          note: 'From mom',
+          amount: 2_000,
+        },
+        {
+          id: 'bonus',
+          personId: 'olena',
+          date: `${asked}-04`,
+          category: 'Bonus',
+          note: null,
+          amount: 1_500,
+        },
+      ],
+    }));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    expect(figure).toHaveTextContent('53 500 ₴');
+    // A screen reader hears the sum
+    expect(figure).toHaveTextContent(
+      '50 000 ₴ planned + 2 000 ₴ From mom + 1 500 ₴ Bonus = 53 500 ₴',
+    );
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(
+      within(hint)
+        .getAllByRole('term')
+        .map((term) =>
+          `${term.textContent} ${term.nextElementSibling?.textContent ?? ''}`.replace(
+            /\u00a0/g,
+            ' ',
+          ),
+        ),
+    ).toEqual([
+      'Planned 50 000 ₴',
+      'Gifts, From mom + 2 000 ₴',
+      'Bonus + 1 500 ₴',
+      'Budget 53 500 ₴',
+    ]);
+
+    // Change budget changes what was planned; the incomes stay on top of it
+    await user.click(screen.getByRole('button', { name: 'Change budget' }));
+    const dialog = await screen.findByRole('dialog', { name: /’s budget$/ });
+    const amount = within(dialog).getByRole('textbox', { name: 'Month’s budget' });
+    expect(amount).toHaveValue('50 000');
+    await user.clear(amount);
+    await user.type(amount, '48000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: '/api/budget/total', body: { month, amount: 48_000 } }]);
+    });
+  });
+
+  it('shows the month’s budget plain while no income was added to it (I-049)', async () => {
+    useBudget((asked) => plannedMonth(asked));
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toBeInTheDocument();
+    expect(screen.getByText(/^Left of 50 000 ₴$/)).toBeInTheDocument();
+    expect(screen.queryByTestId('budget-made')).not.toBeInTheDocument();
+  });
+
   it('says when the budget couldn’t be loaded', async () => {
     server.use(http.get('/api/budget', () => new HttpResponse(null, { status: 500 })));
     renderApp('/budget');

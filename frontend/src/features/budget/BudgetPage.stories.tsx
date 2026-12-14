@@ -80,6 +80,8 @@ interface BudgetProps {
    * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
    */
   family?: 'planned' | 'private' | 'notPlanned' | 'outside';
+  /** I-049: 50 000 ₴ planned, mum's 2 000 ₴ and a 1 500 ₴ bonus added: the month's budget is 53 500 ₴. */
+  incomeAdded?: boolean;
 }
 
 /** The Budget page (F-033) with a fake API. */
@@ -94,6 +96,7 @@ function BudgetScreen({
   longLists = false,
   beyondPlan = false,
   family,
+  incomeAdded = false,
 }: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
@@ -144,7 +147,9 @@ function BudgetScreen({
                                   ? monthWithLongLists(asked)
                                   : beyondPlan
                                     ? { ...monthWithLongLists(asked), total: 62_000 }
-                                    : plannedMonth(asked)
+                                    : incomeAdded
+                                      ? withIncomeAdded(plannedMonth(asked))
+                                      : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -208,6 +213,33 @@ function withFamilyJar(data: ReturnType<typeof familyMonth>): ReturnType<typeof 
 const FAMILY_LENS = whoseOf(FAMILY, familyOf('Couple')?.members ?? [], OLENA_ID, () => undefined);
 
 const desktop = { viewport: { value: 'desktop', isRotated: false } };
+
+/** I-049: mum's 2 000 ₴ and a 1 500 ₴ bonus added to the month's 50 000 ₴. */
+function withIncomeAdded(month: ReturnType<typeof plannedMonth>): ReturnType<typeof plannedMonth> {
+  return {
+    ...month,
+    total: 53_500,
+    saved: { ...month.saved, leftOfBudgets: Number(month.saved.leftOfBudgets) + 3_500 },
+    added: [
+      {
+        id: 'gift',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: 'Gifts',
+        note: 'From mom',
+        amount: 2_000,
+      },
+      {
+        id: 'bonus',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: 'Salary',
+        note: 'Bonus',
+        amount: 1_500,
+      },
+    ],
+  };
+}
 
 const meta = {
   title: 'Budget/Budget page',
@@ -288,6 +320,24 @@ export const SpentBeyondThePlanDesktop: Story = {
     ).toHaveTextContent('It all comes out of the free money.');
   },
 };
+
+/**
+ * Incomes added to the month's budget (I-049): the slip's "Left of 53 500 ₴" has its figure underlined with dots; its
+ * hint (hover, focus or a tap) says how the budget is made: *Planned* 50 000 ₴, each income added in green, *Budget*.
+ */
+export const IncomeAdded: Story = {
+  args: { incomeAdded: true },
+  play: async ({ canvasElement }) => {
+    const figure = await within(canvasElement).findByTestId('budget-made');
+    figure.focus();
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('tooltip'),
+    ).toHaveTextContent('Planned50 000 ₴');
+  },
+};
+
+/** The same on the desktop. */
+export const IncomeAddedDesktop: Story = { ...IncomeAdded, globals: desktop };
 
 /**
  * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,

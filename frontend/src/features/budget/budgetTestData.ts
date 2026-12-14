@@ -24,6 +24,7 @@ export function plannedMonth(month: string): MonthBudget {
     // I-039: the person's dollar jar at today's rate
     jarRates: { USD: 41.35 },
     lineRates: {},
+    added: [],
     groups: [
       {
         id: 'g-home',

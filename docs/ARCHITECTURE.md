@@ -129,7 +129,7 @@ erDiagram
     BANK { guid Id guid UserId string Name }
     CATEGORY_GROUP { guid Id guid UserId string Name CategoryKind Kind int SortOrder bool IsArchived bool IsPrivate }
     CATEGORY { guid Id guid GroupId string Name int SortOrder bool IsArchived bool IsPrivate }
-    TRANSACTION { guid Id guid UserId TransactionType Type date Date guid AccountId decimal Amount guid CategoryId guid ToAccountId decimal ToAmount string Note }
+    TRANSACTION { guid Id guid UserId TransactionType Type date Date guid AccountId decimal Amount guid CategoryId guid ToAccountId decimal ToAmount string Note AddedToBudget AddedTo }
     EXCHANGE_RATE { date Date string Currency decimal RateToUah RateSource Source }
     BUDGET_MONTH { guid Id guid UserId date Month decimal Total string TotalCurrency datetime CreatedAt }
     GROUP_BUDGET { guid BudgetMonthId guid GroupId decimal Amount string Currency }
@@ -213,7 +213,10 @@ erDiagram
   ([ADR 0037](decisions/0037-monthly-budget-and-web-push.md)). Every amount of a plan is kept with its currency
   (`budget_months.total_currency`, `group_budgets.currency`, `category_budgets.currency`, the family's tables the
   same; I-041, I-042): the report currency by default, never rewritten when it changes. The rules count a plan in
-  the report currency at today's NBU rate (`BudgetMonth.PlanAt(currency, …)`).
+  the report currency at today's NBU rate (`BudgetMonth.PlanAt(currency, …)`). An income may be added to its month's
+  budget (I-049): `transactions.added_to` (`Mine` / `Family`) flags it, and each read adds it to the total in the
+  total's currency at its day's NBU rate; the API lists the incomes added (`MonthBudget.added`)
+  ([ADR 0042](decisions/0042-income-added-to-the-budget.md)).
 - The reminder on the 1st (F-033): a banner in the app, and web push for the devices that turned it on
   (`push_subscriptions`). cron-job.org calls `POST /api/reminders/budget` with a secret at 09:00 Kyiv; the message is
   encrypted and signed with .NET's own crypto (RFC 8291, RFC 8292), only to the browsers' push services, once a month a

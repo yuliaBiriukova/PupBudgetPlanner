@@ -83,6 +83,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 | Family | A group of people who see each other's finances. |
 | Jar | A saving goal (a car, an apartment) that sets money aside inside real accounts; one currency, a goal and a month, both optional (F-034). |
 | Free money | What of an account is not in jars: its balance less its jar money. |
+| Added to the budget | An income that raises its month's budget by its amount, tied to it (I-049). |
 | Free (the month's) | What of the month's budget nothing has claimed yet: the budget less what's planned and what was spent beyond the plan (I-051). |
 
 ## Business rules
@@ -121,7 +122,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     *Start from* a month copies its budget, *Start empty* asks for it first. It can be changed, never removed, and a
     group's, category's or jar's budget can't plan a month without it. The slip says how much came in against it
     ("Income so far: 32 000 ₴ of 45 000 ₴"); income above it doesn't change it ("2 000 ₴ more than planned"), the
-    extra shows in saved money. The family's month the same, with what the family expects to earn together, and its
+    extra shows in saved money, unless that income is added to the budget (rule 14). The family's month the same, with what the family expects to earn together, and its
     income is its members' income while in the family, less what is on a Hidden account or in a private category (B-033).
 11. **Saved money is never money already spent** (B-032). The month's saved money "left of the budgets" is its budget
     less everything it spent, over a group's budget or outside the plan included, never below zero. The other way,
@@ -139,6 +140,15 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     inside a group with its own budget takes nothing more of the month while the group fits. Money put into jars by hand
     isn't part of it (rule 8: it comes out of what's left). A person's and the family's month alike; quick-add and the
     Transactions box keep "left".
+14. **An income can be added to the month's budget** (I-049). The income form (adding and changing) has *Add to
+    December's budget* right under the amount, with the budget and what it becomes in brackets: off on every new
+    income, never on by itself, shown only when the income's month is planned. On, the month's budget is what was
+    planned plus that income, in the budget's currency at the NBU rate of the income's day. The raise stays tied to
+    the income: changing its amount or date changes it, deleting it takes it off; deleting the month's plan clears it.
+    When the family's month is planned too, *Mine / Family* picks whose budget it goes to; the family's month counts
+    its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
+    hint lists *Planned*, each income added and the *Budget*; "Income so far" counts the income as any other. The
+    budget's editor changes what was planned.
 
 ## Default categories
 

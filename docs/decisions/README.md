@@ -46,6 +46,7 @@ decision — write a new ADR that supersedes it.
 | [0039](0039-family-categories-linked-copies.md) | Family categories as linked copies in every member's set: a shared link on groups and categories, Family while another member carries it; changes to all copies in one save; Hide for me; joining links or adds; family views merge by the link | Accepted |
 | [0040](0040-family-budget-planned-by-links.md) | Family budget: one plan per family and month, kept by category links; every member's expenses mapped to the link and converted to the owner's report currency (the total's, a group's or a category's budget may be in its own, I-041, I-042); Hidden and private left out; departures keep a leaver's expenses until they left | Accepted |
 | [0041](0041-family-jars.md) | Family jars: a jar owned by the family (`family_id`), each move its account owner's, so each one's part is what lies on their accounts; another's Hidden account unnamed; Share with family / Make it mine; the family's month plans the family's jars; leaving keeps one's part as an own jar or frees it | Accepted |
+| [0042](0042-income-added-to-the-budget.md) | An income added to the month's budget (I-049): a flag on the income (`transactions.added_to`, Mine / Family), the raise worked out on each read in the total's currency at the NBU rate of its day; only a planned month; the family's month counts its members' Family incomes, others' kept ones unnamed | Accepted |
 
 Template for new ADRs:
 
