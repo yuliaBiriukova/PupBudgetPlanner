@@ -115,7 +115,8 @@ Chosen variant (2026-12-14): variant 1, "but do not add any text after the check
 - [Final prototype](http://localhost:6006/?path=/story/prototypes-i-053-spending-jar-money--final&nav=false&panel=false&globals=viewport.value:!undefined): variant 1 with nothing said under the boxes. *Take out*
   has "Add to December's budget (97 000 ₴ → 102 000 ₴)" under the account; ticked, it adds no line (the window's own
   line about the account's balance stays, as on every take-out). The expense form has "Don't count in December's
-  budget" under the budget's line; ticked, the budget line goes away and nothing takes its place. The slip says
+  budget" under the amount, above the budget's line "In Daily living: 9 714 ₴ left" (owner, 2026-12-14); ticked, the
+  budget line goes away and nothing takes its place. The slip says
   "34 000 ₴ not counted" beside *Spent*, with a hint listing them; the budget figure's hint lists the take-outs added;
   the jar's history line and the Transactions row's mark are as in round 1.
 

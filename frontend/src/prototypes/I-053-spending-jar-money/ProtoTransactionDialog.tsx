@@ -16,7 +16,7 @@ import {
 import { AmountLeft } from '../../features/budget/BudgetLines';
 import { ToBudget } from '../../features/budget/ToBudget';
 import { useBudgetsToAdd, type ToBudgetValue } from '../../features/budget/toBudgetData';
-import { useSpend, useVariant } from './spend';
+import { useFinal, useSpend, useVariant } from './spend';
 import { CountSwitch, NotCountedBox, NotCountedToggle } from './SpendParts';
 import { categoriesQuery, type CategoriesOverview } from '../../features/categories/categoriesApi';
 import { AccountField } from '../../features/transactions/AccountField';
@@ -276,6 +276,8 @@ function TransactionForm({
   const [errors, setErrors] = useState<FormErrors>({});
   // I-053 prototype: *Don't count in the budget*, off on every new expense, as it was on the one changed
   const variant = useVariant();
+  // I-053 final prototype: the box comes above the budget's line, not under it
+  const final = useFinal();
   const spend = useSpend();
   const [notCounted, setNotCounted] = useState(
     () =>
@@ -749,6 +751,14 @@ function TransactionForm({
             if (form.keys !== 'amount') change({ keys: 'amount' });
           }}
         />
+        {form.type === 'Expense' && final && (
+          <NotCountedBox
+            date={form.date}
+            account={account?.name ?? ''}
+            on={notCounted}
+            onChange={setNotCounted}
+          />
+        )}
         {form.type === 'Expense' && !notCounted && (
           <AmountLeft
             categoryId={form.categoryId}
@@ -758,7 +768,7 @@ function TransactionForm({
             adding={request.kind === 'add'}
           />
         )}
-        {form.type === 'Expense' && variant === 1 && (
+        {form.type === 'Expense' && variant === 1 && !final && (
           <NotCountedBox
             date={form.date}
             account={account?.name ?? ''}
