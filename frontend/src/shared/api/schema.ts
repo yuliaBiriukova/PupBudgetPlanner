@@ -5262,7 +5262,8 @@ export interface components {
          *     it adds, in the currency the month's budget is shown in (its string? MonthBudget.TotalCurrency when the total
          *     is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
          *     account or in a private category (F-030) comes without its category and note. Money taken out of a jar to spend
-         *     (I-053) comes the same way, the take-out's id and the jar's name in Jar, without a category.
+         *     (I-053) comes the same way, FromJar, the take-out's id and the jar's name in Jar
+         *     (none for another member's own jar, which the family doesn't see), without a category.
          */
         AddedIncome: {
             /** Format: uuid */
@@ -5276,6 +5277,8 @@ export interface components {
             /** Format: double */
             amount: number | string;
             jar?: null | string;
+            /** @default false */
+            fromJar: boolean;
         };
         /** @description The id of what was added. */
         AddedItem: {

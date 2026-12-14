@@ -218,13 +218,15 @@ internal sealed class JarService(
         var share = JarMoney.AccountShareOf(place, amount);
         if (request.Action == JarMoveAction.Out)
         {
-            // I-053: added to this month's budget, the family's for a family jar, only while it is planned
+            // I-053: added to this month's budgets, the person's own and the family's, each only while it is planned
+            // (the owner, 2026-12-14: both at once, whichever jar it comes from)
             var thisMonth = new DateOnly(today.Year, today.Month, 1);
-            var toBudget = request.ToBudget && (jar.FamilyId is { } familyId
-                ? await dbContext.FamilyBudgetMonths.AsNoTracking()
-                    .AnyAsync(plan => plan.FamilyId == familyId && plan.Month == thisMonth, cancellationToken)
-                : await dbContext.BudgetMonths.AsNoTracking()
-                    .AnyAsync(plan => plan.UserId == userId && plan.Month == thisMonth, cancellationToken));
+            var forOwnMonth = request.ToBudget && await dbContext.BudgetMonths.AsNoTracking()
+                .AnyAsync(plan => plan.UserId == userId && plan.Month == thisMonth, cancellationToken);
+            var forFamily = request.ToBudget &&
+                            await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken) is { } familyId &&
+                            await dbContext.FamilyBudgetMonths.AsNoTracking()
+                                .AnyAsync(plan => plan.FamilyId == familyId && plan.Month == thisMonth, cancellationToken);
             dbContext.JarMoves.Add(JarMove.Of(
                 jar.Id,
                 account.Id,
@@ -233,8 +235,9 @@ internal sealed class JarService(
                 -amount,
                 -share,
                 now,
-                month: toBudget ? thisMonth : null,
-                forFamily: toBudget && jar.IsFamily));
+                month: forOwnMonth || forFamily ? thisMonth : null,
+                forFamily: forFamily,
+                forOwnMonth: forOwnMonth));
         }
         else
         {

@@ -8,7 +8,7 @@
 | Status | Done |
 | Branch | `improvement/I-053-spending-jar-money` |
 | Design | 🎨 3 prototype stories required (the *Take out* window's box, the expense form's box, what the Budget page shows of them) |
-| Approved | 2026-12-14 (description, and the final prototype: "Approved, build it") |
+| Approved | 2026-12-14 (description, and the final prototype: "Approved, build it"); the owner's review of PR #148, 2026-12-14: a take-out raises both months, the person's own and the family's ("Raise both budgets at once") |
 
 ## Goal
 
@@ -36,7 +36,11 @@ own case:
       34 000 ₴. Its left goes down by 2 000 ₴.
 - [x] A take-out can't be changed or deleted (F-034), so the raise stays. Putting the money back counts as any
       *Put in*, and deleting the month's plan clears the raise (as I-049).
-- [x] A person's jar raises that person's month. A family jar (F-037) raises the family's month, if it is planned.
+- [x] ~~A person's jar raises that person's month. A family jar (F-037) raises the family's month, if it is planned.~~
+      Changed in the owner's review (2026-12-14): one take-out raises both months, the person's own and the family's,
+      each if it is planned, whichever jar it comes from. With both planned the box says "Add to December's budgets"
+      with *Yours (2 990 ₴ → 3 890 ₴)* and *The family's (1 000 ₴ → 1 900 ₴)* on lines of their own. In the family's
+      month another member's own jar isn't named ("Taken out of Andriy's jar"), as the family doesn't see it.
 - [x] The slip's budget hint (I-049) lists each take-out added, next to the incomes added:
       "Taken out of New laptop +32 000 ₴".
 - [x] The jar's history line says so: "Taken out to Mono black, added to December's budget".
@@ -126,16 +130,28 @@ Chosen variant (2026-12-14): variant 1, "but do not add any text after the check
 
 Final prototype approved: 2026-12-14 ("Approved, build it").
 
+### The owner's review of PR #148 (2026-12-14)
+The owner asked why the box said "2 990 ₴" while the family's Budget page said "1 000 ₴": *Car service* was her own
+jar, so it raised her own month only. She asked for it to raise both, "same as excluding from the budget and income
+addition to budget", and picked *Raise both budgets at once* over a *Mine / Family* switch. Built so: the take-out raises
+each of the two months that is planned; with both planned the label reads "Add to December's budgets" and each budget
+has a line of its own, *Yours (… → …)* and *The family's (… → …)*; with one, the box is as approved. Deleting one month's
+plan takes the raise off that month only. Story: *Jars page › Take out to both budgets* (phone, desktop).
+
 ## Tests
 - Unit (xUnit): rule 8's sum without a take-out added to the budget (the example above: 12 000 ₴ in, 32 000 ₴ out
   with the box on → 12 000 ₴ still the month's jar money) and with a plain take-out; only *Out* can be added to the
   budget; only an expense can be left out (the Domain and the validator); the month's budget raised by a take-out,
   listed with its jar's name; an expense not counted left out of *Spent* and every line but in the saved money's
   income − expenses, for a person's month and the family's.
-- Unit (Vitest): the *Take out* window's box (off, its amounts, sent as `toBudget`) and the jar's history line; the
+- Unit (Vitest): the *Take out* window's box (off, its amounts, sent as `toBudget`; both budgets in a family) and the
+  jar's history line; the family's hint naming a family jar and the reader's own, and only whose another member's is; the
   expense form's box (shown only for a planned month, hides the budget line, sent as `notCounted`, ticked when
   changing an expense left out); the Transactions row's mark; the budget hint's "Taken out of …"; the slip's
   "34 500 ₴ not counted" and its hint, nothing while every expense counts.
+- E2E (`family-budget.spec.ts`, desktop and phone): with both months planned, the box names both budgets; taking out
+  of her own jar raises her month and the family's, which names the jar to her and not to Andriy; deleting her own plan
+  leaves the family's raise.
 - E2E (`budget.spec.ts`, desktop and phone): put 10 000 ₴ into a jar, take 4 000 ₴ out with the box on → the history
   line, the budget 24 000 ₴ with "Taken out of Trip" in its hint, the month's jar money still 10 000 ₴; an expense with
   *Don't count* → its budget line goes, the Transactions row has the mark, the month's left is as it was and the slip

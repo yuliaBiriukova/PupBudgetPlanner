@@ -236,6 +236,7 @@ function withIncomeAdded(month: ReturnType<typeof plannedMonth>): ReturnType<typ
         category: 'Gifts',
         note: 'From mom',
         amount: 2_000,
+        fromJar: false,
       },
       {
         id: 'bonus',
@@ -244,6 +245,7 @@ function withIncomeAdded(month: ReturnType<typeof plannedMonth>): ReturnType<typ
         category: 'Salary',
         note: 'Bonus',
         amount: 1_500,
+        fromJar: false,
       },
     ],
   };
@@ -366,6 +368,7 @@ function withJarSpent(month: ReturnType<typeof plannedMonth>): ReturnType<typeof
         note: null,
         amount: 12_000,
         jar: 'Summer in the Carpathians',
+        fromJar: true,
       },
     ],
     notCounted: [

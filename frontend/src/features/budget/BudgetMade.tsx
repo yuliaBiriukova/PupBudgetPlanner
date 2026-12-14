@@ -39,8 +39,13 @@ export function MadeTip({ added, people, budget, money, children }: MadeTipProps
       return income.note
         ? t('budget.made.income', { category: income.category, note: income.note })
         : t('budget.made.incomeNoNote', { category: income.category });
-    // Someone else's income kept from the family: whose, not what
+    // Someone else's income kept from the family, or money from their own jar, which the family doesn't see: whose,
+    // not what
     const person = people?.find((item) => item.id === income.personId);
+    if (income.fromJar)
+      return person
+        ? t('budget.made.someonesJar', { name: person.name })
+        : t('budget.made.keptJar');
     return person ? t('budget.made.someones', { name: person.name }) : t('budget.made.kept');
   };
   const said = t('budget.made.said', {

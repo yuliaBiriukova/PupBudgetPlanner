@@ -217,7 +217,8 @@ erDiagram
   budget (I-049): `transactions.added_to` (`Mine` / `Family`) flags it, and each read adds it to the total in the
   total's currency at its day's NBU rate; the API lists the incomes added (`MonthBudget.added`)
   ([ADR 0042](decisions/0042-income-added-to-the-budget.md)). Jar money spent (I-053): a *Take out* added to the
-  month's budget keeps that month in `jar_moves.month` (and `for_family` for a family jar); each read adds it to the
+  month's budget keeps that month in `jar_moves.month`, with `for_own_month` and `for_family` for the months it raises
+  (both when both are planned); each read adds it to the
   total like an income and leaves it out of the month's jar money. An expense left out of the budget has
   `transactions.not_counted` (expenses only), left out of spending but in the saved money's income − expenses; the API
   lists those expenses (`MonthBudget.notCounted`) ([ADR 0043](decisions/0043-jar-money-spent-in-the-budget.md)).

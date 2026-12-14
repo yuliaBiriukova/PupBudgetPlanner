@@ -56,10 +56,18 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// it adds, in the currency the month's budget is shown in (its <see cref="MonthBudget.TotalCurrency"/> when the total
 /// is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
 /// account or in a private category (F-030) comes without its category and note. Money taken out of a jar to spend
-/// (I-053) comes the same way, the take-out's id and the jar's name in <paramref name="Jar"/>, without a category.
+/// (I-053) comes the same way, <paramref name="FromJar"/>, the take-out's id and the jar's name in <paramref name="Jar"/>
+/// (none for another member's own jar, which the family doesn't see), without a category.
 /// </summary>
 public sealed record AddedIncome(
-    Guid Id, Guid PersonId, DateOnly Date, string? Category, string? Note, decimal Amount, string? Jar = null);
+    Guid Id,
+    Guid PersonId,
+    DateOnly Date,
+    string? Category,
+    string? Note,
+    decimal Amount,
+    string? Jar = null,
+    bool FromJar = false);
 
 /// <summary>
 /// An expense left out of the month's budget (I-053: "Don't count in the budget"): whose it is, its day, its category and

@@ -61,7 +61,8 @@ export interface SavedMoneyData {
  * An income added to the month's budget (I-049: a gift, a bonus), tied to it: its amount in the currency the budget's
  * total is in (`totalCurrency`, else the month's), at the NBU rate of its day. In the family's month someone else's
  * income kept from the family (a Hidden account, a private category) comes without its category and note. Money taken
- * out of a jar to spend (I-053) comes the same way, with the jar's name in `jar` and no category.
+ * out of a jar to spend (I-053) comes the same way, `fromJar`, with the jar's name in `jar` (none for another member's
+ * own jar, which the family doesn't see) and no category.
  */
 export interface AddedIncome {
   id: string;
@@ -71,6 +72,7 @@ export interface AddedIncome {
   note: string | null;
   amount: number;
   jar?: string | null;
+  fromJar?: boolean;
 }
 
 /**
@@ -189,6 +191,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     note: income.note,
     amount: amount(income.amount),
     jar: income.jar ?? null,
+    fromJar: income.fromJar,
   })),
   notCounted: (data.notCounted ?? []).map((expense) => ({
     id: expense.id,

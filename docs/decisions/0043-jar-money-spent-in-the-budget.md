@@ -13,13 +13,15 @@ an expense to a jar, was dropped for it.
 ## Decision
 
 **A take-out added to the budget is a jar move with a month.** `jar_moves.month` already names the month a *Put in*
-from a plan line is for. A *Take out* with `month` set is one added to that month's budget; `for_family` says it is the
-family's month (a family jar). No new column. Each read of the month adds those take-outs to its total like incomes
+from a plan line is for. A *Take out* with `month` set is one added to that month's budgets: `for_own_month` (a new
+column) says it raises the person's own month, `for_family` the family's. One take-out raises both when both are
+planned, whichever jar it comes from (the owner's review, 2026-12-14). Each read of the month adds those take-outs to its total like incomes
 added (ADR 0042), in the total's currency at the NBU rate of the day, listed in `MonthBudget.added` with the jar's name
-(`AddedIncome.jar`). They are left out of rule 8's *Put in* less *Take out* (`JarMove.AddedToBudget`), of the plan
-lines' set-aside and of the jar's "set aside this month", so the money isn't counted twice. The box is kept only when
-the month is planned (the family's for a family jar). A take-out can't be changed (F-034); deleting a month's plan sets
-its take-outs' `month` back to none.
+(`AddedIncome.jar`, `fromJar`; in the family's month another member's own jar comes unnamed, as the family doesn't see
+it). They are left out of rule 8's *Put in* less *Take out* (`JarMove.AddedToBudget`), of the plan
+lines' set-aside and of the jar's "set aside this month", so the money isn't counted twice. Each flag is kept only when
+its month is planned. A take-out can't be changed (F-034); deleting a month's plan clears that month's flag, and
+`month` goes back to none when neither is left.
 
 **An expense not counted is a flag.** `transactions.not_counted` (bool, a check constraint keeps it to expenses). The
 month's spending (the person's and the family's, every line, *Spent*, free money) leaves it out; the saved money's
@@ -29,7 +31,8 @@ private category) isn't listed, as it isn't counted either.
 
 ## Consequences
 
-- One small migration (`LeaveExpenseOutOfBudget`); the take-out needs none.
+- Two small migrations: `LeaveExpenseOutOfBudget` and `TakeOutToBothBudgets` (`for_own_month`, set on the take-outs
+  already added to a person's own month).
 - The raise is on the month, not on a group: money from a jar spent in a group with its own budget can still turn that
   group red. Kept so, as approved; a group-level raise would need the expense tied to the jar, which F-038 was.
 - Nothing ties an expense to the jar it was paid from; the two boxes may be used together for the same money (the

@@ -14,8 +14,8 @@ public sealed record BudgetSpending(DateOnly Date, string Currency, Guid Categor
 /// An income added to the month's budget (I-049) as the database has it: in its account's
 /// <paramref name="Currency"/>, with its category's name and note. <paramref name="Kept"/>: on a Hidden account or in a
 /// private category or group (F-030), so the family's month names it only to its owner. Money taken out of a jar and
-/// added to the budget (I-053) comes the same way, in the jar's currency, with the jar's name (<paramref name="Jar"/>)
-/// and no category.
+/// added to the budget (I-053) comes the same way, in the jar's currency, <paramref name="FromJar"/>, with the jar's name
+/// (<paramref name="Jar"/>; none for another member's own jar, which the family doesn't see) and no category.
 /// </summary>
 public sealed record IncomeToBudget(
     Guid Id,
@@ -26,7 +26,8 @@ public sealed record IncomeToBudget(
     string? Category,
     string? Note,
     bool Kept = false,
-    string? Jar = null);
+    string? Jar = null,
+    bool FromJar = false);
 
 /// <summary>
 /// An expense left out of the budget (I-053) as the database has it: in its account's <paramref name="Currency"/>, with
@@ -323,7 +324,7 @@ public static class BudgetBuilder
             var amount = SpentIn(
                 currency, [new BudgetSpending(income.Date, income.Currency, Guid.Empty, income.Amount)], rates, ref missing);
             lines.Add(new AddedIncome(
-                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount), income.Jar));
+                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount), income.Jar, income.FromJar));
         }
 
         return lines;

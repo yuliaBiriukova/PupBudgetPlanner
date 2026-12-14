@@ -4,6 +4,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { thisMonth } from '../budget/budget';
 import { plannedMonth } from '../budget/budgetTestData';
+import { familyMonth } from '../budget/familyBudgetTestData';
 import { JarsPage } from './JarsPage';
 import { familyOf } from '../family/familyViewsFakeApi';
 import { OLENA_ID } from '../family/familyTestData';
@@ -48,6 +49,8 @@ function JarsScreen({ data = 'jars' }: JarsProps) {
     },
     // I-053: this month planned at 50 000 ₴, so money taken out can be added to its budget
     '/api/budget': (_, query) => ({ json: plannedMonth(query.get('month') ?? thisMonth()) }),
+    // In the family, its month planned at 60 000 ₴ too: money taken out raises both (the owner's review, 2026-12-14)
+    '/api/budget/family': (_, query) => ({ json: familyMonth(query.get('month') ?? thisMonth()) }),
     'POST /api/jars': { json: JARS[0] },
     'PUT /api/jars/{id}': { json: JARS[0] },
     'POST /api/jars/{id}/moves': { json: JARS[0] },
@@ -125,7 +128,9 @@ export const PutIn: Story = {
 export const TakeOutToBudget: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const [car] = await within(canvasElement).findAllByTestId('jar-tile');
+    const car = (await within(canvasElement).findAllByTestId('jar-tile')).find((tile) =>
+      tile.textContent.startsWith('Car'),
+    );
     if (car) await userEvent.click(car);
     const jar = await body.findByRole('dialog', { name: 'Car' });
     await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
@@ -145,6 +150,18 @@ export const TakeOutToBudget: Story = {
 
 /** The same on the desktop. */
 export const TakeOutToBudgetDesktop: Story = { ...TakeOutToBudget, globals: desktop };
+
+/**
+ * In a family with both months planned (the owner's review, 2026-12-14): one box raises both, "Add to December's
+ * budgets", *Yours (50 000 ₴ → 62 000 ₴)* and *The family's (60 000 ₴ → 72 000 ₴)* on lines of their own.
+ */
+export const TakeOutToBothBudgets: Story = {
+  args: { data: 'family' },
+  play: TakeOutToBudget.play,
+};
+
+/** The same on the desktop. */
+export const TakeOutToBothBudgetsDesktop: Story = { ...TakeOutToBothBudgets, globals: desktop };
 
 /** New jar: name, icon, colour, currency, goal, month and note. */
 export const NewJar: Story = {

@@ -66,6 +66,7 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             if (plan is not null)
             {
                 added.AddRange((await AddedAsync(member.UserId, month, last, cancellationToken))
+                    .Concat(await TakenOutAsync(userId, member.UserId, family.Id, month, cancellationToken))
                     .Where(row => stay.Covers(row.Date)));
             }
         }
@@ -92,14 +93,9 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
             if (plan is not null)
             {
                 added.AddRange((await AddedAsync(departure.UserId, month, last, cancellationToken))
+                    .Concat(await TakenOutAsync(userId, departure.UserId, family.Id, month, cancellationToken))
                     .Where(row => stay.Covers(row.Date)));
             }
-        }
-
-        // I-053: the money anyone took out of the family's jars to spend, added to its budget
-        if (plan is not null)
-        {
-            added.AddRange(await TakenOutAsync(family.Id, month, cancellationToken));
         }
 
         // The days with money in another currency, or, when a budget is kept in another one (I-041, I-042), spent in a
@@ -235,11 +231,14 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                                   transaction.Date >= month && transaction.Date <= last)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
-        // And so is the money taken out of the family's jars to spend (I-053): it is plain money taken out again
-        await dbContext.JarMoves
-            .Where(move => move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForFamily &&
-                           dbContext.Jars.Any(jar => jar.Id == move.JarId && jar.FamilyId == familyId))
+        // And so is the money its people took out of jars to spend (I-053): it no longer raises the family's month, and is
+        // plain money taken out again unless it still raises its owner's own
+        var takenOut = dbContext.JarMoves.Where(move =>
+            move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForFamily &&
+            dbContext.Accounts.Any(account => account.Id == move.AccountId && people.Contains(account.UserId)));
+        await takenOut.Where(move => !move.ForOwnMonth)
             .ExecuteUpdateAsync(set => set.SetProperty(move => move.Month, (DateOnly?)null), cancellationToken);
+        await takenOut.ExecuteUpdateAsync(set => set.SetProperty(move => move.ForFamily, false), cancellationToken);
 
         // Its group, category and jar lines go with it (cascade)
         var deleted = await dbContext.FamilyBudgetMonths
@@ -350,18 +349,21 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
         .ToListAsync(cancellationToken);
 
     /// <summary>
-    /// The money anyone took out of the family's jars in <paramref name="month"/> and added to the family's budget
-    /// (I-053), in the jars' currencies, with their names: a family jar is everyone's, so it is named to all.
+    /// The money <paramref name="personId"/> took out of jars in <paramref name="month"/> and added to the family's budget
+    /// (I-053), in the jars' currencies. A family jar is everyone's and the reader's own jar theirs, so those are named;
+    /// another member's own jar isn't seen by the family (F-037), so it comes without its name, kept.
     /// </summary>
-    private Task<List<IncomeToBudget>> TakenOutAsync(Guid familyId, DateOnly month, CancellationToken cancellationToken) =>
+    private Task<List<IncomeToBudget>> TakenOutAsync(
+        Guid readerId, Guid personId, Guid familyId, DateOnly month, CancellationToken cancellationToken) =>
         (from move in dbContext.JarMoves.AsNoTracking()
          where move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForFamily
-         join jar in dbContext.Jars on move.JarId equals jar.Id
-         where jar.FamilyId == familyId
          join account in dbContext.Accounts on move.AccountId equals account.Id
+         where account.UserId == personId
+         join jar in dbContext.Jars on move.JarId equals jar.Id
          orderby move.Date, move.CreatedAt
+         let named = jar.FamilyId == familyId || personId == readerId
          select new IncomeToBudget(
-             move.Id, account.UserId, move.Date, jar.Currency, -move.Amount, null, null, false, jar.Name))
+             move.Id, personId, move.Date, jar.Currency, -move.Amount, null, null, !named, named ? jar.Name : null, true))
         .ToListAsync(cancellationToken);
 
     /// <summary>

@@ -1034,6 +1034,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("for_family");
 
+                    b.Property<bool>("ForOwnMonth")
+                        .HasColumnType("boolean")
+                        .HasColumnName("for_own_month");
+
                     b.Property<Guid>("JarId")
                         .HasColumnType("uuid")
                         .HasColumnName("jar_id");

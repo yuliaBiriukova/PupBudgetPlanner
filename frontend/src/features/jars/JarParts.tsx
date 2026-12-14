@@ -669,7 +669,6 @@ export function MoveDialog({
             amount={amount ?? 0}
             currency={jar.currency}
             date={today()}
-            family={jar.family !== null}
             on={toBudget}
             onChange={setToBudget}
           />

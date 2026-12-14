@@ -6,6 +6,7 @@ import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { plannedMonth } from '../budget/budgetTestData';
+import { familyMonth } from '../budget/familyBudgetTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
 import {
   JARS,
@@ -280,6 +281,40 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     ]);
     expect(tiles[0]).toHaveTextContent('With Andriy');
     expect(tiles[2]).not.toHaveTextContent('With');
+  });
+
+  it('takes money out to spend into both budgets, the person’s own and the family’s, when both are planned (I-053)', async () => {
+    const sent = familyJarsServer();
+    const month = (request: Request) => new URL(request.url).searchParams.get('month') ?? '';
+    server.use(
+      http.get('/api/budget', ({ request }) => HttpResponse.json(plannedMonth(month(request)))),
+      http.get('/api/budget/family', ({ request }) =>
+        HttpResponse.json(familyMonth(month(request))),
+      ),
+    );
+    renderApp('/jars');
+
+    // Car is Olena's own jar: it raises the family's month too (the owner's review, 2026-12-14)
+    await userEvent.click(await tileOf('Car'));
+    const jar = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Car' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
+    const box = await within(dialog).findByRole('checkbox', { name: /^Add to \w+’s budgets/ });
+    expect(within(dialog).getByTestId('take-out-to-mine')).toHaveTextContent(
+      'Yours (50 000 ₴ → 55 000 ₴)',
+    );
+    expect(within(dialog).getByTestId('take-out-to-family')).toHaveTextContent(
+      'The family’s (60 000 ₴ → 65 000 ₴)',
+    );
+    await userEvent.click(box);
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Take out 5.000/ }));
+
+    await waitFor(() => {
+      expect(sent).toMatchObject([
+        { url: '/api/jars/car/moves', body: { action: 'Out', amount: 5_000, toBudget: true } },
+      ]);
+    });
   });
 
   it('opens a family jar: saved together, each one’s part, where it lies and who did what', async () => {

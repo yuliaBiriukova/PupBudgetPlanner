@@ -1,4 +1,4 @@
-using PupBudgetPlanner.Application.Budgets;
+﻿using PupBudgetPlanner.Application.Budgets;
 using PupBudgetPlanner.Domain.Budgets;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.Jars;
@@ -480,15 +480,17 @@ public sealed class BudgetBuilderTests
         // I-053: 12 000 ₴ out of Summer in the Carpathians and $100 out of a dollar jar at 41.5 ₴, both to spend
         IncomeToBudget[] added =
         [
-            new(Guid.CreateVersion7(), Person, November2, "USD", 100, null, null, Jar: "Dollar cushion"),
-            new(Guid.CreateVersion7(), Person, November, "UAH", 12_000, null, null, Jar: "Summer in the Carpathians"),
+            new(Guid.CreateVersion7(), Person, November2, "USD", 100, null, null, Jar: "Dollar cushion", FromJar: true),
+            new(Guid.CreateVersion7(), Person, November, "UAH", 12_000, null, null, Jar: "Summer in the Carpathians", FromJar: true),
+            // In the family's month, another member's own jar comes unnamed (I-053, the owner's review: both budgets)
+            new(Guid.CreateVersion7(), Person, November2, "UAH", 500, null, null, Kept: true, FromJar: true),
         ];
 
         var budget = BudgetBuilder.Build(November, "UAH", Groups, Planned(), null, [], [], Rates, [], 0, added: added);
 
-        budget.Total.Should().Be(30_000 + 12_000 + 4_150);
-        budget.Added.Select(line => (line.Jar, line.Category, line.Amount)).Should().Equal(
-            ("Summer in the Carpathians", (string?)null, 12_000m), ("Dollar cushion", (string?)null, 4_150m));
+        budget.Total.Should().Be(30_000 + 12_000 + 4_150 + 500);
+        budget.Added.Select(line => (line.Jar, line.FromJar, line.Amount)).Should().Equal(
+            ("Summer in the Carpathians", true, 12_000m), ("Dollar cushion", true, 4_150m), ((string?)null, true, 500m));
     }
 
     [Fact]

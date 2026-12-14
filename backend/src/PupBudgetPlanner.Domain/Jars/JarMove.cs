@@ -7,8 +7,8 @@ public enum JarMoveKind
     PutIn,
 
     /// <summary>
-    /// Given back to the account, free again; with <see cref="JarMove.Month"/>, added to that month's budget to spend
-    /// (I-053).
+    /// Given back to the account, free again; with <see cref="JarMove.Month"/>, added to that month's budgets to spend
+    /// (I-053): the person's own (<see cref="JarMove.ForOwnMonth"/>) and the family's (<see cref="JarMove.ForFamily"/>).
     /// </summary>
     TakeOut,
 
@@ -50,7 +50,7 @@ public sealed class JarMove
 
     /// <summary>
     /// The month whose saved money it was (its first day), for <see cref="JarMoveKind.SavedMoney"/>. For
-    /// <see cref="JarMoveKind.TakeOut"/>, the month whose budget the money was added to (I-053), the take-out's own; none
+    /// <see cref="JarMoveKind.TakeOut"/>, the month whose budgets the money was added to (I-053), the take-out's own; none
     /// for a take-out that only frees the money. A take-out added to the budget isn't in the month's jar money
     /// (<see cref="JarMoney.PutInDuring"/>), so the money isn't counted twice.
     /// </summary>
@@ -58,10 +58,16 @@ public sealed class JarMove
 
     /// <summary>
     /// For <see cref="JarMoveKind.SavedMoney"/>: the family's month's saved money, from its Budget page (I-043), rather
-    /// than the account owner's own month's. For a <see cref="JarMoveKind.TakeOut"/> added to the budget (I-053): the
-    /// family's month's budget, as a family jar's is.
+    /// than the account owner's own month's. For a <see cref="JarMoveKind.TakeOut"/> added to the budget (I-053): it raises
+    /// the family's month's budget, whichever jar it came from.
     /// </summary>
     public bool ForFamily { get; init; }
+
+    /// <summary>
+    /// For a <see cref="JarMoveKind.TakeOut"/> added to the budget (I-053): it raises the account owner's own month's budget.
+    /// One take-out raises both months when both are planned (the owner, 2026-12-14).
+    /// </summary>
+    public bool ForOwnMonth { get; init; }
 
     /// <summary>A take-out added to its month's budget (I-053).</summary>
     public bool AddedToBudget => Kind == JarMoveKind.TakeOut && Month is not null;
@@ -78,7 +84,8 @@ public sealed class JarMove
         DateTimeOffset now,
         Guid? otherJarId = null,
         DateOnly? month = null,
-        bool forFamily = false) =>
+        bool forFamily = false,
+        bool forOwnMonth = false) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -91,6 +98,7 @@ public sealed class JarMove
             OtherJarId = otherJarId,
             Month = month,
             ForFamily = forFamily,
+            ForOwnMonth = forOwnMonth,
             CreatedAt = now,
         };
 }

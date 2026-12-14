@@ -1196,6 +1196,8 @@
       "kept": "Income",
       "takenOut": "Taken out of {{jar}}",
       "takenOutPart": "taken out of {{jar}}",
+      "someonesJar": "Taken out of {{name}}’s jar",
+      "keptJar": "Taken out of a jar",
       "said": "{{planned}} planned + {{parts}} = {{budget}}",
       "part": "{{amount}} {{what}}"
     },
@@ -1208,6 +1210,9 @@
     },
     "toBudget": {
       "label": "Add to {{month}}’s budget",
+      "labelBoth": "Add to {{month}}’s budgets",
+      "yours": "Yours",
+      "theFamilys": "The family’s",
       "amounts": "(<num>{{was}}</num> → <after>{{after}}</after>)",
       "amountsNow": "(<num>{{was}}</num>)",
       "rate": "≈ {{amount}} at the NBU rate of {{day}}",

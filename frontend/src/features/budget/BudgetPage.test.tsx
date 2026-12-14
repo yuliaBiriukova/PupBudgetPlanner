@@ -486,6 +486,7 @@ describe('the Budget page', () => {
           category: 'Gifts',
           note: 'From mom',
           amount: 2_000,
+          fromJar: false,
         },
         {
           id: 'bonus',
@@ -494,6 +495,7 @@ describe('the Budget page', () => {
           category: 'Bonus',
           note: null,
           amount: 1_500,
+          fromJar: false,
         },
       ],
     }));
@@ -560,6 +562,7 @@ describe('the Budget page', () => {
           note: null,
           amount: 12_000,
           jar: 'Summer in the Carpathians',
+          fromJar: true,
         },
       ],
     }));

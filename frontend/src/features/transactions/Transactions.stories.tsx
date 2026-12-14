@@ -136,6 +136,7 @@ function withGift(month: string) {
         category: 'Gifts',
         note: 'From mom',
         amount: 2_000,
+        fromJar: false,
       },
     ],
   };

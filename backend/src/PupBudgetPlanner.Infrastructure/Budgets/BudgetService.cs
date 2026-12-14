@@ -129,18 +129,18 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
         .ToListAsync(cancellationToken);
 
     /// <summary>
-    /// The money taken out of the person's own jars in <paramref name="month"/> and added to its budget (I-053), in the
-    /// jars' currencies, with their names.
+    /// The money the person took out of their jars (their own or the family's) in <paramref name="month"/> and added to
+    /// its budget (I-053), in the jars' currencies, with their names.
     /// </summary>
     private Task<List<IncomeToBudget>> TakenOutAsync(Guid userId, DateOnly month, CancellationToken cancellationToken) =>
         (from move in dbContext.JarMoves.AsNoTracking()
-         where move.Kind == JarMoveKind.TakeOut && move.Month == month && !move.ForFamily
+         where move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForOwnMonth
          join account in dbContext.Accounts on move.AccountId equals account.Id
          where account.UserId == userId
          join jar in dbContext.Jars on move.JarId equals jar.Id
          orderby move.Date, move.CreatedAt
          select new IncomeToBudget(
-             move.Id, account.UserId, move.Date, jar.Currency, -move.Amount, null, null, false, jar.Name))
+             move.Id, account.UserId, move.Date, jar.Currency, -move.Amount, null, null, false, jar.Name, true))
         .ToListAsync(cancellationToken);
 
     /// <summary>The person's expenses of the month left out of the budget (I-053), with their accounts' currencies.</summary>
@@ -352,11 +352,14 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
                                   transaction.Date >= month && transaction.Date <= last)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
-        // And so is the money taken out of the person's jars to spend (I-053): it is plain money taken out again
-        await dbContext.JarMoves
-            .Where(move => move.Kind == JarMoveKind.TakeOut && move.Month == month && !move.ForFamily &&
-                           dbContext.Accounts.Any(account => account.Id == move.AccountId && account.UserId == userId))
+        // And so is the money taken out of the person's jars to spend (I-053): it no longer raises this month, and is plain
+        // money taken out again unless it still raises the family's
+        var takenOut = dbContext.JarMoves.Where(move =>
+            move.Kind == JarMoveKind.TakeOut && move.Month == month && move.ForOwnMonth &&
+            dbContext.Accounts.Any(account => account.Id == move.AccountId && account.UserId == userId));
+        await takenOut.Where(move => !move.ForFamily)
             .ExecuteUpdateAsync(set => set.SetProperty(move => move.Month, (DateOnly?)null), cancellationToken);
+        await takenOut.ExecuteUpdateAsync(set => set.SetProperty(move => move.ForOwnMonth, false), cancellationToken);
 
         // Its group, category and jar budgets go with it (cascade)
         var deleted = await dbContext.BudgetMonths

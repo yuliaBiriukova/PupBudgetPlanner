@@ -155,8 +155,10 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     - The jar's *Take out* window has *Add to December's budget* (the take-out's month), with the budget and what it
       becomes in brackets: off every time, shown only when that month is planned. On, the month's budget is raised by
       the amount, in the budget's currency at the NBU rate of the day, and the take-out isn't in rule 8's *Put in* less
-      *Take out*, so the money isn't counted twice. A person's jar raises their month, a family jar the family's. A
-      take-out can't be changed; deleting the month's plan clears the raise. The budget's hint lists it ("Taken out of
+      *Take out*, so the money isn't counted twice. It raises both months, the person's own and the family's, each if it
+      is planned, whichever jar it comes from (the owner, 2026-12-14); with both planned the box says "Add to December's
+      budgets" with *Yours* and *The family's* amounts. In the family's month another member's own jar isn't named. A
+      take-out can't be changed; deleting a month's plan clears that month's raise only. The budget's hint lists it ("Taken out of
       New laptop + 32 000 ₴") and the jar's history says "…, added to December's budget".
     - The expense form (adding and changing) has *Don't count in December's budget* under the amount: off on every new
       expense, shown only when its month is planned. On, the expense is left out of the month's budget: its category,
