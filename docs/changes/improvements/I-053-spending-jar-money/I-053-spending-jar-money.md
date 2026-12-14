@@ -64,8 +64,8 @@ Both:
 
 ## Tasks
 - [x] Owner approves the description, with the answers above (2026-12-14: "Approved as written").
-- [ ] References; 3 prototype stories in `frontend/src/prototypes/I-053-spending-jar-money/`; final prototype;
-      owner approves it.
+- [x] References; 3 prototype stories in `frontend/src/prototypes/I-053-spending-jar-money/` (round 1, 2026-12-14).
+- [ ] Final prototype; owner approves it.
 - [ ] Backend: a take-out added to the budget (the month's budget with it, rule 8's sum without it); an expense's
       "not in the budget" flag left out of the person's and the family's month; migration; ADR.
 - [ ] Frontend: the *Take out* window's box, the expense form's box, the slip's hint, the Budget page's line, the
@@ -73,9 +73,43 @@ Both:
 - [ ] Tests (below); docs: PRODUCT.md business rules 8 and 14 (or a new one), the glossary, ARCHITECTURE.md.
 
 ## Design
-References (Mobbin, other apps, the internet): link — what we take from it.
-Prototype stories: *Prototypes / I-053 Spending jar money* in Storybook (`frontend/src/prototypes/I-053-spending-jar-money/`).
-Chosen variant: — · Final prototype approved: — (what it shows, in words)
+
+### References (2026-12-14)
+| Reference | What we take |
+|---|---|
+| [KOHO, withdraw from a goal](https://mobbin.com/screens/64c01b2b-f97a-4573-8c14-9b5ae8ad2394) | One sentence under the title says what taking money out does: each variant's line under the choice |
+| [YNAB, move money](https://mobbin.com/screens/4b36c835-5285-4ae7-a4d6-d4ebb24d8eb5) | Money moved from one place to another with "+30" on the receiving side: the budget's "(97 000 ₴ → 102 000 ₴)" |
+| [Buddy, new transaction](https://mobbin.com/screens/6890ea73-c6bc-48d8-8a5f-4084405b01f9) | "Exclude from budget" as one quiet row of the form: variant 1's check box |
+| [Quicken, add transaction](https://mobbin.com/screens/87ea8f82-12fc-41bb-b826-5d10f6351ad0) | "Exclude from: Spending plan, affects Spending plan calculations": the box says what still counts |
+| [Rocket Money, transaction](https://mobbin.com/screens/59d7913e-6915-4e8c-b956-baed514aa02a) | "Ignore: From budgets" as a choice with its value at the form's end: variant 2's pill switch |
+| [Revolut, exclude from analytics](https://mobbin.com/screens/c3448a23-4e97-49b2-83bd-05eed8dd6d02) | "$4.78 excluded from analytics" said under the figure: variant 1's "34 000 ₴ not counted" beside *Spent* |
+
+### Round 1 (2026-12-14)
+Prototype stories in *Prototypes / I-053 Spending jar money* (`frontend/src/prototypes/I-053-spending-jar-money/`), the
+real app as Olena with a fake API: her December (85 000 ₴, four jars). On the 3rd she took the 12 000 ₴ of *Summer in
+the Carpathians* out with the budget raised (97 000 ₴) and paid a hotel in Yaremche, 8 000 ₴ in Vacation; the same day
+she took the 32 000 ₴ of *New laptop* out and bought a MacBook Air, 34 000 ₴, not counted. In all three: the slip's
+budget figure is dotted with a hint ("Planned 85 000 ₴, Taken out of Summer in the Carpathians + 12 000 ₴, Budget
+97 000 ₴"); the jar's history says "Taken out to Privat card, added to December's budget"; a Transactions row not
+counted has a small crossed-out calculator after its category; the expense form's budget line goes away while the
+expense isn't counted.
+
+- [Variant 1: Two check boxes](http://localhost:6006/?path=/story/prototypes-i-053-spending-jar-money--variant-1&nav=false&panel=false&globals=viewport.value:!undefined): *Take out* has "Add to December's budget (97 000 ₴ → 102 000 ₴)" under the account,
+  as I-049's income box; the expense form has "Don't count in December's budget" under the budget's line, then "Still
+  in reports and in Mono black's balance." The slip says "34 000 ₴ not counted" beside *Spent*, with a hint listing them.
+- [Variant 2: A choice to make](http://localhost:6006/?path=/story/prototypes-i-053-spending-jar-money--variant-2&nav=false&panel=false&globals=viewport.value:!undefined): the app's pill switch. *Take out* asks "The money becomes: Free money /
+  December's budget" and says what each does; the expense form ends with "In December's budget: Counted / Not
+  counted". *Spent outside the plan* ends with *Not counted in the budget*, each expense opening its form.
+- [Variant 3: Where it is needed](http://localhost:6006/?path=/story/prototypes-i-053-spending-jar-money--variant-3&nav=false&panel=false&globals=viewport.value:!undefined): the jar's window has a kind of its own, *To spend*, beside *Take out*: "Adds to
+  December's budget (97 000 ₴ → 102 000 ₴), to spend this month." The expense's budget line has a quiet *Don't count
+  it*; then the line reads "Not counted in December's budget" with *Count it*. The slip has a line under the income,
+  "34 000 ₴ not counted in the budget: MacBook Air".
+
+Found while checking: money added to the month's budget raises the month, not a group. Spent in a category whose group
+has its own budget (Vacation, in Entertainment's 2 000 ₴), it still turns that group red ("Entertainment 6 696 ₴
+over"), though the month is within budget.
+
+Chosen variant: — · Final prototype approved: —
 
 ## Tests
 - Unit: the month's budget with a take-out added; rule 8's sum without it (the example above); a person's and a family
