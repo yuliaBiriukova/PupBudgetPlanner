@@ -8,7 +8,7 @@ import tx from '../../features/transactions/TransactionsPage.module.css';
 import { useBudgetsToAdd } from '../../features/budget/toBudgetData';
 import { useTransactionForm } from '../../features/transactions/transactionForm';
 import { cx } from '../../shared/ui/cx';
-import { expenseName, notCountedIn, sumOf, useSpend, type SavedExpense } from './spend';
+import { expenseName, notCountedIn, sumOf, useFinal, useSpend, type SavedExpense } from './spend';
 import classes from './Spend.module.css';
 
 const MINE = { on: true, whose: 'Mine' as const };
@@ -59,6 +59,7 @@ export function TakeOutBox({
   onChange: (on: boolean) => void;
 }) {
   const planned = usePlannedMonth(date);
+  const final = useFinal();
   if (!planned) return null;
   return (
     <div className={toBudget.option}>
@@ -75,7 +76,9 @@ export function TakeOutBox({
           onChange(event.currentTarget.checked);
         }}
       />
-      {on && <p className={toBudget.rate}>To spend this month, as the rest of its budget.</p>}
+      {on && !final && (
+        <p className={toBudget.rate}>To spend this month, as the rest of its budget.</p>
+      )}
     </div>
   );
 }
@@ -163,6 +166,7 @@ export function NotCountedBox({
   onChange: (on: boolean) => void;
 }) {
   const planned = usePlannedMonth(date);
+  const final = useFinal();
   if (!planned) return null;
   return (
     <div className={toBudget.option}>
@@ -174,7 +178,7 @@ export function NotCountedBox({
           onChange(event.currentTarget.checked);
         }}
       />
-      {on && <StillCounts account={account} />}
+      {on && !final && <StillCounts account={account} />}
     </div>
   );
 }

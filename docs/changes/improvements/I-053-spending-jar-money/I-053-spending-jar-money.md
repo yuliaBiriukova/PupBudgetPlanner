@@ -109,7 +109,17 @@ Found while checking: money added to the month's budget raises the month, not a 
 has its own budget (Vacation, in Entertainment's 2 000 ₴), it still turns that group red ("Entertainment 6 696 ₴
 over"), though the month is within budget.
 
-Chosen variant: — · Final prototype approved: —
+Chosen variant (2026-12-14): variant 1, "but do not add any text after the checkbox is ticked in all places".
+
+### Final prototype (2026-12-14)
+- [Final prototype](http://localhost:6006/?path=/story/prototypes-i-053-spending-jar-money--final&nav=false&panel=false&globals=viewport.value:!undefined): variant 1 with nothing said under the boxes. *Take out*
+  has "Add to December's budget (97 000 ₴ → 102 000 ₴)" under the account; ticked, it adds no line (the window's own
+  line about the account's balance stays, as on every take-out). The expense form has "Don't count in December's
+  budget" under the budget's line; ticked, the budget line goes away and nothing takes its place. The slip says
+  "34 000 ₴ not counted" beside *Spent*, with a hint listing them; the budget figure's hint lists the take-outs added;
+  the jar's history line and the Transactions row's mark are as in round 1.
+
+Final prototype approved: —
 
 ## Tests
 - Unit: the month's budget with a take-out added; rule 8's sum without it (the example above); a person's and a family

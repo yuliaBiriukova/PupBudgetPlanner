@@ -2,12 +2,19 @@ import { createContext, useContext } from 'react';
 import { DEFAULT_CATEGORIES } from '../../features/categories/categoriesTestData';
 import type { Transaction } from '../../features/transactions/transactionsApi';
 
-/** I-053 prototype: which direction the story shows. */
-export type Variant = 1 | 2 | 3;
+/** I-053 prototype: which direction the story shows; the final prototype is variant 1 without the boxes' notes. */
+export type Variant = 1 | 2 | 3 | 'final';
 
 export const VariantContext = createContext<Variant>(1);
 
-export const useVariant = () => useContext(VariantContext);
+/** The direction whose parts the story shows: the final prototype is built from variant 1's. */
+export const useVariant = () => {
+  const variant = useContext(VariantContext);
+  return variant === 'final' ? 1 : variant;
+};
+
+/** The final prototype: the two boxes add no text when ticked. */
+export const useFinal = () => useContext(VariantContext) === 'final';
 
 /** Money taken out of a jar in the prototype; `toBudget`: added to its month's budget. */
 export interface TakenOut {

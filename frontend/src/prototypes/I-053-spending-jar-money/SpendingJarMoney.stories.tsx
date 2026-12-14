@@ -446,3 +446,11 @@ export const Variant2: Story = { name: 'Variant 2: A choice to make', args: { va
  * budget: MacBook Air".
  */
 export const Variant3: Story = { name: 'Variant 3: Where it is needed', args: { variant: 3 } };
+
+/**
+ * Variant 1, chosen 2026-12-14, with the boxes saying nothing more when ticked: *Take out*'s "Add to December's
+ * budget (97 000 ₴ → 102 000 ₴)" and the expense form's "Don't count in December's budget" are the box and its label
+ * only. The slip's "34 000 ₴ not counted" beside *Spent*, the budget's hint, the jar's history line and the
+ * Transactions row's mark stay as in variant 1.
+ */
+export const Final: Story = { name: 'Final prototype', args: { variant: 'final' } };
