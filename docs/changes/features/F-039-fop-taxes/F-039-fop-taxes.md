@@ -8,7 +8,7 @@
 | Status | Todo |
 | Branch | `feature/F-039-fop-taxes` |
 | Design | 🎨 3 prototype stories required (tax settings, the month's tax on the Budget page, paying from the reserve, the hint when adding income) |
-| Approved | — (Q-020 answered 2026-12-12; the final prototype comes first) |
+| Approved | — (description approved 2026-12-14; the final prototype comes first, after I-053) |
 
 ## Goal
 
@@ -58,7 +58,9 @@ To check once more against the law (ДПС) before building.
    amount*.
 5. **How a tax is paid: the person chooses**, per tax:
    - **Once a quarter (tax reserve):** each month's tax is set aside in a *Taxes* jar; the payment is paid from it
-     (F-038's *From jar*), so the paying month doesn't go over. The owner's family pays this way, ЄСВ included.
+     (with I-053: taken out with *Add to … budget*, or the expense marked *Don't count in the budget*; which one is
+     settled in F-039's design round), so the paying month doesn't go over. The owner's family pays this way, ЄСВ
+     included.
    - **Every month:** the tax is the month's Taxes budget, and paying it is an expense against it.
    Switching takes effect **from the next month** (owner, 2026-12-12, answer 9 settled); what's already in the *Taxes*
    jar stays there until it's paid.
@@ -91,11 +93,11 @@ To check once more against the law (ДПС) before building.
 - [ ] The line can be changed by hand for the month, with *Back to the worked-out amount*.
 - [ ] It comes out of what's left of the month (as jar money, I-043) and counts as planned in the free money (I-051).
 - [ ] **Quarterly:** the month's tax goes into one *Taxes* jar (marked "Tax reserve", filled only by the app, money can
-      be taken out by hand). The payment is one or more expenses in the tax category paid from it (F-038's *From jar*);
-      it closes the quarter before its date (paid in January → October – December), changeable in the form. Every
-      payment from the reserve on that day draws from the quarter's money; at the day's end what's left of the quarter's
-      money is released as free money in that month. A payment bigger than the reserve takes all of it and the rest
-      counts against the paying month.
+      be taken out by hand). The payment is one or more expenses in the tax category paid from it (I-053's boxes; F-038
+      was dropped); it closes the quarter before its date (paid in January → October – December), changeable in the
+      form. Every payment from the reserve on that day draws from the quarter's money; at the day's end what's left of
+      the quarter's money is released as free money in that month. A payment bigger than the reserve takes all of it
+      and the rest counts against the paying month.
 - [ ] **Monthly:** the tax is the tax category's budget for the month; paying it is an expense against it.
 - [ ] Switching between the two takes effect from the next month; the reserve keeps what it holds until it's paid.
 - [ ] **Family:** a member's tax is planned in their month and in the family's; the family's Taxes line adds up the
@@ -113,7 +115,8 @@ To check once more against the law (ДПС) before building.
 
 ## Tasks
 - [x] Owner answers Q-020; acceptance criteria written (2026-12-12).
-- [ ] Owner approves the description.
+- [x] Owner approves the description (2026-12-14: "Approved as written"; built after F-038, owner's choice the same
+      day; F-038 was then dropped for I-053, so the tax reserve's payment needs approving again).
 - [ ] References; 3 prototype stories in `frontend/src/prototypes/F-039-fop-taxes/`; final prototype; approval.
 - [ ] Backend: the Taxed marks on accounts and categories, the taxes settings with the Ukrainian preset and its yearly
       ЄСВ, the month's tax in a person's and the family's month, the reserve jar and its closing payment; migrations.
@@ -122,5 +125,6 @@ To check once more against the law (ДПС) before building.
 
 ## Notes
 - Owner's request of 2026-12-12 (point 4), planned on `plan/budget-layout-jars-taxes`.
-- The tax reserve depends on [F-038](../F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) (pay an expense from a jar), and
+- The tax reserve depends on [I-053](../../improvements/I-053-spending-jar-money/I-053-spending-jar-money.md) (spending jar
+  money without overspending the month; it replaced the dropped [F-038](../F-038-pay-from-a-jar/F-038-pay-from-a-jar.md)), and
   releasing what's left into free money on [I-051](../../improvements/I-051-free-money/I-051-free-money.md).

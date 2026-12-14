@@ -2,6 +2,22 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-14 (F-038 dropped, I-053 planned)
+
+**Done**
+- F-039's description approved as the plan for its design round ("Approved as written"); the owner chose to do F-038
+  first.
+- [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md)'s first design round: references and 3
+  prototype stories (a *From jar* field, a check box under the amount, the jar in the account list). The owner asked
+  why it was needed and then dropped it ("I don't like the F-038"): `Dropped`, its stories deleted, never committed.
+- Planned instead [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md) (Medium, 🎨), the
+  owner's small fix, two boxes combined: *Take out* can add the money to the month's budget, and any expense can be
+  marked *Don't count in the budget*. F-039's tax reserve now depends on it.
+- Test data: none was made.
+
+**Next**
+- The owner approves I-053's description (and its four proposals), then its design round; then F-039's.
+
 ## 2026-12-13 (I-049)
 
 **Done**
