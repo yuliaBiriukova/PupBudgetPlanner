@@ -140,8 +140,10 @@ This file tells Claude (and any human contributor) how we work on this project.
     reads "Used", not "the note is gone").
   - **When a change or a review fix changes what a screen shows or hides**, search the unit and E2E tests for the
     old behaviour (its texts and states) and update them in the same change.
-  - **Before a push, run the changed test files 3 times in a row**: `npx playwright test e2e/<name>.spec.ts
-    --repeat-each=3`, `npx vitest run <files> --repeats=2` (each test once plus two repeats).
+  - **Before a push, run the changed tests 3 times in a row**: the tests the change adds or edits, picked by name,
+    not their whole files (a new test file is changed whole): `npx playwright test e2e/<name>.spec.ts -g "<test name>"
+    --repeat-each=3`, `npx vitest run <file> -t "<test name>" --repeats=2` (each test once plus two repeats). Why:
+    repeating whole files took about 10 minutes for one edited test in I-053, which alone took a minute (I-054).
 - **Before every commit that changes UI**, check it in Playwright (see "Screens and design") — not only the
   tests passing, but screenshots you have looked at.
 - Never commit secrets. Local secrets go to `dotnet user-secrets` / `.env.local`.

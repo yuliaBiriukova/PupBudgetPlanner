@@ -2,6 +2,18 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-15 (I-054)
+
+**Done**
+- [I-054](changes/improvements/I-054-repeat-only-changed-tests/I-054-repeat-only-changed-tests.md): before a push,
+  only the tests a change adds or edits run 3 times in a row, picked by name, not their whole files. The owner asked
+  why E2E tests run 3 times ("it wastes time") after I-053's review round repeated three whole spec files for one
+  edited test, and agreed to the change ("Yes, change it"). `CLAUDE.md` and the PR template; I-033's other rules stay.
+- No code, so no tests run; no test data made.
+
+**Next**
+- The owner reviews the I-053 and I-054 PRs.
+
 ## 2026-12-14 (I-053)
 
 **Done**
