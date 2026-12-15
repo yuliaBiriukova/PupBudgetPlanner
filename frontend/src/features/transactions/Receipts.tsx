@@ -1,5 +1,5 @@
 import { Skeleton, UnstyledButton } from '@mantine/core';
-import { IconArrowRight, IconLock } from '@tabler/icons-react';
+import { IconArrowRight, IconCalculatorOff, IconLock } from '@tabler/icons-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../shared/format/money';
@@ -137,6 +137,17 @@ function Receipt({
                         : 'transactions.list.Transfer',
                     )
                   : item.categoryName}
+                {/* I-053: an expense left out of the budget */}
+                {item.type === 'Expense' && item.notCounted && (
+                  <IconCalculatorOff
+                    size={16}
+                    stroke={1.7}
+                    className={classes.keptMark}
+                    aria-label={t('budget.notCounted.mark')}
+                    role="img"
+                    data-testid="not-counted-mark"
+                  />
+                )}
                 {whose.isMine(item.ownerId) && kept(item) && (
                   <IconLock
                     size={16}

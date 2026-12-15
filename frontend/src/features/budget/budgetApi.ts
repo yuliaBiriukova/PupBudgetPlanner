@@ -60,9 +60,26 @@ export interface SavedMoneyData {
 /**
  * An income added to the month's budget (I-049: a gift, a bonus), tied to it: its amount in the currency the budget's
  * total is in (`totalCurrency`, else the month's), at the NBU rate of its day. In the family's month someone else's
- * income kept from the family (a Hidden account, a private category) comes without its category and note.
+ * income kept from the family (a Hidden account, a private category) comes without its category and note. Money taken
+ * out of a jar to spend (I-053) comes the same way, `fromJar`, with the jar's name in `jar` (none for another member's
+ * own jar, which the family doesn't see) and no category.
  */
 export interface AddedIncome {
+  id: string;
+  personId: string;
+  date: string;
+  category: string | null;
+  note: string | null;
+  amount: number;
+  jar?: string | null;
+  fromJar?: boolean;
+}
+
+/**
+ * An expense left out of the month's budget (I-053: "Don't count in the budget"): its amount in the month's currency at
+ * the NBU rate of its day. It isn't in `spent` or any line, only in the saved money's income − expenses.
+ */
+export interface NotCountedExpense {
   id: string;
   personId: string;
   date: string;
@@ -111,6 +128,8 @@ export interface MonthBudgetData {
    * `total` less their sum (`plannedTotalOf`).
    */
   added: AddedIncome[];
+  /** The month's expenses left out of its budget (I-053), the oldest first. */
+  notCounted: NotCountedExpense[];
 }
 
 const rates = (data: Record<string, number | string>) =>
@@ -171,6 +190,16 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     category: income.category,
     note: income.note,
     amount: amount(income.amount),
+    jar: income.jar ?? null,
+    fromJar: income.fromJar,
+  })),
+  notCounted: (data.notCounted ?? []).map((expense) => ({
+    id: expense.id,
+    personId: expense.personId,
+    date: expense.date,
+    category: expense.category,
+    note: expense.note,
+    amount: amount(expense.amount),
   })),
 });
 

@@ -7,7 +7,7 @@ import { scrollParentOf } from '../../shared/ui/scrollParent';
 import tx from '../transactions/TransactionsPage.module.css';
 import { freeOf, moneyIn, monthName, shiftMonth, thisMonth, type MonthLines } from './budget';
 import classes from './Budget.module.css';
-import { MadeTip, type BudgetMadeOf } from './BudgetMade';
+import { MadeTip, NotCountedAside, type BudgetMadeOf } from './BudgetMade';
 import { FreeBar, SlimFree } from './FreeBar';
 import free from './FreeBar.module.css';
 
@@ -278,6 +278,12 @@ function Figures({
             {intoJars > 0 && (
               <span className={classes.slipAbout} data-testid="month-into-jars">
                 {t('budget.slip.intoJars', { amount: money(intoJars) })}
+              </span>
+            )}
+            {/* I-053: what was left out of the budget, so the spending isn't hidden */}
+            {made?.notCounted && made.notCounted.length > 0 && (
+              <span className={classes.slipAbout}>
+                <NotCountedAside notCounted={made.notCounted} money={money} />
               </span>
             )}
           </dd>

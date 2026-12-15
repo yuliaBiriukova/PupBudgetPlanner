@@ -49,6 +49,8 @@ public sealed class JarMoveRequestValidator : AbstractValidator<JarMoveRequest>
             .WithMessage("The amount is too big.");
         RuleFor(r => r.ToJarId).NotNull().WithMessage("Pick the jar to move the money to.")
             .When(r => r.Action == JarMoveAction.Move);
+        RuleFor(r => r.ToBudget).Equal(false).WithMessage("Only money taken out is added to the month's budget.")
+            .When(r => r.Action != JarMoveAction.Out);
     }
 }
 

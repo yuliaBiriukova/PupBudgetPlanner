@@ -239,7 +239,7 @@ export type JarMoveAction = Schemas['JarMoveAction'];
 
 /**
  * Money into a jar from an account (typed in the account's currency), out of it back to one, or to another jar (both
- * in the jar's currency).
+ * in the jar's currency). `toBudget`: money taken out is added to this month's budget to spend (I-053).
  */
 export function useMoveJarMoney() {
   const refresh = useRefresh();
@@ -250,16 +250,18 @@ export function useMoveJarMoney() {
       accountId,
       amount,
       toJarId,
+      toBudget = false,
     }: {
       jarId: string;
       action: JarMoveAction;
       accountId: string;
       amount: number;
       toJarId?: string;
+      toBudget?: boolean;
     }) => {
       const { data, response } = await apiClient.POST('/api/jars/{id}/moves', {
         params: { path: { id: jarId } },
-        body: { action, accountId, amount, toJarId: toJarId ?? null },
+        body: { action, accountId, amount, toJarId: toJarId ?? null, toBudget },
       });
       if (!response.ok || !data) throw await refusalOf(response, "Couldn't move the money");
       return toJar(data);

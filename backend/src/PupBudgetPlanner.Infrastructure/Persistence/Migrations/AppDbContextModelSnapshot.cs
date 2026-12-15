@@ -1034,6 +1034,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("for_family");
 
+                    b.Property<bool>("ForOwnMonth")
+                        .HasColumnType("boolean")
+                        .HasColumnName("for_own_month");
+
                     b.Property<Guid>("JarId")
                         .HasColumnType("uuid")
                         .HasColumnName("jar_id");
@@ -1150,6 +1154,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<bool>("NotCounted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("not_counted");
+
                     b.Property<string>("Note")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -1196,6 +1204,8 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("transactions", null, t =>
                         {
                             t.HasCheckConstraint("ck_transactions_added_to_income", "added_to IS NULL OR type = 'Income'");
+
+                            t.HasCheckConstraint("ck_transactions_not_counted_expense", "NOT not_counted OR type = 'Expense'");
 
                             t.HasCheckConstraint("ck_transactions_transfer_shape", "(type = 'Transfer' AND to_account_id IS NOT NULL AND to_amount IS NOT NULL\n    AND category_id IS NULL AND to_account_id <> account_id)\nOR (type <> 'Transfer' AND to_account_id IS NULL AND to_amount IS NULL\n    AND category_id IS NOT NULL)");
                         });

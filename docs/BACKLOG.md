@@ -94,7 +94,7 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-033](changes/features/F-033-category-budgets/F-033-category-budgets.md) | 🎨 Monthly budget: a total for the month, budgets per group and category, each within the one above; plan each month (prefilled from the last), see what's left on a Budget page, when adding an expense and on Transactions; a reminder on the 1st, banner and push (Q-013; added 2026-11-16) | Medium | Done |
 | [F-034](changes/features/F-034-saving-jars/F-034-saving-jars.md) | 🎨 Saving jars: symbolic jars for goals (car, apartment) that set money aside inside real accounts; planned in the month's budget; the month's saved money can go into a jar (Q-014; added 2026-11-16; after F-033) | Medium | Done |
-| [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) | 🎨 Pay an expense from a jar: *From jar* in the expense form takes it out of the jar, and the Budget page counts it in "Paid from jars", not against its category or the month (budget flow review; added 2026-12-11) | Medium | Todo |
+| [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md) | 🎨 Pay an expense from a jar: *From jar* in the expense form takes it out of the jar, and the Budget page counts it in "Paid from jars", not against its category or the month (budget flow review; added 2026-12-11; dropped 2026-12-14 for I-053) | Medium | Dropped |
 | [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md) | 🎨 Taxes worked out from taxed income (accounts and categories marked Taxed): percentages and fixed sums, a ready "Ukraine, ФОП group 3" preset (5% + 1% + ЄСВ); the month's Taxes line in a person's and the family's plan; paid quarterly from a tax reserve or monthly, the person chooses (Q-020; owner, added 2026-12-12) | Medium | Todo |
 
 ### M14 — Family planning
@@ -160,6 +160,7 @@ owner asks for one.
 | [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md) | Planning over the month's (or a group's) budget warns instead of refusing; the page shows the plan is bigger than the budget (owner, added 2026-12-12; changes Q-013's rule) | High | Done |
 | [I-051](changes/improvements/I-051-free-money/I-051-free-money.md) | 🎨 The month's free money: its budget − what's planned (jars too) − what was spent past the plan, in place of "… isn't planned in any group" (owner, added 2026-12-12) | Medium | Done |
 | [I-052](changes/improvements/I-052-expand-scroll-blocks/I-052-expand-scroll-blocks.md) | 🎨 An expander on each scrolling block of the desktop month column (Budget's two lists, Transactions' *Where it went*) when it's too small (owner, added 2026-12-12; with I-047 in PR #144) | High | Done |
+| [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md) | 🎨 Spending jar money doesn't make the month look overspent: *Take out* can add the money to the month's budget, and any expense can be marked *Don't count in the budget* (owner, added 2026-12-14; instead of F-038) | Medium | Done |
 | [I-054](changes/improvements/I-054-repeat-only-changed-tests/I-054-repeat-only-changed-tests.md) | Only the changed tests are run 3 times before a push, not their whole files (the working agreement; added 2026-12-15) | Medium | Done |
 
 ## Bugfixes

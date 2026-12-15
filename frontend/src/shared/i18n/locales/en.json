@@ -1194,17 +1194,28 @@
       "incomeNoNote": "{{category}}",
       "someones": "{{name}}’s income",
       "kept": "Income",
+      "takenOut": "Taken out of {{jar}}",
+      "takenOutPart": "taken out of {{jar}}",
+      "someonesJar": "Taken out of {{name}}’s jar",
+      "keptJar": "Taken out of a jar",
       "said": "{{planned}} planned + {{parts}} = {{budget}}",
       "part": "{{amount}} {{what}}"
     },
+    "notCounted": {
+      "label": "Don’t count in {{month}}’s budget",
+      "aside": "{{amount}} not counted",
+      "total": "Still in reports",
+      "expense": "Expense",
+      "mark": "Not counted in the budget"
+    },
     "toBudget": {
       "label": "Add to {{month}}’s budget",
+      "labelBoth": "Add to {{month}}’s budgets",
+      "yours": "Yours",
+      "theFamilys": "The family’s",
       "amounts": "(<num>{{was}}</num> → <after>{{after}}</after>)",
       "amountsNow": "(<num>{{was}}</num>)",
-      "rate": "≈ {{amount}} at the NBU rate of {{day}}",
-      "whose": "Whose budget",
-      "mine": "Mine",
-      "family": "Family"
+      "rate": "≈ {{amount}} at the NBU rate of {{day}}"
     },
     "split": {
       "title": "How the {{total}} is planned",
@@ -1349,6 +1360,7 @@
       "putIn": "Put in from {{account}}",
       "putInConverted": "Put in from {{account}}, {{amount}}",
       "takeOut": "Taken out to {{account}}",
+      "takeOutToBudget": "Taken out to {{account}}, added to {{month}}’s budget",
       "movedOut": "Moved to {{jar}}",
       "movedIn": "Moved from {{jar}}",
       "saved": "{{month}}’s saved money"
@@ -1528,6 +1540,8 @@
       "putInHidden": "{{who}} put in",
       "takeOut": "{{who}} took out to {{account}}",
       "takeOutHidden": "{{who}} took out",
+      "takeOutToBudget": "{{who}} took out to {{account}}, added to {{month}}’s budget",
+      "takeOutHiddenToBudget": "{{who}} took out, added to {{month}}’s budget",
       "movedOut": "{{who}} moved it to {{jar}}",
       "movedIn": "{{who}} moved it from {{jar}}",
       "saved": "{{who}} put in {{month}}’s saved money",

@@ -1,6 +1,6 @@
 # 0042. An income added to the month's budget: a flag on the income, the raise worked out on each read
 
-- Status: Accepted
+- Status: Accepted; amended by I-053 (2026-12-14, see the end)
 - Date: 2026-12-13
 
 ## Context
@@ -37,3 +37,11 @@ without its category and note ("Andriy's income").
   as for expenses.
 - An income moved to a month not planned loses its flag as it is saved; the person turns it on again once that month
   is planned.
+
+## Amendment (I-053, 2026-12-14)
+
+At the review of I-053 the owner asked for the income box to raise both months, as money taken out of a jar does
+([ADR 0043](0043-jar-money-spent-in-the-budget.md)), with no *Mine / Family* to pick. `added_to` gets a third value,
+`Both`: the form sends it, and saving keeps `Both`, `Mine` or `Family` by which months are planned. The person's month
+counts `Mine` and `Both`, the family's `Family` and `Both`; deleting one month's plan turns `Both` into the other's
+value. Incomes saved before keep their value. No migration: the column is a string and holds the new value as it is.

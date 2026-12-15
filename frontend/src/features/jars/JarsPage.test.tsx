@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
+import { plannedMonth } from '../budget/budgetTestData';
+import { familyMonth } from '../budget/familyBudgetTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
 import {
   JARS,
@@ -127,10 +129,73 @@ describe('the Jars page', () => {
       expect(sent).toEqual([
         {
           url: '/api/jars/car/moves',
-          body: { action: 'In', accountId: 'deposit', amount: 35_000, toJarId: null },
+          body: {
+            action: 'In',
+            accountId: 'deposit',
+            amount: 35_000,
+            toJarId: null,
+            toBudget: false,
+          },
         },
       ]);
     });
+  });
+
+  it('takes money out to spend, added to the month’s budget only when asked to (I-053)', async () => {
+    const sent = jarsServer();
+    server.use(
+      http.get('/api/budget', ({ request }) =>
+        HttpResponse.json(plannedMonth(new URL(request.url).searchParams.get('month') ?? '')),
+      ),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const jar = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Car' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
+    const box = await within(dialog).findByRole('checkbox', { name: /^Add to \w+’s budget/ });
+    expect(box).not.toBeChecked();
+    expect(within(dialog).getByTestId('take-out-to-budget')).toHaveTextContent(
+      '(50 000 ₴ → 55 000 ₴)',
+    );
+    await userEvent.click(box);
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Take out 5.000/ }));
+
+    await waitFor(() => {
+      expect(sent).toMatchObject([
+        { url: '/api/jars/car/moves', body: { action: 'Out', amount: 5_000, toBudget: true } },
+      ]);
+    });
+  });
+
+  it('says in the history which month’s budget money taken out to spend was added to (I-053)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS.map((jar) =>
+            jar.id === 'car'
+              ? {
+                  ...jar,
+                  history: jar.history.map((line) =>
+                    line.kind === 'TakeOut' ? { ...line, month: '2026-10' } : line,
+                  ),
+                }
+              : jar,
+          ),
+        ),
+      ),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const dialog = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^History/ }));
+    expect(
+      within(dialog).getByText('Taken out to Mono black, added to October’s budget'),
+    ).toBeVisible();
   });
 
   it('closes a reached jar after asking, saying its money becomes free', async () => {
@@ -216,6 +281,40 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     ]);
     expect(tiles[0]).toHaveTextContent('With Andriy');
     expect(tiles[2]).not.toHaveTextContent('With');
+  });
+
+  it('takes money out to spend into both budgets, the person’s own and the family’s, when both are planned (I-053)', async () => {
+    const sent = familyJarsServer();
+    const month = (request: Request) => new URL(request.url).searchParams.get('month') ?? '';
+    server.use(
+      http.get('/api/budget', ({ request }) => HttpResponse.json(plannedMonth(month(request)))),
+      http.get('/api/budget/family', ({ request }) =>
+        HttpResponse.json(familyMonth(month(request))),
+      ),
+    );
+    renderApp('/jars');
+
+    // Car is Olena's own jar: it raises the family's month too (the owner's review, 2026-12-14)
+    await userEvent.click(await tileOf('Car'));
+    const jar = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Car' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
+    const box = await within(dialog).findByRole('checkbox', { name: /^Add to \w+’s budgets/ });
+    expect(within(dialog).getByTestId('raise-mine')).toHaveTextContent(
+      'Yours (50 000 ₴ → 55 000 ₴)',
+    );
+    expect(within(dialog).getByTestId('raise-family')).toHaveTextContent(
+      'The family’s (60 000 ₴ → 65 000 ₴)',
+    );
+    await userEvent.click(box);
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Take out 5.000/ }));
+
+    await waitFor(() => {
+      expect(sent).toMatchObject([
+        { url: '/api/jars/car/moves', body: { action: 'Out', amount: 5_000, toBudget: true } },
+      ]);
+    });
   });
 
   it('opens a family jar: saved together, each one’s part, where it lies and who did what', async () => {

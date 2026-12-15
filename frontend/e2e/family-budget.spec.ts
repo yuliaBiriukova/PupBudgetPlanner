@@ -289,3 +289,129 @@ test('anyone in the family deletes the family’s month, and everyone sees it no
     await andriyApi.dispose();
   }
 });
+
+test('money taken out of a jar to spend, and an income added, raise both months, the person’s own and the family’s (I-053)', async ({
+  page,
+  isMobile,
+}) => {
+  const andriyApi = await kovalenko(page);
+  try {
+    // Both months planned: Olena's own at 20 000, the family's at 30 000
+    await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 });
+    await send(page.request, 'post', '/api/budget/family/start', {
+      month,
+      copyLast: false,
+      total: 30_000,
+      currency: 'UAH',
+    });
+    const wallet = await send<{ id: string }>(page.request, 'post', '/api/accounts', {
+      name: 'Wallet',
+      currency: 'UAH',
+      source: 'Cash',
+      sourceName: null,
+      bankName: null,
+      openingBalance: 50_000,
+      openingDate: `${month}-01`,
+      cardStyle: 'Envelope',
+    });
+    // Her own jar, not the family's
+    const jar = await send<{ id: string }>(page.request, 'post', '/api/jars', {
+      name: 'Car service',
+      icon: 'Car',
+      color: 'Blue',
+      currency: 'UAH',
+      goal: null,
+      by: null,
+      note: null,
+    });
+    await send(page.request, 'post', `/api/jars/${jar?.id ?? ''}/moves`, {
+      action: 'In',
+      accountId: wallet?.id,
+      amount: 5_000,
+      toJarId: null,
+    });
+
+    // The box names both budgets and what each becomes
+    await page.goto('/jars');
+    await page.getByTestId('jar-tile').filter({ hasText: 'Car service' }).click();
+    const window = page.getByRole('dialog', { name: 'Car service' });
+    await window.getByRole('button', { name: 'Take out' }).click();
+    const out = page.getByRole('dialog', { name: 'Take out of Car service' });
+    await out.getByLabel('Amount', { exact: true }).fill('900');
+    const box = out.getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budgets`) });
+    await expect(out.getByTestId('raise-mine')).toHaveText(
+      `Yours (${money(20_000)} → ${money(20_900)})`,
+    );
+    await expect(out.getByTestId('raise-family')).toHaveText(
+      `The family’s (${money(30_000)} → ${money(30_900)})`,
+    );
+    await box.check();
+    await out.getByRole('button', { name: `Take out ${money(900)}` }).click();
+    await expect(page.getByText(`${money(900)} taken out of Car service`)).toBeVisible();
+
+    // An income added to the budget raises both too: no Mine / Family to pick (the owner's review, 2026-12-14)
+    await page.goto('/transactions');
+    const income = await openAddForm(page, isMobile, 'Income');
+    if (isMobile) {
+      await income.getByLabel(en.transactions.form.amount, { exact: true }).click();
+      const keys = income.getByRole('group', { name: en.transactions.form.keys });
+      for (const key of '1500') await keys.getByRole('button', { name: key, exact: true }).click();
+    } else await income.getByLabel(en.transactions.form.amount, { exact: true }).fill('1500');
+    await expect(income.getByTestId('raise-mine')).toHaveText(
+      `Yours (${money(20_900)} → ${money(22_400)})`,
+    );
+    await expect(income.getByTestId('raise-family')).toHaveText(
+      `The family’s (${money(30_900)} → ${money(32_400)})`,
+    );
+    await income
+      .getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budgets`) })
+      .check();
+    await expect(income.getByRole('radio', { name: 'Family' })).toHaveCount(0);
+    await income.getByRole('radio', { name: 'Salary' }).click();
+    await income
+      .getByRole('button', {
+        name: isMobile
+          ? new RegExp(`^(${en.transactions.form.save}|${en.transactions.form.saveIncome})$`)
+          : en.transactions.form.saveIncome,
+        exact: !isMobile,
+      })
+      .click();
+    await expect(page.getByText('Income saved.')).toBeVisible();
+
+    // Both months are raised by both; Andriy sees whose jar it came from, not its name
+    type Added = { amount: number; jar?: string | null; fromJar: boolean }[];
+    const own = (await (await page.request.get(`/api/budget?month=${month}`)).json()) as {
+      total: number;
+      added: Added;
+    };
+    expect(own.total).toBe(22_400);
+    const family = async (api: APIRequestContext) =>
+      (
+        (await (await api.get(`/api/budget/family?month=${month}`)).json()) as {
+          month: { total: number; added: Added };
+        }
+      ).month;
+    const theirs = await family(page.request);
+    expect(theirs.total).toBe(32_400);
+    expect(theirs.added).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ amount: 900, jar: 'Car service', fromJar: true }),
+        expect.objectContaining({ amount: 1_500, fromJar: false }),
+      ]),
+    );
+    const andriys = await family(andriyApi);
+    expect(andriys.total).toBe(32_400);
+    expect(andriys.added).toEqual(
+      expect.arrayContaining([expect.objectContaining({ amount: 900, jar: null, fromJar: true })]),
+    );
+
+    // Deleting her own month's plan takes the raises off it only: the family's stay
+    const deleted = await page.request.delete(`/api/budget?month=${month}`, {
+      headers: await antiforgery(page.request),
+    });
+    expect(deleted.ok()).toBe(true);
+    expect((await family(page.request)).total).toBe(32_400);
+  } finally {
+    await andriyApi.dispose();
+  }
+});

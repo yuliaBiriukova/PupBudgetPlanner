@@ -83,7 +83,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 | Family | A group of people who see each other's finances. |
 | Jar | A saving goal (a car, an apartment) that sets money aside inside real accounts; one currency, a goal and a month, both optional (F-034). |
 | Free money | What of an account is not in jars: its balance less its jar money. |
-| Added to the budget | An income that raises its month's budget by its amount, tied to it (I-049). |
+| Added to the budget | An income that raises its month's budget by its amount, tied to it (I-049); or money taken out of a jar to spend that month (I-053). |
+| Not counted | An expense left out of its month's budget, still in the reports and the account's balance (I-053). |
 | Free (the month's) | What of the month's budget nothing has claimed yet: the budget less what's planned and what was spent beyond the plan (I-051). |
 
 ## Business rules
@@ -109,7 +110,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
    aside for jars within its total, but money put into jars doesn't count as spent. It does come out of what's left
    of the month (I-043): the month's left is its budget − spent − the money put into jars by hand during it (*Put in*
-   less *Take out*, never below zero) and its saved money put into jars; spending past that shows the month over.
+   less *Take out*, never below zero; a take-out added to the budget isn't in it, rule 15) and its saved money put into
+   jars; spending past that shows the month over.
    A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
    the family's month the family's jars; the family's month has saved money too, both ways (its members' income, B-033),
    which goes into the family's jars.
@@ -145,10 +147,27 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     income, never on by itself, shown only when the income's month is planned. On, the month's budget is what was
     planned plus that income, in the budget's currency at the NBU rate of the income's day. The raise stays tied to
     the income: changing its amount or date changes it, deleting it takes it off; deleting the month's plan clears it.
-    When the family's month is planned too, *Mine / Family* picks whose budget it goes to; the family's month counts
-    its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
+    When the family's month is planned too, it raises both, the person's own and the family's (I-053, the owner's
+    review of PR #148); the family's month counts its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
     hint lists *Planned*, each income added and the *Budget*; "Income so far" counts the income as any other. The
     budget's editor changes what was planned.
+15. **Spending jar money doesn't make the month look overspent** (I-053). Two boxes, each for its own case:
+    - The jar's *Take out* window has *Add to December's budget* (the take-out's month), with the budget and what it
+      becomes in brackets: off every time, shown only when that month is planned. On, the month's budget is raised by
+      the amount, in the budget's currency at the NBU rate of the day, and the take-out isn't in rule 8's *Put in* less
+      *Take out*, so the money isn't counted twice. It raises both months, the person's own and the family's, each if it
+      is planned, whichever jar it comes from (the owner, 2026-12-14); with both planned the box says "Add to December's
+      budgets" with *Yours* and *The family's* amounts. In the family's month another member's own jar isn't named. A
+      take-out can't be changed; deleting a month's plan clears that month's raise only. The budget's hint lists it ("Taken out of
+      New laptop + 32 000 ₴") and the jar's history says "…, added to December's budget".
+    - The expense form (adding and changing) has *Don't count in December's budget* under the amount: off on every new
+      expense, shown only when its month is planned. On, the expense is left out of the month's budget: its category,
+      group, *Spent*, the free money, the quick-add line and the Transactions box, a person's month and the family's.
+      It still counts in the Transactions list, the reports, the account's balance and the month's saved money
+      "income minus expenses". The slip says "34 000 ₴ not counted" beside *Spent*, its hint listing them; the
+      Transactions row has a small crossed-out calculator.
+    Money added to the budget raises the month, not a group: spent in a group with its own budget, it can still turn
+    that group red.
 
 ## Default categories
 

@@ -218,7 +218,26 @@ internal sealed class JarService(
         var share = JarMoney.AccountShareOf(place, amount);
         if (request.Action == JarMoveAction.Out)
         {
-            dbContext.JarMoves.Add(JarMove.Of(jar.Id, account.Id, today, JarMoveKind.TakeOut, -amount, -share, now));
+            // I-053: added to this month's budgets, the person's own and the family's, each only while it is planned
+            // (the owner, 2026-12-14: both at once, whichever jar it comes from)
+            var thisMonth = new DateOnly(today.Year, today.Month, 1);
+            var forOwnMonth = request.ToBudget && await dbContext.BudgetMonths.AsNoTracking()
+                .AnyAsync(plan => plan.UserId == userId && plan.Month == thisMonth, cancellationToken);
+            var forFamily = request.ToBudget &&
+                            await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken) is { } familyId &&
+                            await dbContext.FamilyBudgetMonths.AsNoTracking()
+                                .AnyAsync(plan => plan.FamilyId == familyId && plan.Month == thisMonth, cancellationToken);
+            dbContext.JarMoves.Add(JarMove.Of(
+                jar.Id,
+                account.Id,
+                today,
+                JarMoveKind.TakeOut,
+                -amount,
+                -share,
+                now,
+                month: forOwnMonth || forFamily ? thisMonth : null,
+                forFamily: forFamily,
+                forOwnMonth: forOwnMonth));
         }
         else
         {
@@ -430,7 +449,8 @@ internal sealed class JarService(
                         .Select(move => HistoryLine(move, accounts[move.AccountId], userId, jar.Currency, otherNames))
                         .ToList(),
                     plan,
-                    own.Where(move => move.Date >= thisMonth).Sum(move => move.Amount),
+                    // A take-out added to the month's budget (I-053) isn't jar money of the month
+                    own.Where(move => move.Date >= thisMonth && !move.AddedToBudget).Sum(move => move.Amount),
                     jar.ClosedAt,
                     jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null);
             })

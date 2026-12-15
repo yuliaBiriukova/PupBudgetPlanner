@@ -173,6 +173,11 @@
   line-height: 20px;
 }
 
+/* I-053: under the expense form's *Don't count* box, at the form's own gap */
+.leftLine.flush {
+  padding-top: 0;
+}
+
 .leftLine b {
   font-weight: 500;
   font-variant-numeric: tabular-nums;

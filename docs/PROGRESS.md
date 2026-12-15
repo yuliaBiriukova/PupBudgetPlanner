@@ -14,6 +14,57 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 **Next**
 - The owner reviews the I-053 and I-054 PRs.
 
+## 2026-12-14 (I-053)
+
+**Done**
+- [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md): spending jar money doesn't make
+  the month look overspent. The description and its four proposals were approved ("Approved as written"); round 1 had 3
+  prototype stories; the owner chose variant 1 with nothing said under the boxes, then moved the expense's box above
+  the budget line at the form's own spacing, and approved the final prototype ("Approved, build it").
+  - The jar's *Take out* window has *Add to December's budget (50 000 ₴ → 62 000 ₴)*, off every time, shown for a
+    planned month. On, the month's budgets are raised, the person's own and the family's, each if planned (the
+    owner's review of PR #148: "Raise both budgets at once"; with both, "Add to December's budgets", *Yours* and *The
+    family's*), and the take-out isn't in
+    the month's jar money; the budget's hint lists "Taken out of Car"; the jar's history says "…, added to December's
+    budget".
+  - The income form's *Add to December's budget* (I-049) works the same way, raising both months with no *Mine /
+    Family* switch (the owner at the review: "yes, make it in the scope of this branch"); `added_to` gets `Both`
+    ([ADR 0042](decisions/0042-income-added-to-the-budget.md)'s amendment).
+  - The expense form has *Don't count in December's budget* right under the amount. On, the budget line goes and the
+    expense is left out of the month's budget (person and family) but stays in reports, balances and the saved money's
+    income − expenses; the slip says "34 500 ₴ not counted" beside *Spent* with a hint listing them; the Transactions
+    row has a crossed-out calculator.
+  - Backend: `transactions.not_counted` (migration `LeaveExpenseOutOfBudget`), take-outs kept on `jar_moves.month`
+    with `for_own_month` (migration `TakeOutToBothBudgets`) and `for_family`;
+    [ADR 0043](decisions/0043-jar-money-spent-in-the-budget.md). PRODUCT.md rule 8, new rule 15 and the glossary;
+    ARCHITECTURE.md.
+  - Prototype stories deleted; new stories *Jars page › Take out to budget*, *Budget page › Jar money spent* and
+    *Transactions › Not counted*, *Jars page › Take out to both budgets*, *Transactions › Income to both budgets*.
+- Known, kept as approved: the raise is on the month, not a group, so a group with its own budget can still turn red.
+- Test data: the E2E tests and a screenshot run made `e2e-budget-jar-…`, `e2e-jars-…` and `e2e-i053-shots-…` people on
+  the `dev` database, and `e2e-fambudget-…` people for the review's family tests; the cleanup teardown removed them
+  after each run. Nothing else was made; the owner's data
+  untouched.
+
+**Next**
+- The owner reviews the I-053 PR; then F-039's design round (its tax reserve is paid with I-053's boxes).
+
+## 2026-12-14 (F-038 dropped, I-053 planned)
+
+**Done**
+- F-039's description approved as the plan for its design round ("Approved as written"); the owner chose to do F-038
+  first.
+- [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md)'s first design round: references and 3
+  prototype stories (a *From jar* field, a check box under the amount, the jar in the account list). The owner asked
+  why it was needed and then dropped it ("I don't like the F-038"): `Dropped`, its stories deleted, never committed.
+- Planned instead [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md) (Medium, 🎨), the
+  owner's small fix, two boxes combined: *Take out* can add the money to the month's budget, and any expense can be
+  marked *Don't count in the budget*. F-039's tax reserve now depends on it.
+- Test data: none was made.
+
+**Next**
+- The owner approves I-053's description (and its four proposals), then its design round; then F-039's.
+
 ## 2026-12-13 (I-049)
 
 **Done**

@@ -34,7 +34,8 @@ public static class JarMoney
     /// The month's jar money (I-043), what comes out of what's left of it: what was put in by hand during the month
     /// (<see cref="JarMoveKind.PutIn"/> less <see cref="JarMoveKind.TakeOut"/>, by their day) and the month's own saved
     /// money put into jars (<see cref="JarMoveKind.SavedMoney"/> of <paramref name="month"/>, whenever it went in).
-    /// Moves between jars don't count. Never below zero: taking out old savings doesn't make the month bigger.
+    /// Moves between jars don't count, nor a take-out added to the month's budget (I-053): it raises the budget instead.
+    /// Never below zero: taking out old savings doesn't make the month bigger.
     /// <paramref name="moves"/> come with their amount in the month's currency; whose they are is picked by the caller.
     /// </summary>
     public static decimal PutInDuring(DateOnly month, IEnumerable<(JarMove Move, decimal InMonth)> moves)
@@ -43,7 +44,8 @@ public static class JarMoney
         var sum = moves
             .Where(row => row.Move.Kind switch
             {
-                JarMoveKind.PutIn or JarMoveKind.TakeOut => row.Move.Date >= month && row.Move.Date <= last,
+                JarMoveKind.PutIn or JarMoveKind.TakeOut => !row.Move.AddedToBudget &&
+                                                             row.Move.Date >= month && row.Move.Date <= last,
                 JarMoveKind.SavedMoney => row.Move.Month == month,
                 _ => false,
             })

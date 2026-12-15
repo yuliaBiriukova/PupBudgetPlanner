@@ -6,7 +6,11 @@ import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { EMPTY, OVERVIEW } from '../accounts/accountsTestData';
 import { thisMonth } from '../budget/budget';
 import { plannedMonth } from '../budget/budgetTestData';
+import { familyMonth } from '../budget/familyBudgetTestData';
 import { DEFAULT_CATEGORIES } from '../categories/categoriesTestData';
+import { familyOf } from '../family/familyViewsFakeApi';
+import { OLENA_ID } from '../family/familyTestData';
+import { ME, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
 import { useTransactionForm } from './transactionForm';
 import { TransactionFormProvider } from './TransactionFormProvider';
 import { TransactionsPage } from './TransactionsPage';
@@ -28,6 +32,8 @@ interface ScreenProps {
   notes?: 'some' | 'none' | 'loading';
   /** I-049: this month planned at 50 000 ₴ with mum's 2 000 ₴ added, so an income can be added to its budget. */
   planned?: boolean;
+  /** I-053: Olena in a family with Andriy, the family's month planned at 60 000 ₴ too. */
+  inFamily?: boolean;
 }
 
 /** Opens the form as the + or a row would. */
@@ -59,6 +65,7 @@ function TransactionsScreen({
   rates = 'current',
   notes = 'some',
   planned = false,
+  inFamily = false,
 }: ScreenProps) {
   const shown = () =>
     data === 'empty' ? [] : data === 'spread' ? spreadTransactions() : latestTransactions();
@@ -87,6 +94,11 @@ function TransactionsScreen({
     ...(planned && {
       '/api/budget': (_, query) => ({ json: withGift(query.get('month') ?? thisMonth()) }),
     }),
+    ...(inFamily && {
+      '/api/budget/family': (_, query) => ({
+        json: familyMonth(query.get('month') ?? thisMonth()),
+      }),
+    }),
     '/api/rates': {
       json:
         rates === 'none'
@@ -106,18 +118,20 @@ function TransactionsScreen({
   return (
     <MemoryRouter>
       <MockFetch routes={routes}>
-        <TransactionFormProvider>
-          {/* I-052: the page scrolls in its own area, as in the app's shell, so the desktop's column fits the window;
+        <WhoseMoneyContext.Provider value={inFamily ? IN_FAMILY : NOBODY_ELSE}>
+          <TransactionFormProvider>
+            {/* I-052: the page scrolls in its own area, as in the app's shell, so the desktop's column fits the window;
             inside Storybook's 1rem padding, so the column's last gap, with its grab bar, is on screen */}
-          <main
-            style={
-              data === 'spread' ? { height: 'calc(100dvh - 2rem)', overflowY: 'auto' } : undefined
-            }
-          >
-            <TransactionsPage />
-          </main>
-          <Opener form={form} />
-        </TransactionFormProvider>
+            <main
+              style={
+                data === 'spread' ? { height: 'calc(100dvh - 2rem)', overflowY: 'auto' } : undefined
+              }
+            >
+              <TransactionsPage />
+            </main>
+            <Opener form={form} />
+          </TransactionFormProvider>
+        </WhoseMoneyContext.Provider>
       </MockFetch>
     </MemoryRouter>
   );
@@ -136,6 +150,7 @@ function withGift(month: string) {
         category: 'Gifts',
         note: 'From mom',
         amount: 2_000,
+        fromJar: false,
       },
     ],
   };
@@ -294,6 +309,62 @@ export const IncomeToBudgetDesktop: Story = {
     await addToBudget(income);
   },
 };
+
+/**
+ * An expense with the month planned (I-053): right under the amount *Don't count in December's budget*, off; on, the
+ * budget's line under it goes, and the expense is left out of the month's budget.
+ */
+export const NotCountedPhone: Story = {
+  args: { form: 'add', planned: true },
+  play: async () => {
+    const expense = await within(document.body).findByRole('dialog', { name: 'Add expense' });
+    await userEvent.click(await within(expense).findByLabelText('Amount'));
+    const keys = await within(expense).findByRole('group', { name: 'Amount keys' });
+    for (const key of ['3', '4', '0', '0', '0'])
+      await userEvent.click(within(keys).getByRole('button', { name: key }));
+    await leaveOut(expense);
+  },
+};
+
+/** The same on the desktop. */
+export const NotCountedDesktop: Story = {
+  args: { form: 'add', planned: true },
+  globals: desktop,
+  play: async () => {
+    const expense = await within(document.body).findByRole('dialog', { name: 'Add expense' });
+    await userEvent.click(await within(expense).findByLabelText('Amount'));
+    await userEvent.keyboard('34000');
+    await leaveOut(expense);
+  },
+};
+
+/** *Don't count in December's budget* on. */
+async function leaveOut(expense: HTMLElement) {
+  const box = await within(expense).findByRole('checkbox', { name: /^Don’t count in/ });
+  await userEvent.click(box);
+  await expect(box).toBeChecked();
+}
+
+/**
+ * An income in a family with both months planned (the owner's review of PR #148, 2026-12-14): one box raises both,
+ * "Add to December's budgets", *Yours (52 000 ₴ → 53 500 ₴)* and *The family's (60 000 ₴ → 61 500 ₴)*.
+ */
+export const IncomeToBothBudgets: Story = {
+  args: { form: 'add', planned: true, inFamily: true },
+  globals: desktop,
+  play: async () => {
+    const income = await incomeForm();
+    await userEvent.click(await within(income).findByLabelText('Amount'));
+    await userEvent.keyboard('1500');
+    await userEvent.click(await within(income).findByRole('checkbox', { name: /budgets/ }));
+    await expect(within(income).getByTestId('raise-family')).toHaveTextContent(
+      'The family’s (60 000 ₴ → 61 500 ₴)',
+    );
+  },
+};
+
+/** Olena in a family with Andriy (I-053). */
+const IN_FAMILY = whoseOf(ME, familyOf('Couple')?.members ?? [], OLENA_ID, () => undefined);
 
 /** The form switched to an income. */
 async function incomeForm() {

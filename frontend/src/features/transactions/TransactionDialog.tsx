@@ -11,7 +11,8 @@ import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { accountsQuery, type Account, type AccountsOverview } from '../accounts/accountsApi';
 import { AmountLeft } from '../budget/BudgetLines';
 import { ToBudget } from '../budget/ToBudget';
-import { useBudgetsToAdd, type ToBudgetValue } from '../budget/toBudgetData';
+import { useBudgetsToAdd } from '../budget/toBudgetData';
+import { NotCountedBox } from '../budget/NotCountedBox';
 import { categoriesQuery, type CategoriesOverview } from '../categories/categoriesApi';
 import { AccountField } from './AccountField';
 import { evaluate, isSum, pressKey } from './amount';
@@ -91,7 +92,10 @@ interface FormState {
   keys: 'amount' | 'to';
   note: string;
   /** I-049: add the income to its month's budget; off every time a new one is added, on when the one changed was. */
-  toBudget: ToBudgetValue;
+  /** I-049: an income added to its month's budgets (I-053: every one planned). */
+  toBudget: boolean;
+  /** I-053: leave the expense out of the budget; off on every new one, as it was on the one changed. */
+  notCounted: boolean;
 }
 
 interface FormErrors {
@@ -196,7 +200,8 @@ function initialState(request: FormRequest, data: FormData): FormState {
       toByHand: isExchange(transaction),
       keys: 'amount',
       note: transaction.note ?? '',
-      toBudget: { on: transaction.addedTo != null, whose: transaction.addedTo ?? 'Mine' },
+      toBudget: transaction.addedTo != null,
+      notCounted: transaction.notCounted ?? false,
     };
   }
   const type = request.type ?? 'Expense';
@@ -224,7 +229,8 @@ function initialState(request: FormRequest, data: FormData): FormState {
     toByHand: false,
     keys: 'amount',
     note: '',
-    toBudget: { on: false, whose: 'Mine' },
+    toBudget: false,
+    notCounted: false,
   };
 }
 
@@ -350,11 +356,9 @@ function TransactionForm({
   const exchange = !!account && !!toAccount && account.currency !== toAccount.currency;
   // The NBU rates of the picked day, for an exchange's second amount
   const rates = useQuery({ ...ratesQuery(form?.date ?? today()), enabled: opened && exchange });
-  // I-049: the month's budget an income can raise, the person's or the family's
-  const toBudget = useBudgetsToAdd(
-    form ? form.date : today(),
-    form ? form.toBudget : { on: false, whose: 'Mine' },
-  );
+  // I-049: the month's budgets an income can raise, the person's and the family's; I-053: an expense can be left out of
+  // them while one of them is planned
+  const toBudget = useBudgetsToAdd(form ? form.date : today());
 
   // While the data loads, the title already names the type the form opens on (I-030)
   const type =
@@ -585,8 +589,11 @@ function TransactionForm({
           categoryId: transfer ? null : form.categoryId,
           amount,
           note: form.note.trim() || null,
-          // I-049: the budget an income raises, only while its month is planned (none sent for the others)
-          ...(form.type === 'Income' && { addedTo: form.toBudget.on ? toBudget.whose : null }),
+          // I-049: an income raises every planned month, the person's and the family's (I-053: the API keeps those
+          // planned); none sent for the others
+          ...(form.type === 'Income' && { addedTo: form.toBudget ? ('Both' as const) : null }),
+          // I-053: an expense left out of the budget
+          notCounted: form.type === 'Expense' && form.notCounted,
           // Between accounts in one currency the API takes the amount itself as what To got
           ...(transfer && { toAccountId: form.toAccountId, toAmount: exchange ? typedTo : null }),
         },
@@ -731,13 +738,24 @@ function TransactionForm({
             if (form.keys !== 'amount') change({ keys: 'amount' });
           }}
         />
-        {form.type === 'Expense' && (
+        {/* I-053: above the budget's line, which goes away while the expense isn't counted */}
+        {form.type === 'Expense' && toBudget.data && (
+          <NotCountedBox
+            month={toBudget.month}
+            on={form.notCounted}
+            onChange={(notCounted) => {
+              change({ notCounted });
+            }}
+          />
+        )}
+        {form.type === 'Expense' && !form.notCounted && (
           <AmountLeft
             categoryId={form.categoryId}
             amount={evaluate(form.amount) ?? 0}
             currency={account?.currency}
             date={form.date}
             adding={request.kind === 'add'}
+            flush={!!toBudget.data}
           />
         )}
         {form.type === 'Income' && (
@@ -745,7 +763,7 @@ function TransactionForm({
             amount={evaluate(form.amount) ?? 0}
             currency={account?.currency ?? 'UAH'}
             date={form.date}
-            value={form.toBudget}
+            on={form.toBudget}
             onChange={(next) => {
               change({ toBudget: next });
             }}

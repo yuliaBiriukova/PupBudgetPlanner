@@ -486,6 +486,7 @@ describe('the Budget page', () => {
           category: 'Gifts',
           note: 'From mom',
           amount: 2_000,
+          fromJar: false,
         },
         {
           id: 'bonus',
@@ -494,6 +495,7 @@ describe('the Budget page', () => {
           category: 'Bonus',
           note: null,
           amount: 1_500,
+          fromJar: false,
         },
       ],
     }));
@@ -544,6 +546,85 @@ describe('the Budget page', () => {
     expect(await screen.findByTestId('month-left', {}, LOADED)).toBeInTheDocument();
     expect(screen.getByText(/^Left of 50 000 ₴$/)).toBeInTheDocument();
     expect(screen.queryByTestId('budget-made')).not.toBeInTheDocument();
+  });
+
+  it('lists money taken out of jars to spend in the budget’s hint (I-053)', async () => {
+    // 50 000 ₴ planned, 12 000 ₴ taken out of Summer in the Carpathians to spend
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      total: 62_000,
+      added: [
+        {
+          id: 'carpathians',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: null,
+          note: null,
+          amount: 12_000,
+          jar: 'Summer in the Carpathians',
+          fromJar: true,
+        },
+      ],
+    }));
+    renderApp('/budget');
+
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    expect(figure).toHaveTextContent(
+      '50 000 ₴ planned + 12 000 ₴ taken out of Summer in the Carpathians = 62 000 ₴',
+    );
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(hint).toHaveTextContent('Taken out of Summer in the Carpathians+ 12 000 ₴');
+  });
+
+  it('says beside Spent how much was left out of the budget, and what (I-053)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      notCounted: [
+        {
+          id: 'laptop',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: 'Electronics',
+          note: 'MacBook Air',
+          amount: 34_000,
+        },
+        {
+          id: 'cable',
+          personId: 'olena',
+          date: `${asked}-04`,
+          category: 'Electronics',
+          note: null,
+          amount: 500,
+        },
+      ],
+    }));
+    renderApp('/budget');
+
+    const aside = await screen.findByTestId('month-not-counted', {}, LOADED);
+    expect(aside).toHaveTextContent('34 500 ₴ not counted');
+    // Spent is only what counts, the figure beside it what doesn't
+    expect(aside.closest('dd')).toHaveTextContent(/^31 482 ₴/);
+    aside.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(
+      within(hint)
+        .getAllByRole('term')
+        .map((term) =>
+          `${term.textContent} ${term.nextElementSibling?.textContent ?? ''}`.replace(
+            /\u00a0/g,
+            ' ',
+          ),
+        ),
+    ).toEqual(['MacBook Air 34 000 ₴', 'Electronics 500 ₴', 'Still in reports 34 500 ₴']);
+  });
+
+  it('says nothing beside Spent while every expense counts (I-053)', async () => {
+    useBudget((asked) => plannedMonth(asked));
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toBeInTheDocument();
+    expect(screen.queryByTestId('month-not-counted')).not.toBeInTheDocument();
   });
 
   it('says when the budget couldn’t be loaded', async () => {

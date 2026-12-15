@@ -43,6 +43,7 @@ internal sealed class JarMoveConfiguration : IEntityTypeConfiguration<JarMove>
         builder.Property(move => move.Kind).HasConversion<string>().HasMaxLength(JarConfiguration.EnumMaxLength);
         builder.Property(move => move.Amount).HasPrecision(18, 2);
         builder.Property(move => move.AccountAmount).HasPrecision(18, 2);
+        builder.Ignore(move => move.AddedToBudget);
 
         // A jar's history goes with the jar (only with the person: jars are closed, not deleted)
         builder.HasOne<Jar>().WithMany().HasForeignKey(move => move.JarId).OnDelete(DeleteBehavior.Cascade);
