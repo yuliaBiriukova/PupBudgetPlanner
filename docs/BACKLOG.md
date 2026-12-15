@@ -160,6 +160,7 @@ owner asks for one.
 | [I-050](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md) | Planning over the month's (or a group's) budget warns instead of refusing; the page shows the plan is bigger than the budget (owner, added 2026-12-12; changes Q-013's rule) | High | Done |
 | [I-051](changes/improvements/I-051-free-money/I-051-free-money.md) | 🎨 The month's free money: its budget − what's planned (jars too) − what was spent past the plan, in place of "… isn't planned in any group" (owner, added 2026-12-12) | Medium | Done |
 | [I-052](changes/improvements/I-052-expand-scroll-blocks/I-052-expand-scroll-blocks.md) | 🎨 An expander on each scrolling block of the desktop month column (Budget's two lists, Transactions' *Where it went*) when it's too small (owner, added 2026-12-12; with I-047 in PR #144) | High | Done |
+| [I-054](changes/improvements/I-054-repeat-only-changed-tests/I-054-repeat-only-changed-tests.md) | Only the changed tests are run 3 times before a push, not their whole files (the working agreement; added 2026-12-15) | Medium | Done |
 
 ## Bugfixes
 
