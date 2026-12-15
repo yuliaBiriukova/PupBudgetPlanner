@@ -225,12 +225,15 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
                 .Where(departure => departure.FamilyId == familyId)
                 .Select(departure => departure.UserId))
             .ToListAsync(cancellationToken);
-        await dbContext.Transactions
-            .Where(transaction => people.Contains(transaction.UserId) &&
-                                  transaction.AddedTo == AddedToBudget.Family &&
-                                  transaction.Date >= month && transaction.Date <= last)
+        // One added to its owner's own month too stays there (I-053)
+        var incomes = dbContext.Transactions.Where(transaction =>
+            people.Contains(transaction.UserId) && transaction.Date >= month && transaction.Date <= last);
+        await incomes.Where(transaction => transaction.AddedTo == AddedToBudget.Family)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
+        await incomes.Where(transaction => transaction.AddedTo == AddedToBudget.Both)
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(transaction => transaction.AddedTo, AddedToBudget.Mine), cancellationToken);
         // And so is the money its people took out of jars to spend (I-053): it no longer raises the family's month, and is
         // plain money taken out again unless it still raises its owner's own
         var takenOut = dbContext.JarMoves.Where(move =>
@@ -331,7 +334,8 @@ internal sealed class FamilyBudgetService(AppDbContext dbContext, IExchangeRateS
     private Task<List<IncomeToBudget>> AddedAsync(
         Guid userId, DateOnly first, DateOnly until, CancellationToken cancellationToken) =>
         (from transaction in dbContext.Transactions.AsNoTracking()
-         where transaction.UserId == userId && transaction.AddedTo == AddedToBudget.Family &&
+         where transaction.UserId == userId &&
+               (transaction.AddedTo == AddedToBudget.Family || transaction.AddedTo == AddedToBudget.Both) &&
                transaction.Date >= first && transaction.Date <= until
          join category in dbContext.Categories on transaction.CategoryId equals category.Id
          join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id

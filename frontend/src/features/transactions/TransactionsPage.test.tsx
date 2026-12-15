@@ -862,7 +862,7 @@ describe('adding a transaction', () => {
     await userEvent.click(within(income).getByRole('button', { name: 'Save income' }));
 
     await waitFor(() => {
-      expect(sent[0]?.body).toMatchObject({ type: 'Income', amount: 1500, addedTo: 'Mine' });
+      expect(sent[0]?.body).toMatchObject({ type: 'Income', amount: 1500, addedTo: 'Both' });
     });
   });
 

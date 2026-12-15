@@ -332,21 +332,28 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
     private async Task<AddedToBudget?> AddedToAsync(
         Guid userId, SaveTransactionRequest request, CancellationToken cancellationToken)
     {
-        var month = BudgetMonth.FirstDayOf(request.Date);
-        var planned = request.AddedTo switch
+        if (request.AddedTo is not { } asked || request.Type != TransactionType.Income)
         {
-            AddedToBudget.Mine => await dbContext.BudgetMonths.AsNoTracking()
-                .AnyAsync(plan => plan.UserId == userId && plan.Month == month, cancellationToken),
-            AddedToBudget.Family => await (
-                    from member in dbContext.FamilyMembers.AsNoTracking()
-                    where member.UserId == userId
-                    join plan in dbContext.FamilyBudgetMonths on member.FamilyId equals plan.FamilyId
-                    where plan.Month == month
-                    select plan.Id)
-                .AnyAsync(cancellationToken),
-            _ => false,
+            return null;
+        }
+
+        var month = BudgetMonth.FirstDayOf(request.Date);
+        var mine = (asked is AddedToBudget.Mine or AddedToBudget.Both) && await dbContext.BudgetMonths.AsNoTracking()
+            .AnyAsync(plan => plan.UserId == userId && plan.Month == month, cancellationToken);
+        var family = (asked is AddedToBudget.Family or AddedToBudget.Both) && await (
+                from member in dbContext.FamilyMembers.AsNoTracking()
+                where member.UserId == userId
+                join plan in dbContext.FamilyBudgetMonths on member.FamilyId equals plan.FamilyId
+                where plan.Month == month
+                select plan.Id)
+            .AnyAsync(cancellationToken);
+        return (mine, family) switch
+        {
+            (true, true) => AddedToBudget.Both,
+            (true, false) => AddedToBudget.Mine,
+            (false, true) => AddedToBudget.Family,
+            _ => null,
         };
-        return planned && request.Type == TransactionType.Income ? request.AddedTo : null;
     }
 
     /// <summary>The person's account if it is in use, or the archived one a change already had (<paramref name="kept"/>).</summary>

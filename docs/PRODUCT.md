@@ -147,8 +147,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     income, never on by itself, shown only when the income's month is planned. On, the month's budget is what was
     planned plus that income, in the budget's currency at the NBU rate of the income's day. The raise stays tied to
     the income: changing its amount or date changes it, deleting it takes it off; deleting the month's plan clears it.
-    When the family's month is planned too, *Mine / Family* picks whose budget it goes to; the family's month counts
-    its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
+    When the family's month is planned too, it raises both, the person's own and the family's (I-053, the owner's
+    review of PR #148); the family's month counts its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
     hint lists *Planned*, each income added and the *Budget*; "Income so far" counts the income as any other. The
     budget's editor changes what was planned.
 15. **Spending jar money doesn't make the month look overspent** (I-053). Two boxes, each for its own case:

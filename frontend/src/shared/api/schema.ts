@@ -5286,7 +5286,7 @@ export interface components {
             id: string;
         };
         /** @enum {unknown} */
-        AddedToBudget: "Mine" | "Family" | null;
+        AddedToBudget: "Mine" | "Family" | "Both" | null;
         /**
          * @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end).
          *     bool AddGroupRequest.ForFamily: every member gets it (F-035).

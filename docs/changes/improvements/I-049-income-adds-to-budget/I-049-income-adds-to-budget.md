@@ -9,6 +9,7 @@
 | Branch | `improvement/I-049-income-adds-to-budget` |
 | Design | 🎨 3 prototype stories required (the income form's option, what the Budget page shows of it) |
 | Approved | 2026-12-13 ("prototype for I-049 is approved and can be build") |
+| Changed by | [I-053](../I-053-spending-jar-money/I-053-spending-jar-money.md) (2026-12-14): the box raises both months when both are planned, *Yours* and *The family's* on lines of their own; the *Mine / Family* switch below is gone |
 
 ## Goal
 

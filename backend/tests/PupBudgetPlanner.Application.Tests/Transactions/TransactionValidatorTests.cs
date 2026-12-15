@@ -115,6 +115,8 @@ public sealed class TransactionValidatorTests
     {
         var income = Valid() with { Type = TransactionType.Income, AddedTo = AddedToBudget.Family };
         Validator.Validate(income).IsValid.Should().BeTrue();
+        // I-053: the form asks for both months
+        Validator.Validate(income with { AddedTo = AddedToBudget.Both }).IsValid.Should().BeTrue();
 
         Errors(Valid() with { AddedTo = AddedToBudget.Mine })
             .Should().Equal("Only an income is added to the month's budget.");

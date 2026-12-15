@@ -214,7 +214,7 @@ erDiagram
   (`budget_months.total_currency`, `group_budgets.currency`, `category_budgets.currency`, the family's tables the
   same; I-041, I-042): the report currency by default, never rewritten when it changes. The rules count a plan in
   the report currency at today's NBU rate (`BudgetMonth.PlanAt(currency, …)`). An income may be added to its month's
-  budget (I-049): `transactions.added_to` (`Mine` / `Family`) flags it, and each read adds it to the total in the
+  budget (I-049): `transactions.added_to` (`Mine` / `Family` / `Both`, I-053: the form asks for `Both`, the months planned are kept) flags it, and each read adds it to the total in the
   total's currency at its day's NBU rate; the API lists the incomes added (`MonthBudget.added`)
   ([ADR 0042](decisions/0042-income-added-to-the-budget.md)). Jar money spent (I-053): a *Take out* added to the
   month's budget keeps that month in `jar_moves.month`, with `for_own_month` and `for_family` for the months it raises

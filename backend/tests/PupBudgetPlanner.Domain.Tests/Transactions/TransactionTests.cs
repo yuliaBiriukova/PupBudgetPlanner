@@ -173,6 +173,15 @@ public sealed class TransactionTests
     }
 
     [Fact]
+    public void An_income_may_raise_both_months_the_persons_and_the_familys()
+    {
+        // I-053, the owner's review of PR #148
+        var income = Details(TransactionType.Income) with { AddedTo = AddedToBudget.Both };
+
+        Transaction.Create(Guid.CreateVersion7(), income, Now).AddedTo.Should().Be(AddedToBudget.Both);
+    }
+
+    [Fact]
     public void Only_an_income_is_added_to_a_months_budget()
     {
         var owner = Guid.CreateVersion7();

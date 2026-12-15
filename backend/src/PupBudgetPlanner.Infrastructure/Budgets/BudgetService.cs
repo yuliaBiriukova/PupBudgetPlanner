@@ -112,7 +112,8 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
     private Task<List<IncomeToBudget>> AddedAsync(
         Guid userId, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
         (from transaction in dbContext.Transactions.AsNoTracking()
-         where transaction.UserId == userId && transaction.AddedTo == AddedToBudget.Mine &&
+         where transaction.UserId == userId &&
+               (transaction.AddedTo == AddedToBudget.Mine || transaction.AddedTo == AddedToBudget.Both) &&
                transaction.Date >= month && transaction.Date <= last
          join account in dbContext.Accounts on transaction.AccountId equals account.Id
          join category in dbContext.Categories on transaction.CategoryId equals category.Id
@@ -345,13 +346,17 @@ internal sealed class BudgetService(AppDbContext dbContext, IExchangeRateService
     public async Task<BudgetResult> DeleteAsync(Guid userId, DateOnly month, CancellationToken cancellationToken)
     {
         month = BudgetMonth.FirstDayOf(month);
-        // The incomes added to it are taken off (I-049): planned again, the month starts without them
+        // The incomes added to it are taken off (I-049): planned again, the month starts without them. One added to the
+        // family's month too stays there (I-053)
         var last = month.AddMonths(1).AddDays(-1);
-        await dbContext.Transactions
-            .Where(transaction => transaction.UserId == userId && transaction.AddedTo == AddedToBudget.Mine &&
-                                  transaction.Date >= month && transaction.Date <= last)
+        var incomes = dbContext.Transactions.Where(transaction =>
+            transaction.UserId == userId && transaction.Date >= month && transaction.Date <= last);
+        await incomes.Where(transaction => transaction.AddedTo == AddedToBudget.Mine)
             .ExecuteUpdateAsync(
                 set => set.SetProperty(transaction => transaction.AddedTo, (AddedToBudget?)null), cancellationToken);
+        await incomes.Where(transaction => transaction.AddedTo == AddedToBudget.Both)
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(transaction => transaction.AddedTo, AddedToBudget.Family), cancellationToken);
         // And so is the money taken out of the person's jars to spend (I-053): it no longer raises this month, and is plain
         // money taken out again unless it still raises the family's
         var takenOut = dbContext.JarMoves.Where(move =>

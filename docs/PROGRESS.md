@@ -15,6 +15,9 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
     family's*), and the take-out isn't in
     the month's jar money; the budget's hint lists "Taken out of Car"; the jar's history says "…, added to December's
     budget".
+  - The income form's *Add to December's budget* (I-049) works the same way, raising both months with no *Mine /
+    Family* switch (the owner at the review: "yes, make it in the scope of this branch"); `added_to` gets `Both`
+    ([ADR 0042](decisions/0042-income-added-to-the-budget.md)'s amendment).
   - The expense form has *Don't count in December's budget* right under the amount. On, the budget line goes and the
     expense is left out of the month's budget (person and family) but stays in reports, balances and the saved money's
     income − expenses; the slip says "34 500 ₴ not counted" beside *Spent* with a hint listing them; the Transactions
@@ -24,10 +27,10 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
     [ADR 0043](decisions/0043-jar-money-spent-in-the-budget.md). PRODUCT.md rule 8, new rule 15 and the glossary;
     ARCHITECTURE.md.
   - Prototype stories deleted; new stories *Jars page › Take out to budget*, *Budget page › Jar money spent* and
-    *Transactions › Not counted*, *Jars page › Take out to both budgets*.
+    *Transactions › Not counted*, *Jars page › Take out to both budgets*, *Transactions › Income to both budgets*.
 - Known, kept as approved: the raise is on the month, not a group, so a group with its own budget can still turn red.
 - Test data: the E2E tests and a screenshot run made `e2e-budget-jar-…`, `e2e-jars-…` and `e2e-i053-shots-…` people on
-  the `dev` database, and `e2e-fambudget-…` people for the review's family test; the cleanup teardown removed them
+  the `dev` database, and `e2e-fambudget-…` people for the review's family tests; the cleanup teardown removed them
   after each run. Nothing else was made; the owner's data
   untouched.
 

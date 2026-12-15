@@ -1215,10 +1215,7 @@
       "theFamilys": "The family’s",
       "amounts": "(<num>{{was}}</num> → <after>{{after}}</after>)",
       "amountsNow": "(<num>{{was}}</num>)",
-      "rate": "≈ {{amount}} at the NBU rate of {{day}}",
-      "whose": "Whose budget",
-      "mine": "Mine",
-      "family": "Family"
+      "rate": "≈ {{amount}} at the NBU rate of {{day}}"
     },
     "split": {
       "title": "How the {{total}} is planned",

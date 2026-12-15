@@ -15,7 +15,6 @@ import { monthBudgetQuery } from './budgetApi';
 import { monthInDollars, notPlannedMonth, plannedMonth } from './budgetTestData';
 import { familyMonth } from './familyBudgetTestData';
 import { ToBudget } from './ToBudget';
-import type { ToBudgetValue } from './toBudgetData';
 
 const month = thisMonth();
 const day = `${month}-05`;
@@ -43,26 +42,26 @@ function Option({
   currency = 'UAH',
   date = day,
   editingId,
-  start = { on: false, whose: 'Mine' },
+  start = false,
   seen = [],
 }: {
   amount: number;
   currency?: string;
   date?: string;
   editingId?: string;
-  start?: ToBudgetValue;
-  seen?: ToBudgetValue[];
+  start?: boolean;
+  seen?: boolean[];
 }) {
-  const [value, setValue] = useState(start);
+  const [on, setOn] = useState(start);
   return (
     <ToBudget
       amount={amount}
       currency={currency}
       date={date}
-      value={value}
+      on={on}
       onChange={(next) => {
         seen.push(next);
-        setValue(next);
+        setOn(next);
       }}
       editingId={editingId}
     />
@@ -102,7 +101,7 @@ function renderOption(
 describe('Add to December’s budget on the income form (I-049)', () => {
   it('is off, with the budget now and with this income in brackets', async () => {
     server.use(http.get('/api/budget', () => HttpResponse.json(withGift())));
-    const seen: ToBudgetValue[] = [];
+    const seen: boolean[] = [];
     renderOption({ amount: 1_500, seen });
 
     const box = await screen.findByRole('checkbox', {}, LOADED);
@@ -113,9 +112,7 @@ describe('Add to December’s budget on the income form (I-049)', () => {
     await userEvent.click(box);
 
     expect(box).toBeChecked();
-    expect(seen).toEqual([{ on: true, whose: 'Mine' }]);
-    // In a person's month alone there is nothing to choose
-    expect(screen.queryByRole('radiogroup', { name: 'Whose budget' })).not.toBeInTheDocument();
+    expect(seen).toEqual([true]);
   });
 
   it('gives only the budget now while no amount is typed', async () => {
@@ -129,7 +126,7 @@ describe('Add to December’s budget on the income form (I-049)', () => {
 
   it('doesn’t count the income changed twice', async () => {
     server.use(http.get('/api/budget', () => HttpResponse.json(withGift())));
-    renderOption({ amount: 2_500, editingId: 'gift', start: { on: true, whose: 'Mine' } });
+    renderOption({ amount: 2_500, editingId: 'gift', start: true });
 
     const box = await screen.findByRole('checkbox', {}, LOADED);
     expect(box).toBeChecked();
@@ -192,23 +189,35 @@ describe('Add to December’s budget on the income form (I-049)', () => {
     expect(option).toHaveTextContent('($1 300 → $1 400)');
   });
 
-  it('offers Mine / Family once on when the family’s month is planned too', async () => {
+  it('raises both budgets when the family’s month is planned too, saying what each becomes (I-053)', async () => {
     server.use(
       http.get('/api/budget', () => HttpResponse.json(withGift())),
       http.get('/api/budget/family', () => HttpResponse.json(familyMonth(month))),
     );
-    const seen: ToBudgetValue[] = [];
+    const seen: boolean[] = [];
     renderOption({ amount: 1_500, seen }, { inFamily: true });
 
-    const box = await screen.findByRole('checkbox', {}, LOADED);
-    expect(screen.queryByText('Family')).not.toBeInTheDocument();
+    const box = await screen.findByRole('checkbox', { name: /^Add to \w+’s budgets/ }, LOADED);
+    expect(screen.getByTestId('raise-mine')).toHaveTextContent('Yours (52 000 ₴ → 53 500 ₴)');
+    expect(screen.getByTestId('raise-family')).toHaveTextContent(
+      'The family’s (60 000 ₴ → 61 500 ₴)',
+    );
     await userEvent.click(box);
-    const mine = await screen.findByRole('radio', { name: 'Mine' });
-    expect(mine).toBeChecked();
-    await userEvent.click(screen.getByText('Family'));
 
-    expect(seen.at(-1)).toEqual({ on: true, whose: 'Family' });
-    // The family's budget in the brackets
-    expect(screen.getByTestId('to-budget')).toHaveTextContent('(60 000 ₴ → 61 500 ₴)');
+    expect(seen).toEqual([true]);
+    // Nothing to choose: both are raised
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('raises only the family’s budget while the person’s own month isn’t planned (I-053)', async () => {
+    server.use(
+      http.get('/api/budget', () => HttpResponse.json(notPlannedMonth(month, null))),
+      http.get('/api/budget/family', () => HttpResponse.json(familyMonth(month))),
+    );
+    renderOption({ amount: 1_500 }, { inFamily: true });
+
+    expect(await screen.findByTestId('to-budget', {}, LOADED)).toHaveTextContent(
+      /^Add to .+’s budget \(60 000 ₴ → 61 500 ₴\)$/,
+    );
   });
 });

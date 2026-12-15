@@ -301,10 +301,10 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Take out of Car' });
     await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
     const box = await within(dialog).findByRole('checkbox', { name: /^Add to \w+’s budgets/ });
-    expect(within(dialog).getByTestId('take-out-to-mine')).toHaveTextContent(
+    expect(within(dialog).getByTestId('raise-mine')).toHaveTextContent(
       'Yours (50 000 ₴ → 55 000 ₴)',
     );
-    expect(within(dialog).getByTestId('take-out-to-family')).toHaveTextContent(
+    expect(within(dialog).getByTestId('raise-family')).toHaveTextContent(
       'The family’s (60 000 ₴ → 65 000 ₴)',
     );
     await userEvent.click(box);

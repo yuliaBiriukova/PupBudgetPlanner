@@ -8,7 +8,7 @@
 | Status | Done |
 | Branch | `improvement/I-053-spending-jar-money` |
 | Design | 🎨 3 prototype stories required (the *Take out* window's box, the expense form's box, what the Budget page shows of them) |
-| Approved | 2026-12-14 (description, and the final prototype: "Approved, build it"); the owner's review of PR #148, 2026-12-14: a take-out raises both months, the person's own and the family's ("Raise both budgets at once") |
+| Approved | 2026-12-14 (description, and the final prototype: "Approved, build it"); the owner's review of PR #148, 2026-12-14: a take-out raises both months, the person's own and the family's ("Raise both budgets at once"), and so does I-049's income box ("yes, make it in the scope of this branch") |
 
 ## Goal
 
@@ -137,6 +137,13 @@ addition to budget", and picked *Raise both budgets at once* over a *Mine / Fami
 each of the two months that is planned; with both planned the label reads "Add to December's budgets" and each budget
 has a line of its own, *Yours (… → …)* and *The family's (… → …)*; with one, the box is as approved. Deleting one month's
 plan takes the raise off that month only. Story: *Jars page › Take out to both budgets* (phone, desktop).
+
+Asked whether an income added to the budget (I-049) should work the same way, the owner said "yes, make it in the scope
+of this branch". So I-049's *Mine / Family* switch is gone: the income box raises every month that is planned, with
+the same two lines as the take-out when both are (one label, `RaisesLabel`, for both boxes). The income's
+`added_to` gets a third value, `Both`, kept when both months are planned as it is saved; deleting one month's plan
+turns `Both` into the other month's value. Incomes saved earlier as *Mine* or *Family* keep raising that month only.
+Story: *Transactions › Income to both budgets*.
 
 ## Tests
 - Unit (xUnit): rule 8's sum without a take-out added to the budget (the example above: 12 000 ₴ in, 32 000 ₴ out
