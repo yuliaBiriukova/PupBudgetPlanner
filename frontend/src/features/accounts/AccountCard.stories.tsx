@@ -43,7 +43,7 @@ function AllStyles() {
         />,
         <AccountCard
           key={`${style}-debt`}
-          name="A long name that ends in an ellipsis on the card"
+          name="A long name takes up to two lines on the card and then ends in an ellipsis"
           code="USD"
           balance={-1240}
           currency="USD"

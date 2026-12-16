@@ -20,7 +20,7 @@ public sealed class SaveJarRequestValidator : AbstractValidator<SaveJarRequest>
             .WithMessage($"Use at most {Jar.NameMaxLength} characters.");
         RuleFor(r => r.Icon).IsInEnum();
         RuleFor(r => r.Color).IsInEnum();
-        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.");
+        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Select a currency from the list.");
         RuleFor(r => r.Goal!.Value).Cascade(CascadeMode.Stop)
             .Must(goal => Money.Whole(goal) > 0).WithMessage("The goal must be more than zero.")
             .Must(goal => Money.Whole(goal) <= SaveAccountRequestValidator.MaxAmount).WithMessage("The goal is too big.")
@@ -47,7 +47,7 @@ public sealed class JarMoveRequestValidator : AbstractValidator<JarMoveRequest>
             .Must(amount => Money.Whole(amount) > 0).WithMessage("Enter an amount like 5000.")
             .Must(amount => Money.Whole(amount) <= SaveAccountRequestValidator.MaxAmount)
             .WithMessage("The amount is too big.");
-        RuleFor(r => r.ToJarId).NotNull().WithMessage("Pick the jar to move the money to.")
+        RuleFor(r => r.ToJarId).NotNull().WithMessage("Select the jar to move the money to.")
             .When(r => r.Action == JarMoveAction.Move);
         RuleFor(r => r.ToBudget).Equal(false).WithMessage("Only money taken out is added to the month's budget.")
             .When(r => r.Action != JarMoveAction.Out);

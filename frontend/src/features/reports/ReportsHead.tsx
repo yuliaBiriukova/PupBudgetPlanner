@@ -45,6 +45,7 @@ export function ReportsHead({
       <div className={classes.stepper}>
         <ActionIcon
           variant="quiet"
+          className={classes.step}
           aria-label={t(isYear ? 'reports.previousYear' : 'reports.previousMonth')}
           disabled={!onPrevious}
           onClick={onPrevious}
@@ -56,6 +57,7 @@ export function ReportsHead({
         </span>
         <ActionIcon
           variant="quiet"
+          className={classes.step}
           aria-label={t(isYear ? 'reports.nextYear' : 'reports.nextMonth')}
           disabled={!onNext}
           onClick={onNext}

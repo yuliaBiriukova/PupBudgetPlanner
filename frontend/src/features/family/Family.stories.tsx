@@ -140,10 +140,10 @@ export const OwnerDesktopDark: Story = { globals: { ...desktop, colorScheme: 'da
 export const OwnerLinksPicked: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Pick Mom' }));
-    await userEvent.click(canvas.getByRole('checkbox', { name: 'Pick Iryna' }));
-    await expect(canvas.getByRole('region', { name: 'Picked links' })).toHaveTextContent(
-      '2 picked',
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Select Mom' }));
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Select Iryna' }));
+    await expect(canvas.getByRole('region', { name: 'Selected links' })).toHaveTextContent(
+      '2 selected',
     );
   },
 };

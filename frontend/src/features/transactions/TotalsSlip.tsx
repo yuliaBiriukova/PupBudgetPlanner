@@ -47,7 +47,10 @@ interface TotalsSlipProps {
   picked: boolean;
   /** The phone: a swipe moves the month (or year), and Add transaction is a round + (variant 9). */
   swipe: boolean;
-  /** Opens the quick-add form; none on someone else's money, which is only to look at (F-024). */
+  /**
+   * Opens the quick-add form; none on someone else's money, which is only to look at (F-024), and none on the phone,
+   * which has the floating + (I-055).
+   */
   onAdd?: () => void;
 }
 

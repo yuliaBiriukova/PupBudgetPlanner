@@ -35,7 +35,7 @@ function signedOutServer() {
       sent.push({ url: request.url, token: request.headers.get('X-XSRF-TOKEN'), body });
       if (body.email === 'taken@example.com') {
         return HttpResponse.json(
-          { title: 'We couldn’t create an account with this email.', status: 409 },
+          { title: 'Couldn’t create an account with this email.', status: 409 },
           { status: 409 },
         );
       }
@@ -204,7 +204,7 @@ describe('creating an account', () => {
     });
 
     const banner = await screen.findByRole('alert');
-    expect(banner).toHaveTextContent('We couldn’t create an account with this email.');
+    expect(banner).toHaveTextContent('Couldn’t create an account with this email.');
     expect(banner).not.toHaveTextContent(/already|exists/i);
     await userEvent
       .setup()

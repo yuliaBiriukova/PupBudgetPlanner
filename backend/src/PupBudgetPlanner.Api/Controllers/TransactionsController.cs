@@ -121,7 +121,7 @@ public sealed class TransactionsController(
     {
         if (!Enum.IsDefined(type))
         {
-            ModelState.AddModelError(nameof(type), "Pick expense, income or transfer.");
+            ModelState.AddModelError(nameof(type), "Select expense, income or transfer.");
         }
 
         if (text?.Length > Transaction.NoteMaxLength)
@@ -163,11 +163,11 @@ public sealed class TransactionsController(
     {
         SaveTransactionOutcome.Saved => Ok(result.Saved),
         SaveTransactionOutcome.NoSuchAccount => FieldProblem(
-            nameof(SaveTransactionRequest.AccountId), "Pick one of your accounts in use."),
+            nameof(SaveTransactionRequest.AccountId), "Select one of your accounts in use."),
         SaveTransactionOutcome.NoSuchCategory => FieldProblem(
-            nameof(SaveTransactionRequest.CategoryId), "Pick one of your categories for this type."),
+            nameof(SaveTransactionRequest.CategoryId), "Select one of your categories for this type."),
         SaveTransactionOutcome.NoSuchToAccount => FieldProblem(
-            nameof(SaveTransactionRequest.ToAccountId), "Pick one of your accounts in use to move the money to."),
+            nameof(SaveTransactionRequest.ToAccountId), "Select one of your accounts in use to move the money to."),
         SaveTransactionOutcome.ToAmountMissing => FieldProblem(
             nameof(SaveTransactionRequest.ToAmount), "Enter how much the account the money goes to got."),
         _ => Problem(statusCode: StatusCodes.Status404NotFound, title: NoSuchTransaction),

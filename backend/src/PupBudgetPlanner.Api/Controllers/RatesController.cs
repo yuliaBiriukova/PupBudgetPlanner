@@ -22,7 +22,7 @@ public sealed class RatesController(IExchangeRateService rates, TimeProvider clo
         // The NBU sets tomorrow's rates in the afternoon, but no transaction is after today (F-018)
         if (date > Kyiv.Today(clock))
         {
-            ModelState.AddModelError(nameof(date), "Pick today or a day before it.");
+            ModelState.AddModelError(nameof(date), "Select today or a day before it.");
             return ValidationProblem(ModelState);
         }
 

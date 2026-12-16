@@ -2,6 +2,39 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-16 (I-055)
+
+**Done**
+- [I-055](changes/improvements/I-055-prototypes-on-canvas/I-055-prototypes-on-canvas.md): prototypes are rounds on
+  the design canvas, drawn from the app's own parts, not Storybook stories ("when you create prototypes use canvas
+  instead of storybook"); Approve or Build on the canvas is approval to build ([ADR 0044](decisions/0044-prototypes-on-the-design-canvas.md)).
+  The owner answered on the canvas *Prototypes on the canvas*, rounds 1–12.
+- The design setup, all of it in this change (round 3): the stage file and the Storybook connector, prototypes drawn
+  with no web origin (the API client's address), `npm run canvas:build` and the design check for canvas prototypes.
+- The first run, the made-by-AI look and words passes over every page and text (rounds 6–10), approved in round 11:
+  - one + on the phone's Transactions page (the slip's own + only on the desktop); a Reports arrow that can't be used
+    fades with no circle (Budget's already did); a long account name takes two lines, then "…";
+  - 130 texts: errors say what failed (the account's save, archive and delete each their own; Create account its own,
+    not "Couldn't sign you in"), *Pup Budget*, *Select* not "pick", *Delete*, "the connection", no "we", six word
+    fixes, two thoughts joined by a colon or semicolon made two sentences; the privacy policy too (updated
+    16 December 2026). The server's messages follow the same rules (some show on pages);
+  - the rulings are in `DESIGN_RULES.md` §1 and §8 and a Screen decisions row.
+- The checks (round 12, [ADR 0045](decisions/0045-design-checks.md), `CLAUDE.md` → Checks): Fafytib Design's lint
+  rules, `check-styles.mjs` (typed colors, odd sizes: sizes stay typed and even), `check-texts.mjs` (`en.json`) and
+  `missing-stories.mjs`, all in `npm run lint` so CI runs them; old finds counted (108 in ESLint, 18 in the style
+  files, 68 parts without a story), counts only go down; the edit hook (proved: a typed color refused) and the
+  reviewer agent; no guard on `main`.
+- Tests: the unit tests, E2E specs and stories that read the old words or clicked the slip's + on the phone updated.
+  All unit tests (563) and server tests (847, on SDK 10.0.302 in a copy: this computer has no 10.0.401) pass; E2E
+  163 passed, the 8 installable-app ones on a production build (they need one), the 5 the change broke fixed and
+  passing 3 times; changed unit tests 3 times. Screenshots of Transactions, Reports and the account cards at 375 and
+  1440 px, light and dark, looked at.
+- Test data: only the E2E tests' `e2e-…@example.com` accounts and `E2E` invite links on the `dev` database, removed by
+  the cleanup teardown after each run. Nothing made by hand.
+
+**Next**
+- The owner reviews the I-055 PR. The F-039 tax prototypes move to the canvas on F-039's own branch.
+
 ## 2026-12-15 (I-054)
 
 **Done**

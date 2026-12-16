@@ -271,7 +271,7 @@ export const NewWithMistakes: Story = {
     await userEvent.type(opening, '1,240.5.0');
     await userEvent.click(within(form).getByRole('button', { name: 'Add account' }));
     await expect(within(form).getByText('Give the account a name.')).toBeInTheDocument();
-    await expect(within(form).getByText('Pick your bank or type its name.')).toBeInTheDocument();
+    await expect(within(form).getByText('Select your bank or type its name.')).toBeInTheDocument();
     await expect(within(form).getByText('Enter an amount like 1240 or −300.')).toBeInTheDocument();
   },
 };

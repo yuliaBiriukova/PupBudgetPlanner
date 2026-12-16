@@ -34,12 +34,12 @@ describe('without a network (F-025)', () => {
 
     setOnline(false);
 
-    expect(screen.getByText('No connection: you can look, not save')).toBeInTheDocument();
+    expect(screen.getByText('No connection. You can look, not save')).toBeInTheDocument();
 
     setOnline(true);
 
     await waitFor(() => {
-      expect(screen.queryByText('No connection: you can look, not save')).not.toBeInTheDocument();
+      expect(screen.queryByText('No connection. You can look, not save')).not.toBeInTheDocument();
     });
   });
 

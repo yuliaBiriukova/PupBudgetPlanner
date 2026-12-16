@@ -120,7 +120,7 @@ public sealed class AccountsController(IAccountService accounts, IFamilyService 
             case SaveAccountOutcome.CurrencyFixed:
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
-                    title: "The currency can't be changed: the account has transactions.");
+                    title: "The currency can't be changed. The account has transactions.");
             default:
                 return Problem(statusCode: StatusCodes.Status404NotFound, title: NoSuchAccount);
         }

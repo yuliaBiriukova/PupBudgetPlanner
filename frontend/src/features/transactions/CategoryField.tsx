@@ -26,7 +26,7 @@ interface CategoryFieldProps {
   all: CategoryOption[];
   /** The most used, listed first under "Often" in "All categories". */
   often: CategoryOption[];
-  /** "Pick a category.", next to the label (owner, 2026-11-01). */
+  /** "Select a category.", next to the label (owner, 2026-11-01). */
   error?: string;
 }
 

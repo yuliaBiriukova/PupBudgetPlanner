@@ -110,7 +110,7 @@ export function useDeleteQuestion(
         />
         {remove.isError && (
           <p className={classes.formError} role="alert">
-            {t('accounts.errors.save')}
+            {t('accounts.errors.delete')}
           </p>
         )}
       </form>

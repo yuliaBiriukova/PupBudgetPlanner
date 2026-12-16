@@ -58,7 +58,7 @@ export function SignUpForm({
           });
         })}
       >
-        {failure && <FailureBanner failure={failure} />}
+        {failure && <FailureBanner failure={failure} signUp />}
         <TextField
           label={t('auth.fields.name')}
           description={t('auth.fields.nameHint')}

@@ -230,10 +230,10 @@ describe('the People page', () => {
     const user = userEvent.setup();
     renderApp('/people');
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Pick Iryna Melnyk' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Pick Oksana Melnychuk' }));
-    const bar = screen.getByRole('region', { name: 'Picked people' });
-    expect(bar).toHaveTextContent('2 picked');
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Iryna Melnyk' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select Oksana Melnychuk' }));
+    const bar = screen.getByRole('region', { name: 'Selected people' });
+    expect(bar).toHaveTextContent('2 selected');
 
     await user.click(within(bar).getByRole('button', { name: 'Block' }));
     const dialog = await screen.findByRole('dialog', { name: 'Block 2 people?' });
@@ -256,14 +256,14 @@ describe('the People page', () => {
 
     // By label, not by role: a role query works out every element's role and name, which takes seconds over 209
     // rows and timed out on a busy laptop (I-014)
-    await user.click(await screen.findByLabelText('Pick all shown'));
-    const bar = screen.getByLabelText('Picked people');
-    expect(bar).toHaveTextContent('200 picked');
+    await user.click(await screen.findByLabelText('Select all shown'));
+    const bar = screen.getByLabelText('Selected people');
+    expect(bar).toHaveTextContent('200 selected');
     expect(bar).toHaveTextContent('That’s the most at once');
     // The list goes by name: the last tests are past the 200 and can't be added
-    expect(screen.getByLabelText('Pick Test 197')).toBeChecked();
-    expect(screen.getByLabelText('Pick Test 198')).toBeDisabled();
-    expect(screen.getByLabelText('Pick all shown')).toBeChecked();
+    expect(screen.getByLabelText('Select Test 197')).toBeChecked();
+    expect(screen.getByLabelText('Select Test 198')).toBeDisabled();
+    expect(screen.getByLabelText('Select all shown')).toBeChecked();
 
     await user.click(within(bar).getByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete 200 accounts?' });
@@ -283,7 +283,7 @@ describe('the People page', () => {
     server.use(
       http.post('/api/admin/people/block', () =>
         HttpResponse.json(
-          { status: 400, errors: { userIds: ['Pick at most 200 people at a time.'] } },
+          { status: 400, errors: { userIds: ['Select at most 200 people at a time.'] } },
           { status: 400 },
         ),
       ),
@@ -291,10 +291,10 @@ describe('the People page', () => {
     const user = userEvent.setup();
     renderApp('/people');
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Pick Iryna Melnyk' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Pick Oksana Melnychuk' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Iryna Melnyk' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select Oksana Melnychuk' }));
     await user.click(
-      within(screen.getByRole('region', { name: 'Picked people' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Selected people' })).getByRole('button', {
         name: 'Block',
       }),
     );
@@ -302,7 +302,7 @@ describe('the People page', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Block 2' }));
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Pick at most 200 people at a time.',
+      'Select at most 200 people at a time.',
     );
   });
 
@@ -312,7 +312,7 @@ describe('the People page', () => {
 
     await screen.findByText('Iryna Melnyk');
     expect(
-      screen.queryByRole('checkbox', { name: 'Pick Yulia Biriukova' }),
+      screen.queryByRole('checkbox', { name: 'Select Yulia Biriukova' }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Actions for Yulia Biriukova' }),
@@ -431,19 +431,19 @@ describe('invite links', () => {
 
     const usedAll = await screen.findByRole('checkbox', { name: 'Select all used links' });
     await user.click(usedAll);
-    expect(screen.getByText('1 picked', { selector: 'span span' })).toBeInTheDocument();
+    expect(screen.getByText('1 selected', { selector: 'span span' })).toBeInTheDocument();
     expect(usedAll).toBeChecked();
     // The group stays folded
     expect(screen.getByRole('button', { name: /Used/ })).toHaveAttribute('aria-expanded', 'false');
-    const bar = screen.getByRole('region', { name: 'Picked links' });
+    const bar = screen.getByRole('region', { name: 'Selected links' });
     // Nothing waiting is picked: no Cancel links
-    expect(within(bar).getByText('1 picked')).toBeInTheDocument();
+    expect(within(bar).getByText('1 selected')).toBeInTheDocument();
     expect(within(bar).queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole('checkbox', { name: 'Select all expired and cancelled links' }),
     );
-    expect(within(bar).getByText('2 picked')).toBeInTheDocument();
+    expect(within(bar).getByText('2 selected')).toBeInTheDocument();
     await user.click(within(bar).getByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete 2 links?' });
     expect(within(dialog).getByText(/used by Iryna Melnyk/)).toBeInTheDocument();
@@ -458,7 +458,7 @@ describe('invite links', () => {
     expect(actions).toEqual([
       { url: '/api/admin/invitations/delete', body: { ids: ['l-ira', 'l-taras'] } },
     ]);
-    expect(screen.queryByRole('region', { name: 'Picked links' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Selected links' })).not.toBeInTheDocument();
   });
 
   it('warns that a waiting link stops working when it is deleted', async () => {
@@ -466,7 +466,7 @@ describe('invite links', () => {
     const user = userEvent.setup();
     renderApp('/people/links');
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Pick For Mom' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Select For Mom' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete “For Mom”?' });
@@ -480,19 +480,19 @@ describe('invite links', () => {
     const user = userEvent.setup();
     renderApp('/people/links');
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Pick For Mom' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Select For Mom' }));
     await user.click(
       screen.getByRole('checkbox', { name: 'Select all expired and cancelled links' }),
     );
-    const bar = screen.getByRole('region', { name: 'Picked links' });
-    expect(within(bar).getByText('2 picked')).toBeInTheDocument();
+    const bar = screen.getByRole('region', { name: 'Selected links' });
+    expect(within(bar).getByText('2 selected')).toBeInTheDocument();
     await user.click(within(bar).getByRole('button', { name: /Cancel/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Cancel “For Mom”?' });
     // The link moves to its group (B-027)
     expect(within(dialog).getByText(/It moves to Expired and cancelled/)).toBeInTheDocument();
     expect(
-      within(dialog).getByText('The other picked link doesn’t work any more and stays as it is.'),
+      within(dialog).getByText('The other selected link doesn’t work any more and stays as it is.'),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel link' }));
 

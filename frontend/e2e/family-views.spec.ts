@@ -178,11 +178,12 @@ test('a member’s expense appears in the family’s report, and their lines ope
     const add = page.getByRole('button', { name: en.shell.addTransaction, exact: true });
     await expect(add).toHaveCount(isMobile ? 0 : 1);
 
-    // Back to mine: Olena's own line opens her form again, and the slip can add again
+    // Back to mine: Olena's own line opens her form again, and the slip can add again on the desktop (on the phone the
+    // floating + adds, I-055)
     await page.getByRole('button', { name: en.whose.backToMine }).click();
     await expect(page.getByText('Andriy’s money.')).toHaveCount(0);
     await expect(line.getByRole('button')).toHaveCount(1);
-    await expect(add).toHaveCount(isMobile ? 1 : 2);
+    await expect(add).toHaveCount(isMobile ? 0 : 2);
   } finally {
     await andriyApi.dispose();
   }

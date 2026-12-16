@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { DESKTOP_QUERY } from '../../app/shell/sections';
 import { formatMoney } from '../../shared/format/money';
 import { queryAnswered } from '../../test/queries';
 import { LOADED, renderApp } from '../../test/render';
@@ -183,11 +184,16 @@ afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 });
 
-/** Opens the form with the sidebar's button (the tab bar's on the phone). */
+/** Opens the form with the sidebar's button; on the phone with the floating + and its Expense (I-030, I-055). */
 async function openForm() {
-  await userEvent.click(
-    only(await screen.findAllByRole('button', { name: 'Add transaction' }, LOADED)),
-  );
+  if (window.matchMedia(DESKTOP_QUERY).matches) {
+    await userEvent.click(
+      only(await screen.findAllByRole('button', { name: 'Add transaction' }, LOADED)),
+    );
+  } else {
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a transaction' }, LOADED));
+    await userEvent.click(screen.getByRole('button', { name: 'Add expense' }));
+  }
   const form = await screen.findByRole('dialog', { name: 'Add expense' });
   await within(form).findByText('Amount');
   return form;
@@ -274,7 +280,7 @@ describe('the Transactions page', () => {
       expect(screen.getAllByRole('button', { name: /^Eating out−/ }).length).toBeGreaterThan(0);
       expect(screen.queryByRole('button', { name: /^Groceries−/ })).not.toBeInTheDocument();
     }, LOADED);
-    expect(screen.getByText('Spent, on what’s picked')).toBeInTheDocument();
+    expect(screen.getByText('Spent on what’s selected')).toBeInTheDocument();
   });
 
   it('shows only a day tapped in the calendar, and the month again; a day with a transfer says so', async () => {
@@ -532,16 +538,16 @@ describe('the Transactions page', () => {
     expect(within(fromCard).getByRole('radio', { name: todays })).toBeChecked();
   });
 
-  it('shows Add transaction on the phone’s slip as a round +, its name for screen readers', async () => {
+  it('has no + on the phone’s slip: the floating + adds there (I-055)', async () => {
     setScreenWidth(375);
     transactionsServer({ latest: MONTH, overview: USED });
     renderApp('/transactions?month=2026-10');
 
+    // The slip has drawn its figures, so a missing + isn't one still to come
     const totals = await screen.findByRole('region', { name: 'Totals' }, LOADED);
-    const add = within(totals).getByRole('button', { name: 'Add transaction' });
-    expect(add).toHaveAttribute('data-round');
-    await userEvent.click(add);
-    expect(await screen.findByRole('dialog', { name: 'Add expense' }, LOADED)).toBeInTheDocument();
+    expect(await within(totals).findByText('Spent')).toBeInTheDocument();
+    expect(within(totals).queryByRole('button', { name: 'Add transaction' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add a transaction' })).toBeInTheDocument();
   });
 
   it('opens the form on an income on the picked day from the phone’s + (I-030)', async () => {
@@ -751,7 +757,7 @@ describe('adding a transaction', () => {
     expect(within(form).getByRole('button', { name: /^Account:/ })).toHaveTextContent('Mono black');
     await userEvent.click(within(form).getByRole('button', { name: 'Save expense' }));
 
-    expect(within(form).getByText('Pick a category.')).toBeInTheDocument();
+    expect(within(form).getByText('Select a category.')).toBeInTheDocument();
     expect(within(form).getByLabelText('Amount')).toHaveAttribute('aria-invalid', 'true');
     expect(within(form).getByLabelText('Amount')).toHaveAccessibleDescription('Enter the amount.');
     await userEvent.type(within(form).getByLabelText('Amount'), '300-500');
@@ -760,7 +766,7 @@ describe('adding a transaction', () => {
     expect(within(form).getByLabelText('Amount')).toHaveAccessibleDescription(
       'The sum must be more than zero.',
     );
-    expect(within(form).queryByText('Pick a category.')).not.toBeInTheDocument();
+    expect(within(form).queryByText('Select a category.')).not.toBeInTheDocument();
     expect(sent).toEqual([]);
   });
 
@@ -1324,10 +1330,18 @@ describe('the phone’s form while its data loads (I-029)', () => {
     );
     return release;
   }
+  // As openForm: the sidebar's button, or on the phone the floating + and its Expense (I-030, I-055)
   const openLoading = async () => {
-    await userEvent.click(
-      only(await screen.findAllByRole('button', { name: 'Add transaction' }, LOADED)),
-    );
+    if (window.matchMedia(DESKTOP_QUERY).matches) {
+      await userEvent.click(
+        only(await screen.findAllByRole('button', { name: 'Add transaction' }, LOADED)),
+      );
+    } else {
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Add a transaction' }, LOADED),
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Add expense' }));
+    }
     const sheet = await screen.findByRole('dialog', { name: 'Add expense' });
     return { sheet, placeholder: await within(sheet).findByRole('status', { name: /Loading/ }) };
   };

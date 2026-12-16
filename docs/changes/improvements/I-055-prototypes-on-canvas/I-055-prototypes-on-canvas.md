@@ -5,10 +5,10 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the working agreement, while M7 is built) |
 | Priority | High |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-055-prototypes-on-canvas` |
-| Design | not needed (the working agreement and the design tooling only) |
-| Approved | 2026-12-16, the owner on the canvas (*Prototypes on the canvas*, round 2: "Approve with changes", note "Do the design setup now") |
+| Design | The design setup's first run: the look and words passes, rounds 6–11 on the canvas (no new screens); the checks, round 12 |
+| Approved | 2026-12-16, the owner on the canvas (*Prototypes on the canvas*, round 2: "Approve with changes", note "Do the design setup now"); the look and word fixes 2026-12-16, round 11: Approve; the checks 2026-12-16, round 12: Approve |
 
 ## Goal
 
@@ -25,24 +25,40 @@ The owner's rulings (canvas *Prototypes on the canvas*, 2026-12-16):
 - Round 1: the F-039 tax prototypes already made as Storybook stories move to the canvas.
 - Round 2: the plan is approved, with the design setup done now, in this change, so canvas prototypes work in this
   project.
+- Round 3: all of the setup in this change. Round 7: the made-by-AI look and words passes cover every page and text.
+- Rounds 8–10: the rulings in [look.md](look.md) and [texts.md](texts.md). Round 11: **Approve** for all the fixes;
+  the rulings are written into `docs/DESIGN_RULES.md`, not new rule files.
+- Round 12: **Approve** for the checks ([ADR 0045](../../../decisions/0045-design-checks.md), `CLAUDE.md` → Checks); sizes
+  stay typed by hand and odd ones are refused; no guard on `main`.
 
 ## Acceptance criteria
 
-- [ ] `CLAUDE.md`: prototypes are canvas rounds, not Storybook stories; Approve on the canvas counts as approval;
+- [x] `CLAUDE.md`: prototypes are canvas rounds, not Storybook stories; Approve on the canvas counts as approval;
       the owner's questions on how something looks or works go on the canvas.
-- [ ] `docs/DESIGN_RULES.md` §2 (Process) and the `design-screen` skill say the same.
-- [ ] An ADR records the decision and supersedes ADR 0025's prototype part.
-- [ ] The design setup is done: the canvas can draw prototypes from the app's own parts (Storybook stage file and
+- [x] `docs/DESIGN_RULES.md` §2 (Process) and the `design-screen` skill say the same.
+- [x] An ADR records the decision and supersedes ADR 0025's prototype part.
+- [x] The design setup is done: the canvas can draw prototypes from the app's own parts (Storybook stage file and
       what else the setup needs).
-- [ ] BACKLOG, PROGRESS.
+- [x] The look fixes ([look.md](look.md)): one + on the phone's Transactions page (the slip's + only on the desktop);
+      a disabled arrow on Reports fades; a long account name takes up to two lines.
+- [x] The word fixes ([texts.md](texts.md)): errors say what failed (the account's save, archive and delete each
+      its own text); Pup Budget, Delete, Select and "the connection" everywhere; six word fixes; two thoughts joined by a
+      colon or semicolon become two sentences, the privacy policy too (its date moves).
+- [x] `docs/DESIGN_RULES.md`: the words rules and the list of AI tells, with the round they came from.
+- [x] Tests that check the old words or looks are updated.
+- [x] The checks (round 12): lint, the style, words and stories scripts in `npm run lint`, the counts of old finds,
+      the edit hook and the reviewer.
+- [x] BACKLOG, PROGRESS.
 
 ## Tasks
 
-- [ ] `CLAUDE.md`
-- [ ] `docs/DESIGN_RULES.md`, `.claude/skills/design-screen/SKILL.md`
-- [ ] ADR
-- [ ] Design setup (`/design-setup`)
-- [ ] BACKLOG, PROGRESS
+- [x] `CLAUDE.md`
+- [x] `docs/DESIGN_RULES.md`, `.claude/skills/design-screen/SKILL.md`
+- [x] ADR
+- [x] Design setup (`/design-setup`), the checks included
+- [x] Look fixes, word fixes, tests
+- [x] DESIGN_RULES: words and AI tells
+- [x] BACKLOG, PROGRESS
 
 ## Notes
 

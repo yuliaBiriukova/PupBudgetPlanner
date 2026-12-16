@@ -225,6 +225,26 @@ This file tells Claude (and any human contributor) how we work on this project.
 
 Integration tests (Testcontainers) are an idea without a milestone — see ADR 0005.
 
+## Checks
+
+The design checks (I-055, [ADR 0045](docs/decisions/0045-design-checks.md); approved on the canvas, round 12):
+
+- **`npm run lint`** in `frontend/` (CI runs it): ESLint with the design rules from `tools/eslint-plugin-fafytib/`
+  (colors only from the theme, no long dash joining two thoughts, sentence case, curly quotes, "Select" not "pick"),
+  then `scripts/check-styles.mjs` (no typed colors in the style files, no odd sizes or spacing),
+  `scripts/check-texts.mjs` (the words in `en.json`) and `scripts/missing-stories.mjs` (every part has a story).
+  `npm run check` runs lint, formatting, the type check, the unit tests and the Storybook build.
+- **Counts that may only go down.** What broke a rule when the checks came in is counted: in
+  `frontend/eslint-suppressions.json` (`npx eslint . --prune-suppressions` lowers it after a fix),
+  `frontend/scripts/style-baseline.json` (`node scripts/check-styles.mjs --update` lowers it) and `KNOWN_WITHOUT` in
+  `missing-stories.mjs`. Never raise a count, never switch a rule off to pass, never `eslint --suppress-all` again. A
+  case the owner keeps is marked where it is: `eslint-disable-next-line <rule> -- kept: <the ruling>`.
+- **The edit hook** (`.claude/hooks/check-edited-file.mjs`, in the shared `.claude/settings.json`) lints each file
+  Claude edits and type-checks after a TypeScript edit; its message must be fixed before moving on. No hook guards
+  `main`: it only takes the owner's release PRs, and CI checks them (round 12).
+- **The reviewer** (`.claude/agents/reviewer.md`): before a PR, a second Claude reads the diff against these rules
+  and `docs/DESIGN_RULES.md`; its "fix first" findings are fixed before the PR.
+
 ## Coding conventions
 
 ### Backend (C#)

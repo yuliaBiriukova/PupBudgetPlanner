@@ -56,7 +56,7 @@ public sealed partial class AuthController(IAuthService auth, IAntiforgery antif
             RegisterOutcome.InvitationInvalid => Problem(
                 statusCode: StatusCodes.Status410Gone, title: InvitationGoneTitle),
             // Neutral on purpose: it must not confirm that an account with this email exists (ADR 0012)
-            _ => Problem(statusCode: StatusCodes.Status409Conflict, title: "We couldn't create an account with this email."),
+            _ => Problem(statusCode: StatusCodes.Status409Conflict, title: "Couldn't create an account with this email."),
         };
     }
 

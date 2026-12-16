@@ -104,7 +104,7 @@ public sealed partial class MeController(
             DeleteMyAccountOutcome.WrongWord => ("word", $"Type {AccountDeletionRules.Word} to confirm."),
             DeleteMyAccountOutcome.PasswordNeeded => ("password", "Enter your password."),
             DeleteMyAccountOutcome.WrongPassword => ("password", "That password isn't right."),
-            _ => ("newOwnerId", "Pick who looks after the family."),
+            _ => ("newOwnerId", "Select who looks after the family."),
         };
         ModelState.AddModelError(field, message);
         return ValidationProblem(ModelState);
