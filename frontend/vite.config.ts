@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
@@ -9,9 +10,22 @@ const PAGE_LIGHT = '#f5f6f7';
 const apiProxyTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5297';
 
 // https://vite.dev/config/
+/**
+ * The design canvas builds a prototype as one file, a library build (`build.lib`, I-055); the app's library chunks
+ * below can't be split out of one file, so such a build leaves them out. The app's own build has no `lib`.
+ */
+const oneFileForLibraryBuilds: Plugin = {
+  name: 'pup:one-file-for-library-builds',
+  config(config) {
+    const output = config.build?.rolldownOptions?.output;
+    if (config.build?.lib && output && !Array.isArray(output)) delete output.codeSplitting;
+  },
+};
+
 export default defineConfig({
   plugins: [
     react(),
+    oneFileForLibraryBuilds,
     // The installable app (F-025, ADR 0034): the manifest and a service worker that keeps the app's own files, so the
     // app opens at once while the free server sleeps. API answers are never kept. A release waits for the person's
     // Reload (`registerType: 'prompt'`, src/app/pwa/updates.ts). No service worker in `vite` dev or Storybook.

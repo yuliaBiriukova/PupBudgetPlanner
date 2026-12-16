@@ -37,6 +37,13 @@ export default defineConfig([
       },
     },
   },
+  // The design canvas lints a prototype under these names, files that aren't on disk, with imports that resolve only
+  // from where the canvas builds it (`.fafytib-stage/<id>/`): the typed rules can't see their types there (I-055).
+  {
+    files: ['src/fafytib-prototype.tsx', 'src/fafytib-shared.tsx'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { parserOptions: { projectService: false, project: null } },
+  },
   storybook.configs['flat/recommended'],
   prettier,
 ]);

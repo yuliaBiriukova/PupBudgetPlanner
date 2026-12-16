@@ -20,7 +20,8 @@
     "clean:playwright": "node -e \"for (const d of ['playwright-report', 'test-results']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "api:types": "openapi-typescript http://localhost:5297/openapi/v1.json -o src/shared/api/schema.ts"
+    "api:types": "openapi-typescript http://localhost:5297/openapi/v1.json -o src/shared/api/schema.ts",
+    "canvas:build": "node scripts/canvas-build.mjs"
   },
   "dependencies": {
     "@fontsource/manrope": "^5.3.0",
@@ -48,6 +49,7 @@
     "@playwright/test": "^1.64.1",
     "@storybook/addon-a11y": "^10.6.4",
     "@storybook/addon-docs": "^10.6.4",
+    "@storybook/addon-mcp": "^10.6.4",
     "@storybook/react-vite": "^10.6.4",
     "@tanstack/eslint-plugin-query": "^5.105.0",
     "@testing-library/dom": "^10.4.2",

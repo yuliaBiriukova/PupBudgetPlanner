@@ -69,29 +69,31 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
    by app) and other examples open on the internet. Only references that open without the owner's sign-in — no
    banking apps or Claude's UI. The references used and what each one gave are listed in the change's
    description file.
-2. Every new screen starts with **3 design variants as Storybook stories** built from the app's own parts, so a
-   prototype looks exactly like the real UI (I-021, [ADR 0025](decisions/0025-prototypes-in-storybook.md)). They
-   live in `frontend/src/prototypes/<ID-name>/` under *Prototypes / <ID> <name>*: the real screen with its
-   components, `theme.ts`, the design system and fake data, plus only the new part. A prototype never edits the
-   app's files. **One story per variant**, its states reached inside the page (only loading or error get a story of
-   their own), and no story sets the viewport or the colour scheme. The owner gets links that open the page
-   filling the window: `http://localhost:6006/?path=/story/<story-id>&nav=false&panel=false&globals=viewport.value:!undefined`;
-   the toolbar switches Phone 375 × 812, Tablet 768 × 1024, Desktop 1440 × 900 and Light / Dark (I-026).
-   The change folder keeps the story links and describes the approved final prototype in words; screenshots are
-   looked at and sent to the owner in chat, never committed (I-034). The prototype stories are deleted when the
-   change is built. (Changes before I-021 have HTML prototypes.)
-   Design work follows the **`design-screen`** skill (`.claude/skills/design-screen/`), and every variant passes
-   the Playwright + axe design check before it is shown, on the story's address with Storybook running:
-   `npm run design:check -- "http://localhost:6006/iframe.html?id=<story-id>"` in `frontend/` (HTML files too).
-   The same check runs on pages of the running app: pass their addresses (`http://localhost:5173/people`) and,
-   for signed-in pages, `--storage <file>` with a Playwright storage state.
+2. Every new screen starts with **3 design variants as a round on the design canvas**, drawn live from the app's
+   own parts, so a prototype looks exactly like the real UI (I-055,
+   [ADR 0044](decisions/0044-prototypes-on-the-design-canvas.md)). Each variant is a canvas prototype: one TSX
+   file with the real screen, its components, `theme.ts`, the design system and the screen stories' fake API, plus
+   only the new part, drawn inside `frontend/.storybook/fafytib-stage.tsx` (the app's providers, fonts, light and
+   dark) at phone, tablet or desktop width. A prototype never edits the app's files; its states are reached inside
+   it by clicking. The prototypes live in the canvas library (project `pup-budget-planner`, one canvas per change),
+   never in the repo. The owner answers there: picks, notes, values tuned by hand. The change folder names its
+   canvas and describes the approved final prototype in words; screenshots are looked at and sent to the owner in
+   chat, never committed (I-034). (Changes before I-021 have HTML prototypes; from I-021 to I-055, Storybook
+   stories, [ADR 0025](decisions/0025-prototypes-in-storybook.md).)
+   Design work follows the **`design-screen`** skill (`.claude/skills/design-screen/`) and the `canvas-first`
+   skill, and every variant passes the Playwright + axe design check before it goes on the canvas, built the way
+   the canvas builds it: `npm run canvas:build -- <prototype.tsx>`, then
+   `npm run design:check -- test-results/canvas/<name>` in `frontend/` (drawn in a page with no web origin, as on
+   the canvas; it lists any alert the prototype shows, e.g. a fake API that didn't answer). A round's own built
+   prototypes (`<round folder>/prototype/<id>`), HTML files and Storybook stories are checked the same way. The same check runs on pages of the running app: pass their addresses
+   (`http://localhost:5173/people`) and, for signed-in pages, `--storage <file>` with a Playwright storage state.
    Its screenshots are also looked at, not just its exit code.
-3. The user picks one (or a mix). A mix or a choice with changes is built as one **final prototype**, checked
-   like the variants and shown again.
-4. **The owner approves the final prototype in so many words** ("approved, build it") before any code for the
-   change is written, backend included. Picking options in a round is not approval. The approval and its date
-   are recorded in the change's description file and in [Screen decisions](#9-screen-decisions) below
-   (I-003).
+3. The owner picks one (or a mix). A mix or a choice with changes is built as one **final prototype**, checked
+   like the variants and shown again, in a round whose Send says **Approve**.
+4. **The owner approves the final prototype**, by pressing Approve on that round or in so many words ("approved,
+   build it"), before any code for the change is written, backend included. Picks sent with plain Send are not
+   approval. The approval, its date and its canvas round are recorded in the change's description file and in
+   [Screen decisions](#9-screen-decisions) below (I-003, I-055).
 5. Components are built in **Storybook** first (all states, mobile and desktop), then wired to the API.
 6. **Before every commit that changes UI**, the changed screens are checked in Playwright: E2E tests pass and
    screenshots at 375 and 1440 px, light and dark, have been looked at. The owner should never be the first to

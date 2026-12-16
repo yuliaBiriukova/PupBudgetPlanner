@@ -1,6 +1,6 @@
 ---
 name: design-screen
-description: Design or review a screen or component for Pup Budget Planner — the 3 prototype stories in Storybook every 🎨 backlog item needs, a revision of a chosen variant, or a critique of an existing prototype or page. Use before writing any prototype story or UI component styles.
+description: Design or review a screen or component for Pup Budget Planner — the 3 prototypes on the design canvas every 🎨 backlog item needs, a revision of a chosen variant, or a critique of an existing prototype or page. Use before writing any canvas prototype or UI component styles.
 ---
 
 # Designing a screen for Pup Budget Planner
@@ -9,8 +9,9 @@ Models drift to the statistical average of the web: system/Inter type, indigo bu
 cards, all-caps labels, fade-up on everything. This skill exists to stop that and to make screens that feel
 like *this* app. Follow the steps in order; don't write a prototype before step 3.
 
-Prototypes are **Storybook stories built from the app's own parts** (I-021, ADR 0025), so the owner sees the
-real UI with only the new part added, never a hand-drawn copy of it.
+Prototypes are **rounds on the design canvas, drawn from the app's own parts** (I-055, ADR 0044), so the owner sees
+the real UI with only the new part added, never a hand-drawn copy of it. How to ask on the canvas is in the
+`canvas-first` skill and `show_round`'s description; this skill says what to draw.
 
 ## 1. Read first
 
@@ -63,38 +64,38 @@ The 3 prototypes differ in *direction* (layout, interaction, density, what comes
 Give each a one-line thesis, e.g. "a dropdown under the field" vs "pills by the keys" vs "from your receipts".
 At least one variant takes a real, justified risk.
 
-Build each as a **Storybook story** in `frontend/src/prototypes/<ID-name>/` (e.g. `Variant1.stories.tsx`,
-`Final.stories.tsx`), `title: 'Prototypes/<ID> <name>'`, story name `Variant 1: Dropdown`,
-`parameters: { layout: 'fullscreen' }`:
+Build each as a **canvas prototype** and show the three in one round (`show_round`, project
+`pup-budget-planner`, the change's canvas, e.g. `f039-fop-taxes`; `prototypeProject` is the `frontend/` folder),
+as `Options` with a preview each, your recommendation first and preselected:
 
-- Render the **real screen** the change is on, the way its own stories do (e.g. the Transactions screen with
-  `MockFetch` and the test data in `src/features/transactions/Transactions.stories.tsx`), and add the new part.
-  The story's decorator already gives the app's providers, theme and the toolbar's light/dark.
+- One TSX file per variant with a default export: the **real screen** the change is on, the way its own stories
+  render it (e.g. the Budget page with `MockFetch`, its routes and the test data in
+  `src/features/budget/BudgetPage.stories.tsx`), plus the new part. Imports reach the app as `../../src/…`
+  (the canvas builds the file in `frontend/.fafytib-stage/<id>/`). The stage file
+  (`frontend/.storybook/fafytib-stage.tsx`) already gives the app's providers, fonts, i18n and light / dark.
 - **Never edit the app's files** for a prototype. A component that needs to work differently is copied into the
-  prototype folder and changed there. Shared fake data may be imported, not changed.
-- **One story per variant** (I-026), and one for the final prototype. Its states (a tab, an opened row, a list
-  open) are reached inside the page, the way the app does it; only a state the page can't reach (loading, error,
-  empty data) gets a story of its own. Options inside a variant are Storybook controls (args), not more stories.
-  The design check covers each story's opening state; the states reached inside the page are clicked through in
-  Playwright and their screenshots looked at (step 5) — not made into stories for the check.
-- **No `globals` in a prototype story** — no viewport, no colour scheme: a story's globals lock those switches in
-  the toolbar, and the owner switches them there.
-- Plain English text is fine in a prototype (no i18n keys yet); typecheck, ESLint and Prettier must pass.
-- In the description file, list each story with the link that opens it like a page — filling the window, without
-  the sidebar and addons panel:
-  `http://localhost:6006/?path=/story/<story-id>&nav=false&panel=false&globals=viewport.value:!undefined`.
+  prototype's file and changed there. Shared fake data is imported from the stories' test data; data of the
+  round's own goes in `prototypeShared`.
+- Its states (a tab, an opened row, a form) are reached inside it by clicking, the way the app does it. A state it
+  can't reach (loading, error) is its own prototype only when the question is about that state.
+- Width: `phone` for what is used on the phone (most of Pup), `desktop` or `window` for the desktop month
+  column, reports and tables; drafts wider than a phone go in `layout="switch"`.
+- A part Pup doesn't have is drawn from `theme.ts` tokens in the file and listed in `proposed` with why.
+- Plain English text is fine in a prototype (no i18n keys yet); the canvas lints it with the app's ESLint.
+- The description file names the canvas (`fafytib://canvas/pup-budget-planner/<canvas>`) and each round's question.
 
-The owner opens them in Storybook (`npm run storybook` in `frontend/`, port 6006). Check it is running and the
-links open before sending them. In the toolbar the owner switches Phone 375 × 812, Tablet 768 × 1024, Desktop
-1440 × 900 ("Reset viewport" is the window again) and Light / Dark. Earlier changes' HTML prototypes stay as they
-are.
+The owner answers on the canvas and presses Send. Their note often says more than the pick and wins over it.
+Earlier changes' prototypes stay as they are: HTML before I-021, Storybook stories from I-021 to I-055.
 
 ## 5. Verify by looking, not guessing
 
-- Run the Playwright + axe design check on every story of the round, in `frontend/`, with Storybook running:
-  `npm run design:check -- "http://localhost:6006/iframe.html?id=<story-id>" …`
-  (it sets light and dark through the Storybook toolbar's global and names the screenshots after the story; HTML
-  files and pages of the running app work too: `http://localhost:5173/<page>`, with `--storage <state.json>` when
+- Before the round goes on the canvas, build each prototype the way the canvas does and run the Playwright + axe
+  design check on it, in `frontend/`: write the file outside the repo (the scratchpad), then
+  `npm run canvas:build -- <prototype.tsx>` and `npm run design:check -- test-results/canvas/<name> …`. The check
+  draws it in a page with no web origin, as the canvas does (no cookies or localStorage there; the stage gives it
+  stand-ins), and lists any alert the prototype shows: a fake API that didn't answer shows "Couldn't load …".
+  (it draws the prototype in light and dark through its stage and names the screenshots after it; Storybook stories,
+  HTML files and pages of the running app work too: `http://localhost:5173/<page>`, with `--storage <state.json>` when
   signed in). It covers 360/375/768/1024/1440 px, light and dark, every page and state: overflow, touch targets ≥ 44 px on
   the phone, icon scale 16/20/24, clipped text, overlapping floating elements, WCAG AA contrast and other axe
   rules, visible focus, console errors. It exits with 1 when anything is found; the report with screenshots is
@@ -112,18 +113,20 @@ are.
 
 ## 6. Present and record
 
-Show the user the screenshots, each variant's thesis and trade-offs, and your recommendation.
 
-When the user picks a variant with changes, or a mix, build it as one **final prototype**, verify it as in
-step 5, show it and ask: "Approve this for implementation?" Repeat until they approve it in so many words.
-Picking options or commenting on a round is **not** approval: never start the implementation, backend or
-frontend, on it. Then record the approved prototype and the date in the change file (`Approved` row) and in
+Show the round on the canvas; send the screenshots in chat only when the owner asks for them.
+
+When the owner picks a variant with changes, or a mix, build it as one **final prototype**, verify it as in
+step 5, and show it in a round whose Send says **Approve** (`send.word: "approve"`). Repeat until they approve it,
+on the canvas or in so many words. Picks sent with plain Send or comments on a round are **not** approval: never
+start the implementation, backend or frontend, on them. Then record the approved prototype, the date and the canvas
+round in the change file (`Approved` row) and in
 DESIGN_RULES "Screen decisions"; add any new lasting rule to "Custom rules". Describe the final prototype in words in
 the change file. Never commit screenshots (I-034): they go to the user in chat; the design check's own stay in the
 git-ignored `frontend/test-results/`.
 
-When the change is built, delete its `frontend/src/prototypes/<ID-name>/` folder in the same PR; the real
-screen's stories replace it.
+Nothing to delete when the change is built: the prototypes live in the canvas library. The real screen gets its
+stories as every screen does.
 
 ## Slop check
 

@@ -25,15 +25,15 @@ This file tells Claude (and any human contributor) how we work on this project.
   - **What is approved:** the description file (goal, acceptance criteria, tasks); for a 🎨 change also the
     **final prototype**; for a bugfix the root cause and the planned fix.
   - **What is implementation:** code, tests, migrations and configuration in `backend/`, `frontend/` and the
-    deployment files. Planning docs, references, prototypes (including prototype stories in
-    `frontend/src/prototypes/`, which never edit the app's files) and reproducing a bug are not, and go ahead
-    freely.
-  - **What is approval:** the owner's explicit words in chat or on the PR, e.g. "approved, build it". Picking
-    options in a design round, comments on a prototype or "looks good" are **not** approval to build: build the
-    final prototype from them, show it and ask "Approve for implementation?". A change the owner asks for in so
-    many words (e.g. a docs update) counts as approved by the request.
+    deployment files. Planning docs, references, prototypes (canvas rounds, which live in the canvas library and
+    never edit the app's files) and reproducing a bug are not, and go ahead freely.
+  - **What is approval:** the owner's explicit words in chat or on the PR, e.g. "approved, build it", or
+    **Approve** (or Build) pressed on a canvas round that showed the plan or the final prototype for approval
+    (I-055). Picks sent with plain Send, comments on a prototype or "looks good" are **not** approval to build:
+    build the final prototype from them and show it in a round that asks for approval. A change the owner asks
+    for in so many words (e.g. a docs update) counts as approved by the request.
   - **Record it:** the date in the description file's `Approved` row (and, for screens, in DESIGN_RULES
-    "Screen decisions") before the first line of code.
+    "Screen decisions") before the first line of code; an approval on the canvas names its canvas and round.
   - **Scope changes:** if building shows the change must differ from what was approved (a new screen, other
     behavior, a different data model), stop and get it approved again. The owner's review comments are approval
     of what they ask for.
@@ -77,8 +77,8 @@ This file tells Claude (and any human contributor) how we work on this project.
 - IDs are numbered separately per type and never reused.
 - **Every change gets its own folder** in `docs/changes/<type>/` holding all related files: the
   description file **named like the folder** (`F-018-quick-add-income-expense/F-018-quick-add-income-expense.md`,
-  from the templates in [docs/changes/README.md](docs/changes/README.md)), links to its prototype stories and
-  notes (the stories themselves live in `frontend/src/prototypes/`). No screenshots (see "Screens and design").
+  from the templates in [docs/changes/README.md](docs/changes/README.md)), the name of its design canvas
+  and notes (the prototypes themselves live in the canvas library). No screenshots (see "Screens and design").
 - **When a new feature, improvement or bugfix is added to the plan**, create its folder and description
   file right away, together with its row in `docs/BACKLOG.md` (and `docs/ROADMAP.md` if it changes a milestone).
 - **Priority** `High` · `Medium` · `Low` (scale in [docs/changes/README.md](docs/changes/README.md#priority))
@@ -171,34 +171,40 @@ This file tells Claude (and any human contributor) how we work on this project.
   that needs the owner's sign-in (banking apps, Claude's UI and the like), and don't ask the owner to sign in
   anywhere for references. Note in the change's description file which references were used and what was taken
   from each.
-- Before building any screen, propose **3 design variants as Storybook stories** built from the app's own parts,
-  so they look like the real UI (I-021, ADR 0025):
-  - In `frontend/src/prototypes/<ID-name>/`, titled `Prototypes/<ID> <name>` (`Variant 1: Dropdown` …): the real
-    screen with the app's components, `theme.ts`, the design system and the fake API the screen stories use, plus
-    only the new part. Never edit the app's files for a prototype; copy a part into the prototype folder instead.
-  - **One story per variant** (and one for the final prototype): its states are reached inside the page, as in the
-    app; only a state the page can't reach (loading, error) gets its own story. A prototype story never sets the
-    viewport or the colour scheme (`globals` lock the toolbar's switches) (I-026).
-  - The owner sees them in Storybook (`npm run storybook` in `frontend/`, checked running first) through links that
-    open the page filling the window, without the sidebar and panel:
-    `http://localhost:6006/?path=/story/<story-id>&nav=false&panel=false&globals=viewport.value:!undefined`.
-    Phone, tablet and desktop and light / dark are switched in the toolbar.
-  - The change folder keeps the story links, and the description file says in words what the owner approved.
+- **Prototypes are made on the design canvas, not in Storybook** (I-055, ADR 0044). Before building any screen,
+  propose **3 design variants** as a round on the owner's canvas (`show_round`, the `canvas-first` skill;
+  project `pup-budget-planner`, one canvas per change, named after it: `f039-fop-taxes`):
+  - Each variant is a canvas **prototype**: one TSX file that draws the real screen from the app's own parts
+    (imported as `../../src/…`), `theme.ts`, the design system and the fake API the screen stories use
+    (`MockFetch` and their test data), plus only the new part. The canvas draws it inside
+    `frontend/.storybook/fafytib-stage.tsx` (the app's providers, fonts and light / dark) at phone, tablet or
+    desktop width. A prototype never edits the app's files; a part that must work differently is copied into the
+    prototype's file.
+  - The prototype's states are reached inside it by clicking, as in the app. A round asks one decision per
+    question, at most four prototypes, with today's look as an option when it changes something that exists.
+  - The prototypes live in the canvas library, never in the repo: **no prototype stories** in
+    `frontend/src/prototypes/`. The change's description file names its canvas
+    (`fafytib://canvas/pup-budget-planner/<canvas>`) and says in words what the owner approved.
     **Screenshots are never committed** (I-034): they are taken and looked at (below) and sent to the owner in
     chat. Why: about 300 had piled up in `docs/changes/`, repeating what the docs say, unreviewable in a diff and
     kept by the history for good.
-  - When the change is built, delete its prototype stories; the real stories replace them.
-  - Earlier changes keep their HTML prototypes.
-- **Test everything with Playwright before showing it** — design variants before they are proposed, real
-  screens before every commit — so the owner doesn't have to find UI issues by hand. Run the design check
-  (prototype stories) or the E2E tests (app), then take screenshots of every affected screen and state at phone
-  (375 px) and desktop (1440 px) width, light and dark, and **look at them** (zoom into buttons, nav and rows).
-  Typical misses this catches (both from the first F-010 build): text on the primary button not visible
-  (same color as the button), and the app name cut off in the sidebar at its default width.
-- Wait for the user's choice. When the choice is a mix or comes with changes, build it as one **final
-  prototype**, check it like the variants, show it and ask for approval; repeat until the owner approves it in
-  so many words. Only then record it (with the date) in the change's description file and in the
-  "Screen decisions" table of `docs/DESIGN_RULES.md`, and start the implementation — backend included.
+  - The owner answers on the canvas: picks, notes, values tuned by hand. Questions on how something looks or
+    works go there too, not in chat.
+  - Earlier changes keep their prototypes as they are: HTML before I-021, Storybook stories from I-021 to I-055.
+- **Test everything with Playwright before showing it** — design variants before they go on the canvas, real
+  screens before every commit — so the owner doesn't have to find UI issues by hand. A canvas prototype is built
+  the way the canvas builds it and checked: in `frontend/`, `npm run canvas:build -- <prototype.tsx>` (the file
+  written outside the repo, e.g. in the scratchpad), then `npm run design:check -- test-results/canvas/<name>`,
+  which draws it in a page with no web origin, as the canvas does. The app is checked with the E2E tests. Then
+  take screenshots of every affected screen and state at phone (375 px) and desktop (1440 px) width, light and
+  dark, and **look at them** (zoom into buttons, nav and rows). Typical misses this catches (both from the first
+  F-010 build): text on the primary button not visible (same color as the button), and the app name cut off in
+  the sidebar at its default width; and from I-055's first canvas round, a prototype whose fake API never
+  answered.
+- Wait for the owner's choice. When the choice is a mix or comes with changes, build it as one **final
+  prototype**, check it like the variants, and show it in a round whose Send says **Approve**; repeat until the
+  owner approves it. Only then record it (with the date and the canvas round) in the change's description file and
+  in the "Screen decisions" table of `docs/DESIGN_RULES.md`, and start the implementation — backend included.
 - Follow `docs/DESIGN_RULES.md` (its "Custom rules" section wins over everything else).
 - Every reusable component and screen gets **Storybook** stories (mobile viewport, loading /
   empty / error states).
