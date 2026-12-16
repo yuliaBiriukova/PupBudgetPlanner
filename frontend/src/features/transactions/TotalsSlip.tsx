@@ -45,7 +45,7 @@ interface TotalsSlipProps {
   onRetry: () => void;
   /** Filters besides the period are on: the totals are of what's picked. */
   picked: boolean;
-  /** The phone: a swipe moves the month (or year), and Add transaction is a round + (variant 9). */
+  /** The phone: a swipe moves the month (or year). */
   swipe: boolean;
   /**
    * Opens the quick-add form; none on someone else's money, which is only to look at (F-024), and none on the phone,
@@ -58,8 +58,8 @@ interface TotalsSlipProps {
  * The period's totals (F-020, variant 8): spent and received, big, on a dark slip with a torn edge; a bar for how much
  * of what came in is spent and what's left. The period is its title with ‹ ›, and the title opens the period list.
  * On the phone a swipe left or right moves to the next or previous month; the figures follow the finger a little,
- * and nothing happens past this month. Add transaction ends the month row (variant 9): a light pill, a round + on the
- * phone and on a slip too narrow for its words.
+ * and nothing happens past this month. Add transaction ends the month row on the desktop (variant 9): a light pill,
+ * a round + on a slip too narrow for its words; the phone has the floating + instead (I-055).
  */
 export const TotalsSlip = forwardRef<HTMLElement, TotalsSlipProps>(function TotalsSlip(
   { period, onPeriod, onSettle, summary, summaryError, onRetry, picked, swipe, onAdd },
@@ -156,12 +156,7 @@ export const TotalsSlip = forwardRef<HTMLElement, TotalsSlipProps>(function Tota
         <PeriodPicker period={period} onPeriod={onPeriod} onSettle={onSettle} />
         {steps && stepButton(1, next)}
         {onAdd && (
-          <UnstyledButton
-            className={classes.add}
-            data-round={swipe || undefined}
-            aria-label={swipe ? t('shell.addTransaction') : undefined}
-            onClick={onAdd}
-          >
+          <UnstyledButton className={classes.add} onClick={onAdd}>
             <IconPlus size={20} stroke={1.7} aria-hidden />
             <span className={classes.addLabel}>{t('shell.addTransaction')}</span>
           </UnstyledButton>

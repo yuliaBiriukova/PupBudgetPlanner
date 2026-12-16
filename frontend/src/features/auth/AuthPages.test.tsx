@@ -105,6 +105,18 @@ describe('signing in', () => {
     expect(sent).toEqual([]);
   });
 
+  it('says the sign-in failed when the server can’t answer (I-055)', async () => {
+    signedOutServer();
+    server.use(http.post('/api/auth/login', () => new HttpResponse(null, { status: 500 })));
+    renderApp('/sign-in');
+
+    await fillSignIn('olena@example.com', 'kyiv-budget-26');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t sign you in. Try again in a moment.',
+    );
+  });
+
   it('shows and hides the password', async () => {
     signedOutServer();
     const user = userEvent.setup();
@@ -190,6 +202,23 @@ describe('creating an account', () => {
 
     expect(await screen.findByText('The passwords don’t match.')).toBeInTheDocument();
     expect(sent).toEqual([]);
+  });
+
+  it('says the account wasn’t created, not that signing in failed, when the server can’t answer (I-055)', async () => {
+    signedOutServer();
+    server.use(http.post('/api/auth/register', () => new HttpResponse(null, { status: 500 })));
+    renderApp('/sign-up');
+
+    await fillSignUp({
+      name: 'Olena',
+      email: 'olena@example.com',
+      password: 'kyiv-budget-26',
+      confirm: 'kyiv-budget-26',
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t create your account. Try again in a moment.',
+    );
   });
 
   it('answers a taken email without saying that an account exists', async () => {

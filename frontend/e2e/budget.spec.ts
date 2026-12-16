@@ -592,7 +592,7 @@ test('the API plans each level, also over the one above it (I-050)', async ({
   const removed = await send(request, 'put', '/api/budget/total', { month, amount: null });
   expect(removed.status()).toBe(400);
   expect(((await removed.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
-    'Every planned month has its budget, what you expect to earn: start the month with it. It can be changed, not removed.',
+    'Every planned month has its budget, what you expect to earn. Start the month with it. It can be changed, not removed.',
   );
   const next = dayjs(`${month}-01`).add(1, 'month').format('YYYY-MM');
   expect(

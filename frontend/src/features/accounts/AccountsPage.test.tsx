@@ -341,6 +341,44 @@ describe('the Accounts page', () => {
     ]);
   });
 
+  it('says the archive failed in its own words (I-055)', async () => {
+    accountsServer();
+    server.use(
+      http.post('/api/accounts/:id/archive', () => new HttpResponse(null, { status: 500 })),
+    );
+    renderApp('/accounts');
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Mono dollars/ }, LOADED));
+    const form = await screen.findByRole('dialog', { name: 'Edit Mono dollars' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Archive' }));
+    const ask = await screen.findByRole('dialog', { name: 'Archive Mono dollars?' });
+    await userEvent.click(within(ask).getByRole('button', { name: 'Archive' }));
+
+    expect(
+      await screen.findByText('Couldn’t archive the account. Check the connection and try again.'),
+    ).toBeInTheDocument();
+  });
+
+  it('says the delete failed in its own words (I-055)', async () => {
+    accountsServer();
+    server.use(http.delete('/api/accounts/:id', () => new HttpResponse(null, { status: 500 })));
+    renderApp('/accounts');
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Mono dollars/ }, LOADED));
+    const form = await screen.findByRole('dialog', { name: 'Edit Mono dollars' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Delete' }));
+    const ask = await screen.findByRole('dialog', { name: 'Delete Mono dollars?' });
+    await userEvent.type(
+      within(ask).getByLabelText('To confirm, type Mono dollars'),
+      'Mono dollars',
+    );
+    await userEvent.click(within(ask).getByRole('button', { name: 'Delete for good' }));
+
+    expect(
+      await screen.findByText('Couldn’t delete the account. Check the connection and try again.'),
+    ).toBeInTheDocument();
+  });
+
   it('won’t restore an archived account while one in use is just like it (I-020)', async () => {
     accountsServer();
     server.use(

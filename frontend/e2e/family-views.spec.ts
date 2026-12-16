@@ -6,6 +6,7 @@ import {
   type Page,
 } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
+import { phoneAdd } from './add.ts';
 import { antiforgery, BASE_URL, newPerson, signUpThroughApi } from './auth.ts';
 
 // These tests sign up their own people: Olena, who starts the family, and Andriy, who joins it
@@ -184,6 +185,7 @@ test('a member’s expense appears in the family’s report, and their lines ope
     await expect(page.getByText('Andriy’s money.')).toHaveCount(0);
     await expect(line.getByRole('button')).toHaveCount(1);
     await expect(add).toHaveCount(isMobile ? 0 : 2);
+    if (isMobile) await expect(phoneAdd(page)).toBeVisible();
   } finally {
     await andriyApi.dispose();
   }

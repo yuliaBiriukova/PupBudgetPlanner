@@ -25,10 +25,14 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   files, 68 parts without a story), counts only go down; the edit hook (proved: a typed color refused) and the
   reviewer agent; no guard on `main`.
 - Tests: the unit tests, E2E specs and stories that read the old words or clicked the slip's + on the phone updated.
-  All unit tests (563) and server tests (847, on SDK 10.0.302 in a copy: this computer has no 10.0.401) pass; E2E
+  All unit tests (567) and server tests (847, on SDK 10.0.302 in a copy: this computer has no 10.0.401) pass; E2E
   163 passed, the 8 installable-app ones on a production build (they need one), the 5 the change broke fixed and
   passing 3 times; changed unit tests 3 times. Screenshots of Transactions, Reports and the account cards at 375 and
   1440 px, light and dark, looked at.
+- The reviewer agent (round 12) read the change: "fix first". Fixed: tests for the new error texts (sign-in, sign-up,
+  archive, delete), the slip's dead round-+ code, an E2E check that checked nothing on the phone, and four texts
+  still joined by a colon (two server messages, two on Categories). One E2E test (a family category) timed out once
+  with 3 workers on 3 repeats and passed 3 times with one worker, as CI runs.
 - Test data: only the E2E tests' `e2e-…@example.com` accounts and `E2E` invite links on the `dev` database, removed by
   the cleanup teardown after each run. Nothing made by hand.
 

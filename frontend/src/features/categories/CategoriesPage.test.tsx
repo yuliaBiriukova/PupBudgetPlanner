@@ -564,7 +564,7 @@ describe('the Categories page in a family (F-035)', () => {
     expect(
       await screen.findByText('34 categories in 8 groups, 5 only yours', {}, LOADED),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('The family’s: Andriy has them too')[0]).toBeVisible();
+    expect(screen.getAllByText('The family’s. Andriy has them too')[0]).toBeVisible();
     expect(screen.getByRole('button', { name: 'Add a category to Income' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Add a category only for you, in Income' }),
