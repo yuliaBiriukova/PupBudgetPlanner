@@ -44,13 +44,13 @@ public sealed class AccountValidatorTests
     [InlineData("")]
     public void The_currency_is_one_from_the_list(string currency)
     {
-        Errors(Valid() with { Currency = currency }).Should().Equal("Pick a currency from the list.");
+        Errors(Valid() with { Currency = currency }).Should().Equal("Select a currency from the list.");
     }
 
     [Fact]
     public void A_bank_account_needs_its_bank()
     {
-        Errors(Valid() with { BankName = " " }).Should().Equal("Pick your bank or type its name.");
+        Errors(Valid() with { BankName = " " }).Should().Equal("Select your bank or type its name.");
     }
 
     [Fact]

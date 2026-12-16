@@ -208,7 +208,7 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await page.getByRole('button', { name: 'Budget for a category in Daily living' }).click();
   dialog = page.getByRole('dialog', { name: 'New budget in Daily living' });
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByText('Pick a category.')).toBeVisible();
+  await expect(dialog.getByText('Select a category.')).toBeVisible();
   await dialog.getByRole('radio', { name: 'Food' }).click();
   // More than the month's total: a warning, and it saves (I-050); the slip's key then says by how much, in red (I-051)
   await dialog.getByLabel(`Budget for ${monthName}`).fill('16000');
@@ -258,7 +258,7 @@ test('a budget can be removed, a new one added in a group, and a past month open
   // Last month, planned through the API: what's left doesn't carry over
   await page.getByRole('button', { name: `${lastName} ${lastMonth.slice(0, 4)}` }).click();
   await expect(page).toHaveURL(new RegExp(`month=${lastMonth}`));
-  await expect(page.getByText(`Not spent of ${money(20_000)}`)).toBeVisible();
+  await expect(page.getByText(`Unspent of ${money(20_000)}`)).toBeVisible();
   await expect(page.getByText('What’s left doesn’t carry over to the next month.')).toBeVisible();
 
   // Its plan deleted (owner's review of PR #115): the month is not planned, and can be started again
@@ -592,7 +592,7 @@ test('the API plans each level, also over the one above it (I-050)', async ({
   const removed = await send(request, 'put', '/api/budget/total', { month, amount: null });
   expect(removed.status()).toBe(400);
   expect(((await removed.json()) as { errors: { amount: string[] } }).errors.amount[0]).toBe(
-    'Every planned month has its budget, what you expect to earn: start the month with it. It can be changed, not removed.',
+    'Every planned month has its budget, what you expect to earn. Start the month with it. It can be changed, not removed.',
   );
   const next = dayjs(`${month}-01`).add(1, 'month').format('YYYY-MM');
   expect(

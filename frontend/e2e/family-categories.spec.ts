@@ -87,7 +87,7 @@ test('a family category added by one is everyone’s, and stays one row after a 
     // Olena adds Pets from the family's run of Daily living
     await page.goto('/categories');
     await openGroup(page, isMobile, 'Daily living');
-    await expect(page.getByText('The family’s: Andriy has them too').first()).toBeVisible();
+    await expect(page.getByText('The family’s. Andriy has them too').first()).toBeVisible();
     await page.getByRole('button', { name: 'Add a category to Daily living' }).click();
     const sheet = page.getByRole('dialog', { name: 'New family category' });
     await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E Pets');

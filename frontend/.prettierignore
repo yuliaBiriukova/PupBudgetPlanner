@@ -6,3 +6,7 @@ blob-report
 test-results
 package-lock.json
 src/shared/api/schema.ts
+# Copied unchanged from Fafytib Design (I-055): fixed there, then copied again
+tools/eslint-plugin-fafytib
+# Written by ESLint (eslint --prune-suppressions)
+eslint-suppressions.json

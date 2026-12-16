@@ -192,7 +192,7 @@ describe('what the family sees, on the Family page (F-030)', () => {
 
     const part = within(await waitFor(() => section('What the family sees'), LOADED));
     await user.click(part.getByRole('button', { name: /Private categories.*None/ }));
-    await user.click(await part.findByRole('button', { name: 'Choose categories' }, LOADED));
+    await user.click(await part.findByRole('button', { name: 'Select categories' }, LOADED));
     const dialog = await screen.findByRole('dialog', { name: 'Private categories' });
     await user.click(within(dialog).getByRole('button', { name: 'Groceries' }));
     expect(within(dialog).getByRole('button', { name: 'Groceries' })).toHaveAttribute(
@@ -216,7 +216,7 @@ describe('what the family sees, on the Family page (F-030)', () => {
 
     const part = within(await waitFor(() => section('What the family sees'), LOADED));
     await user.click(part.getByRole('button', { name: /Private categories.*None/ }));
-    await user.click(await part.findByRole('button', { name: 'Choose categories' }, LOADED));
+    await user.click(await part.findByRole('button', { name: 'Select categories' }, LOADED));
     const dialog = await screen.findByRole('dialog', { name: 'Private categories' });
     await user.click(
       within(dialog).getByRole('checkbox', { name: 'Keep all of Home expenses private' }),
@@ -262,7 +262,11 @@ describe('what the family sees, on the Family page (F-030)', () => {
     await user.click(part.getByRole('button', { name: /Your transactions/ }));
     await user.click(await part.findByRole('radio', { name: /Only totals by category/ }, LOADED));
 
-    expect(await screen.findByText('That didn’t go through. Try again.')).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Couldn’t save what the family sees. Check the connection and try again.',
+      ),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(part.getByRole('radio', { name: /Every transaction/ })).toHaveAttribute(
         'aria-checked',

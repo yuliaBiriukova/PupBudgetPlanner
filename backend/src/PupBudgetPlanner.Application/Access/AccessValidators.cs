@@ -21,8 +21,8 @@ public sealed class PeopleRequestValidator : AbstractValidator<PeopleRequest>
     public PeopleRequestValidator()
     {
         RuleFor(r => r.UserIds)
-            .NotEmpty().WithMessage("Pick at least one person.")
-            .Must(ids => ids.Count <= MaxPeople).WithMessage($"Pick at most {MaxPeople} people at a time.");
+            .NotEmpty().WithMessage("Select at least one person.")
+            .Must(ids => ids.Count <= MaxPeople).WithMessage($"Select at most {MaxPeople} people at a time.");
     }
 }
 
@@ -34,7 +34,7 @@ public sealed class InvitationsRequestValidator : AbstractValidator<InvitationsR
     public InvitationsRequestValidator()
     {
         RuleFor(r => r.Ids)
-            .NotEmpty().WithMessage("Pick at least one link.")
-            .Must(ids => ids.Count <= MaxLinks).WithMessage($"Pick at most {MaxLinks} links at a time.");
+            .NotEmpty().WithMessage("Select at least one link.")
+            .Must(ids => ids.Count <= MaxLinks).WithMessage($"Select at most {MaxLinks} links at a time.");
     }
 }

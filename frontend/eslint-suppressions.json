@@ -1,0 +1,170 @@
+{
+  "src/app/shell/PhoneBars.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/app/shell/Sidebar.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 2
+    }
+  },
+  "src/features/accounts/accountsApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 5
+    }
+  },
+  "src/features/auth/GoogleLogo.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 4
+    }
+  },
+  "src/features/auth/authApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 4
+    }
+  },
+  "src/features/budget/Reminder.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/features/budget/budgetApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 6
+    }
+  },
+  "src/features/budget/parts.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 2
+    }
+  },
+  "src/features/budget/reminderApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 2
+    }
+  },
+  "src/features/categories/CategoriesPage.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 2
+    }
+  },
+  "src/features/categories/PlaceList.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 2
+    }
+  },
+  "src/features/categories/categoriesApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 2
+    }
+  },
+  "src/features/family/FamilyPage.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/features/family/FamilyPrivacy.stories.tsx": {
+    "fafytib/curly-quotes": {
+      "count": 6
+    }
+  },
+  "src/features/family/FamilyViews.stories.tsx": {
+    "fafytib/curly-quotes": {
+      "count": 7
+    }
+  },
+  "src/features/family/familyApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 1
+    }
+  },
+  "src/features/family/privacyApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 1
+    }
+  },
+  "src/features/jars/jarsApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 6
+    }
+  },
+  "src/features/people/PeopleTab.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/features/people/inviteLinksApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 4
+    }
+  },
+  "src/features/people/peopleApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 5
+    }
+  },
+  "src/features/reports/reportsApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 2
+    }
+  },
+  "src/features/settings/deleteAccountApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 1
+    }
+  },
+  "src/features/settings/settingsApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 3
+    }
+  },
+  "src/features/transactions/CategoryField.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/features/transactions/TransactionDialog.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/features/transactions/WeekStrip.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 3
+    }
+  },
+  "src/features/transactions/transactionsApi.ts": {
+    "fafytib/curly-quotes": {
+      "count": 7
+    }
+  },
+  "src/shared/design-system/Components.stories.tsx": {
+    "fafytib/curly-quotes": {
+      "count": 14
+    },
+    "fafytib/no-raw-color": {
+      "count": 6
+    }
+  },
+  "src/shared/design-system/Foundations.stories.tsx": {
+    "fafytib/curly-quotes": {
+      "count": 2
+    }
+  },
+  "src/shared/ui/BottomSheet.stories.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/shared/ui/CurrencyPicker.tsx": {
+    "fafytib/no-raw-color": {
+      "count": 1
+    }
+  },
+  "src/shared/ui/GrabBar.stories.tsx": {
+    "fafytib/curly-quotes": {
+      "count": 1
+    }
+  }
+}

@@ -31,9 +31,9 @@ public sealed class YearReportQueryValidator : AbstractValidator<YearReportQuery
     {
         RuleFor(query => query.Year)
             .Must(year => year >= ReportLimits.FirstYear && year <= Kyiv.Today(clock).Year)
-            .WithMessage($"Pick a year from {ReportLimits.FirstYear} to this one.");
+            .WithMessage($"Select a year from {ReportLimits.FirstYear} to this one.");
         RuleFor(query => query.Currency)
-            .Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.")
+            .Must(Currencies.IsKnown).WithMessage("Select a currency from the list.")
             .When(query => query.Currency is not null);
     }
 }
@@ -46,9 +46,9 @@ public sealed class MonthReportQueryValidator : AbstractValidator<MonthReportQue
             .Must((query, _) => query.First is not null).WithMessage("Write the month as yyyy-MM, e.g. 2026-10.")
             .Must((query, _) =>
                 query.First!.Value.Year >= ReportLimits.FirstYear && query.First.Value <= Kyiv.Today(clock))
-            .WithMessage($"Pick a month from {ReportLimits.FirstYear} to this one.");
+            .WithMessage($"Select a month from {ReportLimits.FirstYear} to this one.");
         RuleFor(query => query.Currency)
-            .Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.")
+            .Must(Currencies.IsKnown).WithMessage("Select a currency from the list.")
             .When(query => query.Currency is not null);
     }
 }

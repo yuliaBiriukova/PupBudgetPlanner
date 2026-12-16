@@ -83,10 +83,10 @@ test('the admin sees the links in groups, deletes a used and a waiting one and c
   );
 
   // Only this test's links are picked: the admin's list is the shared dev database's (never Select all here)
-  await page.getByRole('checkbox', { name: `Pick ${used}` }).check();
-  await page.getByRole('checkbox', { name: `Pick ${waiting}` }).check();
+  await page.getByRole('checkbox', { name: `Select ${used}` }).check();
+  await page.getByRole('checkbox', { name: `Select ${waiting}` }).check();
   const bar = page.getByRole('region', { name: en.inviteLinks.bulk.label });
-  await expect(bar).toContainText('2 picked');
+  await expect(bar).toContainText('2 selected');
   await bar.getByRole('button', { name: en.inviteLinks.bulk.delete }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Delete 2 links?' });
@@ -101,7 +101,7 @@ test('the admin sees the links in groups, deletes a used and a waiting one and c
   expect((await page.request.get(`/api/invitations/${waitingToken}`)).status()).toBe(404);
 
   // Cancel links in the bulk bar: the link moves to Expired and cancelled
-  await page.getByRole('checkbox', { name: `Pick ${toCancel}` }).check();
+  await page.getByRole('checkbox', { name: `Select ${toCancel}` }).check();
   await bar.getByRole('button', { name: /Cancel/ }).click();
   const cancelDialog = page.getByRole('dialog', { name: `Cancel “${toCancel}”?` });
   await expect(cancelDialog).toContainText('It moves to Expired and cancelled');
@@ -166,8 +166,8 @@ test('a family owner sees the family’s links in one list with their status, an
   await expect(page.getByRole('button', { name: /^(Waiting|Used)/ })).toHaveCount(0);
   await expect(page.getByText('3 links', { exact: true })).toBeVisible();
 
-  await page.getByRole('checkbox', { name: `Pick ${iryna}` }).check();
-  await page.getByRole('checkbox', { name: `Pick ${grandpa}` }).check();
+  await page.getByRole('checkbox', { name: `Select ${iryna}` }).check();
+  await page.getByRole('checkbox', { name: `Select ${grandpa}` }).check();
   await page
     .getByRole('region', { name: en.inviteLinks.bulk.label })
     .getByRole('button', { name: en.inviteLinks.bulk.delete })

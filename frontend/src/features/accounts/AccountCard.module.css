@@ -78,11 +78,15 @@ button.card:is([data-style='Plain'], [data-style='Envelope']):hover {
   align-items: baseline;
 }
 
+/* A long name takes up to two lines, then ends in … (I-055) */
 .name {
+  display: -webkit-box;
   overflow: hidden;
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 /* What the family doesn't see of it (F-030), before the name in the card's own muted text */

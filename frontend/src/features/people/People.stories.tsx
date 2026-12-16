@@ -191,7 +191,7 @@ export const PeoplePhone: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Iryna Melnyk')).toBeInTheDocument();
     await expect(
-      canvas.queryByRole('checkbox', { name: 'Pick Yulia Biriukova' }),
+      canvas.queryByRole('checkbox', { name: 'Select Yulia Biriukova' }),
     ).not.toBeInTheDocument();
   },
 };
@@ -231,29 +231,29 @@ export const PeoplePicked: Story = {
   globals: desktop,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Pick Iryna Melnyk' }));
-    await userEvent.click(canvas.getByRole('checkbox', { name: 'Pick Andrii Bondar' }));
-    await expect(canvas.getByRole('region', { name: 'Picked people' })).toHaveTextContent(
-      '2 picked',
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Select Iryna Melnyk' }));
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Select Andrii Bondar' }));
+    await expect(canvas.getByRole('region', { name: 'Selected people' })).toHaveTextContent(
+      '2 selected',
     );
   },
 };
 
-/** Pick all shown with more than 200 people: picking stops at the most one action takes. */
+/** Select all shown with more than 200 people: picking stops at the most one action takes. */
 export const PeopleAtMax: Story = {
   args: { people: 'many' },
   globals: desktop,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Pick all shown' }));
-    await expect(canvas.getByRole('region', { name: 'Picked people' })).toHaveTextContent(
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Select all shown' }));
+    await expect(canvas.getByRole('region', { name: 'Selected people' })).toHaveTextContent(
       'That’s the most at once',
     );
   },
 };
 
 /**
- * The same on the phone. Its list has no header, so no Pick all shown to tap: the story clicks the hidden one
+ * The same on the phone. Its list has no header, so no Select all shown to tap: the story clicks the hidden one
  * (picking 200 rows one by one would redraw the list 200 times).
  */
 export const PeopleAtMaxPhone: Story = {
@@ -263,14 +263,14 @@ export const PeopleAtMaxPhone: Story = {
     await waitFor(
       () => {
         canvasElement
-          .querySelector<HTMLInputElement>('input[aria-label="Pick all shown"]')
+          .querySelector<HTMLInputElement>('input[aria-label="Select all shown"]')
           ?.click();
         // Throws until the bar is there, so waitFor tries again
-        canvas.getByRole('region', { name: 'Picked people' });
+        canvas.getByRole('region', { name: 'Selected people' });
       },
       { timeout: 10000 },
     );
-    await expect(canvas.getByRole('region', { name: 'Picked people' })).toHaveTextContent(
+    await expect(canvas.getByRole('region', { name: 'Selected people' })).toHaveTextContent(
       'That’s the most at once',
     );
   },
@@ -336,10 +336,10 @@ export const LinksPicked: Story = {
   beforeEach: freshFolds,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Pick For Mom' }));
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Select For Mom' }));
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all used links' }));
-    await expect(canvas.getByRole('region', { name: 'Picked links' })).toHaveTextContent(
-      '3 picked',
+    await expect(canvas.getByRole('region', { name: 'Selected links' })).toHaveTextContent(
+      '3 selected',
     );
   },
 };
@@ -351,7 +351,7 @@ export const LinksDeleteConfirm: Story = {
   beforeEach: freshFolds,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Pick For Mom' }));
+    await userEvent.click(await canvas.findByRole('checkbox', { name: 'Select For Mom' }));
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all used links' }));
     await userEvent.click(canvas.getByRole('button', { name: 'Delete' }));
     const body = within(canvasElement.ownerDocument.body);
@@ -369,7 +369,7 @@ export const LinksCancelConfirm: Story = {
       await canvas.findByRole('checkbox', { name: 'Select all waiting links' }),
     );
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select all used links' }));
-    const bar = canvas.getByRole('region', { name: 'Picked links' });
+    const bar = canvas.getByRole('region', { name: 'Selected links' });
     await userEvent.click(within(bar).getByRole('button', { name: /Cancel/ }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByRole('dialog', { name: 'Cancel 2 links?' })).toBeInTheDocument();

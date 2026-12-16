@@ -17,7 +17,7 @@ public sealed class SaveAccountRequestValidator : AbstractValidator<SaveAccountR
             .WithMessage($"Use at most {Account.NameMaxLength} characters.");
 
         RuleFor(r => r.Currency)
-            .Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.");
+            .Must(Currencies.IsKnown).WithMessage("Select a currency from the list.");
 
         RuleFor(r => r.Source).IsInEnum();
 
@@ -29,7 +29,7 @@ public sealed class SaveAccountRequestValidator : AbstractValidator<SaveAccountR
 
         When(r => r.Source == SourceKind.Bank, () =>
             RuleFor(r => r.BankName).Cascade(CascadeMode.Stop)
-                .Must(name => !string.IsNullOrWhiteSpace(name)).WithMessage("Pick your bank or type its name.")
+                .Must(name => !string.IsNullOrWhiteSpace(name)).WithMessage("Select your bank or type its name.")
                 .Must(name => name!.Trim().Length <= Bank.NameMaxLength)
                 .WithMessage($"Use at most {Bank.NameMaxLength} characters."));
 

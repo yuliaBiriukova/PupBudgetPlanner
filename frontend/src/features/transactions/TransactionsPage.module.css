@@ -266,21 +266,7 @@
   background: color-mix(in srgb, var(--pup-card-on-solid) 86%, var(--pup-card-solid));
 }
 
-/* The phone, and a slip narrower than 560 px: a round +, its words for screen readers only */
-.add[data-round] {
-  width: 44px;
-  padding: 0;
-}
-
-.add[data-round] .addLabel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
+/* A slip narrower than 560 px: a round +, its words for screen readers only (the phone has none, I-055) */
 @container slip (max-width: 560px) {
   .add {
     width: 44px;
@@ -297,7 +283,7 @@
   }
 }
 
-/* On the phone the + needs room: the month sits closer to its arrows, and below 375 px is a little smaller */
+/* On the phone the month sits closer to its arrows, and below 375 px is a little smaller */
 @media (max-width: 47.99em) {
   .periodButton {
     padding: 0 4px;

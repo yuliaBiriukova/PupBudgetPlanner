@@ -45,6 +45,12 @@
   height: 0;
 }
 
+/* An arrow that can't be used fades with no circle, as on Transactions and Budget (I-055) */
+.step:disabled {
+  background: none;
+  opacity: 0.4;
+}
+
 .stepper {
   display: flex;
   flex: 1 0 100%;

@@ -144,7 +144,7 @@ public sealed class FamilyController(IFamilyService families) : ControllerBase
             statusCode: StatusCodes.Status409Conflict,
             title: "You can't remove yourself. Leave the family and name who looks after it next."),
         FamilyActionOutcome.NewOwnerNeeded => Problem(
-            statusCode: StatusCodes.Status400BadRequest, title: "Pick someone in the family to look after it next."),
+            statusCode: StatusCodes.Status400BadRequest, title: "Select someone in the family to look after it next."),
         FamilyActionOutcome.InvitationGone => Problem(
             statusCode: StatusCodes.Status410Gone, title: AuthController.InvitationGoneTitle),
         _ => Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such person or link in your family."),

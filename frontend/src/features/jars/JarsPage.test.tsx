@@ -121,7 +121,7 @@ describe('the Jars page', () => {
     expect(from).toHaveTextContent('30 000 ₴ free');
     await userEvent.type(within(dialog).getByLabelText('Amount'), '35000');
     expect(dialog).toHaveTextContent(
-      'Deposit for the new apartment has 30 000 ₴ free: the rest would be money already spent.',
+      'Deposit for the new apartment has 30 000 ₴ free. The rest would be money already spent.',
     );
     await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 35.000/ }));
 
@@ -333,7 +333,7 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     expect(where).toHaveTextContent('Salary card, Andriy’s');
     expect(where).toHaveTextContent('A hidden account of Andriy’s');
     expect(dialog).toHaveTextContent(
-      'You can take out only your 100 000 ₴: Andriy’s money stays on their own accounts',
+      'You can take out only your 100 000 ₴. Andriy’s money stays on their own accounts',
     );
 
     await user.click(within(dialog).getByRole('button', { name: /History/ }));
@@ -389,7 +389,7 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     expect(within(form).getByText('Andriy will save in it too')).toBeVisible();
     await user.click(within(form).getByRole('button', { name: 'Save and share' }));
 
-    expect(await screen.findByText('Car is the family’s now: Andriy sees it')).toBeInTheDocument();
+    expect(await screen.findByText('Car is the family’s now. Andriy sees it')).toBeInTheDocument();
     expect(sent.map((item) => item.url)).toEqual(['/api/jars/car', '/api/jars/car/share']);
     expect(sent[0]?.body).toMatchObject({ forFamily: false });
 

@@ -240,7 +240,7 @@ export const SumOnTheKeys: Story = {
   },
 };
 
-/** Save with nothing entered: the red display, and "Pick a category." by its label. */
+/** Save with nothing entered: the red display, and "Select a category." by its label. */
 export const NothingEntered: Story = {
   args: { form: 'add' },
   globals: desktop,
@@ -254,7 +254,7 @@ export const NothingEntered: Story = {
       ),
     );
     await userEvent.click(within(form).getByRole('button', { name: 'Save expense' }));
-    await expect(within(form).getByText('Pick a category.')).toBeInTheDocument();
+    await expect(within(form).getByText('Select a category.')).toBeInTheDocument();
   },
 };
 
@@ -398,7 +398,7 @@ export const CalendarPhone: Story = {
   play: async () => {
     const form = await within(document.body).findByRole('dialog', { name: 'Add expense' });
     await userEvent.click(
-      await within(form).findByRole('button', { name: 'Pick a day in the calendar' }),
+      await within(form).findByRole('button', { name: 'Select a day in the calendar' }),
     );
   },
 };

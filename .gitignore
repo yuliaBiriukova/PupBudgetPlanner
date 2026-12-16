@@ -486,6 +486,9 @@ node_modules/
 dist/
 dist-ssr/
 storybook-static/
+# The design canvas builds its prototypes here, next to package.json (I-055); headless shots of stories
+.fafytib-stage/
+.shots/
 coverage/
 playwright-report/
 test-results/

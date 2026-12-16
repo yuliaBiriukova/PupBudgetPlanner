@@ -326,7 +326,7 @@ test('money put into a jar comes out of the month’s left, and spending past it
   });
   await page.reload();
   const slip = page.getByRole('region', { name: 'The month' });
-  await expect(slip).toContainText(`Over of ${money(20_000)}`);
+  await expect(slip).toContainText(`Over the ${money(20_000)}`);
   await expect(left).toHaveText(money(5_000));
   // The saved money: 10 000 left of the budget, all of it in the jar already
   const saved = page.getByRole('region', { name: 'Saved money' });

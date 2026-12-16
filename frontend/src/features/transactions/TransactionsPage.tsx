@@ -412,8 +412,9 @@ export function TransactionsPage() {
         }}
         picked={picked}
         swipe={!tablet}
+        // The phone has the floating + at the thumb's end, so the slip's own + is for the desktop only (I-055)
         onAdd={
-          whose.theirs
+          whose.theirs || !tablet
             ? undefined
             : () => {
                 // With one account of yours in use picked, the form opens with it, as from its card (F-018)

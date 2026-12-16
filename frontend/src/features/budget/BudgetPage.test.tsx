@@ -62,7 +62,7 @@ describe('the Budget page', () => {
     const left = await screen.findByTestId('month-left', {}, LOADED);
     expect(left).toHaveTextContent('6 482 ₴');
     const slip = screen.getByRole('region', { name: 'The month' });
-    expect(slip).toHaveTextContent('Over of 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
+    expect(slip).toHaveTextContent('Over the 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
     expect(within(slip).getByTestId('month-into-jars')).toHaveTextContent('25 000 ₴ into jars');
     // The slip's bar is the plan's (I-051): money put into jars by hand isn't in it
     expect(within(slip).getByRole('img', { name: /^Of the 50.000.₴ budget/ })).toHaveAccessibleName(
@@ -255,7 +255,7 @@ describe('the Budget page', () => {
     const over = await screen.findByTestId('month-free', {}, LOADED);
     expect(over).toHaveTextContent('Over the budget by 1 500 ₴');
     expect(over).toHaveTextContent(
-      'What’s planned and what was spent beyond the plan come to 47 500 ₴: 1 500 ₴ more than the 46 000 ₴ budget.',
+      'What’s planned and what was spent beyond the plan come to 47 500 ₴. That is 1 500 ₴ more than the 46 000 ₴ budget.',
     );
     // The slim bar says it too, next to what's left
     expect(screen.getByTestId('slim-free')).toHaveTextContent('1 500 ₴ over budget');

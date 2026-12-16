@@ -55,6 +55,6 @@ public sealed class ChangeReportCurrencyRequestValidatorTests
     public void Refuses_anything_else(string currency)
     {
         validator.Validate(new ChangeReportCurrencyRequest(currency)).Errors
-            .Should().ContainSingle().Which.ErrorMessage.Should().Be("Pick a currency from the list.");
+            .Should().ContainSingle().Which.ErrorMessage.Should().Be("Select a currency from the list.");
     }
 }

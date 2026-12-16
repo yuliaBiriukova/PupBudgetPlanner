@@ -162,6 +162,7 @@ owner asks for one.
 | [I-052](changes/improvements/I-052-expand-scroll-blocks/I-052-expand-scroll-blocks.md) | 🎨 An expander on each scrolling block of the desktop month column (Budget's two lists, Transactions' *Where it went*) when it's too small (owner, added 2026-12-12; with I-047 in PR #144) | High | Done |
 | [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md) | 🎨 Spending jar money doesn't make the month look overspent: *Take out* can add the money to the month's budget, and any expense can be marked *Don't count in the budget* (owner, added 2026-12-14; instead of F-038) | Medium | Done |
 | [I-054](changes/improvements/I-054-repeat-only-changed-tests/I-054-repeat-only-changed-tests.md) | Only the changed tests are run 3 times before a push, not their whole files (the working agreement; added 2026-12-15) | Medium | Done |
+| [I-055](changes/improvements/I-055-prototypes-on-canvas/I-055-prototypes-on-canvas.md) | Prototypes are rounds on the design canvas, drawn from the app's own parts, not Storybook stories; Approve on the canvas is approval to build; the design setup for the canvas (the working agreement; owner, added 2026-12-16) | High | Done |
 
 ## Bugfixes
 

@@ -237,7 +237,9 @@ export const CouldNotDelete: Story = {
     await fillIn(dialog);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete for good' }));
     await expect(
-      await within(dialog).findByText('That didn’t go through. Try again in a moment.'),
+      await within(dialog).findByText(
+        'Couldn’t delete your account. Check the connection and try again.',
+      ),
     ).toBeVisible();
   },
 };

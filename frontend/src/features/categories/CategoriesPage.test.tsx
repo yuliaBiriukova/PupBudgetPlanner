@@ -392,7 +392,7 @@ describe('changing a category (F-029)', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
 
     expect(await within(sheet).findByRole('alert')).toHaveTextContent(
-      'That didn’t go through. Try again in a moment.',
+      'Couldn’t save the category. Check the connection and try again.',
     );
   });
 });
@@ -564,7 +564,7 @@ describe('the Categories page in a family (F-035)', () => {
     expect(
       await screen.findByText('34 categories in 8 groups, 5 only yours', {}, LOADED),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('The family’s: Andriy has them too')[0]).toBeVisible();
+    expect(screen.getAllByText('The family’s. Andriy has them too')[0]).toBeVisible();
     expect(screen.getByRole('button', { name: 'Add a category to Income' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Add a category only for you, in Income' }),
@@ -647,7 +647,7 @@ describe('the Categories page in a family (F-035)', () => {
     renderApp('/categories');
 
     const text = await screen.findByText(
-      'You’re in the Kovalenko family now: Cleaning and Pets came with it, marked new.',
+      'You’re in the Kovalenko family now. Cleaning and Pets came with it, marked new.',
       {},
       LOADED,
     );

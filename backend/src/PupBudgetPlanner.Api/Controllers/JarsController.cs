@@ -121,7 +121,7 @@ public sealed class JarsController(IJarService jars) : ControllerBase
             case JarOutcome.NotEnough:
                 return Invalid("amount", "The jar doesn't have that much on this account.");
             case JarOutcome.OtherJar:
-                return Invalid("toJarId", "Pick another open jar in the same currency.");
+                return Invalid("toJarId", "Select another open jar in the same currency.");
             case JarOutcome.TooMuch:
                 return Invalid("parts", "Together the jars get more than the month's saved money.");
             case JarOutcome.WrongCurrency:

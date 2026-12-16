@@ -28,7 +28,7 @@ public sealed class ReportValidatorTests
     public void A_year_before_2000_or_still_to_come_is_not(int year)
     {
         Year.Validate(new YearReportQuery(year)).Errors.Should().ContainSingle()
-            .Which.ErrorMessage.Should().Be("Pick a year from 2000 to this one.");
+            .Which.ErrorMessage.Should().Be("Select a year from 2000 to this one.");
     }
 
     [Theory]
@@ -45,8 +45,8 @@ public sealed class ReportValidatorTests
     [InlineData(null, "Write the month as yyyy-MM, e.g. 2026-10.")]
     [InlineData("2026-13", "Write the month as yyyy-MM, e.g. 2026-10.")]
     [InlineData("10.2026", "Write the month as yyyy-MM, e.g. 2026-10.")]
-    [InlineData("1999-12", "Pick a month from 2000 to this one.")]
-    [InlineData("2026-12", "Pick a month from 2000 to this one.")]
+    [InlineData("1999-12", "Select a month from 2000 to this one.")]
+    [InlineData("2026-12", "Select a month from 2000 to this one.")]
     public void Another_month_is_not(string? month, string message)
     {
         Month.Validate(new MonthReportQuery(month)).Errors.Should().ContainSingle()
