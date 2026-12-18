@@ -32,6 +32,16 @@ public sealed class BudgetMonth
     /// <summary>What the month plans to set aside into jars (F-034), within the total (Q-015).</summary>
     public ICollection<JarBudget> Jars { get; } = [];
 
+    /// <summary>The taxed income expected this month (F-039), counted by the taxes until some comes in; copied by a new month.</summary>
+    public decimal? TaxExpected { get; private set; }
+
+    /// <summary>The month's taxes typed by hand (F-039), in place of the worked-out sum; for this month only.</summary>
+    public decimal? TaxByHand { get; private set; }
+
+    public void SetTaxExpected(decimal? amount) => TaxExpected = amount is { } value ? Money.Whole(value) : null;
+
+    public void SetTaxByHand(decimal? amount) => TaxByHand = amount is { } value ? Money.Whole(value) : null;
+
     /// <summary>A month planned now, empty or with <paramref name="from"/>'s amounts (all three levels and the jars).</summary>
     public static BudgetMonth Start(Guid userId, DateOnly month, DateTimeOffset now, BudgetMonth? from = null)
     {
@@ -43,6 +53,7 @@ public sealed class BudgetMonth
             CreatedAt = now,
             Total = from?.Total,
             TotalCurrency = from?.TotalCurrency,
+            TaxExpected = from?.TaxExpected,
         };
         foreach (var group in from?.Groups ?? [])
         {

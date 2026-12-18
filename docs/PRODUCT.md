@@ -86,6 +86,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 | Added to the budget | An income that raises its month's budget by its amount, tied to it (I-049); or money taken out of a jar to spend that month (I-053). |
 | Not counted | An expense left out of its month's budget, still in the reports and the account's balance (I-053). |
 | Free (the month's) | What of the month's budget nothing has claimed yet: the budget less what's planned and what was spent beyond the plan (I-051). |
+| Taxed | Income into an account or in an income category marked so on the Taxes page; its taxes are worked out each month (F-039). |
+| Tax reserve | The *Taxes* jar the app fills with each month's quarterly taxes, one per person; its quarters are paid from it (F-039). |
 
 ## Business rules
 
@@ -168,6 +170,29 @@ people the owner invites can sign up (F-028); later it can open to everyone.
       Transactions row has a small crossed-out calculator.
     Money added to the budget raises the month, not a group: spent in a group with its own budget, it can still turn
     that group red.
+16. **Taxes are worked out from taxed income and planned in the month** (F-039, [ADR 0046](decisions/0046-taxes-counted-and-reserved.md)).
+    - The Taxes page holds a person's own taxes: each a percentage of the month's taxed income or a fixed sum a month,
+      paid quarterly or monthly, with an optional due date ("by the 19th, two months after the quarter"). *Use these
+      taxes* adds Ukraine's ФОП group 3: Single tax 5%, Military levy 1%, ЄСВ at the year's sum (1 902 ₴ in 2026,
+      2 100 ₴ from 2027, kept by the app), all quarterly. What is taxed: the accounts and income categories selected;
+      income is taxed once, a transfer never. The tax category (*Taxes* by default) holds the payments. *Reset tax
+      settings* asks first, then removes the taxes and what is taxed and empties the Taxes jar: its money stays on the
+      account, free to spend, and no month's budget gets it. The tax category stays.
+    - The month's taxes are each percentage × the month's taxed income (in UAH at the NBU rate of its day), or of the
+      *Expected taxed income* typed for the month before any comes in, plus each fixed sum. They can be typed by hand
+      for the month, with *Back to the worked-out amount*. They show as the tax category's row on the Budget page
+      ("6% of 52 000 ₴ + ЄСВ 1 902 ₴") and count in its group and the plan, in place of a budget planned for the
+      category by hand. The slip says "5 022 ₴ to taxes".
+    - Monthly taxes are the tax category's budget for the month. Quarterly taxes go into the Taxes jar ("Tax
+      reserve", filled only by the app) and count as planned and done in the row, out of what's left of the month.
+    - A payment is an expense in the tax category, *Paid from* the tax reserve or the month's budget. From the reserve
+      it draws from the quarter before while that one is open, else from its own quarter, and isn't spending of the
+      month up to what the quarter has left; the rest is. A quarter stays open until its last due date, until its money
+      is used up, or until *Close the quarter*; what it has left then is that month's free money.
+    - Switching a tax between quarterly and monthly counts from next month; a changed rate or sum, or a deleted tax,
+      is worked out again for every month. Money taken out of the jar by hand shows there as "Taken out". The family's Taxes row adds up its members' (read-only there), leaving
+      out income on a Hidden account. Income into a taxed account shows "Tax 6%: 3 120 ₴" under the amount in the
+      form. Reports don't change: a payment is an expense on its date.
 
 ## Default categories
 

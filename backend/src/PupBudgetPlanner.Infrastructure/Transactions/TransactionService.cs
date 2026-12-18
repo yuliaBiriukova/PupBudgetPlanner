@@ -322,7 +322,28 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             request.Amount,
             request.Note,
             AddedTo: await AddedToAsync(userId, request, cancellationToken),
-            NotCounted: request.NotCounted && request.Type == TransactionType.Expense));
+            NotCounted: request.NotCounted && request.Type == TransactionType.Expense,
+            TaxQuarter: await TaxQuarterAsync(userId, request, cancellationToken)));
+    }
+
+    /// <summary>
+    /// F-039: the quarter a payment from the Taxes jar draws from, kept only for an expense in the person's tax
+    /// category while they have a Taxes jar; otherwise the expense is saved as an ordinary one.
+    /// </summary>
+    private async Task<DateOnly?> TaxQuarterAsync(
+        Guid userId, SaveTransactionRequest request, CancellationToken cancellationToken)
+    {
+        if (request.TaxQuarter is not { } quarter || request.Type != TransactionType.Expense || request.NotCounted)
+        {
+            return null;
+        }
+
+        var taxCategory = await dbContext.TaxSettings.AsNoTracking()
+            .Where(settings => settings.UserId == userId)
+            .Select(settings => (Guid?)settings.CategoryId)
+            .SingleOrDefaultAsync(cancellationToken);
+        var hasReserve = await dbContext.Jars.AnyAsync(jar => jar.UserId == userId && jar.IsTaxReserve, cancellationToken);
+        return taxCategory == request.CategoryId && hasReserve ? Domain.Taxes.TaxReserve.QuarterOf(quarter) : null;
     }
 
     /// <summary>
@@ -413,7 +434,8 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             toAccount == null ? null : toAccount.Currency,
             transaction.ToAmount,
             transaction.AddedTo,
-            transaction.NotCounted);
+            transaction.NotCounted,
+            transaction.TaxQuarter);
 
     /// <summary>The accounts' balances now: what <see cref="BalanceSheet"/> makes of their transactions.</summary>
     private async Task<Dictionary<Guid, decimal>> BalancesAsync(

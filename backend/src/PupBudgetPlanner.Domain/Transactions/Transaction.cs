@@ -18,7 +18,8 @@ public sealed record TransactionDetails(
     Guid? ToAccountId = null,
     decimal? ToAmount = null,
     AddedToBudget? AddedTo = null,
-    bool NotCounted = false);
+    bool NotCounted = false,
+    DateOnly? TaxQuarter = null);
 
 /// <summary>
 /// An expense or an income on one of the person's accounts (F-018), or a transfer between two of them (F-019). The
@@ -71,6 +72,12 @@ public sealed class Transaction
     /// balance and the month's saved money "income minus expenses". Only an expense.
     /// </summary>
     public bool NotCounted { get; private set; }
+
+    /// <summary>
+    /// A payment of taxes from the reserve (F-039, ADR 0046): the quarter's first day it draws from. Only an expense; the
+    /// service checks it's in the tax category. Left out of its month's spending up to what the quarter had left.
+    /// </summary>
+    public DateOnly? TaxQuarter { get; private set; }
 
     public DateTimeOffset CreatedAt { get; init; }
 
@@ -165,6 +172,11 @@ public sealed class Transaction
             throw new ArgumentException("Only an expense is left out of the budget.", nameof(details));
         }
 
+        if (details.TaxQuarter is not null && details.Type != TransactionType.Expense)
+        {
+            throw new ArgumentException("Only an expense pays taxes from the reserve.", nameof(details));
+        }
+
         var note = details.Note?.Trim();
         Type = details.Type;
         Date = details.Date;
@@ -176,5 +188,6 @@ public sealed class Transaction
         Note = string.IsNullOrEmpty(note) ? null : note;
         AddedTo = details.AddedTo;
         NotCounted = details.NotCounted;
+        TaxQuarter = details.TaxQuarter is { } quarter ? Taxes.TaxReserve.QuarterOf(quarter) : null;
     }
 }

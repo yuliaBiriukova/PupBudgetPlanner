@@ -215,7 +215,9 @@ function Figures({
   const left = inReport ? lines.total.left : total.left;
   const leftMoney = inReport ? money : keptMoney;
   const past = month < thisMonth();
-  const { intoJars } = lines.total;
+  // F-039: the Taxes jar's part is said on its own, "5 022 ₴ to taxes"
+  const toTaxes = Math.round(lines.taxReserve);
+  const intoJars = Math.max(0, lines.total.intoJars - toTaxes);
   const sum = freeOf(lines);
   const over = left != null && left < 0;
   const amounts =
@@ -275,9 +277,16 @@ function Figures({
           <dd>
             {money(lines.total.spent)}
             {/* What part of the budget went into jars (I-043): "Spent 12 000 ₴, 15 000 ₴ into jars" */}
-            {intoJars > 0 && (
+            {(intoJars > 0 || toTaxes > 0) && (
               <span className={classes.slipAbout} data-testid="month-into-jars">
-                {t('budget.slip.intoJars', { amount: money(intoJars) })}
+                {intoJars > 0 && toTaxes > 0
+                  ? t('budget.slip.intoJarsAndTaxes', {
+                      amount: money(intoJars),
+                      taxes: money(toTaxes),
+                    })
+                  : intoJars > 0
+                    ? t('budget.slip.intoJars', { amount: money(intoJars) })
+                    : t('budget.slip.toTaxes', { amount: money(toTaxes) })}
               </span>
             )}
             {/* I-053: what was left out of the budget, so the spending isn't hidden */}

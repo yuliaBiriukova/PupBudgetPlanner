@@ -1,5 +1,12 @@
 import { Button, Skeleton, Title, UnstyledButton, VisuallyHidden } from '@mantine/core';
-import { IconAlertCircle, IconCheck, IconPlus, IconRefresh } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconCheck,
+  IconPlus,
+  IconReceiptTax,
+  IconRefresh,
+} from '@tabler/icons-react';
+import taxes from '../taxes/Taxes.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -101,16 +108,21 @@ export function JarsPage() {
               {jars.data.map((jar) => (
                 <li key={jar.id} className={classes.shelfItem}>
                   <JarTile jar={jar} fresh={dialogs.fresh === jar.id} onOpen={dialogs.openJar} />
-                  <Button
-                    variant="quiet"
-                    leftSection={<IconPlus size={16} stroke={1.7} />}
-                    aria-label={t('jars.putInto', { name: jar.name })}
-                    onClick={() => {
-                      dialogs.moveJar(jar, 'in');
-                    }}
-                  >
-                    {t('jars.window.putIn')}
-                  </Button>
+                  {/* F-039: the Taxes jar is filled only by the app */}
+                  {jar.isTaxReserve ? (
+                    <span className={taxes.mark}>{t('taxes.jar.byApp')}</span>
+                  ) : (
+                    <Button
+                      variant="quiet"
+                      leftSection={<IconPlus size={16} stroke={1.7} />}
+                      aria-label={t('jars.putInto', { name: jar.name })}
+                      onClick={() => {
+                        dialogs.moveJar(jar, 'in');
+                      }}
+                    >
+                      {t('jars.window.putIn')}
+                    </Button>
+                  )}
                 </li>
               ))}
               <li className={classes.shelfItem}>
@@ -140,7 +152,8 @@ export function JarsPage() {
 function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (jar: Jar) => void }) {
   const { t } = useTranslation();
   const goalText = useGoalText();
-  const Glyph = JAR_ICONS[jar.icon];
+  // F-039: the Taxes jar has the receipt's icon and says what it is under its amount
+  const Glyph = jar.isTaxReserve ? IconReceiptTax : JAR_ICONS[jar.icon];
   const { you, fill } = layersOf(jar);
   const done = reached(jar, jar.saved);
   return (
@@ -183,7 +196,7 @@ function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (ja
       <span className={classes.goalCell}>
         <span className={cx(classes.tileGoal, done && classes.reached)}>
           {done && <IconCheck size={16} stroke={1.7} aria-hidden />}
-          {goalText(jar)}
+          {jar.isTaxReserve ? t('taxes.jar.label') : goalText(jar)}
         </span>
         {jar.family && <FamilyWith jar={jar} />}
       </span>

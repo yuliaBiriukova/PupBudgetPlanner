@@ -142,8 +142,9 @@ test('on the phone, More and Add are sheets at the bottom, each as tall as its c
       const box = await dialog.boundingBox();
       expect(box && Math.round(box.y + box.height)).toBe(screenHeight);
       // Add is no longer a set 90 % of the screen (I-029): this person has no account yet, so it holds only the
-      // "Add an account first" message and is as short as More (sheets.spec.ts has the form with its fields)
-      expect(box?.height ?? screenHeight).toBeLessThan(screenHeight / 2);
+      // "Add an account first" message, and More its eight rows since Taxes (F-039); both well short of the old height
+      // (sheets.spec.ts has the form with its fields)
+      expect(box?.height ?? screenHeight).toBeLessThan(screenHeight * 0.6);
     }).toPass();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -161,9 +162,9 @@ test('the desktop sidebar collapses to a rail and expands from the logo', async 
   await page.getByRole('button', { name: en.shell.collapseSidebar }).click();
   await expect(handle).toHaveAttribute('aria-valuetext', en.shell.collapsed);
   await expect(page.locator('aside')).toHaveCSS('width', '72px');
-  // In the rail only the icons are left (Add and eight sections, F-034): each keeps its full size, centred on the rail
+  // In the rail only the icons are left (Add and nine sections, F-034, F-039): each keeps its full size, centred on the rail
   const icons = await page.locator('aside nav svg').or(sidebarAdd(page).locator('svg')).all();
-  expect(icons).toHaveLength(9);
+  expect(icons).toHaveLength(10);
   for (const icon of icons) {
     const box = await icon.boundingBox();
     expect(

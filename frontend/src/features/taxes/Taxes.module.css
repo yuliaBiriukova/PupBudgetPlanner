@@ -1,0 +1,226 @@
+/* F-039: the Taxes page and the tax's dialog, from the approved prototype (canvas f039-fop-taxes, round 4). */
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.fieldLabel {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* What you pay: the taxes as a small table, each row a button opening the tax */
+.taxTable {
+  display: grid;
+}
+
+.taxTableHead,
+.taxTableRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 96px 20px;
+  gap: 12px;
+  align-items: center;
+}
+
+.taxTableHead {
+  padding: 0 12px 8px;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.taxList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taxTableRow {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  border-top: 1px solid var(--pup-color-rule);
+  font-size: 14px;
+  text-align: left;
+}
+
+.taxList li:last-child .taxTableRow {
+  border-bottom: 1px solid var(--pup-color-rule);
+}
+
+.taxTableRow:hover,
+.taxTableRow:focus-visible {
+  background: var(--pup-color-hover);
+}
+
+.taxTableName {
+  font-weight: 500;
+}
+
+.taxTableIcon {
+  color: var(--mantine-color-dimmed);
+}
+
+.taxTableRow:hover .taxTableIcon {
+  color: var(--mantine-color-text);
+}
+
+.right {
+  text-align: right;
+}
+
+@media (max-width: 47.99em) {
+  .taxTableHead,
+  .taxTableRow {
+    grid-template-columns: minmax(0, 1fr) 80px 76px 20px;
+    gap: 8px;
+  }
+}
+
+.more {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  color: var(--pup-color-accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.start {
+  justify-self: start;
+}
+
+/* With no taxes: the Ukrainian preset */
+.preset {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--pup-color-rule);
+  border-radius: 16px;
+}
+
+.presetTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.presetText {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.presetButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* What is taxed */
+.subhead {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* The due date: a day, and the month after the quarter */
+.dueRow {
+  display: flex;
+  gap: 8px;
+}
+
+.dueDay {
+  flex: none;
+  width: 72px;
+}
+
+.dueMonth {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The transaction form: the tax an income brings, and where a tax payment is paid from */
+.hint strong,
+.payLine strong {
+  color: var(--mantine-color-text);
+  font-weight: 500;
+}
+
+.tipFigure {
+  display: inline-block;
+  margin: -12px -4px;
+  padding: 12px 4px;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--mantine-color-dimmed);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+
+.tipFigure:focus-visible {
+  outline: 2px solid var(--mantine-color-text);
+  outline-offset: -8px;
+}
+
+.pay {
+  display: grid;
+  gap: 8px;
+}
+
+.payLine {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The Taxes jar: its quarters */
+.quarter {
+  display: grid;
+  gap: 4px;
+}
+
+.quarterHead {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 500;
+}
+
+.due {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.mark {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+  line-height: 18px;
+}

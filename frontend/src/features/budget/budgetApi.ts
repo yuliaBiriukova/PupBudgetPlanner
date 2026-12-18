@@ -130,6 +130,38 @@ export interface MonthBudgetData {
   added: AddedIncome[];
   /** The month's expenses left out of its budget (I-053), the oldest first. */
   notCounted: NotCountedExpense[];
+  /** The month's taxes (F-039), in hryvnias; none without taxes. */
+  tax: MonthTaxData | null;
+}
+
+/** One tax's part of the month's taxes (F-039). */
+export interface MonthTaxPart {
+  name: string;
+  kind: Schemas['TaxKind'];
+  value: number;
+  paid: Schemas['TaxPaid'];
+  amount: number;
+}
+
+/**
+ * The month's taxes (F-039, ADR 0046), in hryvnias: worked out from the taxed income (or the expected one while there
+ * is none), or typed by hand; `intoReserve` goes into the Taxes jar, `thisMonth` is paid in the month, as the tax
+ * category's budget. `categoryId`: the tax category, whose row the Budget page draws as the Taxes row. `members`: each
+ * one's part, on the family's month.
+ */
+export interface MonthTaxData {
+  categoryId: string | null;
+  parts: MonthTaxPart[];
+  rate: number;
+  taxedIncome: number;
+  expected: number | null;
+  onExpected: boolean;
+  worked: number;
+  byHand: number | null;
+  total: number;
+  intoReserve: number;
+  thisMonth: number;
+  members: { personId: string; total: number }[] | null;
 }
 
 const rates = (data: Record<string, number | string>) =>
@@ -193,6 +225,32 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     jar: income.jar ?? null,
     fromJar: income.fromJar,
   })),
+  tax: data.tax
+    ? {
+        categoryId: data.tax.categoryId,
+        parts: data.tax.parts.map((part) => ({
+          name: part.name,
+          kind: part.kind,
+          value: amount(part.value),
+          paid: part.paid,
+          amount: amount(part.amount),
+        })),
+        rate: amount(data.tax.rate),
+        taxedIncome: amount(data.tax.taxedIncome),
+        expected: optional(data.tax.expected),
+        onExpected: data.tax.onExpected,
+        worked: amount(data.tax.worked),
+        byHand: optional(data.tax.byHand),
+        total: amount(data.tax.total),
+        intoReserve: amount(data.tax.intoReserve),
+        thisMonth: amount(data.tax.thisMonth),
+        members:
+          data.tax.members?.map((member) => ({
+            personId: member.personId,
+            total: amount(member.total),
+          })) ?? null,
+      }
+    : null,
   notCounted: (data.notCounted ?? []).map((expense) => ({
     id: expense.id,
     personId: expense.personId,

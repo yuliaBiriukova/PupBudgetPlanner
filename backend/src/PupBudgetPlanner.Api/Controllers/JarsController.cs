@@ -102,6 +102,10 @@ public sealed class JarsController(IJarService jars) : ControllerBase
     {
         switch (outcome)
         {
+            case JarOutcome.FilledByApp:
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "The app fills the Taxes jar. Money only comes out of it by hand.");
             case JarOutcome.Closed:
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "This jar is closed.");
             case JarOutcome.NoRate:

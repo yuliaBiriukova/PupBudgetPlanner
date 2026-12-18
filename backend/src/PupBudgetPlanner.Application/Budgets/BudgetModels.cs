@@ -1,4 +1,5 @@
 using PupBudgetPlanner.Domain.Jars;
+using PupBudgetPlanner.Domain.Taxes;
 
 namespace PupBudgetPlanner.Application.Budgets;
 
@@ -24,6 +25,46 @@ public sealed record BudgetGroupLine(
     IReadOnlyList<BudgetCategoryLine> Categories,
     decimal Unbudgeted,
     string? Currency = null);
+
+/// <summary>One tax's part of the month's Taxes line (F-039), in hryvnias.</summary>
+public sealed record MonthTaxPartLine(string Name, TaxKind Kind, decimal Value, TaxPaid Paid, decimal Amount);
+
+/// <summary>A family member's part of the family's Taxes line (F-039, Agreed 9).</summary>
+public sealed record MemberTaxLine(Guid PersonId, decimal Total);
+
+/// <summary>
+/// The month's Taxes line (F-039, ADR 0046), in hryvnias, in the tax category's group: how it's made
+/// (<paramref name="Parts"/>, the taxed income or the expected one), the worked-out sum, the one typed by hand, and its
+/// two parts: <paramref name="IntoReserve"/>, set aside in the Taxes jar like jar money, and <paramref name="ThisMonth"/>,
+/// the tax category's budget.
+/// </summary>
+public sealed record MonthTaxLine(
+    Guid? CategoryId,
+    IReadOnlyList<MonthTaxPartLine> Parts,
+    decimal Rate,
+    decimal TaxedIncome,
+    decimal? Expected,
+    bool OnExpected,
+    decimal Worked,
+    decimal? ByHand,
+    decimal Total,
+    decimal IntoReserve,
+    decimal ThisMonth,
+    IReadOnlyList<MemberTaxLine>? Members = null)
+{
+    public static MonthTaxLine Of(MonthTax tax, Guid? categoryId) => new(
+        categoryId,
+        tax.Parts.Select(part => new MonthTaxPartLine(part.Name, part.Kind, part.Value, part.Paid, part.Amount)).ToList(),
+        tax.Rate,
+        tax.TaxedIncome,
+        tax.Expected,
+        tax.OnExpected,
+        tax.Worked,
+        tax.ByHand,
+        tax.Total,
+        tax.IntoReserve,
+        tax.ThisMonth);
+}
 
 /// <summary>
 /// A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
@@ -125,6 +166,9 @@ public sealed record MonthBudget(
     /// in the saved money's income − expenses.
     /// </summary>
     public IReadOnlyList<NotCountedExpense> NotCounted { get; init; } = [];
+
+    /// <summary>The month's Taxes line (F-039); none for a person (or a family) without taxes.</summary>
+    public MonthTaxLine? Tax { get; init; }
 }
 
 /// <summary>

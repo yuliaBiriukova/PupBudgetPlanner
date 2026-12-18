@@ -10,6 +10,7 @@ using PupBudgetPlanner.Domain.ExchangeRates;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Invitations;
 using PupBudgetPlanner.Domain.Jars;
+using PupBudgetPlanner.Domain.Taxes;
 using PupBudgetPlanner.Domain.Transactions;
 using PupBudgetPlanner.Infrastructure.Identity;
 
@@ -63,6 +64,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     /// <summary>The devices that get the budget reminder on the 1st (F-033).</summary>
     public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
+    /// <summary>Each person's taxes (F-039), their tax category and the reserve's closed quarters.</summary>
+    public DbSet<Tax> Taxes => Set<Tax>();
+
+    public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
+
+    public DbSet<TaxQuarter> TaxQuarters => Set<TaxQuarter>();
 
     /// <summary>The provider settings shared by the app and the design-time factory.</summary>
     internal static void Configure(DbContextOptionsBuilder options, string connectionString) =>
