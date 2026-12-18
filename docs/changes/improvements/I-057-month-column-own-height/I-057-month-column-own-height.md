@@ -23,6 +23,8 @@ all their rows. The owner wants each block as tall as its content and the column
       calendar and *Where it went*.
 - [ ] A list in the column shows its first 10 rows; with more, *Show all* under it shows every row (owner,
       2026-12-18). A list of 10 rows or fewer shows whole, with no *Show all*.
+- [ ] With all rows shown, *Show less* puts the list back to 10 rows. *Show all* is not remembered: a reload, another
+      month, period or filter shows 10 rows again (owner, 2026-12-18).
 - [ ] The left column is not sticky: it scrolls with the page, like the right one.
 - [ ] I-052's grab bars and I-047's half-and-half split are gone: *Show all* takes their place.
 - [ ] A person's and the family's month alike.
@@ -32,7 +34,7 @@ all their rows. The owner wants each block as tall as its content and the column
 | # | Question | Proposal |
 |---|---|---|
 | 1 | Which pages? | Budget and Transactions, the two that use `FitColumn` |
-| 2 | Long lists (thirty categories) | **Owner, 2026-12-18: show 10 rows by default and all of them when *Show all* is clicked.** Still open for the canvas: whether *Show less* puts it back, and whether the choice is remembered |
+| 2 | Long lists (thirty categories) | **Owner, 2026-12-18: show 10 rows by default and all of them when *Show all* is clicked.** *Show less* puts it back to 10 rows; *Show all* is not remembered (owner, 2026-12-18) |
 | 3 | The right column (the transactions list, the plan) | Unchanged; a variant can keep a short header of the right column sticky if the left one is long |
 | 4 | Today's look | One of the variants, so the owner can compare |
 
