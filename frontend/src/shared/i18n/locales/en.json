@@ -19,6 +19,7 @@
     "budget": "Budget",
     "jars": "Jars",
     "accounts": "Accounts",
+    "taxes": "Taxes",
     "reports": "Reports",
     "categories": "Categories",
     "family": "Family",
@@ -2021,6 +2022,145 @@
           }
         ]
       }
+    }
+  },
+  "taxes": {
+    "title": "Taxes",
+    "loading": "Loading the taxes",
+    "loadError": "Couldn’t load the taxes.",
+    "saveError": "Couldn’t save the taxes. Try again.",
+    "pay": {
+      "title": "What you pay",
+      "text": "The taxes on your income. Each month the Budget page works them out and plans them. Tap a tax to change it.",
+      "tax": "Tax",
+      "much": "How much",
+      "paid": "Paid",
+      "quarterly": "Quarterly",
+      "monthly": "Monthly",
+      "row": "{{name}} {{much}} {{paid}}, change",
+      "add": "Add a tax"
+    },
+    "preset": {
+      "title": "Ukraine, ФОП group 3",
+      "text": "Single tax 5% and military levy 1% of taxed income, and ЄСВ, {{esv}} a month in {{year}}. All paid once a quarter, from a tax reserve.",
+      "use": "Use these taxes",
+      "own": "Add a tax of my own",
+      "done": "Taxes filled in: Ukraine, ФОП group 3."
+    },
+    "taxed": {
+      "title": "What is taxed",
+      "text": "Income into these accounts and in these categories is taxed. Moving money between your accounts never is.",
+      "accounts": "Accounts",
+      "categories": "Income categories",
+      "salary": "A salary is taxed by the employer: select Salary only if its tax is yours to pay."
+    },
+    "category": {
+      "title": "Tax category",
+      "text": "Paying a tax is an expense in this category.",
+      "label": "Category"
+    },
+    "reset": {
+      "title": "Start over",
+      "text": "Removes your taxes and what is taxed. The Taxes jar keeps its money until it’s paid.",
+      "button": "Reset tax settings",
+      "done": "Tax settings reset."
+    },
+    "dialog": {
+      "newTitle": "New tax",
+      "name": "Name",
+      "nameError": "Name the tax",
+      "kind": "How it’s counted",
+      "percent": "% of income",
+      "fixed": "A sum a month",
+      "percentLabel": "Percentage of taxed income",
+      "fixedLabel": "A month",
+      "amountError": "Type how much",
+      "esv": "22% of the minimum wage, kept up to date by the app: {{now}} in {{year}}, {{next}} from January {{nextYear}}. Type more to pay more.",
+      "fixedHint": "Counted every month, with income or without.",
+      "paid": "When it’s paid",
+      "quarter": "Once a quarter",
+      "month": "Every month",
+      "quarterHint": "Each month’s part is set aside in the Taxes jar, and the payment comes from it.",
+      "monthHint": "It’s the month’s Taxes budget, and paying it is an expense against it.",
+      "fromNext": "From next month.",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "{{name}} saved.",
+      "added": "{{name}} added.",
+      "deleted": "{{name}} deleted."
+    },
+    "due": {
+      "quarterLabel": "Due after the quarter, by",
+      "monthLabel": "Due by",
+      "day": "Day",
+      "which": "Which month",
+      "after1": "of the next month",
+      "after2": "of the month after next",
+      "after3": "of the 3rd month after",
+      "everyQuarter": "Every quarter: by {{first}}, then by {{second}}, and so on.",
+      "everyMonth": "Every month: by {{first}}, then by {{second}}, and so on.",
+      "noneQuarter": "Optional. With a due date, the Taxes jar says when the quarter is due and lets go of what’s left that day.",
+      "noneMonth": "Optional. With a due date, the Taxes jar says when the month is due."
+    },
+    "month": {
+      "row": "Taxes",
+      "toPay": "{{amount}} to pay",
+      "setAside": "{{amount}} set aside",
+      "rate": "{{rate}}% of {{base}}",
+      "rateExpected": "{{rate}}% of {{base}} expected",
+      "fixed": "{{name}} {{amount}}",
+      "byHand": "Changed by hand (worked out {{amount}})",
+      "noIncome": "{{formula}}; no taxed income yet: tap to add the expected one",
+      "intoReserve": "into the tax reserve",
+      "paidMonth": "paid this month: {{paid}} of {{amount}}",
+      "both": "{{reserve}} into the tax reserve, {{month}} paid this month",
+      "title": "{{month}}’s taxes",
+      "partPercent": "{{name}}, {{value}}% of {{base}}",
+      "partFixed": "{{name}}, a month",
+      "worked": "Worked out",
+      "taxedIncome": "Taxed income in {{month}}: <strong>{{amount}}</strong>, so the expected one isn’t counted.",
+      "expected": "Expected taxed income (optional)",
+      "expectedHint": "Counted until taxed income comes in {{month}}.",
+      "none": "None",
+      "changed": "Changed by hand: worked out, it’s {{amount}}.",
+      "back": "Back to the worked-out amount ({{amount}})",
+      "cancel": "Cancel",
+      "save": "Save",
+      "notPlanned": "Plan the month first: its taxes are saved with its plan."
+    },
+    "form": {
+      "hint": "Tax {{rate}}%:",
+      "onIncome": "Tax on this income",
+      "paidFrom": "Paid from",
+      "reserve": "Tax reserve",
+      "budget": "{{month}}’s budget",
+      "fromQuarter": "From <strong>{{quarter}}</strong>: {{amount}} in the reserve. {{after}}",
+      "beyond": "{{amount}} more than the reserve counts in {{month}}’s budget.",
+      "usesUp": "It uses up the quarter’s money and closes it.",
+      "staysDue": "{{amount}} stays for the quarter’s other payments; what’s left on {{day}} becomes {{month}}’s free money.",
+      "stays": "{{amount}} stays for the quarter’s other payments until you close it.",
+      "againstBudget": "It counts against {{month}}’s Taxes, as any expense.",
+      "whichQuarter": "Quarter it pays"
+    },
+    "jar": {
+      "label": "Tax reserve",
+      "filled": "Filled by the app with each month’s taxes, so the quarter’s payment doesn’t make its month go over.",
+      "byApp": "Filled by the app",
+      "paidOn": "Paid {{day}}",
+      "paidTotal": "Paid {{amount}}",
+      "closedReleased": "Closed: {{amount}} it didn’t use became free money.",
+      "closedFull": "Closed: paid in full from the reserve.",
+      "progress": "Paid {{paid}} of {{amount}}, {{left}} left.",
+      "due": "Due: {{due}}. What’s left on {{day}} becomes {{month}}’s free money.",
+      "dueLine": "{{names}} by {{day}}",
+      "noDue": "What it holds stays here until you close the quarter.",
+      "close": "Close the quarter",
+      "closed": "{{quarter}} closed: {{amount}} became {{month}}’s free money.",
+      "pay": "Pay taxes",
+      "payNote": "Taxes for {{quarter}}",
+      "takeOut": "Take out",
+      "where": "Where it lies"
     }
   }
 }

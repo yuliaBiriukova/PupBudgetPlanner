@@ -80,6 +80,8 @@ export interface Jar {
   plannedThisMonth: number | null;
   setAsideThisMonth: number;
   family: JarFamily | null;
+  /** F-039: the Taxes jar, filled only by the app with each month's quarterly taxes. */
+  isTaxReserve?: boolean;
 }
 
 const toJar = (item: Schemas['JarItem']): Jar => ({
@@ -114,6 +116,7 @@ const toJar = (item: Schemas['JarItem']): Jar => ({
   })),
   plannedThisMonth: item.plannedThisMonth === null ? null : Number(item.plannedThisMonth),
   setAsideThisMonth: Number(item.setAsideThisMonth),
+  isTaxReserve: item.isTaxReserve ?? false,
   family: item.family
     ? {
         sharedById: item.family.sharedById,

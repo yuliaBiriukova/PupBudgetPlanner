@@ -89,6 +89,11 @@ export interface MonthLines {
   unplanned: number | null;
   /** Nothing planned on any level. */
   isEmpty: boolean;
+  /**
+   * F-039: what the month put into the Taxes jar, in the month's currency: planned and done in the tax category's row,
+   * though not spent (it's in `total.intoJars`).
+   */
+  taxReserve: number;
 }
 
 /** This month, `2026-11`. */
@@ -178,17 +183,37 @@ const foreignLine = (data: MonthBudgetData, base: Line, currency: string | null)
 
 /** Every level with its budget, spent and left; a group without its own budget counts with its categories' sum. */
 export function linesOf(data: MonthBudgetData): MonthLines {
+  // F-039: what the month puts into the Taxes jar is planned and done in the tax category's row and its group
+  const reserve = data.tax && data.tax.intoReserve > 0 ? data.tax : null;
+  const reserveRate = rateOf(data, 'UAH');
   const groups = data.groups.map((group): GroupLine => {
-    const categories = group.categories.map((c): Line =>
+    const taxed = (c: { id: string }) => reserve?.categoryId === c.id;
+    const withReserve = <
+      C extends { id: string; budget: number | null; spent: number; currency: string | null },
+    >(
+      c: C,
+    ): C => {
+      if (!reserve || !taxed(c)) return c;
+      // In the category's currency: hryvnias, or the month's at today's rate
+      const into =
+        (c.currency ?? data.currency) === 'UAH'
+          ? reserve.intoReserve
+          : reserve.intoReserve * (reserveRate ?? 0);
+      return { ...c, budget: (c.budget ?? 0) + into, spent: c.spent + into };
+    };
+    const own = group.categories.map(withReserve);
+    const categories = own.map((c): Line =>
       foreignLine(data, line(c.id, c.name, c.budget, c.spent), c.currency),
     );
-    const inside = group.categories.reduce(
+    const inside = own.reduce(
       (sum, c) => sum + (c.budget == null ? 0 : categoryInMonth(data, c, c.budget)),
       0,
     );
     const budget = group.budget ?? (inside > 0 ? inside : null);
+    const into =
+      reserve && group.categories.some(taxed) ? reserve.intoReserve * (reserveRate ?? 0) : 0;
     return {
-      ...foreignLine(data, line(group.id, group.name, budget, group.spent), group.currency),
+      ...foreignLine(data, line(group.id, group.name, budget, group.spent + into), group.currency),
       own: group.budget,
       inside,
       unbudgeted: group.unbudgeted,
@@ -228,6 +253,7 @@ export function linesOf(data: MonthBudgetData): MonthLines {
     jarsPlanned,
     unplanned: total == null ? null : total - planned - jarsPlanned,
     isEmpty: data.total == null && planned === 0,
+    taxReserve: reserve ? reserve.intoReserve * (reserveRate ?? 0) : 0,
   };
 }
 
@@ -275,7 +301,8 @@ export function freeOf(lines: MonthLines): Free | null {
     }
   }
   const beyond = overLines + outside;
-  const spentIn = Math.max(0, lines.total.spent - beyond);
+  // The Taxes jar's part counts as done in its row (F-039), as if spent in the plan
+  const spentIn = Math.max(0, lines.total.spent + lines.taxReserve - beyond);
   return {
     budget,
     planned: lines.planned,

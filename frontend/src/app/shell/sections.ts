@@ -4,6 +4,7 @@ import {
   IconListTree,
   IconPigMoney,
   IconReceipt,
+  IconReceiptTax,
   IconSettings,
   IconUserShield,
   IconUsers,
@@ -16,6 +17,7 @@ export type SectionId =
   | 'budget'
   | 'jars'
   | 'accounts'
+  | 'taxes'
   | 'reports'
   | 'categories'
   | 'family'
@@ -35,6 +37,8 @@ export const SECTIONS: readonly Section[] = [
   // Saving jars (F-034): after Budget, under More on the phone too
   { id: 'jars', path: '/jars', icon: IconPigMoney },
   { id: 'accounts', path: '/accounts', icon: IconWallet },
+  // Taxes (F-039): a page of its own after Accounts, under More on the phone (owner, 2026-12-15)
+  { id: 'taxes', path: '/taxes', icon: IconReceiptTax },
   { id: 'reports', path: '/reports', icon: IconChartBar },
   { id: 'categories', path: '/categories', icon: IconListTree },
   { id: 'family', path: '/family', icon: IconUsers },
