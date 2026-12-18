@@ -132,4 +132,14 @@ public sealed class TransactionValidatorTests
         Errors(Valid() with { Type = TransactionType.Income, NotCounted = true })
             .Should().Equal("Only an expense is left out of the budget.");
     }
+
+    [Fact]
+    public void Only_an_expense_is_paid_from_the_tax_reserve()
+    {
+        // F-039
+        Validator.Validate(Valid() with { TaxQuarter = new DateOnly(2026, 10, 1) }).IsValid.Should().BeTrue();
+
+        Errors(Valid() with { Type = TransactionType.Income, TaxQuarter = new DateOnly(2026, 10, 1) })
+            .Should().Equal("Only an expense is paid from the tax reserve.");
+    }
 }

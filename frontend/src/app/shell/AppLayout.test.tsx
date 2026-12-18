@@ -173,6 +173,7 @@ describe('app shell on the desktop', () => {
       'Budget',
       'Jars',
       'Accounts',
+      'Taxes',
       'Reports',
       'Categories',
       'Family',
