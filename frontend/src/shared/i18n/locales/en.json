@@ -2074,9 +2074,14 @@
     },
     "reset": {
       "title": "Start over",
-      "text": "Removes your taxes and what is taxed. The Taxes jar keeps its money until it’s paid.",
+      "text": "Removes your taxes and what is taxed, and empties the Taxes jar. Its money stays on your account.",
       "button": "Reset tax settings",
-      "done": "Tax settings reset."
+      "question": "Reset tax settings?",
+      "jar": "The {{amount}} in the Taxes jar stays on your account. No month’s budget gets it.",
+      "noJar": "Your taxes and what is taxed are removed.",
+      "keep": "Keep settings",
+      "confirm": "Reset",
+      "done": "Tax settings reset. The Taxes jar is empty."
     },
     "dialog": {
       "newTitle": "New tax",

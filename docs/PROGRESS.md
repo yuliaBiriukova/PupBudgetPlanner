@@ -21,6 +21,9 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   spent in the plan.
 - The reviewer's findings fixed before the PR (listed in the description's Build notes); a second migration,
   `TaxQuarterKeptIn`.
+- On the PR, the owner asked that a reset release the Taxes jar's money: *Reset tax settings* now asks first and
+  empties the jar; the money stays on the account, and no month's budget gets it (canvas rounds 5–8, approved on
+  round 8).
 
 **Test data**
 - The E2E runs and a screenshot script made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown

@@ -176,8 +176,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
       taxes* adds Ukraine's ФОП group 3: Single tax 5%, Military levy 1%, ЄСВ at the year's sum (1 902 ₴ in 2026,
       2 100 ₴ from 2027, kept by the app), all quarterly. What is taxed: the accounts and income categories selected;
       income is taxed once, a transfer never. The tax category (*Taxes* by default) holds the payments. *Reset tax
-      settings* removes the taxes and what is taxed; the Taxes jar keeps its money, and the tax category, until it's
-      paid.
+      settings* asks first, then removes the taxes and what is taxed and empties the Taxes jar: its money stays on the
+      account, free to spend, and no month's budget gets it. The tax category stays.
     - The month's taxes are each percentage × the month's taxed income (in UAH at the NBU rate of its day), or of the
       *Expected taxed income* typed for the month before any comes in, plus each fixed sum. They can be typed by hand
       for the month, with *Back to the worked-out amount*. They show as the tax category's row on the Budget page

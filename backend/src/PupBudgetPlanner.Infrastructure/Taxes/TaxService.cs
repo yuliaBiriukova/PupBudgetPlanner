@@ -225,6 +225,31 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
         }
     }
 
+    /// <summary>
+    /// On a reset, the Taxes jar empties (owner, 2026-12-18, canvas round 8): each open quarter is kept holding only what
+    /// was paid from it, so nothing is left in it and nothing is released when it closes. Its money stays on the account,
+    /// free to spend, and no month's budget gets it (a quarter closed by hand or by itself gives what it had left to its
+    /// month's free money). It is kept open, not closed, so taxes set up again add this month and the ones after it.
+    /// </summary>
+    private async Task EmptyOpenQuartersAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var lastMonth = new DateOnly(book.Today.Year, book.Today.Month, 1).AddMonths(-1);
+        var rows = await dbContext.TaxQuarters.Where(row => row.UserId == userId).ToListAsync(cancellationToken);
+        foreach (var quarter in (await book.ReserveAsync(userId, cancellationToken))
+                 .Where(quarter => quarter.Closed is null && quarter.SetAside > 0))
+        {
+            var row = rows.FirstOrDefault(row => row.Quarter == quarter.Quarter);
+            if (row is null)
+            {
+                row = new TaxQuarter { UserId = userId, Quarter = quarter.Quarter };
+                dbContext.TaxQuarters.Add(row);
+            }
+
+            row.SetAside = Math.Min(quarter.SetAside, quarter.Paid);
+            row.KeptIn = lastMonth;
+        }
+    }
+
     public async Task<TaxResult> SetTaxedAsync(Guid userId, TaxedRequest request, CancellationToken cancellationToken)
     {
         var accounts = await dbContext.Accounts.Where(account => account.UserId == userId).ToListAsync(cancellationToken);
@@ -283,8 +308,8 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
 
     public async Task<TaxResult> ResetAsync(Guid userId, CancellationToken cancellationToken)
     {
-        // One save: the quarters kept and the settings removed together
-        await KeepOpenQuartersAsync(userId, cancellationToken);
+        // One save: the quarters emptied and the settings removed together
+        await EmptyOpenQuartersAsync(userId, cancellationToken);
         dbContext.Taxes.RemoveRange(
             await dbContext.Taxes.Where(tax => tax.UserId == userId).ToListAsync(cancellationToken));
         foreach (var account in await dbContext.Accounts.Where(account => account.UserId == userId && account.IsTaxed)

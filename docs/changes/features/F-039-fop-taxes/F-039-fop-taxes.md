@@ -7,8 +7,8 @@
 | Priority | Medium |
 | Status | Done |
 | Branch | `feature/F-039-fop-taxes` |
-| Design | 🎨 Canvas `fafytib://canvas/pup-budget-planner/f039-fop-taxes` (rounds 1–4); before it, 3 prototype stories (tax settings, the month's tax on the Budget page, paying from the reserve, the hint when adding income) |
-| Approved | 2026-12-18: the final prototype with rounds 2–4's changes, *Approve* on the canvas `f039-fop-taxes`, round 4 (description approved 2026-12-14) |
+| Design | 🎨 Canvas `fafytib://canvas/pup-budget-planner/f039-fop-taxes` (rounds 1–4; the reset, rounds 5–8); before it, 3 prototype stories (tax settings, the month's tax on the Budget page, paying from the reserve, the hint when adding income) |
+| Approved | 2026-12-18: the final prototype with rounds 2–4's changes, *Approve* on the canvas `f039-fop-taxes`, round 4 (description approved 2026-12-14); the reset empties the Taxes jar, *Approve* on round 8 (2026-12-18) |
 
 ## Goal
 
@@ -242,6 +242,16 @@ next month / of the month after next / of the 3rd month after".
 month", with "Every quarter: by 25 January, then by 25 April, and so on." under it; for a monthly tax "Due by 25 of the
 next month"), and **Approve**: the final prototype with rounds 2–4's changes is what gets built.
 
+**The reset and the Taxes jar (on the PR, 2026-12-18).** The owner asked: "if tax settings are reset maybe release the
+money from the Taxes jar?". Round 5 showed three ways (reset releases it; reset asks each time; the jar keeps it, as
+built); the owner chose releasing it, with the note that the money just stays on the account and goes into no
+month's budget. Round 6 showed it: *Reset tax settings* asks first (*Reset tax settings?*, the jar's sum, *Keep
+settings* / *Reset*). Its line with the jar's and the account's sums was left out at the owner's word (it was only
+there to show the change). Round 7's note asked for a check for made-by-AI words: round 8 has plainer words (the
+section "Removes your taxes and what is taxed, and empties the Taxes jar. Its money stays on your account.", the
+question "The 15 066 ₴ in the Taxes jar stays on your account. No month’s budget gets it.", the message "Tax settings
+reset. The Taxes jar is empty.") and was approved.
+
 **For the owner to settle:** a payment made before the quarter is over (in December, while July – September is closed
 already) draws from the quarter it's in, October – December; the description says "the quarter before its date", which
 here is the closed one. Proposed: the quarter before its date while it is open, else the date's own. **Settled (owner, 2026-12-18, canvas round 1): the quarter still open.**
@@ -254,6 +264,7 @@ here is the closed one. Proposed: the quarter before its date while it is open, 
 - [x] Final prototype from the owner's picks (2026-12-15).
 - [x] The owner approves the final prototype (2026-12-18, canvas `f039-fop-taxes`, round 4, with rounds 2–4's changes:
       no ФОП notes for taxes of one's own, *Start over* with *Reset tax settings*, a due date per tax).
+- [x] The reset empties the Taxes jar (the owner's comment on the PR; approved on the canvas, round 8, 2026-12-18).
 - [x] Backend: the Taxed marks on accounts and categories, the taxes settings with the Ukrainian preset and its yearly
       ЄСВ, the month's tax in a person's and the family's month, the reserve jar and its closing payment; migrations.
 - [x] Frontend: the Taxes page, the Taxed marks, the Budget page's Taxes line, the payment's parts, the quick-add hint.
@@ -268,8 +279,7 @@ here is the closed one. Proposed: the quarter before its date while it is open, 
 - The Budget page's *Spent in the plan* counts what went into the Taxes jar, so *Still to spend* isn't the taxes.
 - From the reviewer's reading, fixed before the PR: deleting one tax no longer stops the jar filling (only the
   last tax going keeps the open quarters, with the month, so later months still add); the jar's money lies only on a
-  hryvnia account; a percentage keeps its decimals ("1,5"); after *Reset* the tax category stays, so the jar's money can
-  be paid, and a payment being changed keeps *Paid from*; a Taxes line planned by hand is replaced, not added to; the
+  hryvnia account; a percentage keeps its decimals ("1,5"); after *Reset* the tax category stays, and a payment being changed keeps *Paid from*; a Taxes line planned by hand is replaced, not added to; the
   family's row names each member's part and counts what a payment took beyond its quarter; the slip says "to taxes";
   money taken out shows as "Taken out"; each action has its own error; a quarter closed by two pages at once no longer
   fails one of them.

@@ -96,9 +96,12 @@ test('the Ukrainian preset fills in the taxes, a tax gets a due date, what is ta
   // The tax category is Taxes, made by the preset
   await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('Taxes');
 
-  // Start over: back to the preset
+  // Start over: asked first, then back to the preset (the jar holds this month's ЄСВ, a sum with no income)
   await page.getByRole('button', { name: 'Reset tax settings' }).click();
-  await expect(page.getByText('Tax settings reset.')).toBeVisible();
+  const question = page.getByRole('dialog', { name: 'Reset tax settings?' });
+  await expect(question).toContainText(`The ${money(esv)} in the Taxes jar stays on your account.`);
+  await question.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByText('Tax settings reset. The Taxes jar is empty.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use these taxes' })).toBeVisible();
 });
 
@@ -210,4 +213,45 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   await expect(
     page.getByRole('dialog', { name: 'Taxes' }).getByRole('region', { name: quarterName }),
   ).toContainText(`Paid ${money(600 + esv)} of ${money(600 + esv)}, ${money(0)} left.`);
+});
+
+test('reset empties the Taxes jar, and its money stays on the account in no month’s budget', async ({
+  page,
+}) => {
+  const account = await personWithAccount(page.request, 'taxes-reset');
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/taxes/taxed', { accounts: [account], categories: [] });
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { categories: { id: string; name: string }[] }[];
+  };
+  const sideIncome =
+    categories.groups.flatMap((group) => group.categories).find((c) => c.name === 'Side income')
+      ?.id ?? '';
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: account,
+    categoryId: sideIncome,
+    amount: 10_000,
+  });
+
+  // The Taxes jar holds the quarter's part of the 20 000 ₴ on the account
+  await page.goto('/jars');
+  await expect(page.getByTestId('jars-set-aside')).toHaveText(money(600 + esv));
+  await expect(page.getByTestId('jars-free')).toHaveText(money(20_000 - 600 - esv));
+
+  // Reset says what happens to it, and the jar lets it go
+  await page.goto('/taxes');
+  await page.getByRole('button', { name: 'Reset tax settings' }).click();
+  const question = page.getByRole('dialog', { name: 'Reset tax settings?' });
+  await expect(question).toContainText(
+    `The ${money(600 + esv)} in the Taxes jar stays on your account. No month’s budget gets it.`,
+  );
+  await question.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByText('Tax settings reset. The Taxes jar is empty.')).toBeVisible();
+
+  await page.goto('/jars');
+  await expect(page.getByTestId('jars-set-aside')).toHaveText(money(0));
+  await expect(page.getByTestId('jars-free')).toHaveText(money(20_000));
 });

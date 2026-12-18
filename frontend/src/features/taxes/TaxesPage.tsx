@@ -11,6 +11,7 @@ import budget from '../budget/Budget.module.css';
 import { categoriesQuery } from '../categories/categoriesApi';
 import settings from '../settings/Settings.module.css';
 import { ErrorBanner, Section } from '../settings/SettingsPage';
+import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { today } from '../transactions/days';
 import { TaxDialog } from './TaxDialog';
 import { esvIn, uah } from './taxes';
@@ -86,11 +87,20 @@ function TaxesSections({ settings: state }: { settings: TaxSettings }) {
   const failed = (kind: 'preset' | 'taxed' | 'category' | 'reset') => () => {
     notifications.show({ color: 'red', message: t(taxErrorOf(kind)) });
   };
+  // Reset asks first, and empties the Taxes jar: its money stays on the account, in no month's budget (owner,
+  // 2026-12-18, canvas round 8)
+  const [asking, setAsking] = useState(false);
+  const inJar = state.quarters
+    .filter((quarter) => quarter.closedOn == null)
+    .reduce((sum, quarter) => sum + quarter.left, 0);
   const reset = () => {
     change.mutate(
       { kind: 'reset' },
       {
-        onSuccess: () => notifications.show({ message: t('taxes.reset.done') }),
+        onSuccess: () => {
+          setAsking(false);
+          notifications.show({ message: t('taxes.reset.done') });
+        },
         onError: failed('reset'),
       },
     );
@@ -159,12 +169,43 @@ function TaxesSections({ settings: state }: { settings: TaxSettings }) {
               variant="danger-quiet"
               className={classes.start}
               leftSection={<IconRotate2 size={16} stroke={1.7} />}
-              loading={change.isPending && change.variables.kind === 'reset'}
-              onClick={reset}
+              onClick={() => {
+                setAsking(true);
+              }}
             >
               {t('taxes.reset.button')}
             </Button>
           </Section>
+          <ResponsiveDialog
+            opened={asking}
+            onClose={() => {
+              setAsking(false);
+            }}
+            title={t('taxes.reset.question')}
+            footer={
+              <>
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setAsking(false);
+                  }}
+                >
+                  {t('taxes.reset.keep')}
+                </Button>
+                <Button
+                  variant="danger"
+                  loading={change.isPending && change.variables.kind === 'reset'}
+                  onClick={reset}
+                >
+                  {t('taxes.reset.confirm')}
+                </Button>
+              </>
+            }
+          >
+            <p>
+              {inJar > 0 ? t('taxes.reset.jar', { amount: uah(inJar) }) : t('taxes.reset.noJar')}
+            </p>
+          </ResponsiveDialog>
         </>
       )}
     </>

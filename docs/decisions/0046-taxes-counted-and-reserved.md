@@ -37,10 +37,12 @@ money as the jar's moves, worked out on each read (none are stored), so the jar 
 spend* like any other.
 
 **Changing or deleting a tax is worked out again for every month**, the open quarters' too, as the Budget page's
-months are. Only when the last tax goes (deleting it, or *Reset tax settings*) are the open quarters kept: a
+months are. Only when the last tax goes (deleting it) are the open quarters kept: a
 `tax_quarters` row with no closing day holds what they had set aside and the month they were kept in
-(`kept_in`); the months after it are still worked out and added, so taxes set up again fill the same quarter. Reset
-keeps the tax category, so the jar's money can still be paid. While a person has taxes, the worked-out amount takes
+(`kept_in`); the months after it are still worked out and added, so taxes set up again fill the same quarter.
+*Reset tax settings* empties the jar (owner, 2026-12-18, canvas round 8): each open quarter is kept the same way, but
+holding only what was paid from it, through last month. Nothing is left in it, so nothing is released into a month's
+budget when it closes; the money stays on the account, free to spend. Reset keeps the tax category. While a person has taxes, the worked-out amount takes
 the place of a budget the month's plan has for the tax category (one planned by hand before), so it isn't counted
 twice.
 
