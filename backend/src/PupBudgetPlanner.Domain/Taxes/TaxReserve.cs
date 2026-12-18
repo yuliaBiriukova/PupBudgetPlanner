@@ -76,7 +76,8 @@ public static class TaxReserve
     }
 
     /// <summary>
-    /// The quarter's money on <paramref name="today"/>. <paramref name="setAside"/> gives each month's quarterly part
+    /// The quarter's money on <paramref name="today"/>. <paramref name="kept"/>: the sum it was kept with while still
+    /// open (its taxes were removed), in place of its months'. <paramref name="setAside"/> gives each month's quarterly part
     /// (the months up to today's); <paramref name="payments"/> are the ones that draw from it, in any order;
     /// <paramref name="closed"/> is its row when closed (by hand, or kept when it closed by itself). A quarter not yet
     /// closed closes by itself after its last due date, or once it's over and its money is used up:
@@ -88,7 +89,8 @@ public static class TaxReserve
         Func<DateOnly, decimal> setAside,
         IEnumerable<ReservePayment> payments,
         IEnumerable<Tax> taxes,
-        ClosedQuarter? closed)
+        ClosedQuarter? closed,
+        decimal? kept = null)
     {
         var first = QuarterOf(quarter);
         var months = Enumerable.Range(0, 3)
@@ -96,7 +98,7 @@ public static class TaxReserve
             .Where(month => month <= new DateOnly(today.Year, today.Month, 1))
             .Select(month => (month, setAside(month)))
             .ToList();
-        var sum = closed?.SetAside ?? months.Sum(month => month.Item2);
+        var sum = closed?.SetAside ?? kept ?? months.Sum(month => month.Item2);
         var left = sum;
         var drawn = new List<QuarterPayment>();
         foreach (var payment in payments.Where(payment => payment.Quarter == first)

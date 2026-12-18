@@ -13,6 +13,8 @@ internal sealed class BudgetMonthConfiguration : IEntityTypeConfiguration<Budget
     public void Configure(EntityTypeBuilder<BudgetMonth> builder)
     {
         builder.Property(plan => plan.Total).HasPrecision(18, 2);
+        builder.Property(plan => plan.TaxExpected).HasPrecision(18, 2);
+        builder.Property(plan => plan.TaxByHand).HasPrecision(18, 2);
         builder.Property(plan => plan.TotalCurrency).HasMaxLength(Currencies.CodeLength).IsFixedLength();
         builder.Ignore(plan => plan.LineCurrencies);
 

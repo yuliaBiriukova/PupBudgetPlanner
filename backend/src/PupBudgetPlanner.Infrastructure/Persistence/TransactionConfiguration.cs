@@ -23,6 +23,9 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
 
     internal const string NotCountedExpense = "ck_transactions_not_counted_expense";
 
+    /// <summary>Only an expense pays taxes from the reserve (F-039).</summary>
+    internal const string TaxQuarterExpense = "ck_transactions_tax_quarter_expense";
+
     /// <summary>Longest <see cref="AddedToBudget"/> name, stored as text.</summary>
     private const int AddedToMaxLength = 10;
 
@@ -41,6 +44,9 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         // I-053: only an expense is left out of the budget
         builder.ToTable(table => table.HasCheckConstraint(
             NotCountedExpense, $"NOT not_counted OR type = '{nameof(TransactionType.Expense)}'"));
+        // F-039: only an expense pays taxes from the reserve
+        builder.ToTable(table => table.HasCheckConstraint(
+            TaxQuarterExpense, $"tax_quarter IS NULL OR type = '{nameof(TransactionType.Expense)}'"));
 
         builder.Property(transaction => transaction.Type).HasConversion<string>().HasMaxLength(TypeMaxLength);
         builder.Property(transaction => transaction.Amount).HasPrecision(18, 2);

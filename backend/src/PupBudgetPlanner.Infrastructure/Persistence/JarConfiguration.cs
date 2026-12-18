@@ -30,6 +30,10 @@ internal sealed class JarConfiguration : IEntityTypeConfiguration<Jar>
         builder.HasOne<AppUser>().WithMany().HasForeignKey(jar => jar.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(jar => jar.UserId);
 
+        // One Taxes jar a person (F-039)
+        builder.HasIndex([nameof(Jar.UserId)], "ix_jars_user_id_tax_reserve").IsUnique().HasFilter("is_tax_reserve")
+            .HasDatabaseName("ix_jars_user_id_tax_reserve");
+
         // A family's jars (F-037): before a family is deleted its jars are kept by the last one or closed
         builder.HasOne<Family>().WithMany().HasForeignKey(jar => jar.FamilyId).OnDelete(DeleteBehavior.SetNull);
         builder.HasIndex(jar => jar.FamilyId);
