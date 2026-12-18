@@ -59,6 +59,10 @@ public sealed class SaveTransactionRequestValidator : AbstractValidator<SaveTran
         RuleFor(r => r.NotCounted).Equal(false).WithMessage("Only an expense is left out of the budget.")
             .When(r => r.Type != TransactionType.Expense);
 
+        // F-039: only an expense pays taxes from the Taxes jar
+        RuleFor(r => r.TaxQuarter).Null().WithMessage("Only an expense is paid from the tax reserve.")
+            .When(r => r.Type != TransactionType.Expense);
+
         RuleFor(r => r.Note)
             .Must(note => note is null || note.Trim().Length <= Transaction.NoteMaxLength)
             .WithMessage($"Use at most {Transaction.NoteMaxLength} characters.");

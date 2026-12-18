@@ -6,10 +6,12 @@ using PupBudgetPlanner.Application.Families;
 using PupBudgetPlanner.Domain.Accounts;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
+using PupBudgetPlanner.Infrastructure.Taxes;
 
 namespace PupBudgetPlanner.Infrastructure.Accounts;
 
-internal sealed class AccountService(AppDbContext dbContext, IExchangeRateService rates, TimeProvider clock)
+internal sealed class AccountService(
+    AppDbContext dbContext, IExchangeRateService rates, TimeProvider clock, TaxBook taxBook)
     : IAccountService
 {
     public async Task<AccountsOverview> OverviewAsync(MoneyScope scope, CancellationToken cancellationToken)
@@ -251,9 +253,22 @@ internal sealed class AccountService(AppDbContext dbContext, IExchangeRateServic
         var moves = await (
                 from move in dbContext.JarMoves.AsNoTracking()
                 join jar in dbContext.Jars on move.JarId equals jar.Id
-                where jar.ClosedAt == null && shown.Contains(move.AccountId)
+                where jar.ClosedAt == null && !jar.IsTaxReserve && shown.Contains(move.AccountId)
                 select move)
             .ToListAsync(cancellationToken);
+        // F-039: a Taxes jar's money is worked out (ADR 0046), for each person whose accounts are shown
+        var owners = accounts.Where(account => shown.Contains(account.Id)).Select(account => account.UserId).Distinct()
+            .ToList();
+        var reserves = await dbContext.Jars.AsNoTracking()
+            .Where(jar => jar.IsTaxReserve && owners.Contains(jar.UserId))
+            .Select(jar => new { jar.Id, jar.UserId })
+            .ToListAsync(cancellationToken);
+        foreach (var reserve in reserves)
+        {
+            moves.AddRange((await taxBook.ReserveMovesAsync(reserve.UserId, reserve.Id, cancellationToken))
+                .Where(move => shown.Contains(move.AccountId)));
+        }
+
         return JarMoney.InJarsOf(moves);
     }
 

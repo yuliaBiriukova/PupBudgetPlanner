@@ -7,6 +7,7 @@ using PupBudgetPlanner.Domain.ExchangeRates;
 using PupBudgetPlanner.Domain.Families;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
+using PupBudgetPlanner.Infrastructure.Taxes;
 
 namespace PupBudgetPlanner.Infrastructure.Jars;
 
@@ -15,7 +16,8 @@ internal sealed class JarService(
     IExchangeRateService rates,
     IBudgetService budgets,
     IFamilyBudgetService familyBudgets,
-    TimeProvider clock) : IJarService
+    TimeProvider clock,
+    TaxBook taxBook) : IJarService
 {
     public async Task<IReadOnlyList<JarItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -56,6 +58,12 @@ internal sealed class JarService(
             return new JarResult(JarOutcome.NotFound);
         }
 
+        // F-039: the Taxes jar is the app's: it is filled, named and kept by it
+        if (jar.IsTaxReserve)
+        {
+            return new JarResult(JarOutcome.FilledByApp);
+        }
+
         if (jar.IsClosed)
         {
             return new JarResult(JarOutcome.Closed);
@@ -80,6 +88,12 @@ internal sealed class JarService(
             return new JarResult(JarOutcome.NotFound);
         }
 
+        // F-039: the Taxes jar is the app's: it is filled, named and kept by it
+        if (jar.IsTaxReserve)
+        {
+            return new JarResult(JarOutcome.FilledByApp);
+        }
+
         jar.Close(clock.GetUtcNow());
         // This month's plans and later ones no longer set money aside for it, a person's and the family's; earlier months
         // keep what they planned
@@ -94,6 +108,12 @@ internal sealed class JarService(
         if (jar is null)
         {
             return new JarResult(JarOutcome.NotFound);
+        }
+
+        // F-039: the Taxes jar is the app's: it is filled, named and kept by it
+        if (jar.IsTaxReserve)
+        {
+            return new JarResult(JarOutcome.FilledByApp);
         }
 
         if (jar.IsClosed)
@@ -124,6 +144,12 @@ internal sealed class JarService(
         if (jar is null)
         {
             return new JarResult(JarOutcome.NotFound);
+        }
+
+        // F-039: the Taxes jar is the app's: it is filled, named and kept by it
+        if (jar.IsTaxReserve)
+        {
+            return new JarResult(JarOutcome.FilledByApp);
         }
 
         if (jar.IsClosed)
@@ -175,6 +201,12 @@ internal sealed class JarService(
         var now = clock.GetUtcNow();
         var today = Kyiv.Today(clock);
         var amount = Domain.Money.Whole(request.Amount);
+        // F-039: money only comes out of the Taxes jar by hand; the app fills it
+        if (jar.IsTaxReserve && request.Action != JarMoveAction.Out)
+        {
+            return new JarResult(JarOutcome.FilledByApp);
+        }
+
         if (request.Action == JarMoveAction.In)
         {
             if (account.IsArchived)
@@ -204,10 +236,14 @@ internal sealed class JarService(
             return await SavedAsync(userId, jar, cancellationToken);
         }
 
-        // Out or to another jar: only what the jar has on that account
-        var moves = await dbContext.JarMoves.AsNoTracking()
-            .Where(move => move.JarId == jar.Id && move.AccountId == account.Id)
-            .ToListAsync(cancellationToken);
+        // Out or to another jar: only what the jar has on that account (the Taxes jar's is worked out, ADR 0046)
+        var moves = jar.IsTaxReserve
+            ? (await taxBook.ReserveMovesAsync(userId, jar.Id, cancellationToken))
+            .Where(move => move.AccountId == account.Id)
+            .ToList()
+            : await dbContext.JarMoves.AsNoTracking()
+                .Where(move => move.JarId == jar.Id && move.AccountId == account.Id)
+                .ToListAsync(cancellationToken);
         var places = JarMoney.PlacesOf(moves);
         var place = places.Count > 0 ? places[0] : null;
         if (place is null || amount > place.Amount)
@@ -297,7 +333,7 @@ internal sealed class JarService(
         // money goes only into the family's jars
         var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
         var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
-            .Where(jar => jarIds.Contains(jar.Id) && (!request.Family || jar.FamilyId != null))
+            .Where(jar => jarIds.Contains(jar.Id) && !jar.IsTaxReserve && (!request.Family || jar.FamilyId != null))
             .ToDictionaryAsync(jar => jar.Id, cancellationToken);
         var accounts = await dbContext.Accounts.AsNoTracking()
             .Where(account => account.UserId == userId && accountIds.Contains(account.Id))
@@ -389,7 +425,16 @@ internal sealed class JarService(
         var moves = await dbContext.JarMoves.AsNoTracking()
             .Where(move => ids.Contains(move.JarId))
             .ToListAsync(cancellationToken);
-        var accountIds = moves.Select(move => move.AccountId).Distinct().ToList();
+        // F-039: the Taxes jar's money is worked out (ADR 0046); its own moves, the take-outs, are only its history
+        var reserve = jars.FirstOrDefault(jar => jar.IsTaxReserve && jar.UserId == userId);
+        var reserveMoves = reserve is null ? [] : await taxBook.ReserveMovesAsync(userId, reserve.Id, cancellationToken);
+        var history = moves.ToList();
+        if (reserve is not null)
+        {
+            moves = moves.Where(move => move.JarId != reserve.Id).Concat(reserveMoves).ToList();
+        }
+
+        var accountIds = moves.Concat(history).Select(move => move.AccountId).Distinct().ToList();
         var accounts = await dbContext.Accounts.AsNoTracking()
             .Where(account => accountIds.Contains(account.Id))
             .ToDictionaryAsync(account => account.Id, cancellationToken);
@@ -443,16 +488,22 @@ internal sealed class JarService(
                                 account.Id, account.Name, account.Currency, place.Amount, place.AccountAmount);
                         })
                         .ToList(),
-                    own.Where(move => accounts.ContainsKey(move.AccountId))
+                    (jar.IsTaxReserve ? history.Where(move => move.JarId == jar.Id) : own)
+                        .Where(move => accounts.ContainsKey(move.AccountId))
                         .OrderByDescending(move => move.Date).ThenByDescending(move => move.CreatedAt)
                         .ThenBy(move => move.Kind)
                         .Select(move => HistoryLine(move, accounts[move.AccountId], userId, jar.Currency, otherNames))
                         .ToList(),
                     plan,
                     // A take-out added to the month's budget (I-053) isn't jar money of the month
-                    own.Where(move => move.Date >= thisMonth && !move.AddedToBudget).Sum(move => move.Amount),
+                    jar.IsTaxReserve
+                        ? 0
+                        : own.Where(move => move.Date >= thisMonth && !move.AddedToBudget).Sum(move => move.Amount),
                     jar.ClosedAt,
-                    jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null);
+                    jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null)
+                {
+                    IsTaxReserve = jar.IsTaxReserve,
+                };
             })
             .ToList();
     }

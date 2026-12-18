@@ -7,7 +7,8 @@ namespace PupBudgetPlanner.Application.Transactions;
 /// <paramref name="ToAccountId"/> and no category; <paramref name="ToAmount"/> is what the To account got, needed
 /// between two currencies only (between accounts in one currency it is the amount itself). An income may raise its
 /// month's budget, the person's or the family's (<paramref name="AddedTo"/>, I-049); kept only while that month is
-/// planned. An expense may be left out of the budget (<paramref name="NotCounted"/>, I-053).
+/// planned. An expense may be left out of the budget (<paramref name="NotCounted"/>, I-053). An expense in the tax
+/// category may be paid from the Taxes jar (<paramref name="TaxQuarter"/>, F-039): the quarter it draws from.
 /// </summary>
 public sealed record SaveTransactionRequest(
     TransactionType Type,
@@ -19,7 +20,8 @@ public sealed record SaveTransactionRequest(
     Guid? ToAccountId = null,
     decimal? ToAmount = null,
     AddedToBudget? AddedTo = null,
-    bool NotCounted = false);
+    bool NotCounted = false,
+    DateOnly? TaxQuarter = null);
 
 /// <summary>
 /// One transaction as the lists show it, with its account's and category's names and the account's currency: an
@@ -45,7 +47,8 @@ public sealed record TransactionItem(
     string? ToCurrency = null,
     decimal? ToAmount = null,
     AddedToBudget? AddedTo = null,
-    bool NotCounted = false);
+    bool NotCounted = false,
+    DateOnly? TaxQuarter = null);
 
 /// <summary>An account's balance before and after a save or a delete, for the notification that counts it.</summary>
 public sealed record BalanceChange(Guid AccountId, decimal Before, decimal After);

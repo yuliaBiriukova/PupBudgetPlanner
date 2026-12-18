@@ -75,7 +75,11 @@ public sealed record JarItem(
     decimal? PlannedThisMonth,
     decimal SetAsideThisMonth,
     DateTimeOffset? ClosedAt,
-    JarFamilyItem? Family);
+    JarFamilyItem? Family)
+{
+    /// <summary>The person's Taxes jar (F-039): filled by the app, marked "Tax reserve"; money only comes out by hand.</summary>
+    public bool IsTaxReserve { get; init; }
+}
 
 /// <summary>
 /// A new jar or the edited one; <paramref name="By"/> written <c>yyyy-MM</c>. <paramref name="ForFamily"/>: a new jar is
@@ -143,6 +147,9 @@ public enum JarOutcome
 
     /// <summary>No such jar (or account, or other jar) of the person's.</summary>
     NotFound,
+
+    /// <summary>The Taxes jar (F-039): the app fills and keeps it; money only comes out of it by hand.</summary>
+    FilledByApp,
 
     /// <summary>The jar is closed: nothing goes in or out any more.</summary>
     Closed,
