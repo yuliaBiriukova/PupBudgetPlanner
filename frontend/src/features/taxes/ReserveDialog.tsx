@@ -10,9 +10,10 @@ import jars from '../jars/Jars.module.css';
 import type { Jar } from '../jars/jarsApi';
 import { today } from '../transactions/days';
 import { useTransactionForm } from '../transactions/transactionForm';
+import { listOf } from '../family/privacy';
 import { dayName, quarterName, uah } from './taxes';
 import classes from './Taxes.module.css';
-import { taxesQuery, useChangeTaxes, type Quarter } from './taxesApi';
+import { taxErrorOf, taxesQuery, useChangeTaxes, type Quarter } from './taxesApi';
 
 /**
  * The Taxes jar's window (F-039, final prototype): the tax reserve, filled only by the app with each month's quarterly
@@ -111,7 +112,7 @@ export function ReserveDialog({
  * last due date (owner, 2026-12-15), and *Close the quarter* lets go of what's left sooner. Closed: what it didn't use.
  */
 function QuarterPart({ quarter }: { quarter: Quarter }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const change = useChangeTaxes();
   const name = quarterName(quarter.quarter);
   const last = quarter.due.at(-1)?.date;
@@ -129,7 +130,7 @@ function QuarterPart({ quarter }: { quarter: Quarter }) {
           });
         },
         onError: () => {
-          notifications.show({ color: 'red', message: t('taxes.saveError') });
+          notifications.show({ color: 'red', message: t(taxErrorOf('closeQuarter')) });
         },
       },
     );
@@ -162,7 +163,9 @@ function QuarterPart({ quarter }: { quarter: Quarter }) {
             {quarter.payments.map((payment) => (
               <li key={payment.transactionId} className={jars.row}>
                 <span className={jars.rowMain}>
-                  {t('taxes.jar.paidOn', { day: dayName(payment.date) })}
+                  {t(payment.takenOut ? 'taxes.jar.takenOutOn' : 'taxes.jar.paidOn', {
+                    day: dayName(payment.date),
+                  })}
                 </span>
                 <span className={jars.num}>−{uah(payment.fromReserve)}</span>
               </li>
@@ -180,7 +183,7 @@ function QuarterPart({ quarter }: { quarter: Quarter }) {
                   due: quarter.due
                     .map((due) =>
                       t('taxes.jar.dueLine', {
-                        names: due.taxes.join(' and '),
+                        names: listOf(due.taxes, i18n.language),
                         day: dayName(due.date),
                       }),
                     )

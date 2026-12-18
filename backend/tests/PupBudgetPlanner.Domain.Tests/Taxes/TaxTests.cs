@@ -151,4 +151,54 @@ public sealed class TaxTests
         TaxReserve.QuarterToPay(new DateOnly(2027, 1, 10), [closed]).Should().Be(new DateOnly(2027, 1, 1));
         TaxReserve.QuarterToPay(new DateOnly(2026, 12, 15), [open]).Should().Be(October);
     }
+
+    [Fact]
+    public void A_quarter_kept_open_after_its_last_tax_went_holds_its_sum_and_adds_the_months_after()
+    {
+        // Reset in November with 9 000 ₴ set aside; the preset set up again fills December
+        var kept = new TaxQuarter { UserId = Olena, Quarter = October, SetAside = 9_000, KeptIn = new DateOnly(2026, 11, 1) };
+
+        var quarter = TaxReserve.Of(
+            October, new DateOnly(2026, 12, 18), _ => 5_022, [], Preset(), kept.ToClosed(), kept.ToKept());
+
+        quarter.SetAside.Should().Be(9_000 + 5_022);
+        quarter.Closed.Should().BeNull();
+    }
+
+    [Fact]
+    public void A_quarter_kept_open_without_a_month_holds_all_its_months()
+    {
+        var kept = new TaxQuarter { UserId = Olena, Quarter = October, SetAside = 9_000 };
+
+        var quarter = TaxReserve.Of(October, new DateOnly(2026, 12, 18), _ => 5_022, [], [], null, kept.ToKept());
+
+        quarter.SetAside.Should().Be(9_000);
+    }
+
+    [Fact]
+    public void A_closed_quarter_is_not_kept_open()
+    {
+        var closed = new TaxQuarter
+        {
+            UserId = Olena, Quarter = October, SetAside = 9_000, ClosedOn = new DateOnly(2027, 2, 20),
+        };
+
+        closed.ToKept().Should().BeNull();
+        closed.ToClosed().Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Money_taken_out_by_hand_draws_from_the_quarter_and_stays_marked_as_taken_out()
+    {
+        var quarter = TaxReserve.Of(
+            October,
+            new DateOnly(2026, 12, 18),
+            _ => 5_000,
+            [new ReservePayment(Guid.CreateVersion7(), new DateOnly(2026, 12, 10), October, 2_000, TakenOut: true)],
+            Preset(),
+            null);
+
+        quarter.Payments.Should().ContainSingle().Which.TakenOut.Should().BeTrue();
+        quarter.Left.Should().Be(13_000);
+    }
 }

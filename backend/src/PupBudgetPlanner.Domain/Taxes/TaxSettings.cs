@@ -26,10 +26,26 @@ public sealed class TaxQuarter
     /// <summary>When it closed; none for a quarter kept open after its taxes were removed.</summary>
     public DateOnly? ClosedOn { get; set; }
 
-    /// <summary>What its months had set aside when it closed.</summary>
-    public decimal SetAside { get; init; }
+    /// <summary>
+    /// What its months had set aside when it closed; while it is kept open, what its months up to
+    /// <see cref="KeptIn"/> had set aside when its last tax went.
+    /// </summary>
+    public decimal SetAside { get; set; }
+
+    /// <summary>
+    /// For a quarter kept open after its last tax went: the month (its first day) it was kept in. The months after it
+    /// are still worked out and added, so taxes set up again fill it.
+    /// </summary>
+    public DateOnly? KeptIn { get; set; }
+
+    /// <summary>What a quarter kept open holds of its months up to <see cref="KeptIn"/>; none for any other.</summary>
+    public KeptQuarter? ToKept() =>
+        ClosedOn is null ? new KeptQuarter(SetAside, KeptIn ?? Quarter.AddMonths(2)) : null;
 
     public bool ByHand { get; set; }
 
     public ClosedQuarter? ToClosed() => ClosedOn is { } on ? new(Quarter, on, SetAside, ByHand) : null;
 }
+
+/// <summary>A quarter kept open after its last tax went: <paramref name="SetAside"/> holds its months up to <paramref name="Through"/>.</summary>
+public sealed record KeptQuarter(decimal SetAside, DateOnly Through);

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.Accounts;
 using PupBudgetPlanner.Domain.ExchangeRates;
@@ -19,6 +20,9 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
     private readonly Dictionary<Guid, List<Tax>> taxesOf = [];
 
     public DateOnly Today => Kyiv.Today(clock);
+
+    /// <summary>Drops the person's taxes read so far, after they changed.</summary>
+    public void Forget(Guid userId) => taxesOf.Remove(userId);
 
     public async Task<List<Tax>> TaxesAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -102,7 +106,7 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
     /// jar by hand: it draws from the quarter a payment that day would (ADR 0046), without being an expense.
     /// </summary>
     private async Task<List<ReservePayment>> PaymentsAsync(
-        Guid userId, IReadOnlyCollection<TaxQuarter> closed, CancellationToken cancellationToken)
+        Guid userId, IReadOnlyCollection<TaxQuarter> closed, DateOnly? since, CancellationToken cancellationToken)
     {
         var takenOut = await (
                 from move in dbContext.JarMoves.AsNoTracking()
@@ -125,13 +129,15 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
                     cancellationToken))));
         }
 
+        // The reserve's first quarter: a quarter before it never was, so it can't be drawn from
+        var first = payments.Select(payment => (DateOnly?)payment.Quarter).Append(since).Min();
         foreach (var move in takenOut)
         {
             var before = TaxReserve.QuarterOf(move.Date).AddMonths(-3);
-            var quarter = closed.Any(row => row.Quarter == before && row.ClosedOn is { } on && on <= move.Date)
-                ? TaxReserve.QuarterOf(move.Date)
-                : before;
-            payments.Add(new ReservePayment(move.Id, move.Date, quarter, -move.Amount));
+            var open = first is { } start && before >= TaxReserve.QuarterOf(start) &&
+                       !closed.Any(row => row.Quarter == before && row.ClosedOn is { } on && on <= move.Date);
+            payments.Add(new ReservePayment(
+                move.Id, move.Date, open ? before : TaxReserve.QuarterOf(move.Date), -move.Amount, TakenOut: true));
         }
 
         return payments;
@@ -156,8 +162,9 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
     }
 
     /// <summary>
-    /// Where the Taxes jar's money lies: the taxed account that took the most taxed income, else the account the last
-    /// tax payment came from, else none.
+    /// Where the Taxes jar's money lies: the hryvnia taxed account that took the most taxed income, else any hryvnia taxed
+    /// account, else the hryvnia account the last tax payment came from, else none. The reserve is in hryvnias, so its
+    /// money lies only on a hryvnia account.
     /// </summary>
     private async Task<Guid?> PlaceAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -165,20 +172,24 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
                 from transaction in dbContext.Transactions.AsNoTracking()
                 join account in dbContext.Accounts on transaction.AccountId equals account.Id
                 where transaction.UserId == userId && transaction.Type == TransactionType.Income && account.IsTaxed &&
-                      account.ArchivedAt == null
+                      account.ArchivedAt == null && account.Currency == Currencies.Hryvnia
                 group transaction by account.Id
                 into same
                 orderby same.Sum(transaction => transaction.Amount) descending
                 select (Guid?)same.Key)
             .FirstOrDefaultAsync(cancellationToken);
         return taxed ?? await dbContext.Accounts.AsNoTracking()
-                   .Where(account => account.UserId == userId && account.IsTaxed && account.ArchivedAt == null)
+                   .Where(account => account.UserId == userId && account.IsTaxed && account.ArchivedAt == null &&
+                                     account.Currency == Currencies.Hryvnia)
                    .Select(account => (Guid?)account.Id)
                    .FirstOrDefaultAsync(cancellationToken)
-               ?? await dbContext.Transactions.AsNoTracking()
-                   .Where(transaction => transaction.UserId == userId && transaction.TaxQuarter != null)
-                   .OrderByDescending(transaction => transaction.Date)
-                   .Select(transaction => (Guid?)transaction.AccountId)
+               ?? await (
+                       from transaction in dbContext.Transactions.AsNoTracking()
+                       join account in dbContext.Accounts on transaction.AccountId equals account.Id
+                       where transaction.UserId == userId && transaction.TaxQuarter != null &&
+                             account.Currency == Currencies.Hryvnia && account.ArchivedAt == null
+                       orderby transaction.Date descending
+                       select (Guid?)account.Id)
                    .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -196,7 +207,11 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
 
         var today = Today;
         var closed = await dbContext.TaxQuarters.Where(row => row.UserId == userId).ToListAsync(cancellationToken);
-        var payments = await PaymentsAsync(userId, closed, cancellationToken);
+        var since = taxes.Select(tax => DateOnly.FromDateTime(tax.CreatedAt.UtcDateTime))
+            .Concat(closed.Select(row => row.Quarter))
+            .Select(day => (DateOnly?)day)
+            .Min();
+        var payments = await PaymentsAsync(userId, closed, since, cancellationToken);
         var starts = taxes.Select(tax => DateOnly.FromDateTime(tax.CreatedAt.UtcDateTime))
             .Concat(closed.Select(row => row.Quarter))
             .Concat(payments.Select(payment => payment.Quarter))
@@ -209,7 +224,8 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
         for (; quarter <= current; quarter = quarter.AddMonths(3))
         {
             var row = closed.FirstOrDefault(other => other.Quarter == quarter);
-            if (row is null)
+            // A quarter kept open still adds the months after it was kept
+            if (row is not { ClosedOn: not null })
             {
                 foreach (var month in Enumerable.Range(0, 3).Select(index => quarter.AddMonths(index))
                              .Where(month => month <= new DateOnly(today.Year, today.Month, 1)))
@@ -225,15 +241,16 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
                 payments,
                 taxes,
                 row?.ToClosed(),
-                row is { ClosedOn: null } ? row.SetAside : null);
+                row?.ToKept());
             if (TaxReserve.ShouldClose(money, today) is { } closedOn)
             {
                 if (row is null)
                 {
-                    row = new TaxQuarter { UserId = userId, Quarter = quarter, SetAside = money.SetAside };
+                    row = new TaxQuarter { UserId = userId, Quarter = quarter };
                     dbContext.TaxQuarters.Add(row);
                 }
 
+                row.SetAside = money.SetAside;
                 row.ClosedOn = closedOn;
                 changed = true;
                 money = money with { Closed = row.ToClosed() };
@@ -248,7 +265,21 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
 
         if (changed)
         {
-            await dbContext.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+            })
+            {
+                // Another page loading at the same time closed the same quarter first: its row stands, with the same sum
+                foreach (var entry in exception.Entries)
+                {
+                    entry.State = EntityState.Detached;
+                }
+            }
         }
 
         return quarters;

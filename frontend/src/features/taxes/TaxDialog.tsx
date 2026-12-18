@@ -3,13 +3,20 @@ import { notifications } from '@mantine/notifications';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
-import { budgetText, parseBudget, shiftMonth } from '../budget/budget';
+import { shiftMonth } from '../budget/budget';
 import budget from '../budget/Budget.module.css';
 import { Choice } from '../settings/SettingsPage';
 import { today } from '../transactions/days';
-import { dayName, dueDateOf, esvIn, periodEnd, uah } from './taxes';
+import { dayName, dueDateOf, esvIn, parseTaxValue, periodEnd, taxValueText, uah } from './taxes';
 import classes from './Taxes.module.css';
-import { useChangeTaxes, type Tax, type TaxDue, type TaxKind, type TaxPaid } from './taxesApi';
+import {
+  taxErrorOf,
+  useChangeTaxes,
+  type Tax,
+  type TaxDue,
+  type TaxKind,
+  type TaxPaid,
+} from './taxesApi';
 
 /**
  * A tax, new or to change (F-039): its name, a percentage of taxed income or a fixed sum a month, how it's paid, and,
@@ -22,16 +29,16 @@ export function TaxDialog({ tax, onClose }: { tax?: Tax; onClose: () => void }) 
   const paidId = useId();
   const [name, setName] = useState(tax?.name ?? '');
   const [kind, setKind] = useState<TaxKind>(tax?.kind ?? 'Percent');
-  const [value, setValue] = useState(tax ? budgetText(tax.value) : '');
+  const [value, setValue] = useState(tax ? taxValueText(tax.value, tax.kind) : '');
   const [paid, setPaid] = useState<TaxPaid>(tax?.paid ?? 'Quarter');
   const [due, setDue] = useState<TaxDue | null>(tax?.due ?? null);
   const [tried, setTried] = useState(false);
-  const number = parseBudget(value);
+  const number = parseTaxValue(value, kind);
   const yearly = tax?.yearly === true && kind === 'Fixed';
   const year = Number(today().slice(0, 4));
 
-  const failed = () => {
-    notifications.show({ color: 'red', message: t('taxes.saveError') });
+  const failed = (kind: 'add' | 'update' | 'delete') => () => {
+    notifications.show({ color: 'red', message: t(taxErrorOf(kind)) });
   };
   const save = () => {
     setTried(true);
@@ -52,7 +59,7 @@ export function TaxDialog({ tax, onClose }: { tax?: Tax; onClose: () => void }) 
         });
         onClose();
       },
-      onError: failed,
+      onError: failed(tax ? 'update' : 'add'),
     });
   };
   const remove = (gone: Tax) => {
@@ -63,7 +70,7 @@ export function TaxDialog({ tax, onClose }: { tax?: Tax; onClose: () => void }) 
           notifications.show({ message: t('taxes.dialog.deleted', { name: gone.name }) });
           onClose();
         },
-        onError: failed,
+        onError: failed('delete'),
       },
     );
   };

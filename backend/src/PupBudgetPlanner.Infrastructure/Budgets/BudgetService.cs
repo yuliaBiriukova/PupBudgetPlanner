@@ -136,8 +136,8 @@ internal sealed class BudgetService(
     }
 
     /// <summary>
-    /// The month's Taxes line (F-039, ADR 0046). Its monthly part is the tax category's budget when the plan has none
-    /// of its own for it; the month's payments from the Taxes jar count in its spending only past what their quarter had
+    /// The month's Taxes line (F-039, ADR 0046). Its monthly part is the tax category's budget, in place of one the plan
+    /// has for it; the month's payments from the Taxes jar count in its spending only past what their quarter had
     /// left; a quarter closed in the month adds what it let go of to the month's budget, as money taken out of a jar to
     /// spend does (I-053).
     /// </summary>
@@ -203,11 +203,13 @@ internal sealed class BudgetService(
                     FromJar: true));
             }
 
-            if (tax is { ThisMonth: > 0 } && categoryId is { } monthly &&
-                plan.Categories.All(category => category.CategoryId != monthly))
+            if (tax is not null && categoryId is { } taxCategory)
             {
-                // Not saved: the plan was read without tracking
-                plan.SetCategory(monthly, tax.ThisMonth, Domain.Accounts.Currencies.Hryvnia);
+                // The worked-out taxes take the place of a budget the plan has for the tax category (a line planned by
+                // hand before taxes were set up, copied by Start from), so they aren't counted twice: the monthly part
+                // is its budget, the quarterly part is added on the page. Not saved: the plan was read without tracking.
+                plan.SetCategory(
+                    taxCategory, tax.ThisMonth > 0 ? tax.ThisMonth : null, Domain.Accounts.Currencies.Hryvnia);
             }
         }
 

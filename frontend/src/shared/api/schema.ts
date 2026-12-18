@@ -6503,7 +6503,10 @@ export interface components {
             /** Format: double */
             amount: number | string;
         };
-        /** @description A payment drawn from a quarter: what it took from it, and the rest its month paid. */
+        /**
+         * @description A payment drawn from a quarter: what it took from it, and the rest its month paid. TakenOut: money
+         *     taken out of the Taxes jar by hand, not a payment (its id is the jar move's).
+         */
         QuarterPaymentItem: {
             /** Format: uuid */
             transactionId: string;
@@ -6513,6 +6516,7 @@ export interface components {
             amount: number | string;
             /** Format: double */
             fromReserve: number | string;
+            takenOut: boolean;
         };
         /**
          * @description One currency's NBU rate: hryvnias for one unit of Currency, as the NBU publishes it (F-016;

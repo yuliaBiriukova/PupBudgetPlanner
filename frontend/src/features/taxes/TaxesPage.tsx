@@ -15,7 +15,7 @@ import { today } from '../transactions/days';
 import { TaxDialog } from './TaxDialog';
 import { esvIn, uah } from './taxes';
 import classes from './Taxes.module.css';
-import { taxesQuery, useChangeTaxes, type Tax, type TaxSettings } from './taxesApi';
+import { taxErrorOf, taxesQuery, useChangeTaxes, type Tax, type TaxSettings } from './taxesApi';
 
 /**
  * Taxes (F-039, the final prototype approved on the canvas `f039-fop-taxes`, round 4): a page of its own after
@@ -83,15 +83,15 @@ function TaxesSections({ settings: state }: { settings: TaxSettings }) {
     setOpens(opens + 1);
     setEditing({ tax, key: opens + 1 });
   };
-  const failed = () => {
-    notifications.show({ color: 'red', message: t('taxes.saveError') });
+  const failed = (kind: 'preset' | 'taxed' | 'category' | 'reset') => () => {
+    notifications.show({ color: 'red', message: t(taxErrorOf(kind)) });
   };
   const reset = () => {
     change.mutate(
       { kind: 'reset' },
       {
         onSuccess: () => notifications.show({ message: t('taxes.reset.done') }),
-        onError: failed,
+        onError: failed('reset'),
       },
     );
   };
@@ -107,7 +107,7 @@ function TaxesSections({ settings: state }: { settings: TaxSettings }) {
                 { kind: 'preset' },
                 {
                   onSuccess: () => notifications.show({ message: t('taxes.preset.done') }),
-                  onError: failed,
+                  onError: failed('preset'),
                 },
               );
             }}
@@ -148,10 +148,10 @@ function TaxesSections({ settings: state }: { settings: TaxSettings }) {
       {state.taxes.length > 0 && (
         <>
           <Section title={t('taxes.taxed.title')} text={t('taxes.taxed.text')}>
-            <TaxedPills settings={state} onError={failed} />
+            <TaxedPills settings={state} onError={failed('taxed')} />
           </Section>
           <Section title={t('taxes.category.title')} text={t('taxes.category.text')}>
-            <TaxCategory settings={state} onError={failed} />
+            <TaxCategory settings={state} onError={failed('category')} />
           </Section>
           {/* Round 3: back to no taxes in one click, a section of its own (owner, 2026-12-18) */}
           <Section title={t('taxes.reset.title')} text={t('taxes.reset.text')}>
@@ -310,6 +310,7 @@ function TaxCategory({ settings: state, onError }: { settings: TaxSettings; onEr
   return (
     <Select
       label={t('taxes.category.label')}
+      placeholder={t('taxes.category.placeholder')}
       classNames={{ label: budget.amountLabel }}
       maw={480}
       data={data}

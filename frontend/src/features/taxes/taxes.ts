@@ -1,6 +1,6 @@
-import { monthName, shiftMonth } from '../budget/budget';
+import { budgetText, monthName, parseBudget, shiftMonth } from '../budget/budget';
 import { formatMoney } from '../../shared/format/money';
-import type { TaxDue, TaxPaid } from './taxesApi';
+import type { TaxDue, TaxKind, TaxPaid } from './taxesApi';
 
 /**
  * ЄСВ a month by year (22% of the minimum wage), as the API's UkrainianPreset keeps it (F-039): the latest known year's
@@ -50,3 +50,18 @@ export function quarterOf(date: string): string {
   const month = Number(date.slice(5, 7));
   return `${date.slice(0, 4)}-${String(Math.floor((month - 1) / 3) * 3 + 1).padStart(2, '0')}-01`;
 }
+
+/**
+ * A tax's typed value: a percentage may have up to two decimals, after a point or a comma ("1,5" is 1.5); a sum is
+ * whole, its spaces dropped. Empty or not a number is none.
+ */
+export function parseTaxValue(text: string, kind: TaxKind): number | null {
+  if (kind === 'Fixed') return parseBudget(text);
+  const match = /^(\d+)(?:[.,](\d{0,2}))?$/.exec(text.replace(/\s/g, ''));
+  if (!match) return null;
+  return Number(`${match[1] ?? ''}.${match[2] ?? ''}`.replace(/\.$/, ''));
+}
+
+/** A tax's value as its field shows it: `1.5` for a percentage, `1 902` for a sum. */
+export const taxValueText = (value: number, kind: TaxKind) =>
+  kind === 'Percent' ? String(value) : budgetText(value);

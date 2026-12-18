@@ -5,7 +5,7 @@
 | Type | Feature |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium |
-| Status | In progress (build) |
+| Status | Done |
 | Branch | `feature/F-039-fop-taxes` |
 | Design | 🎨 Canvas `fafytib://canvas/pup-budget-planner/f039-fop-taxes` (rounds 1–4); before it, 3 prototype stories (tax settings, the month's tax on the Budget page, paying from the reserve, the hint when adding income) |
 | Approved | 2026-12-18: the final prototype with rounds 2–4's changes, *Approve* on the canvas `f039-fop-taxes`, round 4 (description approved 2026-12-14) |
@@ -84,22 +84,22 @@ To check once more against the law (ДПС) before building.
 11. **Reports:** unchanged: the payment is an expense in the tax category when it's paid.
 
 ## Acceptance criteria
-- [ ] Accounts and income categories can be marked **Taxed**; Salary isn't by default. Income into a taxed account or in
+- [x] Accounts and income categories can be marked **Taxed**; Salary isn't by default. Income into a taxed account or in
       a taxed category is taxed once; transfers never are.
-- [ ] **The Taxes page** (in the sidebar after Accounts, under More on the phone), each person their own: taxes that
+- [x] **The Taxes page** (in the sidebar after Accounts, under More on the phone), each person their own: taxes that
       are a percentage of taxed income or a fixed sum a month, each paid quarterly (from the reserve) or monthly; the "Ukraine, ФОП group 3" preset (5% single tax, 1% military
       levy, ЄСВ at the year's amount: 1 902,34 ₴ in 2026, 2 100,12 ₴ from 2027), every value editable; the tax
       category (*Taxes* by default).
-- [ ] The month's **Taxes** row on the Budget page, in the tax category's group (Home expenses) and counted in that
+- [x] The month's **Taxes** row on the Budget page, in the tax category's group (Home expenses) and counted in that
       group and its part of *How … is planned*, not a group of its own: each percentage × the month's taxed income (in the plan's currency
       at the day's NBU rate) + each fixed sum, with how it's made ("6% of 52 000 ₴ + ЄСВ 1 902 ₴"). Fixed sums count in
       a month with no income too.
-- [ ] Before income comes in, the percentages count an optional **Expected taxed income** typed on the Taxes line
+- [x] Before income comes in, the percentages count an optional **Expected taxed income** typed on the Taxes line
       (shown only to people with taxes, copied by *Start from …*); once taxed income comes in, what came in. Empty: only
       what came in.
-- [ ] The line can be changed by hand for the month, with *Back to the worked-out amount*.
-- [ ] It comes out of what's left of the month (as jar money, I-043) and counts as planned in the free money (I-051).
-- [ ] **Quarterly:** the month's tax goes into one *Taxes* jar (marked "Tax reserve", filled only by the app, money can
+- [x] The line can be changed by hand for the month, with *Back to the worked-out amount*.
+- [x] It comes out of what's left of the month (as jar money, I-043) and counts as planned in the free money (I-051).
+- [x] **Quarterly:** the month's tax goes into one *Taxes* jar (marked "Tax reserve", filled only by the app, money can
       be taken out by hand). The payment is one or more expenses in the tax category paid from it (I-053's boxes; F-038
       was dropped); it draws from the quarter before its date while that one is open (paid in January → October – December), else from its own date's quarter (owner, 2026-12-18), changeable in
       the form. The quarter stays open until its last due date (Oct – Dec: 19 February), so every payment from the
@@ -107,12 +107,12 @@ To check once more against the law (ДПС) before building.
       *Close the quarter* in the jar's window, and what's left then is released as free money in that month. A payment
       bigger than what's left takes all of it and the rest counts against the paying month. The jar's window shows
       the payments so far, what's left and the due dates.
-- [ ] **Monthly:** the tax is the tax category's budget for the month; paying it is an expense against it.
-- [ ] Switching between the two takes effect from the next month; the reserve keeps what it holds until it's paid.
-- [ ] **Family:** a member's tax is planned in their month and in the family's; the family's Taxes line adds up the
+- [x] **Monthly:** the tax is the tax category's budget for the month; paying it is an expense against it.
+- [x] Switching between the two takes effect from the next month; the reserve keeps what it holds until it's paid.
+- [x] **Family:** a member's tax is planned in their month and in the family's; the family's Taxes line adds up the
       members', each one's part shown; income on a Hidden account is left out (Q-017).
-- [ ] **Quick-add:** income into a taxed account or category shows "Tax 6%: 3 120 ₴" under the amount.
-- [ ] Reports unchanged: the payment is an expense in the tax category on its date.
+- [x] **Quick-add:** income into a taxed account or category shows "Tax 6%: 3 120 ₴" under the amount.
+- [x] Reports unchanged: the payment is an expense in the tax category on its date.
 
 ## Answers (owner, 2026-12-12, Q-020's last questions)
 | # | Question | Answer |
@@ -254,10 +254,30 @@ here is the closed one. Proposed: the quarter before its date while it is open, 
 - [x] Final prototype from the owner's picks (2026-12-15).
 - [x] The owner approves the final prototype (2026-12-18, canvas `f039-fop-taxes`, round 4, with rounds 2–4's changes:
       no ФОП notes for taxes of one's own, *Start over* with *Reset tax settings*, a due date per tax).
-- [ ] Backend: the Taxed marks on accounts and categories, the taxes settings with the Ukrainian preset and its yearly
+- [x] Backend: the Taxed marks on accounts and categories, the taxes settings with the Ukrainian preset and its yearly
       ЄСВ, the month's tax in a person's and the family's month, the reserve jar and its closing payment; migrations.
-- [ ] Frontend: the Taxes page, the Taxed marks, the Budget page's Taxes line, the payment's parts, the quick-add hint.
-- [ ] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules, an ADR for how the tax is counted and reserved.
+- [x] Frontend: the Taxes page, the Taxed marks, the Budget page's Taxes line, the payment's parts, the quick-add hint.
+- [x] Tests (unit, E2E, screenshots); docs: PRODUCT.md business rules, an ADR for how the tax is counted and reserved.
+
+## Build (2026-12-18)
+- What is taxed is selected on the Taxes page (*What is taxed*: accounts and income categories), as the approved
+  prototype shows, not in the account's and category's own windows.
+- *When it's paid* in a tax's window is a plain select on the phone (*Which month*): Mantine's list moved under the
+  finger in the phone's bottom sheet.
+- The family's Taxes row is read-only: each member changes their own month's taxes.
+- The Budget page's *Spent in the plan* counts what went into the Taxes jar, so *Still to spend* isn't the taxes.
+- From the reviewer's reading, fixed before the PR: deleting one tax no longer stops the jar filling (only the
+  last tax going keeps the open quarters, with the month, so later months still add); the jar's money lies only on a
+  hryvnia account; a percentage keeps its decimals ("1,5"); after *Reset* the tax category stays, so the jar's money can
+  be paid, and a payment being changed keeps *Paid from*; a Taxes line planned by hand is replaced, not added to; the
+  family's row names each member's part and counts what a payment took beyond its quarter; the slip says "to taxes";
+  money taken out shows as "Taken out"; each action has its own error; a quarter closed by two pages at once no longer
+  fails one of them.
+- Left as they are: two quick taps on *What is taxed* can lose the first (the page answers with the settings each
+  time); a due day at a month's end releases what's left in the next month.
+- Tests: Domain (`TaxTests`), the validators, `TaxesController`; Vitest `taxes.test.ts`; E2E `taxes.spec.ts` (the
+  preset, a due date, what is taxed and reset; a tax of one's own; an income's hint, the Budget row, the Taxes jar and
+  *Pay taxes*); Storybook `Taxes/Taxes page` and `Taxes/Tax parts`.
 
 ## Notes
 - Owner's request of 2026-12-12 (point 4), planned on `plan/budget-layout-jars-taxes`.

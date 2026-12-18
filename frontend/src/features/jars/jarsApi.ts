@@ -84,7 +84,7 @@ export interface Jar {
   isTaxReserve?: boolean;
 }
 
-const toJar = (item: Schemas['JarItem']): Jar => ({
+export const toJar = (item: Schemas['JarItem']): Jar => ({
   id: item.id,
   name: item.name,
   icon: item.icon,

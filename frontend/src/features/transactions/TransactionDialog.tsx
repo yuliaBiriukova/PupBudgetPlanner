@@ -54,7 +54,7 @@ import { TransferAccounts } from './TransferAccounts';
 import { useKeysSwipe } from './useKeysSwipe';
 import { WeekStrip } from './WeekStrip';
 import { TaxHint, TaxPay } from '../taxes/FormTaxes';
-import { paysTax, quarterToPay, useTaxSettings } from '../taxes/taxSettings';
+import { paysTax, quarterToPay, useTaxPaying } from '../taxes/taxSettings';
 
 /**
  * What the form opens for: a new transaction (from an account's card, with that account; on the day the Transactions
@@ -300,7 +300,7 @@ function TransactionForm({
   // On the phone, while the note is typed the phone's keyboard is up (I-017)
   const [typingNote, setTypingNote] = useState(false);
   // F-039: an expense in the tax category, for someone with a Taxes jar, is a tax payment
-  const taxSettings = useTaxSettings();
+  const taxSettings = useTaxPaying(editing?.taxQuarter != null);
   const paysTaxes = form ? form.type === 'Expense' && paysTax(taxSettings, form.categoryId) : false;
   const defaultQuarter = taxSettings && form ? quarterToPay(taxSettings, form.date) : '';
 

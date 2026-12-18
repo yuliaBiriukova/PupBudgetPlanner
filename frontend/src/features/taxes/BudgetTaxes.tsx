@@ -12,12 +12,22 @@ import type { MonthTaxData } from '../budget/budgetApi';
 import { Bar } from '../budget/parts';
 import { uah } from './taxes';
 import classes from './Taxes.module.css';
-import { TaxChangeError, useChangeTaxes } from './taxesApi';
+import { TaxChangeError, taxErrorOf, useChangeTaxes } from './taxesApi';
 
 type T = TFunction;
 
 /** "6% of 52 000 ₴ + ЄСВ 1 902 ₴": how the month's taxes are worked out. */
-function formulaOf(tax: MonthTaxData, t: T) {
+function formulaOf(tax: MonthTaxData, t: T, people?: { id: string; name: string }[]) {
+  // The family's row with more than one member paying: each one's part, "Olena 5 022 ₴ + Andriy 3 000 ₴"
+  if (people && tax.members && tax.members.length > 1)
+    return tax.members
+      .map((member) =>
+        t('taxes.month.fixed', {
+          name: people.find((person) => person.id === member.personId)?.name ?? '',
+          amount: uah(member.total),
+        }),
+      )
+      .join(' + ');
   const base = tax.taxedIncome > 0 ? tax.taxedIncome : (tax.expected ?? 0);
   const pieces: string[] = [];
   if (tax.rate > 0)
@@ -50,16 +60,19 @@ export function TaxRow({
   tax,
   paid,
   readOnly,
+  people,
 }: {
   month: string;
   tax: MonthTaxData;
   paid: number;
   readOnly?: boolean;
+  /** The family's people, on the family's month: its row names each member's part. */
+  people?: { id: string; name: string }[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const done = tax.intoReserve + Math.min(paid, tax.thisMonth);
-  const formula = formulaOf(tax, t);
+  const formula = formulaOf(tax, t, people);
   const how =
     tax.byHand != null
       ? t('taxes.month.byHand', { amount: uah(tax.worked) })
@@ -159,7 +172,7 @@ function TaxMonthDialog({
             message:
               error instanceof TaxChangeError && error.status === 404
                 ? t('taxes.month.notPlanned')
-                : t('taxes.saveError'),
+                : t(taxErrorOf('month')),
           });
         },
       },

@@ -1161,6 +1161,8 @@
       "spent": "Spent",
       "changeTotal": "Change budget",
       "intoJars": "{{amount}} into jars",
+      "intoJarsAndTaxes": "{{amount}} into jars, {{taxes}} to taxes",
+      "toTaxes": "{{amount}} to taxes",
       "leftShort": "{{amount}} left",
       "overShort": "{{amount}} over",
       "spentShort": "{{amount}} spent",
@@ -2027,8 +2029,18 @@
   "taxes": {
     "title": "Taxes",
     "loading": "Loading the taxes",
-    "loadError": "Couldn’t load the taxes.",
-    "saveError": "Couldn’t save the taxes. Try again.",
+    "loadError": "Couldn’t load your taxes. Check the connection and try again.",
+    "errors": {
+      "preset": "Couldn’t add these taxes. Check the connection and try again.",
+      "add": "Couldn’t add the tax. Check the connection and try again.",
+      "update": "Couldn’t save the tax. Check the connection and try again.",
+      "delete": "Couldn’t delete the tax. Check the connection and try again.",
+      "taxed": "Couldn’t change what is taxed. Check the connection and try again.",
+      "category": "Couldn’t change the tax category. Check the connection and try again.",
+      "reset": "Couldn’t reset the tax settings. Check the connection and try again.",
+      "closeQuarter": "Couldn’t close the quarter. Check the connection and try again.",
+      "month": "Couldn’t save the month’s taxes. Check the connection and try again."
+    },
     "pay": {
       "title": "What you pay",
       "text": "The taxes on your income. Each month the Budget page works them out and plans them. Tap a tax to change it.",
@@ -2052,12 +2064,13 @@
       "text": "Income into these accounts and in these categories is taxed. Moving money between your accounts never is.",
       "accounts": "Accounts",
       "categories": "Income categories",
-      "salary": "A salary is taxed by the employer: select Salary only if its tax is yours to pay."
+      "salary": "A salary is taxed by the employer. Select Salary only if its tax is yours to pay."
     },
     "category": {
       "title": "Tax category",
       "text": "Paying a tax is an expense in this category.",
-      "label": "Category"
+      "label": "Category",
+      "placeholder": "Select a category"
     },
     "reset": {
       "title": "Start over",
@@ -2111,7 +2124,7 @@
       "rateExpected": "{{rate}}% of {{base}} expected",
       "fixed": "{{name}} {{amount}}",
       "byHand": "Changed by hand (worked out {{amount}})",
-      "noIncome": "{{formula}}; no taxed income yet: tap to add the expected one",
+      "noIncome": "{{formula}}, with no taxed income yet. Tap to add the expected one",
       "intoReserve": "into the tax reserve",
       "paidMonth": "paid this month: {{paid}} of {{amount}}",
       "both": "{{reserve}} into the tax reserve, {{month}} paid this month",
@@ -2123,11 +2136,11 @@
       "expected": "Expected taxed income (optional)",
       "expectedHint": "Counted until taxed income comes in {{month}}.",
       "none": "None",
-      "changed": "Changed by hand: worked out, it’s {{amount}}.",
+      "changed": "Changed by hand. Worked out, it’s {{amount}}.",
       "back": "Back to the worked-out amount ({{amount}})",
       "cancel": "Cancel",
       "save": "Save",
-      "notPlanned": "Plan the month first: its taxes are saved with its plan."
+      "notPlanned": "Plan the month first. Its taxes are saved with its plan."
     },
     "form": {
       "hint": "Tax {{rate}}%:",
@@ -2138,7 +2151,7 @@
       "fromQuarter": "From <strong>{{quarter}}</strong>: {{amount}} in the reserve. {{after}}",
       "beyond": "{{amount}} more than the reserve counts in {{month}}’s budget.",
       "usesUp": "It uses up the quarter’s money and closes it.",
-      "staysDue": "{{amount}} stays for the quarter’s other payments; what’s left on {{day}} becomes {{month}}’s free money.",
+      "staysDue": "{{amount}} stays for the quarter’s other payments. What’s left on {{day}} becomes {{month}}’s free money.",
       "stays": "{{amount}} stays for the quarter’s other payments until you close it.",
       "againstBudget": "It counts against {{month}}’s Taxes, as any expense.",
       "whichQuarter": "Quarter it pays"
@@ -2148,15 +2161,16 @@
       "filled": "Filled by the app with each month’s taxes, so the quarter’s payment doesn’t make its month go over.",
       "byApp": "Filled by the app",
       "paidOn": "Paid {{day}}",
+      "takenOutOn": "Taken out {{day}}",
       "paidTotal": "Paid {{amount}}",
-      "closedReleased": "Closed: {{amount}} it didn’t use became free money.",
+      "closedReleased": "Closed. The {{amount}} it didn’t use became free money.",
       "closedFull": "Closed: paid in full from the reserve.",
       "progress": "Paid {{paid}} of {{amount}}, {{left}} left.",
       "due": "Due: {{due}}. What’s left on {{day}} becomes {{month}}’s free money.",
       "dueLine": "{{names}} by {{day}}",
       "noDue": "What it holds stays here until you close the quarter.",
       "close": "Close the quarter",
-      "closed": "{{quarter}} closed: {{amount}} became {{month}}’s free money.",
+      "closed": "{{quarter}} is closed. Its {{amount}} became {{month}}’s free money.",
       "pay": "Pay taxes",
       "payNote": "Taxes for {{quarter}}",
       "takeOut": "Take out",

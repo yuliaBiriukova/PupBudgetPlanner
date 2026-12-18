@@ -38,6 +38,8 @@ export interface QuarterPayment {
   date: string;
   amount: number;
   fromReserve: number;
+  /** Money taken out of the Taxes jar by hand, not a payment. */
+  takenOut: boolean;
 }
 
 /**
@@ -71,7 +73,7 @@ export interface TaxSettings {
   quarterToPay: string | null;
 }
 
-const toSettings = (item: Schemas['TaxSettingsItem']): TaxSettings => ({
+export const toSettings = (item: Schemas['TaxSettingsItem']): TaxSettings => ({
   taxes: item.taxes.map((tax) => ({
     id: tax.id,
     name: tax.name,
@@ -97,6 +99,7 @@ const toSettings = (item: Schemas['TaxSettingsItem']): TaxSettings => ({
       date: payment.date,
       amount: Number(payment.amount),
       fromReserve: Number(payment.fromReserve),
+      takenOut: payment.takenOut,
     })),
     due: quarter.due.map((due) => ({ date: due.date, taxes: due.taxes })),
     closedOn: quarter.closedOn,
@@ -184,6 +187,21 @@ async function send(change: Change) {
  * Changes the tax settings; the answer is the settings as they are now. The month's plan, the jars and the accounts'
  * free money follow them, so they are fetched again.
  */
+/** The error each change shows when it fails (DESIGN_RULES §8: what failed, and what to do). */
+const ERRORS = {
+  preset: 'taxes.errors.preset',
+  add: 'taxes.errors.add',
+  update: 'taxes.errors.update',
+  delete: 'taxes.errors.delete',
+  taxed: 'taxes.errors.taxed',
+  category: 'taxes.errors.category',
+  reset: 'taxes.errors.reset',
+  closeQuarter: 'taxes.errors.closeQuarter',
+  month: 'taxes.errors.month',
+} as const satisfies Record<Change['kind'], string>;
+
+export const taxErrorOf = (kind: Change['kind']) => ERRORS[kind];
+
 export function useChangeTaxes() {
   const queryClient = useQueryClient();
   return useMutation({

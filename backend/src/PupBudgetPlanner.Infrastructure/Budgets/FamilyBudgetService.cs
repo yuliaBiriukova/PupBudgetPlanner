@@ -307,9 +307,56 @@ internal sealed class FamilyBudgetService(
                 into same
                 select new { same.Key, Amount = same.Sum(t => t.Amount) })
             .ToListAsync(cancellationToken);
-        return rows
+        var spending = rows
             .Select(row => new FamilySpending(
                 userId, row.Key.Date, row.Key.Currency, row.Key.Link, row.Amount, row.Key.Kept))
+            .ToList();
+        spending.AddRange(await TaxPaymentsBeyondAsync(userId, first, until, links, cancellationToken));
+        return spending;
+    }
+
+    /// <summary>
+    /// F-039: a member's tax payments from the Taxes jar in the Family categories count in the family's month only past
+    /// what their quarter had left, as in the member's own month (ADR 0046).
+    /// </summary>
+    private async Task<List<FamilySpending>> TaxPaymentsBeyondAsync(
+        Guid userId, DateOnly first, DateOnly until, IReadOnlyCollection<Guid> links, CancellationToken cancellationToken)
+    {
+        var payments = await (
+                from transaction in dbContext.Transactions.AsNoTracking()
+                where transaction.UserId == userId && transaction.Type == TransactionType.Expense &&
+                      !transaction.NotCounted && transaction.TaxQuarter != null && transaction.Date >= first &&
+                      transaction.Date <= until
+                join category in dbContext.Categories on transaction.CategoryId equals category.Id
+                where category.FamilyLink != null && links.Contains(category.FamilyLink.Value)
+                join categoryGroup in dbContext.CategoryGroups on category.GroupId equals categoryGroup.Id
+                join account in dbContext.Accounts on transaction.AccountId equals account.Id
+                select new
+                {
+                    transaction.Id,
+                    transaction.Date,
+                    account.Currency,
+                    transaction.Amount,
+                    Link = category.FamilyLink!.Value,
+                    Kept = account.FamilySees == AccountShare.Hidden || category.IsPrivate || categoryGroup.IsPrivate,
+                })
+            .ToListAsync(cancellationToken);
+        if (payments.Count == 0)
+        {
+            return [];
+        }
+
+        var drawn = (await taxBook.ReserveAsync(userId, cancellationToken))
+            .SelectMany(quarter => quarter.Payments)
+            .ToDictionary(payment => payment.TransactionId);
+        return payments
+            .Select(payment => (payment, share: drawn.TryGetValue(payment.Id, out var counted) && counted.Amount != 0
+                ? counted.InMonth / counted.Amount
+                : 1))
+            .Where(row => row.share > 0)
+            .Select(row => new FamilySpending(
+                userId, row.payment.Date, row.payment.Currency, row.payment.Link, row.payment.Amount * row.share,
+                row.payment.Kept))
             .ToList();
     }
 

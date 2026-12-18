@@ -22,8 +22,12 @@ public sealed record QuarterDueItem(DateOnly Date, IReadOnlyList<string> Taxes);
 /// <summary>One month's part of a quarter.</summary>
 public sealed record QuarterMonthItem(string Month, decimal Amount);
 
-/// <summary>A payment drawn from a quarter: what it took from it, and the rest its month paid.</summary>
-public sealed record QuarterPaymentItem(Guid TransactionId, DateOnly Date, decimal Amount, decimal FromReserve);
+/// <summary>
+/// A payment drawn from a quarter: what it took from it, and the rest its month paid. <paramref name="TakenOut"/>: money
+/// taken out of the Taxes jar by hand, not a payment (its id is the jar move's).
+/// </summary>
+public sealed record QuarterPaymentItem(
+    Guid TransactionId, DateOnly Date, decimal Amount, decimal FromReserve, bool TakenOut);
 
 /// <summary>
 /// A quarter of the tax reserve (F-039), in hryvnias: its months, payments, what's left, its due dates, and when it

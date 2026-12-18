@@ -175,6 +175,8 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   await expect(row).toContainText(
     `6% of ${money(10_000)} + ЄСВ ${money(esv)}, into the tax reserve`,
   );
+  // The slip names them on their own, and they aren't still to spend
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(600 + esv)} to taxes`);
 
   // The Taxes jar holds it, filled only by the app
   await page.goto('/jars');

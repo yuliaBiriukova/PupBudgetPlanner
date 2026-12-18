@@ -2,6 +2,33 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-18 (F-039)
+
+**Done**
+- [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): a ФОП's taxes, built from the final prototype the
+  owner approved on the canvas `f039-fop-taxes`, round 4:
+  - the Taxes page (after Accounts; under More on the phone): what you pay as a table, each tax's window with its due
+    date, *Add a tax*, the Ukrainian preset for a person with no taxes, *What is taxed*, *Tax category*, *Start over*;
+  - the month's taxes as the tax category's row on the Budget page, worked out from the month's taxed income or the
+    expected one, or typed by hand; in the family's month added up from its members';
+  - the *Taxes* jar the app fills with the quarterly part: its quarters, payments, due dates, *Pay taxes* and *Close
+    the quarter*; a payment *Paid from* the tax reserve draws from the quarter still open;
+  - "Tax 6%: 3 120 ₴" under a taxed income in the form.
+- [ADR 0046](decisions/0046-taxes-counted-and-reserved.md): the month's tax is worked out on each read; the reserve's
+  money is worked out from its quarters, not moved. One migration, `FopTaxes`.
+- PRODUCT.md: business rule 16 and two glossary terms.
+- Found while checking the screens: the Budget page's *Still to spend* showed the taxes set aside; they now count as
+  spent in the plan.
+- The reviewer's findings fixed before the PR (listed in the description's Build notes); a second migration,
+  `TaxQuarterKeptIn`.
+
+**Test data**
+- The E2E runs and a screenshot script made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown
+  removed them after every run. Nothing else was made by hand; the owner's account wasn't touched.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-16 (I-055)
 
 **Done**

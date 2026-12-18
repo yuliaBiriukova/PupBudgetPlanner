@@ -431,6 +431,7 @@ function Group({
                     ?.spent ?? 0
                 }
                 readOnly={family != null}
+                people={family?.people}
               />
             ) : (
               <LineButton

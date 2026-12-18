@@ -1241,6 +1241,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("closed_on");
 
+                    b.Property<DateOnly?>("KeptIn")
+                        .HasColumnType("date")
+                        .HasColumnName("kept_in");
+
                     b.Property<decimal>("SetAside")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")

@@ -76,7 +76,7 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
         quarter.Left,
         quarter.Payments
             .Select(payment => new QuarterPaymentItem(
-                payment.TransactionId, payment.Date, payment.Amount, payment.FromReserve))
+                payment.TransactionId, payment.Date, payment.Amount, payment.FromReserve, payment.TakenOut))
             .ToList(),
         quarter.Due.Select(due => new QuarterDueItem(due.Date, due.Taxes)).ToList(),
         quarter.Closed?.ClosedOn,
@@ -95,6 +95,8 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
     private async Task<TaxResult> DoneAsync(Guid userId, CancellationToken cancellationToken)
     {
         await dbContext.SaveChangesAsync(cancellationToken);
+        // The answer reads the taxes as they are now, not as they were read before the change
+        book.Forget(userId);
         return new TaxResult(TaxOutcome.Done, await SettingsAsync(userId, cancellationToken));
     }
 
@@ -188,27 +190,38 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
             return new TaxResult(TaxOutcome.NotFound);
         }
 
-        // The open quarters keep what they set aside: closing them first keeps their money until it's paid
-        await KeepOpenQuartersAsync(userId, cancellationToken);
+        // The last tax going: the open quarters keep what they set aside until it's paid. While other taxes stay, every
+        // month is worked out again without it, as the Budget page's are.
+        if (!await dbContext.Taxes.AnyAsync(other => other.UserId == userId && other.Id != taxId, cancellationToken))
+        {
+            await KeepOpenQuartersAsync(userId, cancellationToken);
+        }
+
         dbContext.Taxes.Remove(tax);
         return await DoneAsync(userId, cancellationToken);
     }
 
     /// <summary>
-    /// Before taxes go, the open quarters' sums are kept as they are (ADR 0046), so the Taxes jar still holds them
-    /// until they're paid or closed.
+    /// Before the last tax goes, the open quarters' sums are kept as they are, with this month (ADR 0046), so the Taxes
+    /// jar still holds them until they're paid or closed; taxes set up again add the months after this one.
     /// </summary>
     private async Task KeepOpenQuartersAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var kept = await dbContext.TaxQuarters.Where(row => row.UserId == userId).ToListAsync(cancellationToken);
+        var today = book.Today;
+        var thisMonth = new DateOnly(today.Year, today.Month, 1);
+        var rows = await dbContext.TaxQuarters.Where(row => row.UserId == userId).ToListAsync(cancellationToken);
         foreach (var quarter in (await book.ReserveAsync(userId, cancellationToken))
-                 .Where(quarter => quarter.Closed is null && quarter.SetAside > 0 &&
-                                   kept.All(row => row.Quarter != quarter.Quarter)))
+                 .Where(quarter => quarter.Closed is null && quarter.SetAside > 0))
         {
-            dbContext.TaxQuarters.Add(new TaxQuarter
+            var row = rows.FirstOrDefault(row => row.Quarter == quarter.Quarter);
+            if (row is null)
             {
-                UserId = userId, Quarter = quarter.Quarter, SetAside = quarter.SetAside,
-            });
+                row = new TaxQuarter { UserId = userId, Quarter = quarter.Quarter };
+                dbContext.TaxQuarters.Add(row);
+            }
+
+            row.SetAside = quarter.SetAside;
+            row.KeptIn = thisMonth;
         }
     }
 
@@ -270,10 +283,16 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
 
     public async Task<TaxResult> ResetAsync(Guid userId, CancellationToken cancellationToken)
     {
+        // One save: the quarters kept and the settings removed together
         await KeepOpenQuartersAsync(userId, cancellationToken);
-        await dbContext.Taxes.Where(tax => tax.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        await dbContext.Accounts.Where(account => account.UserId == userId && account.IsTaxed)
-            .ExecuteUpdateAsync(set => set.SetProperty(account => account.IsTaxed, false), cancellationToken);
+        dbContext.Taxes.RemoveRange(
+            await dbContext.Taxes.Where(tax => tax.UserId == userId).ToListAsync(cancellationToken));
+        foreach (var account in await dbContext.Accounts.Where(account => account.UserId == userId && account.IsTaxed)
+                     .ToListAsync(cancellationToken))
+        {
+            account.SetTaxed(false);
+        }
+
         var taxedCategories = await (
                 from category in dbContext.Categories
                 join grouped in dbContext.CategoryGroups on category.GroupId equals grouped.Id
@@ -285,7 +304,6 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
             category.IsTaxed = false;
         }
 
-        await dbContext.TaxSettings.Where(settings => settings.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         return await DoneAsync(userId, cancellationToken);
     }
 
@@ -303,10 +321,11 @@ internal sealed class TaxService(AppDbContext dbContext, TaxBook book, TimeProvi
             row => row.UserId == userId && row.Quarter == quarter, cancellationToken);
         if (row is null)
         {
-            row = new TaxQuarter { UserId = userId, Quarter = quarter, SetAside = open.SetAside };
+            row = new TaxQuarter { UserId = userId, Quarter = quarter };
             dbContext.TaxQuarters.Add(row);
         }
 
+        row.SetAside = open.SetAside;
         row.ClosedOn = book.Today;
         row.ByHand = true;
         return await DoneAsync(userId, cancellationToken);

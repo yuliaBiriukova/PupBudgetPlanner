@@ -1,10 +1,18 @@
 namespace PupBudgetPlanner.Domain.Taxes;
 
-/// <summary>A payment of taxes from the reserve: an expense in the tax category, in the plan's currency.</summary>
-public sealed record ReservePayment(Guid TransactionId, DateOnly Date, DateOnly Quarter, decimal Amount);
+/// <summary>
+/// A payment of taxes from the reserve: an expense in the tax category, in hryvnias; or, <paramref name="TakenOut"/>,
+/// money taken out of the Taxes jar by hand, which draws from a quarter the same way.
+/// </summary>
+public sealed record ReservePayment(
+    Guid TransactionId, DateOnly Date, DateOnly Quarter, decimal Amount, bool TakenOut = false);
 
-/// <summary>A payment as the quarter counts it: what it took from the quarter, and the rest its month pays.</summary>
-public sealed record QuarterPayment(Guid TransactionId, DateOnly Date, decimal Amount, decimal FromReserve)
+/// <summary>
+/// A payment as the quarter counts it: what it took from the quarter, and the rest its month pays;
+/// <paramref name="TakenOut"/> for money taken out by hand.
+/// </summary>
+public sealed record QuarterPayment(
+    Guid TransactionId, DateOnly Date, decimal Amount, decimal FromReserve, bool TakenOut = false)
 {
     /// <summary>What counts against the paying month: the part bigger than what the quarter had left.</summary>
     public decimal InMonth => Amount - FromReserve;
@@ -76,8 +84,8 @@ public static class TaxReserve
     }
 
     /// <summary>
-    /// The quarter's money on <paramref name="today"/>. <paramref name="kept"/>: the sum it was kept with while still
-    /// open (its taxes were removed), in place of its months'. <paramref name="setAside"/> gives each month's quarterly part
+    /// The quarter's money on <paramref name="today"/>. <paramref name="kept"/>: for a quarter kept open after its
+    /// last tax went, what its months up to the month it was kept in had then, in place of theirs; later months add. <paramref name="setAside"/> gives each month's quarterly part
     /// (the months up to today's); <paramref name="payments"/> are the ones that draw from it, in any order;
     /// <paramref name="closed"/> is its row when closed (by hand, or kept when it closed by itself). A quarter not yet
     /// closed closes by itself after its last due date, or once it's over and its money is used up:
@@ -90,7 +98,7 @@ public static class TaxReserve
         IEnumerable<ReservePayment> payments,
         IEnumerable<Tax> taxes,
         ClosedQuarter? closed,
-        decimal? kept = null)
+        KeptQuarter? kept = null)
     {
         var first = QuarterOf(quarter);
         var months = Enumerable.Range(0, 3)
@@ -98,7 +106,11 @@ public static class TaxReserve
             .Where(month => month <= new DateOnly(today.Year, today.Month, 1))
             .Select(month => (month, setAside(month)))
             .ToList();
-        var sum = closed?.SetAside ?? kept ?? months.Sum(month => month.Item2);
+        // A quarter kept open holds what its months had up to the month it was kept in, and adds the months after it
+        var sum = closed?.SetAside ??
+                  (kept is { } held
+                      ? held.SetAside + months.Where(month => month.month > held.Through).Sum(month => month.Item2)
+                      : months.Sum(month => month.Item2));
         var left = sum;
         var drawn = new List<QuarterPayment>();
         foreach (var payment in payments.Where(payment => payment.Quarter == first)
@@ -107,7 +119,8 @@ public static class TaxReserve
         {
             var fromReserve = Math.Max(0, Math.Min(payment.Amount, left));
             left -= fromReserve;
-            drawn.Add(new QuarterPayment(payment.TransactionId, payment.Date, payment.Amount, fromReserve));
+            drawn.Add(new QuarterPayment(
+                payment.TransactionId, payment.Date, payment.Amount, fromReserve, payment.TakenOut));
         }
 
         return new QuarterMoney(first, months, sum, drawn, DueOf(first, taxes), closed);
