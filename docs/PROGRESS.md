@@ -2,6 +2,21 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-18 (Plan: I-056 – I-058)
+
+**Done**
+- Planned three of the owner's improvements on `plan/jars-column-menu`, none built ("plan these changes"):
+  - [I-056](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md): drag the jars to change their order;
+  - [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md): the desktop month
+    column's blocks take the room they need instead of a sticky column (Budget and Transactions);
+  - [I-058](changes/improvements/I-058-menu-order/I-058-menu-order.md): the menu regrouped to be easier to use.
+- Each has its questions with Claude's proposals; all three are 🎨 and go to the canvas first. Priorities proposed
+  Medium, the owner to confirm.
+- No code, so no tests run; no test data made.
+
+**Next**
+- The owner reviews the plan and confirms the priorities; each change then starts with its canvas round.
+
 ## 2026-12-18 (F-039)
 
 **Done**
