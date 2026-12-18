@@ -55,6 +55,6 @@ Final prototype approved: —
 - Screens checked in Playwright screenshots (phone / desktop, light / dark): —
 
 ## Notes
-- Planned on `plan/jars-column-menu` (2026-12-18) with I-057 and I-058; built on its own branch after approval.
+- Planned on `plan/jars-column-menu` (2026-12-18) with I-057, I-058 and I-059; built on its own branch after approval.
 - F-029 already has drag with a grip, arrows and keys for categories (`PlaceList`, `useDragToSlot`): the same feel is
   the starting point.

@@ -2,16 +2,19 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
-## 2026-12-18 (Plan: I-056 – I-058)
+## 2026-12-18 (Plan: I-056 – I-059)
 
 **Done**
-- Planned three of the owner's improvements on `plan/jars-column-menu`, none built ("plan these changes"):
+- Planned four of the owner's improvements on `plan/jars-column-menu`, none built ("plan these changes"):
   - [I-056](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md): drag the jars to change their order;
   - [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md): the desktop month
     column's blocks take the room they need instead of a sticky column (Budget and Transactions);
-  - [I-058](changes/improvements/I-058-menu-order/I-058-menu-order.md): the menu regrouped to be easier to use.
-- Each has its questions with Claude's proposals; all three are 🎨 and go to the canvas first. Priorities proposed
-  Medium, the owner to confirm.
+  - [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md): improve the menu; what changes is
+    discussed when the work starts (owner, 2026-12-18);
+  - [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md): check the UI and the
+    texts for the made-by-AI look and wording.
+- I-056, I-057 and I-059 have their questions with Claude's proposals; all four go to the canvas first. Priorities
+  proposed Medium, the owner to confirm.
 - No code, so no tests run; no test data made.
 
 **Next**

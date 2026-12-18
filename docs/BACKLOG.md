@@ -165,7 +165,8 @@ owner asks for one.
 | [I-055](changes/improvements/I-055-prototypes-on-canvas/I-055-prototypes-on-canvas.md) | Prototypes are rounds on the design canvas, drawn from the app's own parts, not Storybook stories; Approve on the canvas is approval to build; the design setup for the canvas (the working agreement; owner, added 2026-12-16) | High | Done |
 | [I-056](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md) | 🎨 Drag the jars to change their order; the order is kept and used wherever jars are listed (owner, added 2026-12-18) | Medium | Todo |
 | [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md) | 🎨 Desktop, Budget and Transactions: the left column's blocks take the room they need and scroll with the page, not a sticky column of small scrolling boxes (owner, added 2026-12-18) | Medium | Todo |
-| [I-058](changes/improvements/I-058-menu-order/I-058-menu-order.md) | 🎨 A menu that's easier to find your way in: the sidebar and the phone's tab bar and More regrouped by what a person does (owner, added 2026-12-18) | Medium | Todo |
+| [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md) | 🎨 Improve the menu (the sidebar, the phone's tab bar and More); what changes is discussed when the work starts (owner, added 2026-12-18) | Medium | Todo |
+| [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md) | 🎨 Check the UI and the texts for the made-by-AI look and wording, as I-055's first pass did; the owner rules on the findings on the canvas (owner, added 2026-12-18) | Medium | Todo |
 
 ## Bugfixes
 

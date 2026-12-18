@@ -53,6 +53,6 @@ Final prototype approved: —
 - Screens checked in Playwright screenshots (phone / desktop, light / dark): —
 
 ## Notes
-- Planned on `plan/jars-column-menu` (2026-12-18) with I-056 and I-058; built on its own branch after approval.
+- Planned on `plan/jars-column-menu` (2026-12-18) with I-056, I-058 and I-059; built on its own branch after approval.
 - Undoes the sticky, fitted column of F-020 / F-033, the halves of I-047 and the grab bar of I-052; their description
   files stay as they are.
