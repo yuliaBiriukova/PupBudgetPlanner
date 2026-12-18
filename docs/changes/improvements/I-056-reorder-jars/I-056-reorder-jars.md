@@ -23,14 +23,16 @@ that matters most to them first.
 - [ ] The same order is used wherever jars are listed: the Jars page, the Budget page's Jars card, the jar pickers
       (Put in, Take out, Paid from).
 - [ ] A new jar goes to the end of the list.
+- [ ] Each person has their own order, family jars included: moving a family jar changes only the mover's order, not
+      what the other members see (owner, 2026-12-18).
 - [ ] The Taxes jar (F-039) and family jars (F-037) can be moved like the others, unless the owner decides otherwise
-      (questions 2 and 3).
+      (question 3).
 
 ## Questions (Claude's proposals; the owner answers on the canvas)
 | # | Question | Proposal |
 |---|---|---|
 | 1 | Where can jars be dragged? | On the Jars page only; the Budget page's Jars card and the pickers follow that order |
-| 2 | Whose order is it for a family jar? | Each person's own: Olena puts *Car* first, Andriy keeps *Vacation* first. Moving a family jar doesn't change the order the others see |
+| 2 | Whose order is it for a family jar? | Each person's own: Olena puts *Car* first, Andriy keeps *Vacation* first. Moving a family jar doesn't change the order the others see. **Owner, 2026-12-18: "each person has their own order".** |
 | 3 | Can family jars and own jars mix? | Yes: one list, in the person's order. Today's order (family first, oldest first) is where everyone starts |
 | 4 | How is a jar picked up? | Three variants: a grip on each card (like F-029's categories), a *Reorder* mode with grips and Done, a long press on the card (phone) with drag anywhere (desktop) |
 

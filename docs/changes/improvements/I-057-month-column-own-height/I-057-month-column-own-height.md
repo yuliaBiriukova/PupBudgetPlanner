@@ -18,11 +18,13 @@ fits the window: its lists scroll inside small boxes, half the column each on Bu
 all their rows. The owner wants each block as tall as its content and the column to scroll with the page.
 
 ## Acceptance criteria
-- [ ] Desktop (from 768 px): each block of the left column shows all its rows, with no scroll of its own: Budget's
-      month card, *How the … is planned*, *Spent outside the plan*, the Jars card; Transactions' Budget box, calendar
-      and *Where it went*.
+- [ ] Desktop (from 768 px): each block of the left column is as tall as its content, with no scroll of its own:
+      Budget's month card, *How the … is planned*, *Spent outside the plan*, the Jars card; Transactions' Budget box,
+      calendar and *Where it went*.
+- [ ] A list in the column shows its first 10 rows; with more, *Show all* under it shows every row (owner,
+      2026-12-18). A list of 10 rows or fewer shows whole, with no *Show all*.
 - [ ] The left column is not sticky: it scrolls with the page, like the right one.
-- [ ] I-052's grab bars and I-047's half-and-half split are gone, since no list is cut short.
+- [ ] I-052's grab bars and I-047's half-and-half split are gone: *Show all* takes their place.
 - [ ] A person's and the family's month alike.
 - [ ] The phone and tablet, where these blocks are already in the page's own scroll, don't change.
 
@@ -30,7 +32,7 @@ all their rows. The owner wants each block as tall as its content and the column
 | # | Question | Proposal |
 |---|---|---|
 | 1 | Which pages? | Budget and Transactions, the two that use `FitColumn` |
-| 2 | Long lists (thirty categories) | They show whole; the page gets long. A variant can show the first rows with *Show all* if the owner wants a limit |
+| 2 | Long lists (thirty categories) | **Owner, 2026-12-18: show 10 rows by default and all of them when *Show all* is clicked.** Still open for the canvas: whether *Show less* puts it back, and whether the choice is remembered |
 | 3 | The right column (the transactions list, the plan) | Unchanged; a variant can keep a short header of the right column sticky if the left one is long |
 | 4 | Today's look | One of the variants, so the owner can compare |
 
