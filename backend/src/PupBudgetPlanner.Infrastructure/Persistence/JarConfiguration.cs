@@ -30,6 +30,10 @@ internal sealed class JarConfiguration : IEntityTypeConfiguration<Jar>
         builder.HasOne<AppUser>().WithMany().HasForeignKey(jar => jar.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(jar => jar.UserId);
 
+        // One Taxes jar a person (F-039)
+        builder.HasIndex([nameof(Jar.UserId)], "ix_jars_user_id_tax_reserve").IsUnique().HasFilter("is_tax_reserve")
+            .HasDatabaseName("ix_jars_user_id_tax_reserve");
+
         // A family's jars (F-037): before a family is deleted its jars are kept by the last one or closed
         builder.HasOne<Family>().WithMany().HasForeignKey(jar => jar.FamilyId).OnDelete(DeleteBehavior.SetNull);
         builder.HasIndex(jar => jar.FamilyId);
@@ -43,6 +47,7 @@ internal sealed class JarMoveConfiguration : IEntityTypeConfiguration<JarMove>
         builder.Property(move => move.Kind).HasConversion<string>().HasMaxLength(JarConfiguration.EnumMaxLength);
         builder.Property(move => move.Amount).HasPrecision(18, 2);
         builder.Property(move => move.AccountAmount).HasPrecision(18, 2);
+        builder.Ignore(move => move.AddedToBudget);
 
         // A jar's history goes with the jar (only with the person: jars are closed, not deleted)
         builder.HasOne<Jar>().WithMany().HasForeignKey(move => move.JarId).OnDelete(DeleteBehavior.Cascade);

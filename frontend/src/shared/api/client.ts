@@ -18,7 +18,9 @@ function readCookie(name: string): string | undefined {
  * (`npm run api:types`); call it only from TanStack Query hooks.
  */
 export const apiClient = createClient<paths>({
-  baseUrl: window.location.origin,
+  // A page with no web origin ("null": the design canvas draws prototypes in one, I-055) only ever talks to a fake
+  // API, which reads the path: any valid address does, so requests to "/api/…" aren't broken URLs there
+  baseUrl: window.location.origin === 'null' ? 'http://localhost' : window.location.origin,
   // Looked up on every call, not kept from start-up, so request mocks installed later (MSW in tests) apply
   fetch: (request) => globalThis.fetch(request),
 });

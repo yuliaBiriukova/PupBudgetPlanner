@@ -65,6 +65,7 @@ export function YearMonths({
       <ul className={classes.months} aria-label={t('reports.phone.months')}>
         {before > 0 && (
           <li className={classes.monthLater}>
+            {/* eslint-disable-next-line fafytib/no-long-dash -- kept: a dash in a range stays (I-055, canvas round 12) */}
             <span>{before > 1 ? `${monthName(0)} – ${monthName(before - 1)}` : monthName(0)}</span>
             <span>{t('reports.phone.before', of)}</span>
           </li>

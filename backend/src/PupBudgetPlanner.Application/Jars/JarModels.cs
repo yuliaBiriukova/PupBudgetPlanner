@@ -12,7 +12,8 @@ public sealed record JarPlaceItem(
 /// <summary>
 /// One line of a jar's history, newest first: <paramref name="Amount"/> in the jar's currency (negative out), and
 /// what it was on the account in its own currency. <paramref name="OtherJarName"/> for a move between jars,
-/// <paramref name="Month"/> (<c>yyyy-MM</c>) for a month's saved money. <paramref name="PersonId"/> is whose account it
+/// <paramref name="Month"/> (<c>yyyy-MM</c>) for a month's saved money, and for a take-out the month whose budget it was
+/// added to (I-053). <paramref name="PersonId"/> is whose account it
 /// is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
 /// <paramref name="OtherJarName"/> is none for another member's jar of their own.
 /// </summary>
@@ -74,7 +75,11 @@ public sealed record JarItem(
     decimal? PlannedThisMonth,
     decimal SetAsideThisMonth,
     DateTimeOffset? ClosedAt,
-    JarFamilyItem? Family);
+    JarFamilyItem? Family)
+{
+    /// <summary>The person's Taxes jar (F-039): filled by the app, marked "Tax reserve"; money only comes out by hand.</summary>
+    public bool IsTaxReserve { get; init; }
+}
 
 /// <summary>
 /// A new jar or the edited one; <paramref name="By"/> written <c>yyyy-MM</c>. <paramref name="ForFamily"/>: a new jar is
@@ -104,9 +109,12 @@ public enum JarMoveAction
 
 /// <summary>
 /// Money into a jar, out of it, or to another jar (<paramref name="ToJarId"/>). Putting in from an account in another
-/// currency converts at today's NBU rate.
+/// currency converts at today's NBU rate. <paramref name="ToBudget"/>: money taken out is added to this month's budget
+/// to spend (I-053), the person's for their own jar and the family's for a family jar; kept only while that month is
+/// planned.
 /// </summary>
-public sealed record JarMoveRequest(JarMoveAction Action, Guid AccountId, decimal Amount, Guid? ToJarId);
+public sealed record JarMoveRequest(
+    JarMoveAction Action, Guid AccountId, decimal Amount, Guid? ToJarId, bool ToBudget = false);
 
 /// <summary>Which of the month's two kinds of saved money is split (F-034).</summary>
 public enum SavedMoneyWay
@@ -139,6 +147,9 @@ public enum JarOutcome
 
     /// <summary>No such jar (or account, or other jar) of the person's.</summary>
     NotFound,
+
+    /// <summary>The Taxes jar (F-039): the app fills and keeps it; money only comes out of it by hand.</summary>
+    FilledByApp,
 
     /// <summary>The jar is closed: nothing goes in or out any more.</summary>
     Closed,

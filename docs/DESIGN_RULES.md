@@ -40,7 +40,8 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
   reads like a typo. (2026-10-29)
 - Every size and spacing value is even, divisible by 4 or 2: paddings, margins, gaps, line heights and the spaces
   they add up to. No odd numbers, including Mantine's own (its 15 px on the right of a dialog's title row becomes
-  16). (2026-10-30, owner, I-012)
+  16). (2026-10-30, owner, I-012) Sizes stay typed by hand; `scripts/check-styles.mjs` refuses odd spacing and box
+  sizes, a line's 1-3 px thickness aside (2026-12-16, owner, I-055, round 12).
 - Inner gaps, paddings and margins are never bigger than the outer padding of the box they are in. In a pop-up the
   space between the title and the content equals the space between the content and the buttons, and is no bigger
   than the pop-up's outer padding (desktop dialog 20 px, phone sheet 16 px). (2026-10-30, owner, I-012)
@@ -59,6 +60,17 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
   tall as what the keyboard leaves less the same gap, with the field being typed and the buttons in sight. On the
   phone a form opens from its top without the keyboard: its first field takes the cursor only on the desktop; a
   search takes it on both. All of it comes with the shared `BottomSheet`. (2026-11-11, owner, I-029)
+- **A made-by-AI look** is never used: Inter, Roboto, Arial, Open Sans, Lato or Space Grotesk as a default font;
+  purple-to-blue gradients; cream with terracotta; black with acid green; gradient text; glow; the same card repeated
+  with the same radius and shadow where a page could have its own shape; cards inside cards; uppercase eyebrow labels;
+  01 / 02 / 03 markers that aren't a real sequence; "A · B · C" meta lines; a fade-up on every section; emoji as
+  icons; the same spacing everywhere; everything centred. The look pass of I-055 found none in the app; a list of the
+  same rows (People, Family members) is a list, not a repeated card. (2026-12-16, I-055, the design setup)
+- One way to add per screen: on the phone the floating + only, the Transactions slip's own + is the desktop's.
+  (2026-12-16, owner, I-055, canvas *Prototypes on the canvas*, round 9)
+- An arrow that can't be used (‹ › of a month or year) fades with no circle, the same on every page. (2026-12-16,
+  owner, I-055, round 9)
+- A long account name on its card takes up to two lines, then ends in "…". (2026-12-16, owner, I-055, round 10)
 - The transaction form's amount shows no error text under it: a missing or wrong amount turns its display red, and
   the message is read out by screen readers only (visually hidden, linked to the field). Every other field keeps its
   message under it (§6); a missing category says so next to its label. (2026-11-01, owner, F-018)
@@ -69,29 +81,31 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
    by app) and other examples open on the internet. Only references that open without the owner's sign-in — no
    banking apps or Claude's UI. The references used and what each one gave are listed in the change's
    description file.
-2. Every new screen starts with **3 design variants as Storybook stories** built from the app's own parts, so a
-   prototype looks exactly like the real UI (I-021, [ADR 0025](decisions/0025-prototypes-in-storybook.md)). They
-   live in `frontend/src/prototypes/<ID-name>/` under *Prototypes / <ID> <name>*: the real screen with its
-   components, `theme.ts`, the design system and fake data, plus only the new part. A prototype never edits the
-   app's files. **One story per variant**, its states reached inside the page (only loading or error get a story of
-   their own), and no story sets the viewport or the colour scheme. The owner gets links that open the page
-   filling the window: `http://localhost:6006/?path=/story/<story-id>&nav=false&panel=false&globals=viewport.value:!undefined`;
-   the toolbar switches Phone 375 × 812, Tablet 768 × 1024, Desktop 1440 × 900 and Light / Dark (I-026).
-   The change folder keeps the story links and describes the approved final prototype in words; screenshots are
-   looked at and sent to the owner in chat, never committed (I-034). The prototype stories are deleted when the
-   change is built. (Changes before I-021 have HTML prototypes.)
-   Design work follows the **`design-screen`** skill (`.claude/skills/design-screen/`), and every variant passes
-   the Playwright + axe design check before it is shown, on the story's address with Storybook running:
-   `npm run design:check -- "http://localhost:6006/iframe.html?id=<story-id>"` in `frontend/` (HTML files too).
-   The same check runs on pages of the running app: pass their addresses (`http://localhost:5173/people`) and,
-   for signed-in pages, `--storage <file>` with a Playwright storage state.
+2. Every new screen starts with **3 design variants as a round on the design canvas**, drawn live from the app's
+   own parts, so a prototype looks exactly like the real UI (I-055,
+   [ADR 0044](decisions/0044-prototypes-on-the-design-canvas.md)). Each variant is a canvas prototype: one TSX
+   file with the real screen, its components, `theme.ts`, the design system and the screen stories' fake API, plus
+   only the new part, drawn inside `frontend/.storybook/fafytib-stage.tsx` (the app's providers, fonts, light and
+   dark) at phone, tablet or desktop width. A prototype never edits the app's files; its states are reached inside
+   it by clicking. The prototypes live in the canvas library (project `pup-budget-planner`, one canvas per change),
+   never in the repo. The owner answers there: picks, notes, values tuned by hand. The change folder names its
+   canvas and describes the approved final prototype in words; screenshots are looked at and sent to the owner in
+   chat, never committed (I-034). (Changes before I-021 have HTML prototypes; from I-021 to I-055, Storybook
+   stories, [ADR 0025](decisions/0025-prototypes-in-storybook.md).)
+   Design work follows the **`design-screen`** skill (`.claude/skills/design-screen/`) and the `canvas-first`
+   skill, and every variant passes the Playwright + axe design check before it goes on the canvas, built the way
+   the canvas builds it: `npm run canvas:build -- <prototype.tsx>`, then
+   `npm run design:check -- test-results/canvas/<name>` in `frontend/` (drawn in a page with no web origin, as on
+   the canvas; it lists any alert the prototype shows, e.g. a fake API that didn't answer). A round's own built
+   prototypes (`<round folder>/prototype/<id>`), HTML files and Storybook stories are checked the same way. The same check runs on pages of the running app: pass their addresses
+   (`http://localhost:5173/people`) and, for signed-in pages, `--storage <file>` with a Playwright storage state.
    Its screenshots are also looked at, not just its exit code.
-3. The user picks one (or a mix). A mix or a choice with changes is built as one **final prototype**, checked
-   like the variants and shown again.
-4. **The owner approves the final prototype in so many words** ("approved, build it") before any code for the
-   change is written, backend included. Picking options in a round is not approval. The approval and its date
-   are recorded in the change's description file and in [Screen decisions](#9-screen-decisions) below
-   (I-003).
+3. The owner picks one (or a mix). A mix or a choice with changes is built as one **final prototype**, checked
+   like the variants and shown again, in a round whose Send says **Approve**.
+4. **The owner approves the final prototype**, by pressing Approve on that round or in so many words ("approved,
+   build it"), before any code for the change is written, backend included. Picks sent with plain Send are not
+   approval. The approval, its date and its canvas round are recorded in the change's description file and in
+   [Screen decisions](#9-screen-decisions) below (I-003, I-055).
 5. Components are built in **Storybook** first (all states, mobile and desktop), then wired to the API.
 6. **Before every commit that changes UI**, the changed screens are checked in Playwright: E2E tests pass and
    screenshots at 375 and 1440 px, light and dark, have been looked at. The owner should never be the first to
@@ -184,6 +198,26 @@ Each element has one look, set once in `theme.ts` or a shared style; a screen do
 
 - English, sentence case ("Add expense", not "Add Expense"), short and friendly.
 - All text through i18n keys (`t('transactions.add')`) so Ukrainian can be added later.
+- An error says what failed and what to do: "Couldn’t save the jar. Check the connection and try again.", never a
+  catch-all such as "That didn’t go through". Each action has its own text (the account's save, archive and delete).
+  (2026-12-16, owner, I-055, canvas *Prototypes on the canvas*, round 8)
+- One name for each thing (2026-12-16, owner, I-055, rounds 8–9):
+  - the app is *Pup Budget* in every text, never "Pup" alone;
+  - *Select*, never "pick", for choosing in a list, a field or a check box: "Select a category.", "3 selected",
+    "Clear the selection", "Select all shown" (the owner's note: "Use Select everywhere instead of pick");
+  - *Delete* for an account that goes for good (not "Remove"); *Remove* stays where something leaves a place and
+    lives on (Remove from family, Remove budget, Remove from plan);
+  - "the connection", never "your connection".
+- The app doesn't say "we": "Couldn’t create an account with this email." (2026-12-16, owner, I-055, round 8)
+- Two thoughts are two sentences, not joined by a colon or a semicolon: "No connection. You can look, not save."
+  A colon stays before a label's value ("Sort: Name", "NBU: …"), a list ("everything in it: accounts, transactions,
+  …") and an example ("Search: zloty, GBP"). (2026-12-16, owner, I-055, round 10)
+- The server's messages that a page shows follow the same rules. (2026-12-16, I-055)
+- **Made-by-AI words** never used: long dashes joining thoughts; "it's not X, it's Y"; "not just X but Y"; lists of
+  three for rhythm; a colon before a reveal; puffed-up words (seamless, unlock, elevate, journey, delve, robust,
+  effortless, empower, leverage); "serves as"; vague "experts say"; Title Case; exclamation marks; a closing line
+  that repeats the point. None was kept: the words pass of I-055 found only the colon joins (fixed). (2026-12-16,
+  I-055, the design setup)
 
 ## 9. Screen decisions
 
@@ -229,4 +263,7 @@ Each element has one look, set once in `theme.ts` or a shared style; a screen do
 | Family jars (F-037) | Final prototype (variant 1 "Layers in the glass", after 1 round, without changes): one shelf on the Jars page, the family's jars first, then the person's own; a family jar's glass is filled in layers to the progress, your part at the bottom in the jar's colour and the others' over it in its tint, with the members' initials and "With <name>" under the goal; *Set aside* and *Free to spend* stay your own money. A family jar's window: "Saved together", a bar split by who, *Who put in what* with shares, *Where it lies* with each one's initial (another's Hidden account as "A hidden account of <name>'s"), a folded *History* in words with who, "You can take out only your …"; Take out offers only your accounts. New jar starts with *Mine / The family's*; a jar's form ends with *Share with family* (personal) or *Make it mine* (family, off while anyone else has money in it). The family's month has a *Jars* card for the family's jars (no saved-money card); your own month's card offers only your own jars (owner, 2026-12-10). Leaving asks whether your part stays in jars of your own or becomes free | 2026-12-10 | Approved by the owner before the build ("prototype for f-037 is approved, build it"). See the [F-037 description](changes/features/F-037-family-jars/F-037-family-jars.md#final-prototype-2026-12-10-approved) |
 | Over-planning warns (I-050) | No prototype round (the description's wording): the budget, new budget and jar plan dialogs say a plan bigger than the budget above it in orange as it is typed, "This makes Daily living 1 500 ₴ over budget.", and *Save* saves; the slip says "Over-planned by 1 000 ₴." in red in place of "… isn't planned in any group" | 2026-12-12 | Approved with the description ("do B-033 and I-050 on one branch one after another"); wording picked on the PR ("I like C, but remove …"). See the [I-050 description](changes/improvements/I-050-over-plan-warns/I-050-over-plan-warns.md) |
 | Free money on the slip (I-051) | Final prototype (variant 3 after 1 round, its striped part renamed): the slip's bar is the month's budget split into *Spent in the plan* (red), *Spent beyond the plan* (striped red: spending in categories no budget covers and over budgets), *Still to spend* (grey: the rest of the budgets and the jars planned) and *Free* (the empty track); over the budget it runs past a dark mark where the budget ends. A key under it gives each part's amount, *Free* (or *Over the budget by …* in red) at its end; on a phone one row a part, the total under a dashed line. Each item's name is underlined with dots and has a hint on hover, focus or tap, in the page's own colours. The slip loses "X days to go", "… isn't planned in any group" and I-050's "Over-planned by …". The slim bar says "4 373 ₴ free" (or "4 627 ₴ over budget" in red) next to "left"; on a phone one under the other, the month without its year. A person's and the family's month alike | 2026-12-13 | Approved by the owner before the build ("prototype for i-051 is approved, build it"). See the [I-051 description](changes/improvements/I-051-free-money/I-051-free-money.md#final-prototype-2026-12-13-approved-2026-12-13) |
-| Income added to the month's budget (I-049) | Final prototype (variant 1's form, variant 3's slip with its sum simpler): on the income form, right under the amount, a check box *Add to December's budget* with the budget's amounts in brackets beside it, "(52 000 ₴ → 53 500 ₴)", the budget now in grey and with this income in the income green; off on every new income, on when the income changed was added; the brackets wrap as one piece. An income in another currency adds "≈ 2 277 ₴ at the NBU rate of 13 December" once on. *Mine / Family* (the pill switch, *Mine* first) under it when the family's month is planned too. Not shown for a month not planned. On the Budget page the slip's "Left of 52 000 ₴" has the budget's figure underlined with dots, with a hint on hover (the "?" pointer), focus or tap: *Planned*, a row per income added (in green), *Budget* under a dashed rule. A person's and the family's month alike | 2026-12-13 | Approved by the owner before the build ("prototype for I-049 is approved and can be build"). See the [I-049 description](changes/improvements/I-049-income-adds-to-budget/I-049-income-adds-to-budget.md#final-prototype-2026-12-13-approved-2026-12-13) |
+| Income added to the month's budget (I-049) | Final prototype (variant 1's form, variant 3's slip with its sum simpler): on the income form, right under the amount, a check box *Add to December's budget* with the budget's amounts in brackets beside it, "(52 000 ₴ → 53 500 ₴)", the budget now in grey and with this income in the income green; off on every new income, on when the income changed was added; the brackets wrap as one piece. An income in another currency adds "≈ 2 277 ₴ at the NBU rate of 13 December" once on. When the family's month is planned too, it raises both: "Add to December's budgets", *Yours (… → …)* and *The family's (… → …)* on lines of their own (I-053, the owner's review of PR #148, 2026-12-14; replaces the *Mine / Family* switch). Not shown for a month not planned. On the Budget page the slip's "Left of 52 000 ₴" has the budget's figure underlined with dots, with a hint on hover (the "?" pointer), focus or tap: *Planned*, a row per income added (in green), *Budget* under a dashed rule. A person's and the family's month alike | 2026-12-13 | Approved by the owner before the build ("prototype for I-049 is approved and can be build"). See the [I-049 description](changes/improvements/I-049-income-adds-to-budget/I-049-income-adds-to-budget.md#final-prototype-2026-12-13-approved-2026-12-13) |
+| Spending jar money (I-053) | Final prototype (variant 1, nothing said under the boxes when ticked): the jar's *Take out* window has a check box *Add to December's budget* under the account, with the budget's amounts in brackets, "(97 000 ₴ → 102 000 ₴)", as I-049's; the expense form has *Don't count in December's budget* right under the amount, above the budget's line, with the form's own gap above and under it, and while ticked the budget's line goes away. Both off every time, shown only for a planned month. The slip has "34 000 ₴ not counted" beside *Spent* (as "into jars"), underlined with dots, with a hint listing them; the budget figure's hint lists *Taken out of <jar>* rows beside the incomes added; the jar's history says "Taken out to Mono black, added to December's budget"; a Transactions row not counted has a small crossed-out calculator after its category. Owner's review (2026-12-14): a take-out raises both months, the person's and the family's; with both planned the box reads "Add to December's budgets" with *Yours (… → …)* and *The family's (… → …)* on lines of their own | 2026-12-14 | Approved by the owner before the build ("Approved, build it"). See the [I-053 description](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md#final-prototype-2026-12-14) |
+| Look and words pass (I-055) | The design setup's first run on the canvas *Prototypes on the canvas*, rounds 6–11, each fix drawn next to today's look: on the phone the Transactions slip has no + of its own (the floating + adds); on Reports an arrow that can't be used fades with no circle; a long account name takes two lines; errors say what failed; *Pup Budget*, *Select*, *Delete* and "the connection" everywhere; six word fixes (Net, "Over the …", "Unspent of …", "half as much again"…); two thoughts joined by a colon or semicolon become two sentences, the privacy policy too | 2026-12-16 | Approved by the owner on the canvas (round 11: Approve). The rulings are in §1 and §8; the lists in [look.md](changes/improvements/I-055-prototypes-on-canvas/look.md) and [texts.md](changes/improvements/I-055-prototypes-on-canvas/texts.md) |
+| Taxes (F-039) | Final prototype (2026-12-15) with the canvas rounds 2–4: *Taxes* after Accounts in the menu; the Taxes page with *What you pay* as a table (Tax, How much, Paid), each row opening the tax's dialog (name, *% of income / A sum a month*, the amount, *Once a quarter / Every month*, its due date as a day and *of the next month / of the month after next / of the 3rd month after*, optional; Delete), *Add a tax*, with no taxes the Ukrainian preset card; *What is taxed* as pills; *Tax category*; *Start over* at the end with *Reset tax settings*, which asks first and empties the Taxes jar (its money stays on the account, in no month's budget; canvas round 8, 2026-12-18). The month's Taxes row in Home expenses on the Budget page; "Tax 6%: 3 120 ₴" under a taxed income; an expense in Taxes *Paid from: Tax reserve / December's budget*; the Taxes jar lists the quarter's months, payments, the due dates of the taxes that have one (none said for a tax without), *Pay taxes* and *Close the quarter*. A payment draws from the quarter still open. Nothing about taxes shows for a person with none, except *Taxes* in the menu | 2026-12-18 | Approved on the canvas `f039-fop-taxes`, round 4. See the [F-039 description](changes/features/F-039-fop-taxes/F-039-fop-taxes.md#final-prototype-2026-12-15) |

@@ -4815,6 +4815,456 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/taxes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTaxRequest"];
+                    "text/json": components["schemas"]["SaveTaxRequest"];
+                    "application/*+json": components["schemas"]["SaveTaxRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/preset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Ukraine, ФОП group 3", for a person with no taxes yet. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** A new way of paying it counts from next month. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SaveTaxRequest"];
+                    "text/json": components["schemas"]["SaveTaxRequest"];
+                    "application/*+json": components["schemas"]["SaveTaxRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/taxed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The accounts and income categories whose income is taxed; any left out aren't. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TaxedRequest"];
+                    "text/json": components["schemas"]["TaxedRequest"];
+                    "application/*+json": components["schemas"]["TaxedRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TaxCategoryRequest"];
+                    "text/json": components["schemas"]["TaxCategoryRequest"];
+                    "application/*+json": components["schemas"]["TaxCategoryRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Removes the taxes and what is taxed; the Taxes jar keeps its money until it's paid. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/quarters/{quarter}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Closes an open quarter of the Taxes jar now: what it has left becomes this month's free money. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    quarter: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/taxes/month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The month's expected taxed income and its taxes typed by hand, on a planned month. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MonthTaxRequest"];
+                    "text/json": components["schemas"]["MonthTaxRequest"];
+                    "application/*+json": components["schemas"]["MonthTaxRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxSettingsItem"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions": {
         parameters: {
             query?: never;
@@ -5261,7 +5711,9 @@ export interface components {
          * @description An income added to the month's budget (I-049: a gift, a bonus): whose it is, its day, its category and note, and what
          *     it adds, in the currency the month's budget is shown in (its string? MonthBudget.TotalCurrency when the total
          *     is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
-         *     account or in a private category (F-030) comes without its category and note.
+         *     account or in a private category (F-030) comes without its category and note. Money taken out of a jar to spend
+         *     (I-053) comes the same way, FromJar, the take-out's id and the jar's name in Jar
+         *     (none for another member's own jar, which the family doesn't see), without a category.
          */
         AddedIncome: {
             /** Format: uuid */
@@ -5274,6 +5726,9 @@ export interface components {
             note: null | string;
             /** Format: double */
             amount: number | string;
+            jar?: null | string;
+            /** @default false */
+            fromJar: boolean;
         };
         /** @description The id of what was added. */
         AddedItem: {
@@ -5281,7 +5736,7 @@ export interface components {
             id: string;
         };
         /** @enum {unknown} */
-        AddedToBudget: "Mine" | "Family" | null;
+        AddedToBudget: "Mine" | "Family" | "Both" | null;
         /**
          * @description A new group of a kind, at int? AddGroupRequest.Place among the shown groups of that kind (null: at the end).
          *     bool AddGroupRequest.ForFamily: every member gets it (F-035).
@@ -5716,13 +6171,16 @@ export interface components {
             /** Format: date-time */
             closedAt: null | string;
             family: null | components["schemas"]["JarFamilyItem"];
+            /** @description The person's Taxes jar (F-039): filled by the app, marked "Tax reserve"; money only comes out by hand. */
+            isTaxReserve?: boolean;
         };
         /** @enum {unknown} */
         JarMoveAction: "In" | "Out" | "Move";
         /**
          * @description One line of a jar's history, newest first: Amount in the jar's currency (negative out), and
          *     what it was on the account in its own currency. OtherJarName for a move between jars,
-         *     Month (`yyyy-MM`) for a month's saved money. PersonId is whose account it
+         *     Month (`yyyy-MM`) for a month's saved money, and for a take-out the month whose budget it was
+         *     added to (I-053). PersonId is whose account it
          *     is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
          *     OtherJarName is none for another member's jar of their own.
          */
@@ -5754,7 +6212,9 @@ export interface components {
         JarMoveKind: "PutIn" | "TakeOut" | "MovedIn" | "MovedOut" | "SavedMoney";
         /**
          * @description Money into a jar, out of it, or to another jar (ToJarId). Putting in from an account in another
-         *     currency converts at today's NBU rate.
+         *     currency converts at today's NBU rate. ToBudget: money taken out is added to this month's budget
+         *     to spend (I-053), the person's for their own jar and the family's for a family jar; kept only while that month is
+         *     planned.
          */
         JarMoveRequest: {
             action: components["schemas"]["JarMoveAction"];
@@ -5764,6 +6224,8 @@ export interface components {
             amount: number | string;
             /** Format: uuid */
             toJarId: null | string;
+            /** @default false */
+            toBudget: boolean;
         };
         /**
          * @description One person's money in a family jar on one of their accounts (F-037); AccountName is none for
@@ -5840,6 +6302,13 @@ export interface components {
             /** @default true */
             keepJarParts: boolean;
         };
+        /** @description A family member's part of the family's Taxes line (F-039, Agreed 9). */
+        MemberTaxLine: {
+            /** Format: uuid */
+            personId: string;
+            /** Format: double */
+            total: number | string;
+        };
         /**
          * @description One person's month on the Budget page (F-033), in their report currency. Planned: the month has a
          *     plan (also an empty one); otherwise the amounts are none and StartFrom names the last planned month
@@ -5856,7 +6325,8 @@ export interface components {
          *     rate of its day; none: the month's currency and Spent. A month not planned has the budget of the
          *     month it starts from (StartFromTotal, which "Start from …" copies, I-044), in
          *     StartFromCurrency when that is kept in another currency than the month's. The total is the
-         *     budget as planned and the incomes IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it (I-049).
+         *     budget as planned and the incomes IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it (I-049). Spent leaves out the expenses
+         *     IReadOnlyList&lt;NotCountedExpense&gt; MonthBudget.NotCounted (I-053).
          */
         MonthBudget: {
             month: string;
@@ -5890,11 +6360,80 @@ export interface components {
              *     is the total less their sum. None for a month not planned.
              */
             added: components["schemas"]["AddedIncome"][];
+            /**
+             * @description The month's expenses left out of its budget (I-053), the oldest first: not in decimal MonthBudget.Spent or any line, but
+             *     in the saved money's income − expenses.
+             */
+            notCounted?: components["schemas"]["NotCountedExpense"][];
+            tax?: null | components["schemas"]["MonthTaxLine"];
+        };
+        /**
+         * @description The month's Taxes line (F-039, ADR 0046), in hryvnias, in the tax category's group: how it's made
+         *     (Parts, the taxed income or the expected one), the worked-out sum, the one typed by hand, and its
+         *     two parts: IntoReserve, set aside in the Taxes jar like jar money, and ThisMonth,
+         *     the tax category's budget.
+         */
+        MonthTaxLine: {
+            /** Format: uuid */
+            categoryId: null | string;
+            parts: components["schemas"]["MonthTaxPartLine"][];
+            /** Format: double */
+            rate: number | string;
+            /** Format: double */
+            taxedIncome: number | string;
+            /** Format: double */
+            expected: null | number | string;
+            onExpected: boolean;
+            /** Format: double */
+            worked: number | string;
+            /** Format: double */
+            byHand: null | number | string;
+            /** Format: double */
+            total: number | string;
+            /** Format: double */
+            intoReserve: number | string;
+            /** Format: double */
+            thisMonth: number | string;
+            members?: null | components["schemas"]["MemberTaxLine"][];
+        };
+        /** @description One tax's part of the month's Taxes line (F-039), in hryvnias. */
+        MonthTaxPartLine: {
+            name: string;
+            kind: components["schemas"]["TaxKind"];
+            /** Format: double */
+            value: number | string;
+            paid: components["schemas"]["TaxPaid"];
+            /** Format: double */
+            amount: number | string;
+        };
+        /** @description The month's (`yyyy-MM`) expected taxed income and its taxes typed by hand; none clears either. */
+        MonthTaxRequest: {
+            month: string;
+            /** Format: double */
+            expected: null | number | string;
+            /** Format: double */
+            byHand: null | number | string;
         };
         /** @description A type's most used categories, most used first: the form's category pills. */
         MostUsedCategories: {
             type: components["schemas"]["TransactionType"];
             categoryIds: string[];
+        };
+        /**
+         * @description An expense left out of the month's budget (I-053: "Don't count in the budget"): whose it is, its day, its category and
+         *     note, and its amount in the month's currency at the NBU rate of its day, whole.
+         */
+        NotCountedExpense: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: date */
+            date: string;
+            category: null | string;
+            note: null | string;
+            /** Format: double */
+            amount: number | string;
         };
         /** @description The people an admin action is for: one from a row's menu, or everyone picked. */
         PeopleRequest: {
@@ -5929,6 +6468,55 @@ export interface components {
         /** @description The app's public key for subscribing; none when push isn't set up on this server. */
         PushKey: {
             publicKey: null | string;
+        };
+        /** @description A due date of a quarter and the taxes due on it. */
+        QuarterDueItem: {
+            /** Format: date */
+            date: string;
+            taxes: string[];
+        };
+        /**
+         * @description A quarter of the tax reserve (F-039), in hryvnias: its months, payments, what's left, its due dates, and when it
+         *     closed and what it let go of.
+         */
+        QuarterItem: {
+            /** Format: date */
+            quarter: string;
+            months: components["schemas"]["QuarterMonthItem"][];
+            /** Format: double */
+            setAside: number | string;
+            /** Format: double */
+            paid: number | string;
+            /** Format: double */
+            left: number | string;
+            payments: components["schemas"]["QuarterPaymentItem"][];
+            due: components["schemas"]["QuarterDueItem"][];
+            /** Format: date */
+            closedOn: null | string;
+            closedByHand: boolean;
+            /** Format: double */
+            released: number | string;
+        };
+        /** @description One month's part of a quarter. */
+        QuarterMonthItem: {
+            month: string;
+            /** Format: double */
+            amount: number | string;
+        };
+        /**
+         * @description A payment drawn from a quarter: what it took from it, and the rest its month paid. TakenOut: money
+         *     taken out of the Taxes jar by hand, not a payment (its id is the jar move's).
+         */
+        QuarterPaymentItem: {
+            /** Format: uuid */
+            transactionId: string;
+            /** Format: date */
+            date: string;
+            /** Format: double */
+            amount: number | string;
+            /** Format: double */
+            fromReserve: number | string;
+            takenOut: boolean;
         };
         /**
          * @description One currency's NBU rate: hryvnias for one unit of Currency, as the NBU publishes it (F-016;
@@ -6161,12 +6749,24 @@ export interface components {
             p256dh: string;
             auth: string;
         };
+        /** @description A tax to add or change. Yearly: a fixed sum the app keeps at the year's ЄСВ. */
+        SaveTaxRequest: {
+            name: string;
+            kind: components["schemas"]["TaxKind"];
+            /** Format: double */
+            value: number | string;
+            paid: components["schemas"]["TaxPaid"];
+            due?: null | components["schemas"]["TaxDueItem"];
+            /** @default false */
+            yearly: boolean;
+        };
         /**
          * @description A new transaction or the changed one, as the form sends it (F-018). A transfer (F-019) has
          *     ToAccountId and no category; ToAmount is what the To account got, needed
          *     between two currencies only (between accounts in one currency it is the amount itself). An income may raise its
          *     month's budget, the person's or the family's (AddedTo, I-049); kept only while that month is
-         *     planned.
+         *     planned. An expense may be left out of the budget (NotCounted, I-053). An expense in the tax
+         *     category may be paid from the Taxes jar (TaxQuarter, F-039): the quarter it draws from.
          */
         SaveTransactionRequest: {
             type: components["schemas"]["TransactionType"];
@@ -6184,6 +6784,10 @@ export interface components {
             /** Format: double */
             toAmount?: null | number | string;
             addedTo?: null | components["schemas"]["AddedToBudget"];
+            /** @default false */
+            notCounted: boolean;
+            /** Format: date */
+            taxQuarter?: null | string;
         };
         /**
          * @description Sets one budget of Month (`yyyy-MM`); no amount removes it. The total's, a group's and a
@@ -6245,11 +6849,68 @@ export interface components {
             total?: null | number | string;
             currency?: null | string;
         };
+        /** @description The expense category the tax payments go into. */
+        TaxCategoryRequest: {
+            /** Format: uuid */
+            categoryId: string;
+        };
+        /** @description A tax's due date (round 4): the day, of the month MonthsAfter months after the period. */
+        TaxDueItem: {
+            /** Format: int32 */
+            day: number | string;
+            /** Format: int32 */
+            monthsAfter: number | string;
+        };
+        /** @description What is taxed: the accounts and income categories whose income is. */
+        TaxedRequest: {
+            accounts: string[];
+            categories: string[];
+        };
+        /** @description One of the person's taxes as the Taxes page shows it; Value is this month's for a yearly sum. */
+        TaxItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["TaxKind"];
+            /** Format: double */
+            value: number | string;
+            paid: components["schemas"]["TaxPaid"];
+            due: null | components["schemas"]["TaxDueItem"];
+            yearly: boolean;
+            paidNow: null | components["schemas"]["TaxPaid"];
+        };
+        /**
+         * @description How a tax is counted (F-039).
+         * @enum {unknown}
+         */
+        TaxKind: "Percent" | "Fixed";
+        /**
+         * @description How often a tax is paid (F-039, Agreed 5).
+         * @enum {unknown}
+         */
+        TaxPaid: "Quarter" | "Month";
+        /**
+         * @description The signed-in person's tax settings (F-039): their taxes, what is taxed, the tax category, the Taxes jar and its
+         *     quarters (the open ones and the last closed one).
+         */
+        TaxSettingsItem: {
+            taxes: components["schemas"]["TaxItem"][];
+            taxedAccounts: string[];
+            taxedCategories: string[];
+            /** Format: uuid */
+            categoryId: null | string;
+            /** Format: uuid */
+            reserveJarId: null | string;
+            quarters: components["schemas"]["QuarterItem"][];
+            /** Format: date */
+            quarterToPay: null | string;
+        };
         /**
          * @description One transaction as the lists show it, with its account's and category's names and the account's currency: an
          *     archived account or category is still named. A transfer (F-019) has no category; it has its To account's name and
          *     currency and what that account got instead. OwnerId is whose it is: only they change it (F-024).
-         *     AddedTo: the month's budget an income raises (I-049).
+         *     AddedTo: the month's budget an income raises (I-049); NotCounted: an expense left
+         *     out of the budget (I-053).
          */
         TransactionItem: {
             /** Format: uuid */
@@ -6276,6 +6937,10 @@ export interface components {
             /** Format: double */
             toAmount?: null | number | string;
             addedTo?: null | components["schemas"]["AddedToBudget"];
+            /** @default false */
+            notCounted: boolean;
+            /** Format: date */
+            taxQuarter?: null | string;
         };
         /**
          * @description A page of the list, newest day first and, within a day, the last added first. Next is where the

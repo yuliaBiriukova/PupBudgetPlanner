@@ -16,8 +16,10 @@ using PupBudgetPlanner.Application.Jars;
 using PupBudgetPlanner.Application.Reminders;
 using PupBudgetPlanner.Application.Reports;
 using PupBudgetPlanner.Application.Settings;
+using PupBudgetPlanner.Application.Taxes;
 using PupBudgetPlanner.Application.Transactions;
 using PupBudgetPlanner.Infrastructure.Access;
+using PupBudgetPlanner.Infrastructure.Taxes;
 using PupBudgetPlanner.Infrastructure.Accounts;
 using PupBudgetPlanner.Infrastructure.Budgets;
 using PupBudgetPlanner.Infrastructure.Categories;
@@ -65,6 +67,8 @@ public static class DependencyInjection
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IFamilyBudgetService, FamilyBudgetService>();
         services.AddScoped<IJarService, JarService>();
+        services.AddScoped<TaxBook>();
+        services.AddScoped<ITaxService, TaxService>();
         services.AddReminders(configuration);
 
         return services;

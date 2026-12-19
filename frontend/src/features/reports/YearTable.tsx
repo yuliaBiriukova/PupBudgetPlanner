@@ -192,6 +192,7 @@ export function YearTable({
   const most = Math.max(1, ...[...income.months, ...expenses.months].map((value) => value ?? 0));
   const counted = report.monthsCounted;
   const firstName = monthName(0);
+  // eslint-disable-next-line fafytib/no-long-dash -- kept: a dash in a range stays (I-055, canvas round 12)
   const beforeRange = before > 1 ? `${firstName} – ${monthName(before - 1)}` : firstName;
 
   return (

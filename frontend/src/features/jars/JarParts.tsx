@@ -64,6 +64,8 @@ import classes from './Jars.module.css';
 import { monthLong, monthYear, useGoalText } from './jarTexts';
 import { JarAccountField, JarField, type AccountOption } from './MoveFields';
 import { FamilySplit, FamilyWhere, FamilyWhoPut, Initials } from './FamilyJarParts';
+import { TakeOutToBudget } from './TakeOutToBudget';
+import { monthName } from '../budget/budget';
 import {
   useFamilyHistoryText,
   useFamilyStartText,
@@ -114,7 +116,13 @@ function useHistoryText() {
               amount: formatMoney(line.accountAmount, line.accountCurrency),
             });
       case 'TakeOut':
-        return t('jars.history.takeOut', { account: line.accountName });
+        // I-053: money taken out to spend says whose month's budget it raised
+        return line.month
+          ? t('jars.history.takeOutToBudget', {
+              account: line.accountName,
+              month: monthName(line.month),
+            })
+          : t('jars.history.takeOut', { account: line.accountName });
       case 'MovedOut':
         return t('jars.history.movedOut', { jar: line.otherJarName ?? '' });
       case 'MovedIn':
@@ -452,6 +460,8 @@ export function MoveDialog({
   const [text, setText] = useState('');
   const [accountId, setAccountId] = useState<string>();
   const [tried, setTried] = useState(false);
+  // I-053: money taken out added to this month's budget, off every time
+  const [toBudget, setToBudget] = useState(false);
   if (target && target !== shown) {
     setShown(target);
     setKind(target.kind);
@@ -459,6 +469,7 @@ export function MoveDialog({
     setAccountId(undefined);
     setToId(undefined);
     setTried(false);
+    setToBudget(false);
   }
   const accounts = useQuery(accountsQuery);
   const jars = useQuery(jarsQuery);
@@ -542,6 +553,7 @@ export function MoveDialog({
         accountId: picked.account.id,
         amount,
         toJarId: kind === 'move' ? to?.id : undefined,
+        toBudget: kind === 'out' && toBudget,
       },
       {
         onSuccess: () => {
@@ -650,6 +662,15 @@ export function MoveDialog({
             value={picked}
             options={options}
             onChange={setAccountId}
+          />
+        )}
+        {kind === 'out' && (
+          <TakeOutToBudget
+            amount={amount ?? 0}
+            currency={jar.currency}
+            date={today()}
+            on={toBudget}
+            onChange={setToBudget}
           />
         )}
         {kind === 'move' && to && (

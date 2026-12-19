@@ -62,6 +62,20 @@ public sealed class Jar
 
     public bool IsFamily => FamilyId is not null;
 
+    /// <summary>
+    /// The person's Taxes jar (F-039, ADR 0046): filled by the app with the quarterly taxes, its money worked out from
+    /// the quarters rather than moved; money can only be taken out of it by hand. One a person; never the family's.
+    /// </summary>
+    public bool IsTaxReserve { get; private set; }
+
+    /// <summary>The person's Taxes jar, in hryvnias, made with their first quarterly tax.</summary>
+    public static Jar TaxReserve(Guid userId, DateTimeOffset now)
+    {
+        var jar = Create(userId, new JarDetails("Taxes", JarIcon.Coins, JarColor.Gray, "UAH", null, null, null), now);
+        jar.IsTaxReserve = true;
+        return jar;
+    }
+
     public string Name { get; private set; } = string.Empty;
 
     public JarIcon Icon { get; private set; }

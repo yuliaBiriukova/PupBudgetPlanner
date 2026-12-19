@@ -38,6 +38,9 @@ export function TransactionFormProvider({ children }: { children: ReactNode }) {
           accountId: options?.accountId,
           date: options?.date ?? dayOnScreen.current,
           type: options?.type,
+          categoryId: options?.categoryId,
+          amount: options?.amount,
+          note: options?.note,
         });
       },
       edit: (transaction) => {

@@ -11,7 +11,7 @@ interface WakePillProps {
 
 /**
  * A dark pill at the top while the server wakes up: "Waking up the server… 12 s". Without a network it says that
- * instead: "No connection: you can look, not save".
+ * instead: "No connection. You can look, not save".
  */
 export function WakePill({ waking, seconds, offline = false }: WakePillProps) {
   const { t } = useTranslation();

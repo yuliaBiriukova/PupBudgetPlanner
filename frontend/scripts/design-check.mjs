@@ -1,5 +1,6 @@
 // Design check for prototypes, run with Playwright and axe-core: Storybook prototype stories (I-021) and the older
-// HTML prototypes (docs/changes/**/prototypes/*.html).
+// HTML prototypes (docs/changes/**/prototypes/*.html), and design canvas prototypes (I-055): a round's built
+// prototype folder, "<canvas library>/pup-budget-planner/<canvas>/round-NN/prototype/<id>" (it holds stage.js).
 // Usage (in frontend/, Storybook running): npm run design:check -- "http://localhost:6006/iframe.html?id=<story-id>"
 // or npm run design:check -- ../docs/changes/features/F-xxx-name/prototypes/variant-1.html
 // Options: --out <folder> (default test-results/design-check). Exit code 1 when issues are found.
@@ -16,9 +17,9 @@
 // Other HTML files are checked as they are, in both color schemes.
 /* global go, PAGES, state, applyScheme, setView, setNavCollapsed, setLogo, LOGOS, coldStart, endColdStart, BLOCKS, picks, setBlock, resetBlocks, axe */
 import { chromium } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -30,7 +31,27 @@ const OUT = resolve(outIndex >= 0 ? args.splice(outIndex, 2)[1] : 'test-results/
 const storageIndex = args.indexOf('--storage');
 const STORAGE = storageIndex >= 0 ? resolve(args.splice(storageIndex, 2)[1]) : undefined;
 const isUrl = (f) => /^https?:\/\//.test(f);
-const FILES = args.map((f) => (isUrl(f) ? f : resolve(f)));
+// A canvas prototype folder: its built stage.js and stage.css (I-055). Drawn the way the canvas draws it, in a page
+// with no web origin ("null"), so a prototype that only works on an http page (the API's address is the page's
+// origin) fails here too. The CSS and JS are inline: such a page can't load files.
+const isCanvasFolder = (f) => !isUrl(f) && existsSync(join(resolve(f), 'stage.js'));
+const canvasPages = new Map();
+const FILES = args.map((f) => {
+  if (isUrl(f) || !isCanvasFolder(f)) return isUrl(f) ? f : resolve(f);
+  const folder = resolve(f);
+  const name = `canvas:canvas-${basename(folder)}`;
+  canvasPages.set(
+    name,
+    `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${readFileSync(join(folder, 'stage.css'), 'utf8').replaceAll('</style', '<\\/style')}</style></head><body><div id="app"></div><script>${readFileSync(join(folder, 'stage.js'), 'utf8').replaceAll('</script', '<\\/script')}</script><script>window.fafytibStage.render(document.getElementById('app'), 'light')</script></body></html>`,
+  );
+  return name;
+});
+const isCanvas = (f) => canvasPages.has(f);
+// The canvas draws a prototype in light or dark through its stage; the fake API answers after a moment
+const drawCanvas = async (page, scheme) => {
+  await page.evaluate((s) => window.fafytibStage.render(document.getElementById('app'), s), scheme);
+  await page.waitForTimeout(1500);
+};
 // A Storybook story's own page: Mantine follows the toolbar's global there, not the system's scheme
 const isStory = (f) => isUrl(f) && new URL(f).pathname.endsWith('/iframe.html');
 const storyIn = (f, scheme) => {
@@ -39,14 +60,16 @@ const storyIn = (f, scheme) => {
   return url.href;
 };
 const nameOf = (f) =>
-  isStory(f)
-    ? (new URL(f).searchParams.get('id') ?? 'story')
-    : isUrl(f)
-      ? new URL(f).pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home'
-      : basename(f, '.html');
+  isCanvas(f)
+    ? f.slice('canvas:'.length)
+    : isStory(f)
+      ? (new URL(f).searchParams.get('id') ?? 'story')
+      : isUrl(f)
+        ? new URL(f).pathname.replace(/\W+/g, '-').replace(/^-|-$/g, '') || 'home'
+        : basename(f, '.html');
 if (FILES.length === 0) {
   console.error(
-    'Usage: npm run design:check -- <http://localhost:6006/iframe.html?id=story | prototype.html | http://localhost:5173/page> [more] [--out folder] [--storage state.json]',
+    'Usage: npm run design:check -- <http://localhost:6006/iframe.html?id=story | prototype.html | <canvas round>/prototype/<id> | http://localhost:5173/page> [more] [--out folder] [--storage state.json]',
   );
   process.exit(2);
 }
@@ -261,7 +284,8 @@ for (const file of FILES) {
         });
       }
     };
-    await page.goto(isUrl(file) ? file : pathToFileURL(file).href);
+    if (isCanvas(file)) await page.setContent(canvasPages.get(file));
+    else await page.goto(isUrl(file) ? file : pathToFileURL(file).href);
     if (isUrl(file)) await page.waitForLoadState('networkidle');
     await prepare();
     const kit = await has(page, 'go');
@@ -291,6 +315,14 @@ for (const file of FILES) {
           await page.goto(storyIn(file, scheme));
           await page.waitForLoadState('networkidle');
           await prepare();
+        } else if (isCanvas(file)) {
+          await drawCanvas(page, scheme);
+          // An alert in a prototype is mostly a fake API that didn't answer (round 4 of I-055's canvas); one that
+          // is the question itself (an error state) is listed too, and passes on a look
+          for (const text of await page.evaluate(() =>
+            [...document.querySelectorAll('[role="alert"]')].map((el) => el.textContent.trim()),
+          ))
+            report(name, 'alert-shown', 'role=alert', text, `${vp.name}px ${scheme}`);
         } else await page.emulateMedia({ colorScheme: scheme });
         for (const p of pages) {
           if (p) await page.evaluate((id) => go(id), p);

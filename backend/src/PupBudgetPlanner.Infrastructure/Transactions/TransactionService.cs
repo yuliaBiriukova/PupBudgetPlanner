@@ -321,7 +321,29 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             request.CategoryId,
             request.Amount,
             request.Note,
-            AddedTo: await AddedToAsync(userId, request, cancellationToken)));
+            AddedTo: await AddedToAsync(userId, request, cancellationToken),
+            NotCounted: request.NotCounted && request.Type == TransactionType.Expense,
+            TaxQuarter: await TaxQuarterAsync(userId, request, cancellationToken)));
+    }
+
+    /// <summary>
+    /// F-039: the quarter a payment from the Taxes jar draws from, kept only for an expense in the person's tax
+    /// category while they have a Taxes jar; otherwise the expense is saved as an ordinary one.
+    /// </summary>
+    private async Task<DateOnly?> TaxQuarterAsync(
+        Guid userId, SaveTransactionRequest request, CancellationToken cancellationToken)
+    {
+        if (request.TaxQuarter is not { } quarter || request.Type != TransactionType.Expense || request.NotCounted)
+        {
+            return null;
+        }
+
+        var taxCategory = await dbContext.TaxSettings.AsNoTracking()
+            .Where(settings => settings.UserId == userId)
+            .Select(settings => (Guid?)settings.CategoryId)
+            .SingleOrDefaultAsync(cancellationToken);
+        var hasReserve = await dbContext.Jars.AnyAsync(jar => jar.UserId == userId && jar.IsTaxReserve, cancellationToken);
+        return taxCategory == request.CategoryId && hasReserve ? Domain.Taxes.TaxReserve.QuarterOf(quarter) : null;
     }
 
     /// <summary>
@@ -331,21 +353,28 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
     private async Task<AddedToBudget?> AddedToAsync(
         Guid userId, SaveTransactionRequest request, CancellationToken cancellationToken)
     {
-        var month = BudgetMonth.FirstDayOf(request.Date);
-        var planned = request.AddedTo switch
+        if (request.AddedTo is not { } asked || request.Type != TransactionType.Income)
         {
-            AddedToBudget.Mine => await dbContext.BudgetMonths.AsNoTracking()
-                .AnyAsync(plan => plan.UserId == userId && plan.Month == month, cancellationToken),
-            AddedToBudget.Family => await (
-                    from member in dbContext.FamilyMembers.AsNoTracking()
-                    where member.UserId == userId
-                    join plan in dbContext.FamilyBudgetMonths on member.FamilyId equals plan.FamilyId
-                    where plan.Month == month
-                    select plan.Id)
-                .AnyAsync(cancellationToken),
-            _ => false,
+            return null;
+        }
+
+        var month = BudgetMonth.FirstDayOf(request.Date);
+        var mine = (asked is AddedToBudget.Mine or AddedToBudget.Both) && await dbContext.BudgetMonths.AsNoTracking()
+            .AnyAsync(plan => plan.UserId == userId && plan.Month == month, cancellationToken);
+        var family = (asked is AddedToBudget.Family or AddedToBudget.Both) && await (
+                from member in dbContext.FamilyMembers.AsNoTracking()
+                where member.UserId == userId
+                join plan in dbContext.FamilyBudgetMonths on member.FamilyId equals plan.FamilyId
+                where plan.Month == month
+                select plan.Id)
+            .AnyAsync(cancellationToken);
+        return (mine, family) switch
+        {
+            (true, true) => AddedToBudget.Both,
+            (true, false) => AddedToBudget.Mine,
+            (false, true) => AddedToBudget.Family,
+            _ => null,
         };
-        return planned && request.Type == TransactionType.Income ? request.AddedTo : null;
     }
 
     /// <summary>The person's account if it is in use, or the archived one a change already had (<paramref name="kept"/>).</summary>
@@ -404,7 +433,9 @@ internal sealed class TransactionService(AppDbContext dbContext, IExchangeRateSe
             toAccount == null ? null : toAccount.Name,
             toAccount == null ? null : toAccount.Currency,
             transaction.ToAmount,
-            transaction.AddedTo);
+            transaction.AddedTo,
+            transaction.NotCounted,
+            transaction.TaxQuarter);
 
     /// <summary>The accounts' balances now: what <see cref="BalanceSheet"/> makes of their transactions.</summary>
     private async Task<Dictionary<Guid, decimal>> BalancesAsync(

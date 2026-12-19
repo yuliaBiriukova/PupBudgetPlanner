@@ -33,4 +33,7 @@ public sealed class Category
 
     /// <summary>Came with the family the person joined, until they close the note about it (F-035).</summary>
     public bool IsNewFromFamily { get; set; }
+
+    /// <summary>An income category whose income is taxed (F-039, ADR 0046); Salary isn't by default.</summary>
+    public bool IsTaxed { get; set; }
 }

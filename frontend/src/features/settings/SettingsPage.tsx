@@ -111,7 +111,7 @@ export function SettingsPage() {
 }
 
 /** A setting: its title and a line on what it does, and the control (beside them from 1024 px). */
-function Section({
+export function Section({
   id,
   title,
   text,
@@ -442,7 +442,7 @@ export function Choice({ name, labelledBy, value, options, onChange }: ChoicePro
   );
 }
 
-function ErrorBanner({ text, onRetry }: { text: string; onRetry: () => void }) {
+export function ErrorBanner({ text, onRetry }: { text: string; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
     <div className={classes.errorBanner} role="alert">

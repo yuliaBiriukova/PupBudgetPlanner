@@ -92,6 +92,6 @@ public sealed class AdminController(IPeopleService people, IInvitationService in
         PeopleActionOutcome.Done => NoContent(),
         PeopleActionOutcome.IncludesYou => Problem(
             statusCode: StatusCodes.Status400BadRequest, title: "You can't block or delete your own account here."),
-        _ => Problem(statusCode: StatusCodes.Status404NotFound, title: "Someone you picked no longer has an account."),
+        _ => Problem(statusCode: StatusCodes.Status404NotFound, title: "Someone you selected no longer has an account."),
     };
 }

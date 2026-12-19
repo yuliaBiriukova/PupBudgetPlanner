@@ -197,8 +197,8 @@ describe('the Family page', () => {
     const user = userEvent.setup();
     renderApp('/family');
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Pick Iryna' }, LOADED));
-    await user.click(screen.getByRole('checkbox', { name: 'Pick Grandpa' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Iryna' }, LOADED));
+    await user.click(screen.getByRole('checkbox', { name: 'Select Grandpa' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete 2 links?' });
     expect(
@@ -267,7 +267,9 @@ describe('the Family page', () => {
       within(dialog).getByText(/You stop seeing Andriy and Iryna’s money/),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Leave family' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Pick who looks after the family');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Select who looks after the family',
+    );
     expect(sent).toEqual([]);
 
     await user.click(within(dialog).getByRole('radio', { name: 'Andriy' }));
@@ -395,7 +397,7 @@ describe('a family’s invite link', () => {
       await screen.findByText('Andriy invites you to the Kovalenko family', {}, LOADED),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/you’ll see Andriy and Iryna’s money, and they’ll see yours/),
+      screen.getByText(/You’ll see Andriy and Iryna’s money, and they’ll see yours/),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Continue with Google' })).toHaveAttribute(
       'href',

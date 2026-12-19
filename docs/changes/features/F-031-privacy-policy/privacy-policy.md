@@ -17,7 +17,7 @@ a change alters what the app keeps or who sees it, this text is updated in the s
 
 # Pup Budget privacy policy
 
-*Last updated: 15 November 2026*
+*Last updated: 16 December 2026*
 
 Pup Budget is a small budgeting app for a family and the people they invite. It is run by one person, not a company.
 This page says what the app keeps about you, why, who can see it and how to have it deleted.
@@ -30,7 +30,7 @@ analytics and no trackers, and it never sells or shares your data.
 **Your account**
 
 - your email address and the name you give;
-- your password, stored only as a secure hash: nobody, including the person running the app, can read it;
+- your password, stored only as a secure hash. Nobody, including the person running the app, can read it;
 - if you sign in with Google: your Google account's ID, email address and name. Pup Budget asks Google for nothing
   else: not your contacts, files, mail or calendar;
 - when you joined, and the note of the invite link you joined with;
@@ -55,7 +55,7 @@ analytics and no trackers, and it never sells or shares your data.
 ## Why
 
 Only to run the app for you: to sign you in, keep your accounts and transactions, show your totals and reports, and
-share with your family what you have chosen to share. Exchange rates come from the National Bank of Ukraine; Pup
+share with your family what you have chosen to share. Exchange rates come from the National Bank of Ukraine. Pup
 Budget sends it nothing about you.
 
 ## Who can see your data
@@ -65,7 +65,7 @@ Budget sends it nothing about you.
   any time in Family.
 - **The person who runs Pup Budget** sees, on the admin page, the names and email addresses of the people using the
   app, when they joined and whether their access is on, so they can manage invitations and access. As the person who
-  looks after the app and its database, they could technically reach other data too; they do not look at your money
+  looks after the app and its database, they could technically reach other data too. They do not look at your money
   data unless you ask for help with it.
 - **Nobody else.** Your data is not sold, rented or shared with anyone, and not used for advertising.
 
@@ -97,8 +97,8 @@ within 6 hours. Invite links that can no longer be used are deleted after 30 day
 ## Your choices
 
 - **See and change** your name, settings, accounts and transactions in the app at any time.
-- **Choose what your family sees** in Family.
-- **Delete your account and all its data:** in Settings, Delete account, at any time; it is done at once. Or write to
+- **Select what your family sees** in Family.
+- **Delete your account and all its data:** in Settings, Delete account, at any time. It is done at once. Or write to
   [contact email] from your account's email address, and it is done within 30 days.
 - **Ask what is kept about you**, or anything else about your data: [contact email].
 

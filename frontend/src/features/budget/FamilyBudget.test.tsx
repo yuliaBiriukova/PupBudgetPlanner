@@ -380,6 +380,7 @@ describe('incomes added to the family’s budget (I-049)', () => {
               category: 'Gifts',
               note: 'From mom',
               amount: 2_000,
+              fromJar: false,
             },
             // Andriy's, on a Hidden account: the API sends it without its category and note
             {
@@ -389,6 +390,7 @@ describe('incomes added to the family’s budget (I-049)', () => {
               category: null,
               note: null,
               amount: 1_000,
+              fromJar: false,
             },
           ],
         },
@@ -402,6 +404,69 @@ describe('incomes added to the family’s budget (I-049)', () => {
     const hint = await screen.findByRole('tooltip');
     expect(hint).toHaveTextContent(
       'Planned60 000 ₴Gifts, From mom+ 2 000 ₴Andriy’s income+ 1 000 ₴Budget63 000 ₴',
+    );
+  });
+});
+
+describe('money taken out of jars to spend, in the family’s budget (I-053)', () => {
+  beforeEach(() => {
+    localStorage.setItem(WHO_KEY, FAMILY);
+  });
+  afterEach(() => {
+    localStorage.removeItem(WHO_KEY);
+  });
+
+  it('names a family jar and the reader’s own, and only whose another member’s own jar is', async () => {
+    useFamilyBudget((asked) => {
+      const family = familyMonth(asked);
+      return {
+        ...family,
+        month: {
+          ...family.month,
+          total: 63_500,
+          added: [
+            {
+              id: 'sofa',
+              personId: ANDRIY_ID,
+              date: `${asked}-02`,
+              category: null,
+              note: null,
+              amount: 2_000,
+              jar: 'Sofa',
+              fromJar: true,
+            },
+            // Andriy's own jar: the family doesn't see it, so the API sends no name
+            {
+              id: 'andriys',
+              personId: ANDRIY_ID,
+              date: `${asked}-03`,
+              category: null,
+              note: null,
+              amount: 1_000,
+              fromJar: true,
+            },
+            {
+              id: 'mine',
+              personId: OLENA_ID,
+              date: `${asked}-04`,
+              category: null,
+              note: null,
+              amount: 500,
+              jar: 'Car service',
+              fromJar: true,
+            },
+          ],
+        },
+      };
+    });
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('family-budget-band', {}, LOADED)).toBeInTheDocument();
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(hint).toHaveTextContent(
+      'Planned60 000 ₴Taken out of Sofa+ 2 000 ₴Taken out of Andriy’s jar+ 1 000 ₴Taken out of Car service+ 500 ₴Budget63 500 ₴',
     );
   });
 });

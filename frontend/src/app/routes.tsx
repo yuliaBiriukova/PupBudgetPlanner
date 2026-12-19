@@ -11,6 +11,7 @@ import { PrivacyPolicyPage } from '../features/privacy-policy/PrivacyPolicyPage'
 import { ReportsPage } from '../features/reports/ReportsPage';
 import { AccountDeletedPage } from '../features/settings/AccountDeletedPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { TaxesPage } from '../features/taxes/TaxesPage';
 import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { NotFoundPage } from './NotFoundPage';
 import { SignedInLayout } from './SignedInLayout';
@@ -22,6 +23,7 @@ export const sectionRoutes: RouteObject[] = [
   { path: 'budget', element: <BudgetPage /> },
   { path: 'jars', element: <JarsPage /> },
   { path: 'accounts', element: <AccountsPage /> },
+  { path: 'taxes', element: <TaxesPage /> },
   { path: 'reports', element: <ReportsPage /> },
   { path: 'categories', element: <CategoriesPage /> },
   { path: 'family', element: <FamilyPage /> },

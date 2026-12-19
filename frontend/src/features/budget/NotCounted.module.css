@@ -1,0 +1,5 @@
+/* I-053: the expense form's box takes only its line's height, so the gaps above and under it are the form's own; its
+   44 px to tap reach 12 px into each gap, short of the fields around it */
+.box.box {
+  margin-block: -12px;
+}

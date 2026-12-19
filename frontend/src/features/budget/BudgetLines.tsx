@@ -51,6 +51,7 @@ export function AmountLeft({
   currency,
   date,
   adding,
+  flush = false,
 }: {
   categoryId: string | null;
   amount: number;
@@ -59,6 +60,8 @@ export function AmountLeft({
   /** The form's day: its month's budget. */
   date: string;
   adding: boolean;
+  /** I-053: under the *Don't count* box, at the form's own gap, without its extra space under the amount. */
+  flush?: boolean;
 }) {
   const { t } = useTranslation();
   const month = date.slice(0, 7);
@@ -82,7 +85,11 @@ export function AmountLeft({
         ? t('budget.family.formFamilyMonth')
         : t('budget.family.formFamily', { name: theirs.name });
     return (
-      <div className={r.leftLine} aria-live="polite" data-testid="amount-left">
+      <div
+        className={cx(r.leftLine, flush && r.flush)}
+        aria-live="polite"
+        data-testid="amount-left"
+      >
         {mine && data && (
           <LeftLine
             whose={t('budget.family.formYours', { name: mine.name })}
@@ -108,7 +115,7 @@ export function AmountLeft({
         ? t('budget.form.group', { name: own.name })
         : t('budget.form.total');
   return (
-    <div className={r.leftLine} aria-live="polite" data-testid="amount-left">
+    <div className={cx(r.leftLine, flush && r.flush)} aria-live="polite" data-testid="amount-left">
       <LeftLine
         whose={whose}
         left={own}

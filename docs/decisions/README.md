@@ -29,7 +29,7 @@ decision — write a new ADR that supersedes it.
 | [0022](0022-transactions-and-balances.md) | Transactions: balances summed by the database, suggestions worked out in memory, no deleting a used account | Accepted |
 | [0023](0023-transfers-one-row.md) | Transfers: one row with both accounts; the form's rate from the API, the amounts from the person | Accepted |
 | [0024](0024-transactions-list-and-summary.md) | Transactions list: filters in the address, pages by offset, a separate summary at each day's rate | Accepted |
-| [0025](0025-prototypes-in-storybook.md) | Prototypes are Storybook stories built from the app's own parts | Accepted |
+| [0025](0025-prototypes-in-storybook.md) | Prototypes are Storybook stories built from the app's own parts | Superseded by 0044 |
 | [0026](0026-no-copies-of-accounts.md) | No two accounts in use alike: checked in the Domain, backed by a partial unique index | Accepted |
 | [0027](0027-report-engine.md) | Reports: summed by the database, built in memory; real month-end balances with "Other changes" | Accepted |
 | [0028](0028-changing-categories.md) | Changing categories: one rule set in the Domain, hide instead of delete, our own small drag | Accepted |
@@ -47,6 +47,9 @@ decision — write a new ADR that supersedes it.
 | [0040](0040-family-budget-planned-by-links.md) | Family budget: one plan per family and month, kept by category links; every member's expenses mapped to the link and converted to the owner's report currency (the total's, a group's or a category's budget may be in its own, I-041, I-042); Hidden and private left out; departures keep a leaver's expenses until they left | Accepted |
 | [0041](0041-family-jars.md) | Family jars: a jar owned by the family (`family_id`), each move its account owner's, so each one's part is what lies on their accounts; another's Hidden account unnamed; Share with family / Make it mine; the family's month plans the family's jars; leaving keeps one's part as an own jar or frees it | Accepted |
 | [0042](0042-income-added-to-the-budget.md) | An income added to the month's budget (I-049): a flag on the income (`transactions.added_to`, Mine / Family), the raise worked out on each read in the total's currency at the NBU rate of its day; only a planned month; the family's month counts its members' Family incomes, others' kept ones unnamed | Accepted |
+| [0043](0043-jar-money-spent-in-the-budget.md) | Jar money spent (I-053): a *Take out* added to the month's budget is a jar move with its month (`jar_moves.month`), raising the person's month and the family's (`for_own_month`, `for_family`, both when both are planned), added to the total on each read and left out of rule 8's sum; an expense left out of the budget is `transactions.not_counted`, out of spending but in income − expenses, listed in `MonthBudget.notCounted` | Accepted |
+| [0044](0044-prototypes-on-the-design-canvas.md) | Prototypes are rounds on the design canvas (I-055): drawn from the app's parts inside `.storybook/fafytib-stage.tsx`, kept in the canvas library, not the repo; Approve on a round is approval to build; the design check takes a round's prototype; the Storybook connector for Claude | Accepted |
+| [0045](0045-design-checks.md) | Design checks (I-055): Fafytib Design's lint rules, odd sizes and typed colors refused in the style files (sizes stay typed, even), the words in `en.json` checked, every part a story; old finds counted, counts only go down; an edit hook and a reviewer agent; no guard on `main` | Accepted |
 
 Template for new ADRs:
 

@@ -82,6 +82,11 @@ interface BudgetProps {
   family?: 'planned' | 'private' | 'notPlanned' | 'outside';
   /** I-049: 50 000 ₴ planned, mum's 2 000 ₴ and a 1 500 ₴ bonus added: the month's budget is 53 500 ₴. */
   incomeAdded?: boolean;
+  /**
+   * I-053: 12 000 ₴ taken out of Summer in the Carpathians to spend, added to the budget (62 000 ₴), and a 34 000 ₴
+   * laptop and a 500 ₴ cable left out of it.
+   */
+  jarSpent?: boolean;
 }
 
 /** The Budget page (F-033) with a fake API. */
@@ -97,6 +102,7 @@ function BudgetScreen({
   beyondPlan = false,
   family,
   incomeAdded = false,
+  jarSpent = false,
 }: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
@@ -149,7 +155,9 @@ function BudgetScreen({
                                     ? { ...monthWithLongLists(asked), total: 62_000 }
                                     : incomeAdded
                                       ? withIncomeAdded(plannedMonth(asked))
-                                      : plannedMonth(asked)
+                                      : jarSpent
+                                        ? withJarSpent(plannedMonth(asked))
+                                        : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -228,6 +236,7 @@ function withIncomeAdded(month: ReturnType<typeof plannedMonth>): ReturnType<typ
         category: 'Gifts',
         note: 'From mom',
         amount: 2_000,
+        fromJar: false,
       },
       {
         id: 'bonus',
@@ -236,6 +245,7 @@ function withIncomeAdded(month: ReturnType<typeof plannedMonth>): ReturnType<typ
         category: 'Salary',
         note: 'Bonus',
         amount: 1_500,
+        fromJar: false,
       },
     ],
   };
@@ -339,6 +349,68 @@ export const IncomeAdded: Story = {
 /** The same on the desktop. */
 export const IncomeAddedDesktop: Story = { ...IncomeAdded, globals: desktop };
 
+/** I-053: 12 000 ₴ taken out of a jar to spend, added to the budget; a laptop and its cable left out of it. */
+function withJarSpent(month: ReturnType<typeof plannedMonth>): ReturnType<typeof plannedMonth> {
+  return {
+    ...month,
+    total: 62_000,
+    saved: {
+      ...month.saved,
+      leftOfBudgets: Number(month.saved.leftOfBudgets) + 12_000,
+      net: Number(month.saved.net) - 34_500,
+    },
+    added: [
+      {
+        id: 'carpathians',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: null,
+        note: null,
+        amount: 12_000,
+        jar: 'Summer in the Carpathians',
+        fromJar: true,
+      },
+    ],
+    notCounted: [
+      {
+        id: 'laptop',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: 'Electronics',
+        note: 'MacBook Air',
+        amount: 34_000,
+      },
+      {
+        id: 'cable',
+        personId: 'olena',
+        date: `${month.month}-01`,
+        category: 'Electronics',
+        note: null,
+        amount: 500,
+      },
+    ],
+  };
+}
+
+/**
+ * Jar money spent (I-053): the money taken out is in the budget's hint, *Taken out of Summer in the Carpathians*; beside
+ * *Spent* "34 500 ₴ not counted", its hint listing the expenses left out of the budget, *Still in reports*.
+ */
+export const JarMoneySpent: Story = {
+  args: { jarSpent: true },
+  play: async ({ canvasElement }) => {
+    const aside = await within(canvasElement).findByTestId('month-not-counted');
+    await expect(aside).toHaveTextContent('34 500 ₴ not counted');
+    aside.focus();
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('tooltip'),
+    ).toHaveTextContent('Still in reports');
+  },
+};
+
+/** The same on the desktop. */
+export const JarMoneySpentDesktop: Story = { ...JarMoneySpent, globals: desktop };
+
 /**
  * A group without its own budget that spent outside its planned categories (I-037): it reads 500 of 500, not over,
  * and the 150 shows apart in a quiet line.
@@ -355,6 +427,17 @@ export const SpentOutsideThePlan: Story = {
     await expect(
       subscriptions.getByText('+ 150 ₴ in categories without a budget'),
     ).toBeInTheDocument();
+  },
+};
+
+/** The same two lists long on the phone: every row in the page, so a swipe on them moves the page (B-034). */
+export const LongLists: Story = {
+  args: { longLists: true },
+  play: async ({ canvasElement }) => {
+    const outside = await within(canvasElement).findByRole('region', {
+      name: 'Spent outside the plan',
+    });
+    await expect(outside).toHaveTextContent('Software');
   },
 };
 

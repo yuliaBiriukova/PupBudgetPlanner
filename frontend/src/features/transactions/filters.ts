@@ -231,6 +231,7 @@ export function periodName(period: Period, allTime: string): string {
     case 'range': {
       const from = dayjs(period.from);
       const to = dayjs(period.to);
+      // eslint-disable-next-line fafytib/no-long-dash -- kept: a dash in a range stays (I-055, canvas round 12)
       return `${from.format(from.year() === to.year() ? 'D MMM' : 'D MMM YYYY')} – ${to.format('D MMM YYYY')}`;
     }
   }

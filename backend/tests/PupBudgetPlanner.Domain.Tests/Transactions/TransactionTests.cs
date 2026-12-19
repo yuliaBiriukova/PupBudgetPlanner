@@ -173,6 +173,15 @@ public sealed class TransactionTests
     }
 
     [Fact]
+    public void An_income_may_raise_both_months_the_persons_and_the_familys()
+    {
+        // I-053, the owner's review of PR #148
+        var income = Details(TransactionType.Income) with { AddedTo = AddedToBudget.Both };
+
+        Transaction.Create(Guid.CreateVersion7(), income, Now).AddedTo.Should().Be(AddedToBudget.Both);
+    }
+
+    [Fact]
     public void Only_an_income_is_added_to_a_months_budget()
     {
         var owner = Guid.CreateVersion7();
@@ -181,6 +190,30 @@ public sealed class TransactionTests
             .Should().Throw<ArgumentException>();
         FluentActions.Invoking(() => Transaction.Create(
                 owner, Details(TransactionType.Income) with { AddedTo = (AddedToBudget)7 }, Now))
+            .Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void An_expense_is_left_out_of_the_budget_until_it_is_changed_back()
+    {
+        // I-053
+        var expense = Details() with { NotCounted = true };
+        var transaction = Transaction.Create(Guid.CreateVersion7(), expense, Now);
+
+        transaction.NotCounted.Should().BeTrue();
+
+        transaction.Update(expense with { NotCounted = false }, Now.AddHours(1));
+
+        transaction.NotCounted.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Only_an_expense_is_left_out_of_the_budget()
+    {
+        var owner = Guid.CreateVersion7();
+
+        FluentActions.Invoking(() => Transaction.Create(
+                owner, Details(TransactionType.Income) with { NotCounted = true }, Now))
             .Should().Throw<ArgumentException>();
     }
 }

@@ -62,6 +62,11 @@ public sealed class Account
     /// <summary>What the other members of the family see of it (F-030); set on the Family page, not in the form.</summary>
     public AccountShare FamilySees { get; private set; }
 
+    /// <summary>Every income into it is taxed (F-039, ADR 0046): a ФОП account. Set on the Taxes page.</summary>
+    public bool IsTaxed { get; private set; }
+
+    public void SetTaxed(bool taxed) => IsTaxed = taxed;
+
     /// <summary>Sets what the family sees of it; nothing else changes, and nothing is deleted or moved.</summary>
     public void ShareWithFamily(AccountShare share)
     {

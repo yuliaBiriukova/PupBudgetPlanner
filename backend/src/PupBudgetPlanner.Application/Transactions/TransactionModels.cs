@@ -7,7 +7,8 @@ namespace PupBudgetPlanner.Application.Transactions;
 /// <paramref name="ToAccountId"/> and no category; <paramref name="ToAmount"/> is what the To account got, needed
 /// between two currencies only (between accounts in one currency it is the amount itself). An income may raise its
 /// month's budget, the person's or the family's (<paramref name="AddedTo"/>, I-049); kept only while that month is
-/// planned.
+/// planned. An expense may be left out of the budget (<paramref name="NotCounted"/>, I-053). An expense in the tax
+/// category may be paid from the Taxes jar (<paramref name="TaxQuarter"/>, F-039): the quarter it draws from.
 /// </summary>
 public sealed record SaveTransactionRequest(
     TransactionType Type,
@@ -18,13 +19,16 @@ public sealed record SaveTransactionRequest(
     string? Note,
     Guid? ToAccountId = null,
     decimal? ToAmount = null,
-    AddedToBudget? AddedTo = null);
+    AddedToBudget? AddedTo = null,
+    bool NotCounted = false,
+    DateOnly? TaxQuarter = null);
 
 /// <summary>
 /// One transaction as the lists show it, with its account's and category's names and the account's currency: an
 /// archived account or category is still named. A transfer (F-019) has no category; it has its To account's name and
 /// currency and what that account got instead. <paramref name="OwnerId"/> is whose it is: only they change it (F-024).
-/// <paramref name="AddedTo"/>: the month's budget an income raises (I-049).
+/// <paramref name="AddedTo"/>: the month's budget an income raises (I-049); <paramref name="NotCounted"/>: an expense left
+/// out of the budget (I-053).
 /// </summary>
 public sealed record TransactionItem(
     Guid Id,
@@ -42,7 +46,9 @@ public sealed record TransactionItem(
     string? ToAccountName = null,
     string? ToCurrency = null,
     decimal? ToAmount = null,
-    AddedToBudget? AddedTo = null);
+    AddedToBudget? AddedTo = null,
+    bool NotCounted = false,
+    DateOnly? TaxQuarter = null);
 
 /// <summary>An account's balance before and after a save or a delete, for the notification that counts it.</summary>
 public sealed record BalanceChange(Guid AccountId, decimal Before, decimal After);

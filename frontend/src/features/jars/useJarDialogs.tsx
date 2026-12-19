@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { ReserveDialog } from '../taxes/ReserveDialog';
 import { CloseJarDialog, JarDialog, JarFormDialog, MoveDialog } from './JarParts';
-import type { Jar } from './jarsApi';
+import { jarsQuery, type Jar } from './jarsApi';
 
 /** How long a jar's bar fills after money went in (Jars.module.css). */
 const FRESH_MS = 1700;
@@ -21,11 +23,24 @@ export function useJarDialogs() {
   const move = (jar: Jar, kind: 'in' | 'out') => {
     setMoving({ jar, kind, key: Date.now() });
   };
+  // F-039: the Taxes jar has a window of its own
+  const reserve = useQuery(jarsQuery).data?.find((jar) => jar.isTaxReserve && jar.id === openId);
 
   const dialogs = (
     <>
+      {reserve && (
+        <ReserveDialog
+          jar={reserve}
+          onClose={() => {
+            setOpenId(undefined);
+          }}
+          onTakeOut={(jar) => {
+            move(jar, 'out');
+          }}
+        />
+      )}
       <JarDialog
-        jarId={openId}
+        jarId={reserve ? undefined : openId}
         fresh={fresh}
         onClose={() => {
           setOpenId(undefined);

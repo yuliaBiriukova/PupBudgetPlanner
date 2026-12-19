@@ -1,9 +1,9 @@
 # Changes
 
 Every feature, improvement and bugfix has **its own folder** here with all related files:
-the description file (named like the folder), links to its prototype stories and notes. The
-prototype stories themselves live in `frontend/src/prototypes/<ID-name>/` (I-021); changes before I-021 have HTML
-prototypes here.
+the description file (named like the folder), the name of its design canvas and notes. The prototypes themselves
+live in the canvas library (I-055); changes before I-021 have HTML prototypes here, and from I-021 to I-055 they were
+Storybook stories, deleted when each change was built.
 
 ```
 docs/changes/
@@ -36,17 +36,15 @@ docs/changes/
 - Every improvement, bugfix and feature added after the initial plan has a [priority](#priority).
 - Keep the status in the description file in sync with the backlog. The pull request already sets the status
   to `Done` (description file, backlog, roadmap, progress); merging it is the owner's job.
-- Screens: references first (well-made apps, the internet, Mobbin), then 3 prototype stories in Storybook
-  (`frontend/src/prototypes/<ID-name>/`, built from the app's own parts, one story per variant); the references
-  used, the story links (in the form that opens the page filling the window, see
-  [DESIGN_RULES §2](../DESIGN_RULES.md#2-process)) and the chosen variant are recorded in the description
-  file, with the final prototype described in words. Screenshots are looked at and sent to the owner in chat, never
-  committed (I-034). The prototype stories are deleted when the change is
-  built.
+- Screens: references first (well-made apps, the internet, Mobbin), then 3 design variants as a round on the design
+  canvas (prototypes drawn from the app's own parts, see [DESIGN_RULES §2](../DESIGN_RULES.md#2-process)); the
+  references used, the canvas's name (`fafytib://canvas/pup-budget-planner/<canvas>`) and the chosen variant are
+  recorded in the description file, with the final prototype described in words. Screenshots are looked at and sent
+  to the owner in chat, never committed (I-034).
 - **Approval before implementation.** No backend or frontend code until the owner has explicitly approved the
   description file and, for screens, the final prototype (for a bugfix: the root cause and the planned fix).
-  Picking options in a design round is not approval. The date goes into the `Approved` row; until then it says
-  `—`. Details in [CLAUDE.md](../../CLAUDE.md#how-we-work).
+  Picks sent with plain Send in a design round are not approval; Approve pressed on a canvas round that asked for
+  it is (I-055). The date (and the canvas round) goes into the `Approved` row; until then it says `—`. Details in [CLAUDE.md](../../CLAUDE.md#how-we-work).
 
 ## Priority
 
@@ -70,7 +68,7 @@ Claude proposes the priority from this table; the owner has the last word.
 | Priority | High / Medium / Low |
 | Status | Todo / In progress / Review / Done / Blocked / Dropped |
 | Branch | `feature/F-000-short-name` |
-| Design | 3 prototype stories required / not needed |
+| Design | 3 variants on the design canvas required / not needed |
 | Approved | — (date the owner approved the description and the final prototype) |
 
 ## Goal
@@ -84,7 +82,7 @@ Why we do this, in one or two sentences.
 
 ## Design
 References (Mobbin, other apps, the internet): link — what we take from it.
-Prototype stories: *Prototypes / <ID> <name>* in Storybook (`frontend/src/prototypes/<ID-name>/`).
+Design canvas: `fafytib://canvas/pup-budget-planner/<canvas>` (rounds: what each asked).
 Chosen variant: — · Final prototype approved: — (what it shows, in words)
 
 ## Tests

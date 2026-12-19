@@ -416,6 +416,32 @@ public sealed class FamilyBudgetBuilderTests
     }
 
     [Fact]
+    public void Expenses_not_counted_are_left_out_of_the_familys_month_but_not_out_of_its_saved_money()
+    {
+        // I-053: Andriy's 6 000 ₴ of groceries count; Olena's 34 000 ₴ laptop and Andriy's $10 cable don't
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            Planned(),
+            null,
+            People,
+            [new FamilySpending(Andriy.Id, December2, "UAH", GroceriesLink, 6_000)],
+            Rates,
+            income: [new FamilyIncome(Olena.Id, December2, "UAH", 50_000)],
+            notCounted:
+            [
+                new ExpenseLeftOut(Guid.CreateVersion7(), Olena.Id, December2, "UAH", 34_000, "Electronics", "Laptop"),
+                new ExpenseLeftOut(Guid.CreateVersion7(), Andriy.Id, December2, "USD", 10, "Electronics", null),
+            ]);
+
+        month.Month.Spent.Should().Be(6_000);
+        month.Month.NotCounted.Select(expense => (expense.PersonId, expense.Amount)).Should().Equal(
+            (Olena.Id, 34_000m), (Andriy.Id, 420m));
+        month.Month.Saved.Net.Should().Be(50_000 - 6_000 - 34_000 - 420);
+    }
+
+    [Fact]
     public void Income_without_a_rate_on_its_day_is_left_out_and_says_so()
     {
         var month = FamilyBudgetBuilder.Build(

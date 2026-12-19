@@ -16,7 +16,7 @@ public sealed partial class MeController(
     private const string NoAccount = "There is no such account.";
 
     public const string AdminTitle =
-        "You look after Pup Budget, so your account can't be deleted here: without you nobody could be invited.";
+        "You look after Pup Budget, so your account can't be deleted here. Without you nobody could be invited.";
 
     public const string LockedOutTitle = "Too many attempts. Wait a few minutes and try again.";
 
@@ -104,7 +104,7 @@ public sealed partial class MeController(
             DeleteMyAccountOutcome.WrongWord => ("word", $"Type {AccountDeletionRules.Word} to confirm."),
             DeleteMyAccountOutcome.PasswordNeeded => ("password", "Enter your password."),
             DeleteMyAccountOutcome.WrongPassword => ("password", "That password isn't right."),
-            _ => ("newOwnerId", "Pick who looks after the family."),
+            _ => ("newOwnerId", "Select who looks after the family."),
         };
         ModelState.AddModelError(field, message);
         return ValidationProblem(ModelState);

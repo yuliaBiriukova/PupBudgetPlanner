@@ -1,0 +1,257 @@
+import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
+import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
+import { openAddForm } from './add.ts';
+import { antiforgery, newPerson, signUpThroughApi } from './auth.ts';
+
+// Each run starts with a person of its own (taxes are personal); cleanup.teardown.ts deletes them
+test.use({ storageState: { cookies: [], origins: [] } });
+
+/** Kyiv's today and its month, as the API counts them. */
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kyiv' }).format(new Date());
+const month = today.slice(0, 7);
+const year = Number(today.slice(0, 4));
+
+/** The app writes thousands with no-break spaces: `20 000 ₴`. */
+const money = (value: number) =>
+  `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0₴`;
+
+/** ЄСВ a month, as the API's preset keeps it: the latest known year's sum holds after it. */
+const esv = year <= 2026 ? 1_902 : 2_100;
+
+/** "Oct–Dec 2026": the quarter of today. */
+const quarterName = (() => {
+  const first = Math.floor((Number(month.slice(5, 7)) - 1) / 3) * 3;
+  const short = (m: number) => new Date(year, m, 1).toLocaleString('en-GB', { month: 'short' });
+  return `${short(first)}–${short(first + 2)} ${String(year)}`;
+})();
+
+async function send(request: APIRequestContext, method: 'post' | 'put', url: string, data: object) {
+  const response = await request[method](url, { headers: await antiforgery(request), data });
+  expect(response.ok(), `${method} ${url}: ${String(response.status())}`).toBe(true);
+  return response.status() === 204 ? null : ((await response.json()) as { id: string });
+}
+
+/** A person with a business account of 10 000 ₴ since the month's first day. */
+async function personWithAccount(request: APIRequestContext, tag: string) {
+  expect((await signUpThroughApi(request, newPerson(tag))).ok()).toBe(true);
+  const account = await send(request, 'post', '/api/accounts', {
+    name: 'FOP account',
+    currency: 'UAH',
+    source: 'Bank',
+    sourceName: null,
+    bankName: 'monobank',
+    openingBalance: 10_000,
+    openingDate: `${month}-01`,
+    cardStyle: 'Solid',
+  });
+  return account?.id ?? '';
+}
+
+test('the Ukrainian preset fills in the taxes, a tax gets a due date, what is taxed is set, and all resets', async ({
+  page,
+}) => {
+  await personWithAccount(page.request, 'taxes');
+  await page.goto('/taxes');
+  await expect(page.getByRole('heading', { level: 1, name: 'Taxes' })).toBeVisible();
+
+  // No taxes yet: the preset is offered
+  await expect(page.getByText('Ukraine, ФОП group 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Use these taxes' }).click();
+  await expect(page.getByText('Taxes filled in: Ukraine, ФОП group 3.')).toBeVisible();
+  const single = page.getByRole('button', { name: /^Single tax 5% Quarterly/ });
+  await expect(single).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Military levy 1% Quarterly/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^ЄСВ .*₴ Quarterly/ })).toBeVisible();
+
+  // The single tax is due by the 19th of the month after next; moved to the next month's 25th
+  await single.click();
+  const dialog = page.getByRole('dialog', { name: 'Single tax' });
+  await expect(dialog.getByRole('textbox', { name: 'Day' })).toHaveValue('19');
+  await expect(dialog.getByRole('combobox', { name: 'Which month' })).toHaveValue('2');
+  await dialog.getByRole('textbox', { name: 'Day' }).fill('25');
+  await dialog.getByRole('combobox', { name: 'Which month' }).selectOption('of the next month');
+  await expect(dialog.getByText(/^Every quarter: by 25 /)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Single tax saved.')).toBeVisible();
+  await single.click();
+  await expect(
+    page.getByRole('dialog', { name: 'Single tax' }).getByRole('textbox', { name: 'Day' }),
+  ).toHaveValue('25');
+  await expect(
+    page.getByRole('dialog', { name: 'Single tax' }).getByRole('combobox', { name: 'Which month' }),
+  ).toHaveValue('1');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // What is taxed: the account, pressed and kept
+  const account = page.getByRole('button', { name: 'FOP account', exact: true });
+  await expect(account).toHaveAttribute('aria-pressed', 'false');
+  await account.click();
+  await expect(account).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'FOP account', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // The tax category is Taxes, made by the preset
+  await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('Taxes');
+
+  // Start over: asked first, then back to the preset (the jar holds this month's ЄСВ, a sum with no income)
+  await page.getByRole('button', { name: 'Reset tax settings' }).click();
+  const question = page.getByRole('dialog', { name: 'Reset tax settings?' });
+  await expect(question).toContainText(`The ${money(esv)} in the Taxes jar stays on your account.`);
+  await question.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByText('Tax settings reset. The Taxes jar is empty.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use these taxes' })).toBeVisible();
+});
+
+test('a tax of your own is added with no due date and deleted', async ({ page }) => {
+  await personWithAccount(page.request, 'taxes-own');
+  await page.goto('/taxes');
+  await page.getByRole('button', { name: 'Add a tax of my own' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New tax' });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByText('Name the tax')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Income tax');
+  await dialog.getByRole('textbox', { name: 'Percentage of taxed income' }).fill('18');
+  await dialog.getByText('Every month', { exact: true }).click();
+  await expect(dialog.getByRole('radio', { name: 'Every month' })).toBeChecked();
+  await expect(dialog.getByText(/^Optional\. With a due date/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Income tax added.')).toBeVisible();
+  const row = page.getByRole('button', { name: /^Income tax 18% Monthly/ });
+  await expect(row).toBeVisible();
+
+  await row.click();
+  await page
+    .getByRole('dialog', { name: 'Income tax' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(page.getByText('Income tax deleted.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use these taxes' })).toBeVisible();
+});
+
+/** Save: on the phone the app's keys have their own while they're up. */
+const saveButton = (dialog: Locator, isMobile: boolean, desktopName: string) =>
+  dialog.getByRole('button', {
+    name: isMobile ? new RegExp(`^(${en.transactions.form.save}|${desktopName})$`) : desktopName,
+    exact: !isMobile,
+  });
+
+/** Types the amount: on the app's own keys on the phone, into the display on the desktop. */
+async function typeAmount(dialog: Locator, isMobile: boolean, amount: string) {
+  if (!isMobile) {
+    await dialog.getByLabel(en.transactions.form.amount, { exact: true }).fill(amount);
+    return;
+  }
+  await dialog.getByLabel(en.transactions.form.amount, { exact: true }).click();
+  const keys = dialog.getByRole('group', { name: en.transactions.form.keys });
+  for (const key of amount) await keys.getByRole('button', { name: key, exact: true }).click();
+}
+
+test('an income shows its tax, the month sets the quarter part aside in the Taxes jar, and the jar pays it', async ({
+  page,
+  isMobile,
+}) => {
+  const account = await personWithAccount(page.request, 'taxes-money');
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/taxes/taxed', { accounts: [account], categories: [] });
+  const total = await page.request.put('/api/budget/total', {
+    headers: await antiforgery(page.request),
+    data: { month, amount: 100_000 },
+  });
+  expect(total.status()).toBe(204);
+
+  // An income into the taxed account: the form says what tax it brings
+  await page.goto('/transactions');
+  const dialog = await openAddForm(page, isMobile, 'Income');
+  await typeAmount(dialog, isMobile, '10000');
+  await expect(dialog.getByTestId('tax-hint')).toContainText(`Tax 6%: ${money(600)}`);
+  await dialog.getByRole('radio', { name: 'Side income', exact: true }).click();
+  await saveButton(dialog, isMobile, en.transactions.form.saveIncome).click();
+  await expect(dialog).toBeHidden();
+
+  // The month's taxes are the Taxes row: all quarterly, so set aside in the Taxes jar
+  await page.goto('/budget');
+  const row = page.getByTestId('budget-taxes');
+  await expect(row).toContainText(`${money(600 + esv)} set aside`);
+  await expect(row).toContainText(
+    `6% of ${money(10_000)} + ЄСВ ${money(esv)}, into the tax reserve`,
+  );
+  // The slip names them on their own, and they aren't still to spend
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(600 + esv)} to taxes`);
+
+  // The Taxes jar holds it, filled only by the app
+  await page.goto('/jars');
+  await expect(page.getByText('Filled by the app')).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Taxes/ })
+    .first()
+    .click();
+  const jar = page.getByRole('dialog', { name: 'Taxes' });
+  const quarter = jar.getByRole('region', { name: quarterName });
+  await expect(quarter).toContainText(money(600 + esv));
+
+  // Pay taxes: the form opens filled in, paid from the reserve
+  await jar.getByRole('button', { name: 'Pay taxes' }).click();
+  const pay = page.getByRole('dialog', { name: en.transactions.add.Expense });
+  await expect(pay.getByTestId('tax-pay')).toContainText(
+    `From ${quarterName}: ${money(600 + esv)} in the reserve.`,
+  );
+  await expect(pay.getByRole('radio', { name: 'Tax reserve' })).toBeChecked();
+  await expect(pay.getByRole('textbox', { name: en.transactions.form.note })).toHaveValue(
+    `Taxes for ${quarterName}`,
+  );
+  await saveButton(pay, isMobile, en.transactions.form.saveExpense).click();
+  await expect(pay).toBeHidden();
+
+  // The quarter shows the payment, and the month's budget doesn't count it as spent
+  await page
+    .getByRole('button', { name: /^Taxes/ })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('dialog', { name: 'Taxes' }).getByRole('region', { name: quarterName }),
+  ).toContainText(`Paid ${money(600 + esv)} of ${money(600 + esv)}, ${money(0)} left.`);
+});
+
+test('reset empties the Taxes jar, and its money stays on the account in no month’s budget', async ({
+  page,
+}) => {
+  const account = await personWithAccount(page.request, 'taxes-reset');
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/taxes/taxed', { accounts: [account], categories: [] });
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { categories: { id: string; name: string }[] }[];
+  };
+  const sideIncome =
+    categories.groups.flatMap((group) => group.categories).find((c) => c.name === 'Side income')
+      ?.id ?? '';
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: account,
+    categoryId: sideIncome,
+    amount: 10_000,
+  });
+
+  // The Taxes jar holds the quarter's part of the 20 000 ₴ on the account
+  await page.goto('/jars');
+  await expect(page.getByTestId('jars-set-aside')).toHaveText(money(600 + esv));
+  await expect(page.getByTestId('jars-free')).toHaveText(money(20_000 - 600 - esv));
+
+  // Reset says what happens to it, and the jar lets it go
+  await page.goto('/taxes');
+  await page.getByRole('button', { name: 'Reset tax settings' }).click();
+  const question = page.getByRole('dialog', { name: 'Reset tax settings?' });
+  await expect(question).toContainText(
+    `The ${money(600 + esv)} in the Taxes jar stays on your account. No month’s budget gets it.`,
+  );
+  await question.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByText('Tax settings reset. The Taxes jar is empty.')).toBeVisible();
+
+  await page.goto('/jars');
+  await expect(page.getByTestId('jars-set-aside')).toHaveText(money(0));
+  await expect(page.getByTestId('jars-free')).toHaveText(money(20_000));
+});

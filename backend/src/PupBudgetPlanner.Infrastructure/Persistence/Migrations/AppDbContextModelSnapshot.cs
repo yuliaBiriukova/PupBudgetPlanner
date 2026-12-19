@@ -245,6 +245,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("family_sees");
 
+                    b.Property<bool>("IsTaxed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_taxed");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -357,6 +361,16 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Month")
                         .HasColumnType("date")
                         .HasColumnName("month");
+
+                    b.Property<decimal?>("TaxByHand")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("tax_by_hand");
+
+                    b.Property<decimal?>("TaxExpected")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("tax_expected");
 
                     b.Property<decimal?>("Total")
                         .HasPrecision(18, 2)
@@ -686,6 +700,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_private");
 
+                    b.Property<bool>("IsTaxed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_taxed");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -966,6 +984,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("icon");
 
+                    b.Property<bool>("IsTaxReserve")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_tax_reserve");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -997,6 +1019,11 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_jars_user_id");
+
+                    b.HasIndex(new[] { "UserId" }, "ix_jars_user_id_tax_reserve")
+                        .IsUnique()
+                        .HasDatabaseName("ix_jars_user_id_tax_reserve")
+                        .HasFilter("is_tax_reserve");
 
                     b.ToTable("jars", (string)null);
                 });
@@ -1033,6 +1060,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ForFamily")
                         .HasColumnType("boolean")
                         .HasColumnName("for_family");
+
+                    b.Property<bool>("ForOwnMonth")
+                        .HasColumnType("boolean")
+                        .HasColumnName("for_own_month");
 
                     b.Property<Guid>("JarId")
                         .HasColumnType("uuid")
@@ -1117,6 +1148,133 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("push_subscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.Tax", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("DueDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("due_day");
+
+                    b.Property<int?>("DueMonthsAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("due_months_after");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.Property<string>("Paid")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("paid");
+
+                    b.Property<string>("PaidBefore")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("paid_before");
+
+                    b.Property<DateOnly?>("PaidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("paid_from");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<decimal>("Value")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("value");
+
+                    b.Property<bool>("Yearly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("yearly");
+
+                    b.HasKey("Id")
+                        .HasName("pk_taxes");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_taxes_user_id");
+
+                    b.ToTable("taxes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_taxes_due", "(due_day IS NULL) = (due_months_after IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.TaxQuarter", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateOnly>("Quarter")
+                        .HasColumnType("date")
+                        .HasColumnName("quarter");
+
+                    b.Property<bool>("ByHand")
+                        .HasColumnType("boolean")
+                        .HasColumnName("by_hand");
+
+                    b.Property<DateOnly?>("ClosedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("closed_on");
+
+                    b.Property<DateOnly?>("KeptIn")
+                        .HasColumnType("date")
+                        .HasColumnName("kept_in");
+
+                    b.Property<decimal>("SetAside")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("set_aside");
+
+                    b.HasKey("UserId", "Quarter")
+                        .HasName("pk_tax_quarters");
+
+                    b.ToTable("tax_quarters", (string)null);
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.TaxSettings", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_tax_settings");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_tax_settings_category_id");
+
+                    b.ToTable("tax_settings", (string)null);
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Transactions.Transaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1150,10 +1308,18 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("date");
 
+                    b.Property<bool>("NotCounted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("not_counted");
+
                     b.Property<string>("Note")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("note");
+
+                    b.Property<DateOnly?>("TaxQuarter")
+                        .HasColumnType("date")
+                        .HasColumnName("tax_quarter");
 
                     b.Property<Guid?>("ToAccountId")
                         .HasColumnType("uuid")
@@ -1196,6 +1362,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("transactions", null, t =>
                         {
                             t.HasCheckConstraint("ck_transactions_added_to_income", "added_to IS NULL OR type = 'Income'");
+
+                            t.HasCheckConstraint("ck_transactions_not_counted_expense", "NOT not_counted OR type = 'Expense'");
+
+                            t.HasCheckConstraint("ck_transactions_tax_quarter_expense", "tax_quarter IS NULL OR type = 'Expense'");
 
                             t.HasCheckConstraint("ck_transactions_transfer_shape", "(type = 'Transfer' AND to_account_id IS NOT NULL AND to_amount IS NOT NULL\n    AND category_id IS NULL AND to_account_id <> account_id)\nOR (type <> 'Transfer' AND to_account_id IS NULL AND to_amount IS NULL\n    AND category_id IS NOT NULL)");
                         });
@@ -1677,6 +1847,43 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_push_subscriptions_users_user_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.Tax", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_taxes_users_user_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.TaxQuarter", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tax_quarters_users_user_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.TaxSettings", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tax_settings_categories_category_id");
+
+                    b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tax_settings_users_user_id");
                 });
 
             modelBuilder.Entity("PupBudgetPlanner.Domain.Transactions.Transaction", b =>

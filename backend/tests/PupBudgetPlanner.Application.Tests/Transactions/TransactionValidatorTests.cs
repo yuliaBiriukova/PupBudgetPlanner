@@ -31,7 +31,7 @@ public sealed class TransactionValidatorTests
     public void Today_is_kyivs_and_a_day_after_it_is_refused()
     {
         Validator.Validate(Valid() with { Date = new DateOnly(2026, 10, 1) }).IsValid.Should().BeTrue();
-        Errors(Valid() with { Date = new DateOnly(2026, 11, 2) }).Should().Equal("Pick today or a day before it.");
+        Errors(Valid() with { Date = new DateOnly(2026, 11, 2) }).Should().Equal("Select today or a day before it.");
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public sealed class TransactionValidatorTests
     public void The_account_and_the_category_are_picked()
     {
         Errors(Valid() with { AccountId = Guid.Empty, CategoryId = Guid.Empty })
-            .Should().Equal("Pick an account.", "Pick a category.");
+            .Should().Equal("Select an account.", "Select a category.");
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class TransactionValidatorTests
     [Fact]
     public void An_unknown_type_is_refused()
     {
-        Errors(Valid() with { Type = (TransactionType)7 }).Should().Equal("Pick expense, income or transfer.");
+        Errors(Valid() with { Type = (TransactionType)7 }).Should().Equal("Select expense, income or transfer.");
     }
 
     private static SaveTransactionRequest Transfer() => new(
@@ -83,10 +83,10 @@ public sealed class TransactionValidatorTests
         // Between accounts in one currency the To amount isn't sent: it is the amount itself
         Validator.Validate(Transfer() with { ToAmount = null }).IsValid.Should().BeTrue();
 
-        Errors(Transfer() with { ToAccountId = null }).Should().Equal("Pick the account the money goes to.");
+        Errors(Transfer() with { ToAccountId = null }).Should().Equal("Select the account the money goes to.");
         var from = Guid.CreateVersion7();
         Errors(Transfer() with { AccountId = from, ToAccountId = from })
-            .Should().Equal("Pick another account to move the money to.");
+            .Should().Equal("Select another account to move the money to.");
         Errors(Transfer() with { CategoryId = Guid.CreateVersion7() }).Should().Equal("A transfer has no category.");
     }
 
@@ -115,9 +115,31 @@ public sealed class TransactionValidatorTests
     {
         var income = Valid() with { Type = TransactionType.Income, AddedTo = AddedToBudget.Family };
         Validator.Validate(income).IsValid.Should().BeTrue();
+        // I-053: the form asks for both months
+        Validator.Validate(income with { AddedTo = AddedToBudget.Both }).IsValid.Should().BeTrue();
 
         Errors(Valid() with { AddedTo = AddedToBudget.Mine })
             .Should().Equal("Only an income is added to the month's budget.");
-        Errors(income with { AddedTo = (AddedToBudget)7 }).Should().Equal("Pick whose budget it goes to.");
+        Errors(income with { AddedTo = (AddedToBudget)7 }).Should().Equal("Select whose budget it goes to.");
+    }
+
+    [Fact]
+    public void Only_an_expense_is_left_out_of_the_budget()
+    {
+        // I-053
+        Validator.Validate(Valid() with { NotCounted = true }).IsValid.Should().BeTrue();
+
+        Errors(Valid() with { Type = TransactionType.Income, NotCounted = true })
+            .Should().Equal("Only an expense is left out of the budget.");
+    }
+
+    [Fact]
+    public void Only_an_expense_is_paid_from_the_tax_reserve()
+    {
+        // F-039
+        Validator.Validate(Valid() with { TaxQuarter = new DateOnly(2026, 10, 1) }).IsValid.Should().BeTrue();
+
+        Errors(Valid() with { Type = TransactionType.Income, TaxQuarter = new DateOnly(2026, 10, 1) })
+            .Should().Equal("Only an expense is paid from the tax reserve.");
     }
 }

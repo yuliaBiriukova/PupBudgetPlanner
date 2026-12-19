@@ -22,6 +22,6 @@ public sealed class ChangeReportCurrencyRequestValidator : AbstractValidator<Cha
     {
         // Any currency an account can be in: the NBU publishes a rate for each (F-017)
         RuleFor(r => r.Currency)
-            .Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.");
+            .Must(Currencies.IsKnown).WithMessage("Select a currency from the list.");
     }
 }

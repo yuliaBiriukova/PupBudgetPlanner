@@ -62,7 +62,7 @@ describe('the Budget page', () => {
     const left = await screen.findByTestId('month-left', {}, LOADED);
     expect(left).toHaveTextContent('6 482 ₴');
     const slip = screen.getByRole('region', { name: 'The month' });
-    expect(slip).toHaveTextContent('Over of 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
+    expect(slip).toHaveTextContent('Over the 50 000 ₴6 482 ₴Spent31 482 ₴25 000 ₴ into jars');
     expect(within(slip).getByTestId('month-into-jars')).toHaveTextContent('25 000 ₴ into jars');
     // The slip's bar is the plan's (I-051): money put into jars by hand isn't in it
     expect(within(slip).getByRole('img', { name: /^Of the 50.000.₴ budget/ })).toHaveAccessibleName(
@@ -186,6 +186,26 @@ describe('the Budget page', () => {
     expect(within(dialog).getByRole('radio', { name: 'Clothing' })).toBeChecked();
   });
 
+  it.each([
+    { on: 'the phone', width: 375, areas: 0 },
+    { on: 'the tablet', width: 768, areas: 0 },
+    { on: 'the desktop', width: 1280, areas: 1 },
+  ])(
+    'puts each of the two lists in $areas scroll areas on $on, so a swipe there moves the page (B-034)',
+    async ({ width, areas }) => {
+      setScreenWidth(width);
+      useBudget(monthWithLongLists);
+      renderApp('/budget');
+
+      const split = await screen.findByRole('region', { name: /is planned$/ }, LOADED);
+      const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
+      for (const list of [split, outside]) {
+        expect(within(list).getAllByRole('button').length).toBeGreaterThan(1);
+        expect(list.querySelectorAll('.mantine-ScrollArea-viewport')).toHaveLength(areas);
+      }
+    },
+  );
+
   it('says no group has a budget yet instead of an empty bar, the spending listed under it (I-046)', async () => {
     setScreenWidth(1280);
     useBudget(monthWithNothingInGroups);
@@ -255,7 +275,7 @@ describe('the Budget page', () => {
     const over = await screen.findByTestId('month-free', {}, LOADED);
     expect(over).toHaveTextContent('Over the budget by 1 500 ₴');
     expect(over).toHaveTextContent(
-      'What’s planned and what was spent beyond the plan come to 47 500 ₴: 1 500 ₴ more than the 46 000 ₴ budget.',
+      'What’s planned and what was spent beyond the plan come to 47 500 ₴. That is 1 500 ₴ more than the 46 000 ₴ budget.',
     );
     // The slim bar says it too, next to what's left
     expect(screen.getByTestId('slim-free')).toHaveTextContent('1 500 ₴ over budget');
@@ -486,6 +506,7 @@ describe('the Budget page', () => {
           category: 'Gifts',
           note: 'From mom',
           amount: 2_000,
+          fromJar: false,
         },
         {
           id: 'bonus',
@@ -494,6 +515,7 @@ describe('the Budget page', () => {
           category: 'Bonus',
           note: null,
           amount: 1_500,
+          fromJar: false,
         },
       ],
     }));
@@ -544,6 +566,85 @@ describe('the Budget page', () => {
     expect(await screen.findByTestId('month-left', {}, LOADED)).toBeInTheDocument();
     expect(screen.getByText(/^Left of 50 000 ₴$/)).toBeInTheDocument();
     expect(screen.queryByTestId('budget-made')).not.toBeInTheDocument();
+  });
+
+  it('lists money taken out of jars to spend in the budget’s hint (I-053)', async () => {
+    // 50 000 ₴ planned, 12 000 ₴ taken out of Summer in the Carpathians to spend
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      total: 62_000,
+      added: [
+        {
+          id: 'carpathians',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: null,
+          note: null,
+          amount: 12_000,
+          jar: 'Summer in the Carpathians',
+          fromJar: true,
+        },
+      ],
+    }));
+    renderApp('/budget');
+
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    expect(figure).toHaveTextContent(
+      '50 000 ₴ planned + 12 000 ₴ taken out of Summer in the Carpathians = 62 000 ₴',
+    );
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(hint).toHaveTextContent('Taken out of Summer in the Carpathians+ 12 000 ₴');
+  });
+
+  it('says beside Spent how much was left out of the budget, and what (I-053)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      notCounted: [
+        {
+          id: 'laptop',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: 'Electronics',
+          note: 'MacBook Air',
+          amount: 34_000,
+        },
+        {
+          id: 'cable',
+          personId: 'olena',
+          date: `${asked}-04`,
+          category: 'Electronics',
+          note: null,
+          amount: 500,
+        },
+      ],
+    }));
+    renderApp('/budget');
+
+    const aside = await screen.findByTestId('month-not-counted', {}, LOADED);
+    expect(aside).toHaveTextContent('34 500 ₴ not counted');
+    // Spent is only what counts, the figure beside it what doesn't
+    expect(aside.closest('dd')).toHaveTextContent(/^31 482 ₴/);
+    aside.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(
+      within(hint)
+        .getAllByRole('term')
+        .map((term) =>
+          `${term.textContent} ${term.nextElementSibling?.textContent ?? ''}`.replace(
+            /\u00a0/g,
+            ' ',
+          ),
+        ),
+    ).toEqual(['MacBook Air 34 000 ₴', 'Electronics 500 ₴', 'Still in reports 34 500 ₴']);
+  });
+
+  it('says nothing beside Spent while every expense counts (I-053)', async () => {
+    useBudget((asked) => plannedMonth(asked));
+    renderApp('/budget');
+
+    expect(await screen.findByTestId('month-left', {}, LOADED)).toBeInTheDocument();
+    expect(screen.queryByTestId('month-not-counted')).not.toBeInTheDocument();
   });
 
   it('says when the budget couldn’t be loaded', async () => {
