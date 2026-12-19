@@ -105,7 +105,7 @@ public sealed class AuthControllerTests
 
         StatusOf(result).Should().Be(StatusCodes.Status409Conflict);
         var problem = result.Result.Should().BeOfType<ObjectResult>().Which.Value.Should().BeOfType<ProblemDetails>().Subject;
-        problem.Title.Should().Be("We couldn't create an account with this email.");
+        problem.Title.Should().Be("Couldn't create an account with this email.");
         problem.Title.Should().NotContainAny("exists", "already");
     }
 

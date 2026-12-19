@@ -34,6 +34,6 @@ public sealed class TransactionFilterValidator : AbstractValidator<TransactionFi
         RuleFor(filter => filter.To)
             .Must((filter, to) => filter.From is null || to is null || filter.From <= to)
             .WithMessage("The period ends before it starts.");
-        RuleFor(filter => filter.Type).IsInEnum().WithMessage("Pick expense, income or transfer.");
+        RuleFor(filter => filter.Type).IsInEnum().WithMessage("Select expense, income or transfer.");
     }
 }

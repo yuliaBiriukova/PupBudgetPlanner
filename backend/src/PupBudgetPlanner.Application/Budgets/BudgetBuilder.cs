@@ -13,7 +13,9 @@ public sealed record BudgetSpending(DateOnly Date, string Currency, Guid Categor
 /// <summary>
 /// An income added to the month's budget (I-049) as the database has it: in its account's
 /// <paramref name="Currency"/>, with its category's name and note. <paramref name="Kept"/>: on a Hidden account or in a
-/// private category or group (F-030), so the family's month names it only to its owner.
+/// private category or group (F-030), so the family's month names it only to its owner. Money taken out of a jar and
+/// added to the budget (I-053) comes the same way, in the jar's currency, <paramref name="FromJar"/>, with the jar's name
+/// (<paramref name="Jar"/>; none for another member's own jar, which the family doesn't see) and no category.
 /// </summary>
 public sealed record IncomeToBudget(
     Guid Id,
@@ -23,7 +25,16 @@ public sealed record IncomeToBudget(
     decimal Amount,
     string? Category,
     string? Note,
-    bool Kept = false);
+    bool Kept = false,
+    string? Jar = null,
+    bool FromJar = false);
+
+/// <summary>
+/// An expense left out of the budget (I-053) as the database has it: in its account's <paramref name="Currency"/>, with
+/// its category's name and note.
+/// </summary>
+public sealed record ExpenseLeftOut(
+    Guid Id, Guid PersonId, DateOnly Date, string Currency, decimal Amount, string? Category, string? Note);
 
 /// <summary>
 /// Works the Budget page's month out (F-033) from the person's expense groups, the month's plan and expenses, and the
@@ -124,7 +135,8 @@ public static class BudgetBuilder
         decimal savedIntoJars,
         IReadOnlyDictionary<string, decimal>? jarRates = null,
         IReadOnlyDictionary<string, decimal>? lineRates = null,
-        IReadOnlyList<IncomeToBudget>? added = null)
+        IReadOnlyList<IncomeToBudget>? added = null,
+        IReadOnlyList<ExpenseLeftOut>? notCounted = null)
         => Build(
             month,
             currency,
@@ -138,7 +150,8 @@ public static class BudgetBuilder
             savedIntoJars,
             jarRates,
             lineRates,
-            added: added);
+            added: added,
+            notCounted: notCounted);
 
     /// <summary>
     /// The same from the month's <paramref name="budgets"/> as the rules see them (none: the month isn't planned), by
@@ -147,7 +160,9 @@ public static class BudgetBuilder
     /// <paramref name="spending"/> when none); <paramref name="lineRates"/> are today's rates the page converts it with.
     /// A group's own budget and the total kept in another currency (I-042) show in it the same way, with what was spent
     /// against them in it; the saved money stays in <paramref name="currency"/>. The incomes <paramref name="added"/> to
-    /// the month's budget (I-049) raise its total, each at the NBU rate of its day in the total's currency.
+    /// the month's budget (I-049) raise its total, each at the NBU rate of its day in the total's currency, and so does
+    /// money taken out of a jar to spend (I-053). The expenses <paramref name="notCounted"/> (I-053) aren't in
+    /// <paramref name="spending"/>: they are listed apart, and count only in the saved money's income − expenses.
     /// </summary>
     public static MonthBudget Build(
         DateOnly month,
@@ -163,7 +178,8 @@ public static class BudgetBuilder
         IReadOnlyDictionary<string, decimal>? jarRates,
         IReadOnlyDictionary<string, decimal>? lineRates = null,
         IReadOnlyDictionary<Guid, decimal>? spentInLines = null,
-        IReadOnlyList<IncomeToBudget>? added = null)
+        IReadOnlyList<IncomeToBudget>? added = null,
+        IReadOnlyList<ExpenseLeftOut>? notCounted = null)
     {
         var missing = false;
         // I-049: the incomes added raise the month's budget, in the currency it is kept in
@@ -199,6 +215,17 @@ public static class BudgetBuilder
         }
 
         var earned = income.Sum(InCurrency);
+        // I-053: the expenses left out of the budget, in the month's currency, the oldest first
+        var leftOut = (notCounted ?? [])
+            .OrderBy(expense => expense.Date)
+            .Select(expense => new NotCountedExpense(
+                expense.Id,
+                expense.PersonId,
+                expense.Date,
+                expense.Category,
+                expense.Note,
+                Money.Whole(InCurrency(new BudgetSpending(expense.Date, expense.Currency, Guid.Empty, expense.Amount)))))
+            .ToList();
 
         var lines = groups
             .Where(group => group.Kind == CategoryKind.Expense)
@@ -267,7 +294,7 @@ public static class BudgetBuilder
             jars,
             new SavedMoney(
                 Money.Whole(leftOfMonth),
-                Money.Whole(earned - spent.Values.Sum()),
+                Money.Whole(earned - spent.Values.Sum() - leftOut.Sum(expense => expense.Amount)),
                 savedIntoJars),
             jarRates ?? new Dictionary<string, decimal>(),
             LineRatesOf(budgets, currency, lineRates),
@@ -276,6 +303,7 @@ public static class BudgetBuilder
         {
             RatesMissing = missing,
             Added = addedLines,
+            NotCounted = leftOut,
         };
     }
 
@@ -296,7 +324,7 @@ public static class BudgetBuilder
             var amount = SpentIn(
                 currency, [new BudgetSpending(income.Date, income.Currency, Guid.Empty, income.Amount)], rates, ref missing);
             lines.Add(new AddedIncome(
-                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount)));
+                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount), income.Jar, income.FromJar));
         }
 
         return lines;

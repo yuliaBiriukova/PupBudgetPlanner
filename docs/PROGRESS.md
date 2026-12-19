@@ -2,6 +2,154 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-18 (Plan: I-056 – I-059)
+
+**Done**
+- Planned four of the owner's improvements on `plan/jars-column-menu`, none built ("plan these changes"):
+  - [I-056](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md): drag the jars to change their order;
+  - [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md): the desktop month
+    column's blocks take the room they need instead of a sticky column (Budget and Transactions);
+  - [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md): improve the menu; what changes is
+    discussed when the work starts (owner, 2026-12-18);
+  - [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md): check the UI and the
+    texts for the made-by-AI look and wording.
+- I-056, I-057 and I-059 have their questions with Claude's proposals; all four go to the canvas first. Priorities
+  proposed Medium, the owner to confirm.
+- No code, so no tests run; no test data made.
+
+**Next**
+- The owner reviews the plan and confirms the priorities; each change then starts with its canvas round.
+
+## 2026-12-18 (F-039)
+
+**Done**
+- [F-039](changes/features/F-039-fop-taxes/F-039-fop-taxes.md): a ФОП's taxes, built from the final prototype the
+  owner approved on the canvas `f039-fop-taxes`, round 4:
+  - the Taxes page (after Accounts; under More on the phone): what you pay as a table, each tax's window with its due
+    date, *Add a tax*, the Ukrainian preset for a person with no taxes, *What is taxed*, *Tax category*, *Start over*;
+  - the month's taxes as the tax category's row on the Budget page, worked out from the month's taxed income or the
+    expected one, or typed by hand; in the family's month added up from its members';
+  - the *Taxes* jar the app fills with the quarterly part: its quarters, payments, due dates, *Pay taxes* and *Close
+    the quarter*; a payment *Paid from* the tax reserve draws from the quarter still open;
+  - "Tax 6%: 3 120 ₴" under a taxed income in the form.
+- [ADR 0046](decisions/0046-taxes-counted-and-reserved.md): the month's tax is worked out on each read; the reserve's
+  money is worked out from its quarters, not moved. One migration, `FopTaxes`.
+- PRODUCT.md: business rule 16 and two glossary terms.
+- Found while checking the screens: the Budget page's *Still to spend* showed the taxes set aside; they now count as
+  spent in the plan.
+- The reviewer's findings fixed before the PR (listed in the description's Build notes); a second migration,
+  `TaxQuarterKeptIn`.
+- On the PR, the owner asked that a reset release the Taxes jar's money: *Reset tax settings* now asks first and
+  empties the jar; the money stays on the account, and no month's budget gets it (canvas rounds 5–8, approved on
+  round 8).
+
+**Test data**
+- The E2E runs and a screenshot script made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown
+  removed them after every run. Nothing else was made by hand; the owner's account wasn't touched.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-16 (I-055)
+
+**Done**
+- [I-055](changes/improvements/I-055-prototypes-on-canvas/I-055-prototypes-on-canvas.md): prototypes are rounds on
+  the design canvas, drawn from the app's own parts, not Storybook stories ("when you create prototypes use canvas
+  instead of storybook"); Approve or Build on the canvas is approval to build ([ADR 0044](decisions/0044-prototypes-on-the-design-canvas.md)).
+  The owner answered on the canvas *Prototypes on the canvas*, rounds 1–12.
+- The design setup, all of it in this change (round 3): the stage file and the Storybook connector, prototypes drawn
+  with no web origin (the API client's address), `npm run canvas:build` and the design check for canvas prototypes.
+- The first run, the made-by-AI look and words passes over every page and text (rounds 6–10), approved in round 11:
+  - one + on the phone's Transactions page (the slip's own + only on the desktop); a Reports arrow that can't be used
+    fades with no circle (Budget's already did); a long account name takes two lines, then "…";
+  - 130 texts: errors say what failed (the account's save, archive and delete each their own; Create account its own,
+    not "Couldn't sign you in"), *Pup Budget*, *Select* not "pick", *Delete*, "the connection", no "we", six word
+    fixes, two thoughts joined by a colon or semicolon made two sentences; the privacy policy too (updated
+    16 December 2026). The server's messages follow the same rules (some show on pages);
+  - the rulings are in `DESIGN_RULES.md` §1 and §8 and a Screen decisions row.
+- The checks (round 12, [ADR 0045](decisions/0045-design-checks.md), `CLAUDE.md` → Checks): Fafytib Design's lint
+  rules, `check-styles.mjs` (typed colors, odd sizes: sizes stay typed and even), `check-texts.mjs` (`en.json`) and
+  `missing-stories.mjs`, all in `npm run lint` so CI runs them; old finds counted (108 in ESLint, 18 in the style
+  files, 68 parts without a story), counts only go down; the edit hook (proved: a typed color refused) and the
+  reviewer agent; no guard on `main`.
+- Tests: the unit tests, E2E specs and stories that read the old words or clicked the slip's + on the phone updated.
+  All unit tests (567) and server tests (847, on SDK 10.0.302 in a copy: this computer has no 10.0.401) pass; E2E
+  163 passed, the 8 installable-app ones on a production build (they need one), the 5 the change broke fixed and
+  passing 3 times; changed unit tests 3 times. Screenshots of Transactions, Reports and the account cards at 375 and
+  1440 px, light and dark, looked at.
+- The reviewer agent (round 12) read the change: "fix first". Fixed: tests for the new error texts (sign-in, sign-up,
+  archive, delete), the slip's dead round-+ code, an E2E check that checked nothing on the phone, and four texts
+  still joined by a colon (two server messages, two on Categories). One E2E test (a family category) timed out once
+  with 3 workers on 3 repeats and passed 3 times with one worker, as CI runs.
+- Test data: only the E2E tests' `e2e-…@example.com` accounts and `E2E` invite links on the `dev` database, removed by
+  the cleanup teardown after each run. Nothing made by hand.
+
+**Next**
+- The owner reviews the I-055 PR. The F-039 tax prototypes move to the canvas on F-039's own branch.
+
+## 2026-12-15 (I-054)
+
+**Done**
+- [I-054](changes/improvements/I-054-repeat-only-changed-tests/I-054-repeat-only-changed-tests.md): before a push,
+  only the tests a change adds or edits run 3 times in a row, picked by name, not their whole files. The owner asked
+  why E2E tests run 3 times ("it wastes time") after I-053's review round repeated three whole spec files for one
+  edited test, and agreed to the change ("Yes, change it"). `CLAUDE.md` and the PR template; I-033's other rules stay.
+- No code, so no tests run; no test data made.
+
+**Next**
+- The owner reviews the I-053 and I-054 PRs.
+
+## 2026-12-14 (I-053)
+
+**Done**
+- [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md): spending jar money doesn't make
+  the month look overspent. The description and its four proposals were approved ("Approved as written"); round 1 had 3
+  prototype stories; the owner chose variant 1 with nothing said under the boxes, then moved the expense's box above
+  the budget line at the form's own spacing, and approved the final prototype ("Approved, build it").
+  - The jar's *Take out* window has *Add to December's budget (50 000 ₴ → 62 000 ₴)*, off every time, shown for a
+    planned month. On, the month's budgets are raised, the person's own and the family's, each if planned (the
+    owner's review of PR #148: "Raise both budgets at once"; with both, "Add to December's budgets", *Yours* and *The
+    family's*), and the take-out isn't in
+    the month's jar money; the budget's hint lists "Taken out of Car"; the jar's history says "…, added to December's
+    budget".
+  - The income form's *Add to December's budget* (I-049) works the same way, raising both months with no *Mine /
+    Family* switch (the owner at the review: "yes, make it in the scope of this branch"); `added_to` gets `Both`
+    ([ADR 0042](decisions/0042-income-added-to-the-budget.md)'s amendment).
+  - The expense form has *Don't count in December's budget* right under the amount. On, the budget line goes and the
+    expense is left out of the month's budget (person and family) but stays in reports, balances and the saved money's
+    income − expenses; the slip says "34 500 ₴ not counted" beside *Spent* with a hint listing them; the Transactions
+    row has a crossed-out calculator.
+  - Backend: `transactions.not_counted` (migration `LeaveExpenseOutOfBudget`), take-outs kept on `jar_moves.month`
+    with `for_own_month` (migration `TakeOutToBothBudgets`) and `for_family`;
+    [ADR 0043](decisions/0043-jar-money-spent-in-the-budget.md). PRODUCT.md rule 8, new rule 15 and the glossary;
+    ARCHITECTURE.md.
+  - Prototype stories deleted; new stories *Jars page › Take out to budget*, *Budget page › Jar money spent* and
+    *Transactions › Not counted*, *Jars page › Take out to both budgets*, *Transactions › Income to both budgets*.
+- Known, kept as approved: the raise is on the month, not a group, so a group with its own budget can still turn red.
+- Test data: the E2E tests and a screenshot run made `e2e-budget-jar-…`, `e2e-jars-…` and `e2e-i053-shots-…` people on
+  the `dev` database, and `e2e-fambudget-…` people for the review's family tests; the cleanup teardown removed them
+  after each run. Nothing else was made; the owner's data
+  untouched.
+
+**Next**
+- The owner reviews the I-053 PR; then F-039's design round (its tax reserve is paid with I-053's boxes).
+
+## 2026-12-14 (F-038 dropped, I-053 planned)
+
+**Done**
+- F-039's description approved as the plan for its design round ("Approved as written"); the owner chose to do F-038
+  first.
+- [F-038](changes/features/F-038-pay-from-a-jar/F-038-pay-from-a-jar.md)'s first design round: references and 3
+  prototype stories (a *From jar* field, a check box under the amount, the jar in the account list). The owner asked
+  why it was needed and then dropped it ("I don't like the F-038"): `Dropped`, its stories deleted, never committed.
+- Planned instead [I-053](changes/improvements/I-053-spending-jar-money/I-053-spending-jar-money.md) (Medium, 🎨), the
+  owner's small fix, two boxes combined: *Take out* can add the money to the month's budget, and any expense can be
+  marked *Don't count in the budget*. F-039's tax reserve now depends on it.
+- Test data: none was made.
+
+**Next**
+- The owner approves I-053's description (and its four proposals), then its design round; then F-039's.
+
 ## 2026-12-13 (I-049)
 
 **Done**

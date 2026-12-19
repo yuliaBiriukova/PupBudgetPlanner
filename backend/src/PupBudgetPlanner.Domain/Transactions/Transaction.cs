@@ -5,7 +5,8 @@ namespace PupBudgetPlanner.Domain.Transactions;
 /// <summary>
 /// What a transaction is, as the form sets it: everything but who recorded it and when. A transfer (F-019) has
 /// <paramref name="ToAccountId"/> and <paramref name="ToAmount"/> and no category; an expense or an income the other
-/// way round. An income may raise its month's budget, the person's or the family's (<paramref name="AddedTo"/>, I-049).
+/// way round. An income may raise its month's budget, the person's or the family's (<paramref name="AddedTo"/>, I-049);
+/// an expense may be left out of the budget (<paramref name="NotCounted"/>, I-053).
 /// </summary>
 public sealed record TransactionDetails(
     TransactionType Type,
@@ -16,7 +17,9 @@ public sealed record TransactionDetails(
     string? Note,
     Guid? ToAccountId = null,
     decimal? ToAmount = null,
-    AddedToBudget? AddedTo = null);
+    AddedToBudget? AddedTo = null,
+    bool NotCounted = false,
+    DateOnly? TaxQuarter = null);
 
 /// <summary>
 /// An expense or an income on one of the person's accounts (F-018), or a transfer between two of them (F-019). The
@@ -62,6 +65,19 @@ public sealed class Transaction
     /// transfer or an income that raises none.
     /// </summary>
     public AddedToBudget? AddedTo { get; private set; }
+
+    /// <summary>
+    /// An expense left out of the budget (I-053: "Don't count in the budget", a purchase paid with jar money or one work
+    /// pays back): not in its month's spending, a person's or the family's, but in the list, the reports, its account's
+    /// balance and the month's saved money "income minus expenses". Only an expense.
+    /// </summary>
+    public bool NotCounted { get; private set; }
+
+    /// <summary>
+    /// A payment of taxes from the reserve (F-039, ADR 0046): the quarter's first day it draws from. Only an expense; the
+    /// service checks it's in the tax category. Left out of its month's spending up to what the quarter had left.
+    /// </summary>
+    public DateOnly? TaxQuarter { get; private set; }
 
     public DateTimeOffset CreatedAt { get; init; }
 
@@ -151,6 +167,16 @@ public sealed class Transaction
             throw new ArgumentException("Only an income is added to a month's budget.", nameof(details));
         }
 
+        if (details.NotCounted && details.Type != TransactionType.Expense)
+        {
+            throw new ArgumentException("Only an expense is left out of the budget.", nameof(details));
+        }
+
+        if (details.TaxQuarter is not null && details.Type != TransactionType.Expense)
+        {
+            throw new ArgumentException("Only an expense pays taxes from the reserve.", nameof(details));
+        }
+
         var note = details.Note?.Trim();
         Type = details.Type;
         Date = details.Date;
@@ -161,5 +187,7 @@ public sealed class Transaction
         ToAmount = toAmount;
         Note = string.IsNullOrEmpty(note) ? null : note;
         AddedTo = details.AddedTo;
+        NotCounted = details.NotCounted;
+        TaxQuarter = details.TaxQuarter is { } quarter ? Taxes.TaxReserve.QuarterOf(quarter) : null;
     }
 }

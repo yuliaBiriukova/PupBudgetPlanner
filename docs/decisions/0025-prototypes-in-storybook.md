@@ -1,6 +1,6 @@
 # 0025. Prototypes are Storybook stories built from the app's own parts
 
-- Status: Accepted
+- Status: Superseded by [0044](0044-prototypes-on-the-design-canvas.md) (2026-12-16, I-055)
 - Date: 2026-11-04
 
 ## Context

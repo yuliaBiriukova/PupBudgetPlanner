@@ -1,4 +1,5 @@
 using PupBudgetPlanner.Domain.Jars;
+using PupBudgetPlanner.Domain.Taxes;
 
 namespace PupBudgetPlanner.Application.Budgets;
 
@@ -24,6 +25,46 @@ public sealed record BudgetGroupLine(
     IReadOnlyList<BudgetCategoryLine> Categories,
     decimal Unbudgeted,
     string? Currency = null);
+
+/// <summary>One tax's part of the month's Taxes line (F-039), in hryvnias.</summary>
+public sealed record MonthTaxPartLine(string Name, TaxKind Kind, decimal Value, TaxPaid Paid, decimal Amount);
+
+/// <summary>A family member's part of the family's Taxes line (F-039, Agreed 9).</summary>
+public sealed record MemberTaxLine(Guid PersonId, decimal Total);
+
+/// <summary>
+/// The month's Taxes line (F-039, ADR 0046), in hryvnias, in the tax category's group: how it's made
+/// (<paramref name="Parts"/>, the taxed income or the expected one), the worked-out sum, the one typed by hand, and its
+/// two parts: <paramref name="IntoReserve"/>, set aside in the Taxes jar like jar money, and <paramref name="ThisMonth"/>,
+/// the tax category's budget.
+/// </summary>
+public sealed record MonthTaxLine(
+    Guid? CategoryId,
+    IReadOnlyList<MonthTaxPartLine> Parts,
+    decimal Rate,
+    decimal TaxedIncome,
+    decimal? Expected,
+    bool OnExpected,
+    decimal Worked,
+    decimal? ByHand,
+    decimal Total,
+    decimal IntoReserve,
+    decimal ThisMonth,
+    IReadOnlyList<MemberTaxLine>? Members = null)
+{
+    public static MonthTaxLine Of(MonthTax tax, Guid? categoryId) => new(
+        categoryId,
+        tax.Parts.Select(part => new MonthTaxPartLine(part.Name, part.Kind, part.Value, part.Paid, part.Amount)).ToList(),
+        tax.Rate,
+        tax.TaxedIncome,
+        tax.Expected,
+        tax.OnExpected,
+        tax.Worked,
+        tax.ByHand,
+        tax.Total,
+        tax.IntoReserve,
+        tax.ThisMonth);
+}
 
 /// <summary>
 /// A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
@@ -55,9 +96,25 @@ public sealed record SavedMoney(decimal LeftOfBudgets, decimal Net, decimal Into
 /// An income added to the month's budget (I-049: a gift, a bonus): whose it is, its day, its category and note, and what
 /// it adds, in the currency the month's budget is shown in (its <see cref="MonthBudget.TotalCurrency"/> when the total
 /// is kept in another one) at the NBU rate of its day, whole. In the family's month someone else's income on a Hidden
-/// account or in a private category (F-030) comes without its category and note.
+/// account or in a private category (F-030) comes without its category and note. Money taken out of a jar to spend
+/// (I-053) comes the same way, <paramref name="FromJar"/>, the take-out's id and the jar's name in <paramref name="Jar"/>
+/// (none for another member's own jar, which the family doesn't see), without a category.
 /// </summary>
 public sealed record AddedIncome(
+    Guid Id,
+    Guid PersonId,
+    DateOnly Date,
+    string? Category,
+    string? Note,
+    decimal Amount,
+    string? Jar = null,
+    bool FromJar = false);
+
+/// <summary>
+/// An expense left out of the month's budget (I-053: "Don't count in the budget"): whose it is, its day, its category and
+/// note, and its amount in the month's currency at the NBU rate of its day, whole.
+/// </summary>
+public sealed record NotCountedExpense(
     Guid Id, Guid PersonId, DateOnly Date, string? Category, string? Note, decimal Amount);
 
 /// <summary>
@@ -76,7 +133,8 @@ public sealed record AddedIncome(
 /// rate of its day; none: the month's currency and <paramref name="Spent"/>. A month not planned has the budget of the
 /// month it starts from (<paramref name="StartFromTotal"/>, which "Start from …" copies, I-044), in
 /// <paramref name="StartFromCurrency"/> when that is kept in another currency than the month's. The total is the
-/// budget as planned and the incomes <see cref="Added"/> to it (I-049).
+/// budget as planned and the incomes <see cref="Added"/> to it (I-049). <paramref name="Spent"/> leaves out the expenses
+/// <see cref="NotCounted"/> (I-053).
 /// </summary>
 public sealed record MonthBudget(
     string Month,
@@ -102,6 +160,15 @@ public sealed record MonthBudget(
     /// is the total less their sum. None for a month not planned.
     /// </summary>
     public required IReadOnlyList<AddedIncome> Added { get; init; }
+
+    /// <summary>
+    /// The month's expenses left out of its budget (I-053), the oldest first: not in <see cref="Spent"/> or any line, but
+    /// in the saved money's income − expenses.
+    /// </summary>
+    public IReadOnlyList<NotCountedExpense> NotCounted { get; init; } = [];
+
+    /// <summary>The month's Taxes line (F-039); none for a person (or a family) without taxes.</summary>
+    public MonthTaxLine? Tax { get; init; }
 }
 
 /// <summary>

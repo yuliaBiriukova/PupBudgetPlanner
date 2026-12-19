@@ -38,6 +38,7 @@ import { SlipWithBar } from './BudgetSlip';
 import { useBudgetMonth } from './useBudgetMonth';
 import { ReminderCard } from './Reminder';
 import { JarsPlan } from '../jars/BudgetJars';
+import { TaxRow } from '../taxes/BudgetTaxes';
 import { FAMILY, useWhose } from '../family/whose';
 import { FamilyBand, SplitBar, WhoSpent, WhoseParts } from './FamilyParts';
 import f from './FamilyBudget.module.css';
@@ -298,7 +299,7 @@ function PlannedMonth({
         month={data.month}
         lines={lines}
         income={data.income}
-        made={{ added: data.added, people: family?.people }}
+        made={{ added: data.added, people: family?.people, notCounted: data.notCounted }}
         ratesMissing={data.ratesMissing}
         onMonth={onMonth}
         onEditTotal={() => {
@@ -332,6 +333,7 @@ function PlannedMonth({
               group={group}
               currency={data.currency}
               family={family}
+              data={data}
               onOpen={setOpen}
             />
           ))}
@@ -390,11 +392,14 @@ function Group({
   group,
   currency,
   family,
+  data,
   onOpen,
 }: {
   group: GroupLine;
   currency: string;
   family?: FamilyMonthData;
+  /** The month, for its taxes (F-039): the tax category's row is the Taxes row. */
+  data: MonthBudgetData;
   onOpen: (open: Open) => void;
 }) {
   const { t } = useTranslation();
@@ -415,19 +420,33 @@ function Group({
       />
       {(rows.length > 0 || withoutBudget) && (
         <div className={classes.groupBody}>
-          {rows.map((category) => (
-            <LineButton
-              key={category.id}
-              line={category}
-              currency={currency}
-              name={<span>{category.name}</span>}
-              family={family}
-              testId="budget-row"
-              onClick={() => {
-                onOpen({ kind: 'category', id: category.id });
-              }}
-            />
-          ))}
+          {rows.map((category) =>
+            data.tax?.categoryId === category.id ? (
+              <TaxRow
+                key={category.id}
+                month={data.month}
+                tax={data.tax}
+                paid={
+                  data.groups.flatMap((raw) => raw.categories).find((raw) => raw.id === category.id)
+                    ?.spent ?? 0
+                }
+                readOnly={family != null}
+                people={family?.people}
+              />
+            ) : (
+              <LineButton
+                key={category.id}
+                line={category}
+                currency={currency}
+                name={<span>{category.name}</span>}
+                family={family}
+                testId="budget-row"
+                onClick={() => {
+                  onOpen({ kind: 'category', id: category.id });
+                }}
+              />
+            ),
+          )}
           {group.unbudgeted > 0 && (
             <p className={classes.unbudgeted}>
               {t('budget.line.unbudgeted', { amount: moneyIn(currency)(group.unbudgeted) })}

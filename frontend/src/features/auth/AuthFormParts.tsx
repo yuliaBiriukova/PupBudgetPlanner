@@ -94,8 +94,17 @@ export function AuthSwitch() {
   );
 }
 
-/** Why the last attempt failed, in one banner above the fields. */
-export function FailureBanner({ failure }: { failure: AuthFailure }) {
+/**
+ * Why the last attempt failed, in one banner above the fields. A failure with no reason names what failed: signing in,
+ * or creating the account on the sign-up form (I-055).
+ */
+export function FailureBanner({
+  failure,
+  signUp = false,
+}: {
+  failure: AuthFailure;
+  signUp?: boolean;
+}) {
   const { t } = useTranslation();
   const state = useLocation().state as AuthLocationState | null;
 
@@ -110,7 +119,7 @@ export function FailureBanner({ failure }: { failure: AuthFailure }) {
         icon: classes.bannerIcon,
       }}
     >
-      {t(`auth.errors.${failure}`)}
+      {t(`auth.errors.${failure === 'unknown' && signUp ? 'unknownSignUp' : failure}`)}
       {failure === 'emailUnavailable' && (
         <>
           <br />

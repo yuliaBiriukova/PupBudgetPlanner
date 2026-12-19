@@ -40,6 +40,7 @@ export function longDay(day: string): string {
 /** The week strip's title: "This week", or its first and last day (`19 Oct – 25 Oct`). */
 export function weekTitle(monday: string, now: string = today()): string | null {
   if (monday === mondayOf(now)) return null;
+  // eslint-disable-next-line fafytib/no-long-dash -- kept: a dash in a range stays (I-055, canvas round 12)
   return `${shortDay(monday, now)} – ${shortDay(addDays(monday, 6), now)}`;
 }
 

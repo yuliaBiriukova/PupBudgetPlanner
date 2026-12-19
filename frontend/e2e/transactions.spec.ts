@@ -352,7 +352,7 @@ test('a note used before is suggested while typing the next one; two letters and
 
   // The first time the note is typed in full
   await page.goto('/transactions');
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   let dialog = page.getByRole('dialog', { name: 'Add expense' });
   await typeAmount(dialog, isMobile, '612');
   await dialog.getByRole('button', { name: form.allCategories }).click();
@@ -366,7 +366,7 @@ test('a note used before is suggested while typing the next one; two letters and
   await expect(page.getByText('Expense saved. Mono black:')).toBeVisible();
 
   // The next time two letters bring it back; on the phone the app's keys fold away while the note is typed
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   dialog = page.getByRole('dialog', { name: 'Add expense' });
   await typeAmount(dialog, isMobile, '450');
   await dialog.getByLabel(form.note, { exact: true }).pressSequentially('si');
@@ -397,7 +397,7 @@ test('on the phone a new note leaves no empty gap above Save; an earlier one’s
   // The room the phone's keyboard leaves (B-009)
   await page.setViewportSize({ width: 375, height: 520 });
   await page.goto('/transactions');
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   const dialog = page.getByRole('dialog', { name: 'Add expense' });
   const note = dialog.getByLabel(form.note, { exact: true });
   const save = dialog.getByRole('button', { name: form.saveExpense });
@@ -445,7 +445,7 @@ test('on the phone Save comes right after the Note’s list, short or long, with
   // The room the phone's keyboard leaves (B-014)
   await page.setViewportSize({ width: 375, height: 520 });
   await page.goto('/transactions');
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   const dialog = page.getByRole('dialog', { name: 'Add expense' });
   const note = dialog.getByLabel(form.note, { exact: true });
   const save = dialog.getByRole('button', { name: form.saveExpense });
@@ -704,7 +704,7 @@ test('the account list shows each account’s bank and currency, the one used la
   await addExpense(page, 'Wallet', 'Eating out', 80, 'Lunch');
 
   await page.goto('/transactions');
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   const dialog = page.getByRole('dialog', { name: 'Add expense' });
   const field = dialog.getByRole('button', { name: new RegExp(`^${form.account}:`) });
   await expect(field).toContainText('Wallet');
@@ -778,7 +778,7 @@ test('the phone keys come up on a tap on the amount and fold away with Back or a
   await addAccount(page, 'Mono black', 1000, 'Bank');
 
   await page.goto('/transactions');
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   const dialog = page.getByRole('dialog', { name: 'Add expense' });
   const keys = dialog.getByRole('group', { name: form.keys });
   const amount = dialog.getByLabel(form.amount, { exact: true });
@@ -799,7 +799,7 @@ test('the phone keys come up on a tap on the amount and fold away with Back or a
   await expect(page).toHaveURL(/\/transactions$/);
 
   // A swipe down on the keys folds them; the form stays with its amount. Measured once they have slid in
-  await page.getByRole('button', { name: en.shell.addTransaction }).first().click();
+  await openAddForm(page, isMobile);
   await typeAmount(dialog, isMobile, '7');
   await expect(keys).toBeInViewport({ ratio: 1 });
   const box = await keys.boundingBox();

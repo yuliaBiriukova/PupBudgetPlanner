@@ -160,7 +160,7 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
                     "A hidden category in this group has this name. Show it again instead.");
             case CategoryOutcome.OtherKind:
                 return FieldProblem(
-                    nameof(UpdateCategoryRequest.GroupId), "Pick a group of the same kind (income or expenses).");
+                    nameof(UpdateCategoryRequest.GroupId), "Select a group of the same kind (income or expenses).");
             case CategoryOutcome.Hidden:
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "It's hidden. Show it again first.");
             case CategoryOutcome.StillHasCategories:
@@ -170,7 +170,7 @@ public sealed class CategoriesController(ICategoryService categories) : Controll
             case CategoryOutcome.NotFamily:
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
-                    title: "Only for the family: nobody else is in your family, or the group isn't the family's.");
+                    title: "Only for the family. Nobody else is in your family, or the group isn't the family's.");
             case CategoryOutcome.LastOfKind:
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,

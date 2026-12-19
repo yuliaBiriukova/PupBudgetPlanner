@@ -82,7 +82,7 @@ describe('Delete account on Settings', () => {
     // 1 284 with a no-break space, so the figure never splits over two lines
     expect(whatGoes.textContent).toBe(
       '9 accounts, 1 284 transactions and 1 category, your settings and the ways you sign in. ' +
-        'The money itself stays in your banks: only Pup’s record of it goes.',
+        'The money itself stays in your banks. Only Pup Budget’s record of it goes.',
     );
     expect(within(opened).getByLabelText('Your password')).toBeInTheDocument();
     expect(
@@ -155,7 +155,7 @@ describe('Delete account on Settings', () => {
     await userEvent.type(within(opened).getByLabelText('Your password'), 'correct horse');
     await userEvent.type(within(opened).getByLabelText('Type DELETE to confirm'), 'DELETE');
     await userEvent.click(within(opened).getByRole('button', { name: 'Delete for good' }));
-    expect(within(opened).getByText('Pick who looks after the family.')).toBeInTheDocument();
+    expect(within(opened).getByText('Select who looks after the family.')).toBeInTheDocument();
     expect(sent).toHaveLength(0);
 
     await userEvent.click(within(heirs).getByRole('radio', { name: 'Andriy' }));

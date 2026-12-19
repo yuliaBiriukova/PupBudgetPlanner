@@ -1,0 +1,12 @@
+{
+  "app/shell/Sidebar.module.css": 1,
+  "app/theme.module.css": 2,
+  "features/accounts/AccountCard.module.css": 1,
+  "features/auth/AuthForm.module.css": 1,
+  "features/budget/Budget.module.css": 2,
+  "features/jars/Jars.module.css": 1,
+  "features/people/People.module.css": 3,
+  "features/reports/YearMonths.module.css": 1,
+  "features/transactions/TransactionsPage.module.css": 5,
+  "shared/ui/FadingScrollArea.module.css": 1
+}

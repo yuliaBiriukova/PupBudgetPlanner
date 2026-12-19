@@ -153,5 +153,5 @@ public sealed class BudgetController(IBudgetService budgets, IValidator<BudgetMo
 
     /// <summary>Why a change that would leave a planned month without its budget is refused (I-044).</summary>
     public const string BudgetRequiredText =
-        "Every planned month has its budget, what you expect to earn: start the month with it. It can be changed, not removed.";
+        "Every planned month has its budget, what you expect to earn. Start the month with it. It can be changed, not removed.";
 }

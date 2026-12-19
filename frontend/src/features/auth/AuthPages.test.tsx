@@ -35,7 +35,7 @@ function signedOutServer() {
       sent.push({ url: request.url, token: request.headers.get('X-XSRF-TOKEN'), body });
       if (body.email === 'taken@example.com') {
         return HttpResponse.json(
-          { title: 'We couldn’t create an account with this email.', status: 409 },
+          { title: 'Couldn’t create an account with this email.', status: 409 },
           { status: 409 },
         );
       }
@@ -103,6 +103,18 @@ describe('signing in', () => {
     expect(screen.getByText('Enter your email.')).toBeInTheDocument();
     expect(screen.getByText('Enter your password.')).toBeInTheDocument();
     expect(sent).toEqual([]);
+  });
+
+  it('says the sign-in failed when the server can’t answer (I-055)', async () => {
+    signedOutServer();
+    server.use(http.post('/api/auth/login', () => new HttpResponse(null, { status: 500 })));
+    renderApp('/sign-in');
+
+    await fillSignIn('olena@example.com', 'kyiv-budget-26');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t sign you in. Try again in a moment.',
+    );
   });
 
   it('shows and hides the password', async () => {
@@ -192,6 +204,23 @@ describe('creating an account', () => {
     expect(sent).toEqual([]);
   });
 
+  it('says the account wasn’t created, not that signing in failed, when the server can’t answer (I-055)', async () => {
+    signedOutServer();
+    server.use(http.post('/api/auth/register', () => new HttpResponse(null, { status: 500 })));
+    renderApp('/sign-up');
+
+    await fillSignUp({
+      name: 'Olena',
+      email: 'olena@example.com',
+      password: 'kyiv-budget-26',
+      confirm: 'kyiv-budget-26',
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t create your account. Try again in a moment.',
+    );
+  });
+
   it('answers a taken email without saying that an account exists', async () => {
     signedOutServer();
     renderApp('/sign-up');
@@ -204,7 +233,7 @@ describe('creating an account', () => {
     });
 
     const banner = await screen.findByRole('alert');
-    expect(banner).toHaveTextContent('We couldn’t create an account with this email.');
+    expect(banner).toHaveTextContent('Couldn’t create an account with this email.');
     expect(banner).not.toHaveTextContent(/already|exists/i);
     await userEvent
       .setup()

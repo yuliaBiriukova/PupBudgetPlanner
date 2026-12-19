@@ -32,7 +32,7 @@ public static class BudgetMonths
         rule.Cascade(CascadeMode.Stop)
             .Must(month => Parse(month) is not null).WithMessage("Write the month as yyyy-MM, e.g. 2026-11.")
             .Must(month => InRange(Parse(month)!.Value, clock))
-            .WithMessage($"Pick a month from {FirstYear} to next month.");
+            .WithMessage($"Select a month from {FirstYear} to next month.");
 }
 
 /// <summary>A budget is a whole amount above zero, or none (removed).</summary>
@@ -47,7 +47,7 @@ public sealed class SetBudgetRequestValidator : AbstractValidator<SetBudgetReque
             .WithMessage("The budget is too big.")
             .OverridePropertyName(nameof(SetBudgetRequest.Amount))
             .When(r => r.Amount is not null);
-        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.")
+        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Select a currency from the list.")
             .When(r => r.Currency is not null);
     }
 }
@@ -71,7 +71,7 @@ public sealed class StartMonthRequestValidator : AbstractValidator<StartMonthReq
             .WithMessage("The budget is too big.")
             .OverridePropertyName(nameof(StartMonthRequest.Total))
             .When(r => r.Total is not null);
-        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Pick a currency from the list.")
+        RuleFor(r => r.Currency).Must(Currencies.IsKnown).WithMessage("Select a currency from the list.")
             .When(r => r.Currency is not null);
         RuleFor(r => r.Currency).Null().WithMessage("Starting from last month takes its budget's currency.")
             .When(r => r.CopyLast);

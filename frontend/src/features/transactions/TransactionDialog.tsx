@@ -11,7 +11,8 @@ import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { accountsQuery, type Account, type AccountsOverview } from '../accounts/accountsApi';
 import { AmountLeft } from '../budget/BudgetLines';
 import { ToBudget } from '../budget/ToBudget';
-import { useBudgetsToAdd, type ToBudgetValue } from '../budget/toBudgetData';
+import { useBudgetsToAdd } from '../budget/toBudgetData';
+import { NotCountedBox } from '../budget/NotCountedBox';
 import { categoriesQuery, type CategoriesOverview } from '../categories/categoriesApi';
 import { AccountField } from './AccountField';
 import { evaluate, isSum, pressKey } from './amount';
@@ -52,13 +53,24 @@ import {
 import { TransferAccounts } from './TransferAccounts';
 import { useKeysSwipe } from './useKeysSwipe';
 import { WeekStrip } from './WeekStrip';
+import { TaxHint, TaxPay } from '../taxes/FormTaxes';
+import { paysTax, quarterToPay, useTaxPaying } from '../taxes/taxSettings';
 
 /**
  * What the form opens for: a new transaction (from an account's card, with that account; on the day the Transactions
  * page shows, I-025; on the type picked with the phone's +, I-030), or a change.
  */
 export type FormRequest =
-  | { kind: 'add'; accountId?: string; date?: string; type?: TransactionType }
+  | {
+      kind: 'add';
+      accountId?: string;
+      date?: string;
+      type?: TransactionType;
+      /** F-039: the Taxes jar's *Pay taxes* fills the form in. */
+      categoryId?: string;
+      amount?: number;
+      note?: string;
+    }
   | { kind: 'edit'; transaction: Transaction };
 
 const TYPES: readonly TransactionType[] = ['Expense', 'Income', 'Transfer'];
@@ -91,7 +103,16 @@ interface FormState {
   keys: 'amount' | 'to';
   note: string;
   /** I-049: add the income to its month's budget; off every time a new one is added, on when the one changed was. */
-  toBudget: ToBudgetValue;
+  /** I-049: an income added to its month's budgets (I-053: every one planned). */
+  toBudget: boolean;
+  /** I-053: leave the expense out of the budget; off on every new one, as it was on the one changed. */
+  notCounted: boolean;
+  /**
+   * F-039: a payment in the tax category paid from the Taxes jar (on for a new one), and the quarter it draws from (none:
+   * the one its day pays).
+   */
+  fromReserve: boolean;
+  taxQuarter: string | null;
 }
 
 interface FormErrors {
@@ -196,7 +217,10 @@ function initialState(request: FormRequest, data: FormData): FormState {
       toByHand: isExchange(transaction),
       keys: 'amount',
       note: transaction.note ?? '',
-      toBudget: { on: transaction.addedTo != null, whose: transaction.addedTo ?? 'Mine' },
+      toBudget: transaction.addedTo != null,
+      notCounted: transaction.notCounted ?? false,
+      fromReserve: transaction.taxQuarter != null,
+      taxQuarter: transaction.taxQuarter ?? null,
     };
   }
   const type = request.type ?? 'Expense';
@@ -211,20 +235,24 @@ function initialState(request: FormRequest, data: FormData): FormState {
     // As switching to the type in the form picks them (`setType`)
     categoryId: transfer
       ? null
-      : lastCategory(
+      : (request.categoryId ??
+        lastCategory(
           data.suggestions,
           categoriesFor(data.categories.groups, type),
           accountId,
           type,
-        ),
-    categoryByHand: false,
-    amount: '',
+        )),
+    categoryByHand: request.categoryId !== undefined,
+    amount: request.amount === undefined ? '' : String(request.amount),
     toAccountId: transfer ? defaultTo(data.overview.accounts, data.suggestions, accountId) : null,
     toAmount: '',
     toByHand: false,
     keys: 'amount',
-    note: '',
-    toBudget: { on: false, whose: 'Mine' },
+    note: request.note ?? '',
+    toBudget: false,
+    notCounted: false,
+    fromReserve: true,
+    taxQuarter: null,
   };
 }
 
@@ -271,6 +299,11 @@ function TransactionForm({
   const save = useSaveTransaction();
   // On the phone, while the note is typed the phone's keyboard is up (I-017)
   const [typingNote, setTypingNote] = useState(false);
+  // F-039: an expense in the tax category, for someone with a Taxes jar, is a tax payment
+  const taxSettings = useTaxPaying(editing?.taxQuarter != null);
+  const paysTaxes = form ? form.type === 'Expense' && paysTax(taxSettings, form.categoryId) : false;
+  const defaultQuarter = taxSettings && form ? quarterToPay(taxSettings, form.date) : '';
+
   const noteTyped = typingNote && !isDesktop;
   // The earlier notes listed under it, as tall as this: only then the form makes them room (B-009), that much (B-014)
   const [noteList, setNoteList] = useState<number | null>(null);
@@ -350,11 +383,9 @@ function TransactionForm({
   const exchange = !!account && !!toAccount && account.currency !== toAccount.currency;
   // The NBU rates of the picked day, for an exchange's second amount
   const rates = useQuery({ ...ratesQuery(form?.date ?? today()), enabled: opened && exchange });
-  // I-049: the month's budget an income can raise, the person's or the family's
-  const toBudget = useBudgetsToAdd(
-    form ? form.date : today(),
-    form ? form.toBudget : { on: false, whose: 'Mine' },
-  );
+  // I-049: the month's budgets an income can raise, the person's and the family's; I-053: an expense can be left out of
+  // them while one of them is planned
+  const toBudget = useBudgetsToAdd(form ? form.date : today());
 
   // While the data loads, the title already names the type the form opens on (I-030)
   const type =
@@ -551,6 +582,7 @@ function TransactionForm({
 
   const submit = () => {
     const amount = evaluate(form.amount);
+    const paysFromReserve = paysTaxes && form.fromReserve;
     const typedTo = form.toByHand ? evaluate(form.toAmount) : suggested;
     const next: FormErrors = {};
     if (!form.amount) next.amount = t('transactions.errors.amount');
@@ -585,8 +617,12 @@ function TransactionForm({
           categoryId: transfer ? null : form.categoryId,
           amount,
           note: form.note.trim() || null,
-          // I-049: the budget an income raises, only while its month is planned (none sent for the others)
-          ...(form.type === 'Income' && { addedTo: form.toBudget.on ? toBudget.whose : null }),
+          // I-049: an income raises every planned month, the person's and the family's (I-053: the API keeps those
+          // planned); none sent for the others
+          ...(form.type === 'Income' && { addedTo: form.toBudget ? ('Both' as const) : null }),
+          // I-053: an expense left out of the budget; F-039: a tax payment from the Taxes jar is counted by its quarter
+          notCounted: form.type === 'Expense' && form.notCounted && !paysFromReserve,
+          ...(paysFromReserve && { taxQuarter: form.taxQuarter ?? defaultQuarter }),
           // Between accounts in one currency the API takes the amount itself as what To got
           ...(transfer && { toAccountId: form.toAccountId, toAmount: exchange ? typedTo : null }),
         },
@@ -731,13 +767,48 @@ function TransactionForm({
             if (form.keys !== 'amount') change({ keys: 'amount' });
           }}
         />
-        {form.type === 'Expense' && (
+        {/* F-039: under an income into a taxed account or category, the tax it brings */}
+        {form.type === 'Income' && (
+          <TaxHint
+            amount={evaluate(form.amount) ?? 0}
+            accountId={form.accountId}
+            categoryId={form.categoryId}
+          />
+        )}
+        {/* F-039: a payment in the tax category, paid from the Taxes jar or against the month's budget */}
+        {paysTaxes && taxSettings && (
+          <TaxPay
+            settings={taxSettings}
+            amount={evaluate(form.amount) ?? 0}
+            date={form.date}
+            fromReserve={form.fromReserve}
+            quarter={form.taxQuarter ?? defaultQuarter}
+            onFromReserve={(fromReserve) => {
+              change({ fromReserve });
+            }}
+            onQuarter={(taxQuarter) => {
+              change({ taxQuarter });
+            }}
+          />
+        )}
+        {/* I-053: above the budget's line, which goes away while the expense isn't counted */}
+        {form.type === 'Expense' && toBudget.data && !paysTaxes && (
+          <NotCountedBox
+            month={toBudget.month}
+            on={form.notCounted}
+            onChange={(notCounted) => {
+              change({ notCounted });
+            }}
+          />
+        )}
+        {form.type === 'Expense' && !form.notCounted && !(paysTaxes && form.fromReserve) && (
           <AmountLeft
             categoryId={form.categoryId}
             amount={evaluate(form.amount) ?? 0}
             currency={account?.currency}
             date={form.date}
             adding={request.kind === 'add'}
+            flush={!!toBudget.data}
           />
         )}
         {form.type === 'Income' && (
@@ -745,7 +816,7 @@ function TransactionForm({
             amount={evaluate(form.amount) ?? 0}
             currency={account?.currency ?? 'UAH'}
             date={form.date}
-            value={form.toBudget}
+            on={form.toBudget}
             onChange={(next) => {
               change({ toBudget: next });
             }}
