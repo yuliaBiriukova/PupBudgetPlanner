@@ -4,7 +4,7 @@
 //   files. The theme's own files hold the colors.
 // - Sizes stay typed by hand, but even (DESIGN_RULES §1; the owner's ruling in round 12: "keep typed sizes, refuse odd
 //   ones"): spacing (padding, margin, gap, insets, line height) and a box's width and height. A line's thickness of
-//   1-3 px (a border, a hairline, an edge bar, the grab bar) is a thickness, not a size, and stays.
+//   1-3 px (a border, a hairline, an edge bar) is a thickness, not a size, and stays.
 // What was there when the check came in is counted per file in style-baseline.json, a count that may only go down
 // (CLAUDE.md → Checks): `node scripts/check-styles.mjs --update` lowers it after a fix and never raises it.
 // Usage (in frontend/): node scripts/check-styles.mjs [--update]

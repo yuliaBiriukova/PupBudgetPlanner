@@ -656,89 +656,61 @@ test('the API plans each level, also over the one above it (I-050)', async ({
   expect((await request.get(`/api/budget?month=${far}`)).status()).toBe(400);
 });
 
-test('on the desktop a long list’s grab bar shows all of it or makes it shorter, on Budget and Transactions (I-052)', async ({
+test('on the desktop a long list shows 10 rows until Show all, and its column scrolls with the page (I-057)', async ({
   page,
   isMobile,
 }) => {
-  test.skip(
-    isMobile,
-    'The grab bar is the desktop column’s; the phone lists everything in the page',
-  );
-  // The desktop the design was made for: room enough for a list to be made shorter
+  test.skip(isMobile, 'The phone lists everything in the page');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await longLists(page.request, 'budget-grab');
-  const heightOf = async (block: Locator) => (await block.boundingBox())?.height ?? 0;
-  // The fitted column is taller once the page has scrolled (it sticks under the slim bar): heights are compared at the top
-  const toTop = () =>
-    page.locator('main').evaluate((el) => {
-      el.scrollTo(0, 0);
-    });
-  /** How many pixels of its rows the list hides. */
-  const hidden = (block: Locator) =>
-    block.evaluate((el) => {
-      const viewport = el.querySelector('.mantine-ScrollArea-viewport');
-      return viewport ? viewport.scrollHeight - viewport.clientHeight : -1;
-    });
-
+  await longLists(page.request, 'budget-show-all');
   await page.goto('/budget');
+  const main = page.locator('main');
   const outside = page.getByRole('region', { name: 'Spent outside the plan' });
-  const plan = page.getByRole('region', { name: /is planned$/ });
-  const bar = page.getByRole('separator', { name: 'Height of Spent outside the plan' });
-  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
-  expect(await hidden(outside)).toBeGreaterThan(1);
-  const before = { outside: await heightOf(outside), plan: await heightOf(plan) };
+  const rows = outside.getByRole('listitem');
+  const showAll = outside.getByRole('button', { name: /^Show all \d+$/ });
+  await expect(showAll).toBeVisible();
+  const total = Number((await showAll.textContent())?.match(/\d+/)?.[0]);
+  expect(total).toBeGreaterThan(10);
+  await expect(rows).toHaveCount(10);
 
-  // A click shows all of it; the plan's list keeps its size
-  await bar.click();
-  await expect(bar).toHaveAttribute('aria-valuetext', '100% of its rows show');
-  expect(await hidden(outside)).toBeLessThanOrEqual(1);
-  expect(await heightOf(outside)).toBeGreaterThan(before.outside);
-  expect(Math.abs((await heightOf(plan)) - before.plan)).toBeLessThan(1);
-  // A second click puts it back
-  await bar.click();
-  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
-  await toTop();
-  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+  // No scroll of its own: the wheel over the list moves the page, and the column goes with it
+  await rows.first().hover();
+  const before = {
+    scrolled: await main.evaluate((el) => el.scrollTop),
+    y: (await rows.first().boundingBox())?.y ?? 0,
+  };
+  await page.mouse.wheel(0, 200);
+  await expect
+    .poll(() => main.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(before.scrolled + 100);
+  await expect
+    .poll(async () => {
+      const moved = (await main.evaluate((el) => el.scrollTop)) - before.scrolled;
+      return Math.abs(before.y - ((await rows.first().boundingBox())?.y ?? 0) - moved);
+    })
+    .toBeLessThan(2);
 
-  // ↑ makes it a row shorter, Home puts it back
-  await bar.focus();
-  await page.keyboard.press('ArrowUp');
-  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
-  expect(await heightOf(outside)).toBeCloseTo(before.outside - 44, 0);
-  await page.keyboard.press('Home');
-  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
-  await toTop();
-  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+  await showAll.click();
+  await expect(rows).toHaveCount(total);
+  // Back to 10, its line still on screen
+  const showLess = outside.getByRole('button', { name: 'Show less' });
+  await showLess.click();
+  await expect(rows).toHaveCount(10);
+  await expect(showAll).toBeInViewport();
 
-  // Dragged up 60 px, it's 60 px shorter
-  const box = await bar.boundingBox();
-  if (!box) throw new Error('no grab bar');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60, { steps: 6 });
-  await page.mouse.up();
-  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
-  expect(await heightOf(outside)).toBeCloseTo(before.outside - 60, 0);
-
-  // Transactions' Where it went has the same bar
-  await page.goto('/transactions');
-  const where = page.getByRole('region', { name: 'Where it went' });
-  const whereBar = page.getByRole('separator', { name: 'Height of Where it went' });
-  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
-  expect(await hidden(where)).toBeGreaterThan(1);
-  await whereBar.click();
-  await expect(whereBar).toHaveAttribute('aria-valuetext', '100% of its rows show');
-  expect(await hidden(where)).toBeLessThanOrEqual(1);
-  await whereBar.click();
-  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
-  expect(await hidden(where)).toBeGreaterThan(1);
+  // Not remembered: opened, then loaded again
+  await showAll.click();
+  await expect(rows).toHaveCount(total);
+  await page.reload();
+  await expect(showAll).toBeVisible();
+  await expect(rows).toHaveCount(10);
 });
 
 test('on a phone the page scrolls from its two lists, to its end and back up (B-034)', async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, 'On the desktop the lists scroll in the column (I-047)');
+  test.skip(!isMobile, 'On the desktop a wheel over the lists is checked with Show all (I-057)');
   await longLists(page.request, 'budget-scroll');
   await page.goto('/budget');
   const main = page.locator('main');
