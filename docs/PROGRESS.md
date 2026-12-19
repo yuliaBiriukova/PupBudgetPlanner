@@ -8,6 +8,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - Added [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) to the backlog: an income added to a budget in another currency is
   summed in the report currency. Its plan was written on 2026-12-14 as I-054 but never pushed, and that ID went to
   another change. Not approved and not built; priority proposed Medium.
+- I-005 (pages on the People list) is `Todo` again in the backlog, with priority Low (owner).
 - No code, so no tests run; no test data made.
 
 **Next**
