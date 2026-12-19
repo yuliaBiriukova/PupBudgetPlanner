@@ -569,18 +569,13 @@
     display: none;
   }
 
-  /* At most the window's visible height (set as it scrolls); "Where it went" scrolls inside it. It sticks under the
-     slim bar (52 px and 16 px of room), now on the desktop too (owner's review of PR #115) */
+  /* A flex column: its blocks keep their gaps, which a plain block would fold into one */
   .left {
-    position: sticky;
-    top: 68px;
     display: flex;
     flex-direction: column;
   }
 
-  /* The receipts end 16 px above the window's bottom at the page's end, as the column beside them does mid-scroll, not
-     the page's 48 px: the column, which ends no lower than the receipts, keeps its height and nothing opens under
-     "Where it went" (owner's review of PR #115) */
+  /* The page ends 16 px above the window's bottom, not the page's 48 px (owner's review of PR #115) */
   .columns {
     margin-bottom: -32px;
   }
@@ -991,50 +986,6 @@
 
 .dropdownBars {
   padding: 6px 8px 8px;
-}
-
-@media (min-width: 64em) {
-  .left > .where {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 136px;
-    padding-bottom: 0;
-  }
-
-  /* Its grab bar has moved (I-052): its own height, the column not fitted to the window */
-  .left > .where[data-grown] {
-    flex: none;
-  }
-
-  .left > .fold {
-    flex: none;
-  }
-
-  .where > h2 {
-    flex: none;
-  }
-
-  /* The list scrolls in the column; its bar sits in the gap beside it, and it keeps the wheel at both ends */
-  .whereScroll {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    margin: 0 -20px 0 -8px;
-  }
-
-  /* The column has only a max-height, so the viewport's own height: 100% would grow to the whole list and leave
-     nothing to scroll (B-007): it takes the scroll area's room instead */
-  .whereScroll > :global(.mantine-ScrollArea-viewport) {
-    flex: 1;
-    height: auto;
-    min-height: 0;
-  }
-
-  .whereScroll .bars {
-    padding: 0 20px 0 8px;
-  }
 }
 
 /* ---------- The picked day ---------- */

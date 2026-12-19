@@ -18,7 +18,7 @@ import { EXPENSE_NOTES, fakeNotes, fakePage, fakeSummary } from './transactionsF
 import { latestTransactions, spreadTransactions, SUGGESTIONS } from './transactionsTestData';
 
 interface ScreenProps {
-  /** `spread`: spending in thirteen categories, more than the desktop column has room for (I-052). */
+  /** `spread`: spending in thirteen categories, more than the 10 rows the desktop column shows first (I-057). */
   data?: 'latest' | 'spread' | 'empty' | 'loading' | 'error';
   /** The form opened over the page: to add, to change a transaction, from an account's card. */
   form?: 'add' | 'edit' | 'edit-exchange' | 'from-account';
@@ -120,8 +120,7 @@ function TransactionsScreen({
       <MockFetch routes={routes}>
         <WhoseMoneyContext.Provider value={inFamily ? IN_FAMILY : NOBODY_ELSE}>
           <TransactionFormProvider>
-            {/* I-052: the page scrolls in its own area, as in the app's shell, so the desktop's column fits the window;
-            inside Storybook's 1rem padding, so the column's last gap, with its grab bar, is on screen */}
+            {/* The page scrolls in its own area, as in the app's shell */}
             <main
               style={
                 data === 'spread' ? { height: 'calc(100dvh - 2rem)', overflowY: 'auto' } : undefined
@@ -181,17 +180,13 @@ export const LatestPhoneDark: Story = { globals: { colorScheme: 'dark' } };
 
 export const LatestDesktop: Story = { globals: desktop };
 
-/**
- * The desktop with spending in thirteen categories (I-052): "Where it went" scrolls in the room left in the column, and
- * the grab bar under it makes it taller (dragged, or clicked to show all of it) or shorter.
- */
+/** The desktop with spending in thirteen categories (I-057): "Where it went" shows 10, with *Show all 13* under them. */
 export const LongWhereItWentDesktop: Story = {
   args: { data: 'spread' },
   globals: desktop,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const bar = await canvas.findByRole('separator', { name: 'Height of Where it went' });
-    await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
+    await expect(await canvas.findByRole('button', { name: 'Show all 13' })).toBeInTheDocument();
   },
 };
 

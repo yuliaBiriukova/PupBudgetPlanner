@@ -161,10 +161,5 @@
     "fafytib/no-raw-color": {
       "count": 1
     }
-  },
-  "src/shared/ui/GrabBar.stories.tsx": {
-    "fafytib/curly-quotes": {
-      "count": 1
-    }
   }
 }

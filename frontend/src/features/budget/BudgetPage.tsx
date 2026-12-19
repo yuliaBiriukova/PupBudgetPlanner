@@ -7,7 +7,6 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import tx from '../transactions/TransactionsPage.module.css';
 import { cx } from '../../shared/ui/cx';
-import { FitColumn } from '../../shared/ui/FitColumn';
 import {
   linesOf,
   moneyIn,
@@ -33,7 +32,7 @@ import {
   StartMonthDialog,
 } from './BudgetDialogs';
 import { Bar } from './parts';
-import { MonthHalves, OutsidePlan, PlanSplit } from './MonthColumn';
+import { OutsidePlan, PlanSplit } from './MonthColumn';
 import { SlipWithBar } from './BudgetSlip';
 import { useBudgetMonth } from './useBudgetMonth';
 import { ReminderCard } from './Reminder';
@@ -259,16 +258,17 @@ function PlannedMonth({
   ];
   const isThisMonth = data.month === thisMonth();
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
-  // A list in the column made taller with its grab bar (I-052), for the month and whose it is: another month starts as it was
-  const shown = `${data.month}:${family ? 'family' : 'own'}`;
-  const [grownIn, setGrownIn] = useState<string | null>(null);
+  // The two lists' Show all isn't remembered (I-057): another month, or whose it is, starts at 10 rows again
+  const listed = `${data.month}:${family ? 'family' : 'own'}`;
   const close = () => {
     setOpen(null);
   };
   // The spending in categories without a budget, on the family's month too (I-046): its row opens New budget there
   const outside = (
     <OutsidePlan
+      key={`outside:${listed}`}
       lines={lines}
+      cut={wide}
       onNew={(groupId, categoryId) => {
         setOpen({ kind: 'new', groupId, categoryId });
       }}
@@ -276,7 +276,7 @@ function PlannedMonth({
   );
   const lists = (
     <>
-      <PlanSplit lines={lines} />
+      <PlanSplit key={`plan:${listed}`} lines={lines} cut={wide} />
       {outside}
     </>
   );
@@ -307,24 +307,16 @@ function PlannedMonth({
         }}
       />
       <div className={classes.columns}>
-        {/* The desktop: the month's column sticks under the slim bar and fits the window, as Transactions' (FitColumn);
-          its two lists share the room left, half each, each scrolling in it (I-047) */}
+        {/* The desktop: the month's column, each block as tall as its content, in the page's scroll (I-057) */}
         {wide && (
-          <FitColumn fit grown={grownIn === shown} className={classes.left}>
+          <div className={classes.left}>
             {family && <WhoSpent family={family} />}
-            <MonthHalves
-              key={shown}
-              onGrown={(grown) => {
-                setGrownIn(grown ? shown : null);
-              }}
-            >
-              {lists}
-            </MonthHalves>
+            {lists}
             <div className={classes.wideOnly}>
               {!family && isThisMonth && <ReminderCard />}
               {deleteButton}
             </div>
-          </FitColumn>
+          </div>
         )}
         <div className={classes.groups}>
           {groups.map((group) => (
