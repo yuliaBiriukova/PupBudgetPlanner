@@ -430,7 +430,6 @@ function Group({
                   data.groups.flatMap((raw) => raw.categories).find((raw) => raw.id === category.id)
                     ?.spent ?? 0
                 }
-                readOnly={family != null}
                 people={family?.people}
               />
             ) : (

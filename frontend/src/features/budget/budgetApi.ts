@@ -147,7 +147,7 @@ export interface MonthTaxPart {
  * The month's taxes (F-039, ADR 0046), in hryvnias: worked out from the taxed income (or the expected one while there
  * is none), or typed by hand; `intoReserve` goes into the Taxes jar, `thisMonth` is paid in the month, as the tax
  * category's budget. `categoryId`: the tax category, whose row the Budget page draws as the Taxes row. `members`: each
- * one's part, on the family's month.
+ * one's part and how it's made, on the family's month.
  */
 export interface MonthTaxData {
   categoryId: string | null;
@@ -161,7 +161,20 @@ export interface MonthTaxData {
   total: number;
   intoReserve: number;
   thisMonth: number;
-  members: { personId: string; total: number }[] | null;
+  members: MemberTax[] | null;
+}
+
+/**
+ * A family member's part of the month's taxes (B-035): their percentages count `income`, the taxed one or the expected
+ * one (`onExpected`); `byHand`: they typed the total, so it isn't the parts' sum.
+ */
+export interface MemberTax {
+  personId: string;
+  total: number;
+  income: number;
+  onExpected: boolean;
+  byHand: boolean;
+  parts: MonthTaxPart[];
 }
 
 const rates = (data: Record<string, number | string>) =>
@@ -169,6 +182,14 @@ const rates = (data: Record<string, number | string>) =>
 
 const amount = (value: number | string) => Number(value);
 const optional = (value: number | string | null) => (value === null ? null : Number(value));
+
+const toTaxPart = (part: Schemas['MonthTaxPartLine']): MonthTaxPart => ({
+  name: part.name,
+  kind: part.kind,
+  value: amount(part.value),
+  paid: part.paid,
+  amount: amount(part.amount),
+});
 
 export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => ({
   month: data.month,
@@ -228,13 +249,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
   tax: data.tax
     ? {
         categoryId: data.tax.categoryId,
-        parts: data.tax.parts.map((part) => ({
-          name: part.name,
-          kind: part.kind,
-          value: amount(part.value),
-          paid: part.paid,
-          amount: amount(part.amount),
-        })),
+        parts: data.tax.parts.map(toTaxPart),
         rate: amount(data.tax.rate),
         taxedIncome: amount(data.tax.taxedIncome),
         expected: optional(data.tax.expected),
@@ -248,6 +263,10 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
           data.tax.members?.map((member) => ({
             personId: member.personId,
             total: amount(member.total),
+            income: amount(member.income),
+            onExpected: member.onExpected,
+            byHand: member.byHand,
+            parts: member.parts.map(toTaxPart),
           })) ?? null,
       }
     : null,

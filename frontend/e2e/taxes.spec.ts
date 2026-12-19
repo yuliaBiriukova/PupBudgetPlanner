@@ -1,7 +1,13 @@
-import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
+import {
+  expect,
+  request as playwrightRequest,
+  test,
+  type APIRequestContext,
+  type Locator,
+} from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { openAddForm } from './add.ts';
-import { antiforgery, newPerson, signUpThroughApi } from './auth.ts';
+import { antiforgery, BASE_URL, newPerson, signUpThroughApi } from './auth.ts';
 
 // Each run starts with a person of its own (taxes are personal); cleanup.teardown.ts deletes them
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -83,12 +89,12 @@ test('the Ukrainian preset fills in the taxes, a tax gets a due date, what is ta
   await page.getByRole('button', { name: 'Cancel' }).click();
 
   // What is taxed: the account, pressed and kept
-  const account = page.getByRole('button', { name: 'FOP account', exact: true });
+  const account = page.getByRole('button', { name: 'FOP account UAH', exact: true });
   await expect(account).toHaveAttribute('aria-pressed', 'false');
   await account.click();
   await expect(account).toHaveAttribute('aria-pressed', 'true');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'FOP account', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'FOP account UAH', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -254,4 +260,64 @@ test('reset empties the Taxes jar, and its money stays on the account in no mont
   await page.goto('/jars');
   await expect(page.getByTestId('jars-set-aside')).toHaveText(money(0));
   await expect(page.getByTestId('jars-free')).toHaveText(money(20_000));
+});
+
+test('the family’s Taxes row opens everyone’s taxes, and each changes their own (B-035)', async ({
+  page,
+}) => {
+  await personWithAccount(page.request, 'taxes-family');
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'post', '/api/family', { name: 'E2E Kovalenko' });
+  const link = await page.request.post('/api/family/invitations', {
+    headers: await antiforgery(page.request),
+    data: { note: 'E2E Andriy' },
+  });
+  const andriyApi = await playwrightRequest.newContext({ baseURL: BASE_URL });
+  try {
+    const andriy = { ...newPerson('taxes-member'), displayName: 'Andriy' };
+    expect((await signUpThroughApi(andriyApi, andriy)).ok()).toBe(true);
+    const { token } = (await link.json()) as { token: string };
+    await send(andriyApi, 'post', '/api/family/join', { token });
+    await send(andriyApi, 'post', '/api/taxes/preset', {});
+  } finally {
+    await andriyApi.dispose();
+  }
+  for (const url of ['/api/budget/total', '/api/budget/family/total'])
+    expect(
+      (
+        await page.request.put(url, {
+          headers: await antiforgery(page.request),
+          data: { month, amount: 100_000 },
+        })
+      ).status(),
+    ).toBe(204);
+
+  await page.goto('/budget');
+  await page.getByRole('button', { name: new RegExp(en.whose.lens) }).click();
+  await page.getByRole('button', { name: /^.?.?Family/ }).click();
+  const row = page.getByTestId('budget-taxes');
+  await expect(row).toContainText(`${money(2 * esv)} set aside`);
+  await row.click();
+
+  // Both members' taxes, each with its parts
+  const members = page.getByTestId('member-taxes');
+  await expect(members).toHaveCount(2);
+  for (const name of ['Olena', 'Andriy']) {
+    const member = members.filter({ hasText: name });
+    await expect(member).toContainText(`${name}${money(esv)}`);
+    await expect(member).toContainText(`Single tax, 5% of ${money(0)}`);
+    await expect(member).toContainText(`ЄСВ, a month${money(esv)}`);
+  }
+
+  // Your own opens in its place; what is saved there shows in the family's
+  await page.getByRole('button', { name: en.taxes.month.changeMine }).click();
+  const mine = page.getByRole('textbox', { name: en.taxes.month.expected });
+  await mine.fill('10000');
+  await page.getByRole('button', { name: en.taxes.month.save, exact: true }).click();
+  await expect(mine).toBeHidden();
+  await expect(row).toContainText(`${money(600 + 2 * esv)} set aside`);
+  await row.click();
+  await expect(members.filter({ hasText: 'Olena' })).toContainText(
+    `Single tax, 5% of ${money(10_000)} expected`,
+  );
 });

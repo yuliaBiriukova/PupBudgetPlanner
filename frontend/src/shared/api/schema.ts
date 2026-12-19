@@ -6302,12 +6302,21 @@ export interface components {
             /** @default true */
             keepJarParts: boolean;
         };
-        /** @description A family member's part of the family's Taxes line (F-039, Agreed 9). */
+        /**
+         * @description A family member's part of the family's Taxes line (F-039, Agreed 9) and how it's made (B-035): each of their taxes,
+         *     the percentages counting Income, the taxed income or, when OnExpected, the
+         *     expected one. ByHand: they typed the total, so it isn't the parts' sum.
+         */
         MemberTaxLine: {
             /** Format: uuid */
             personId: string;
             /** Format: double */
             total: number | string;
+            /** Format: double */
+            income: number | string;
+            onExpected: boolean;
+            byHand: boolean;
+            parts: components["schemas"]["MonthTaxPartLine"][];
         };
         /**
          * @description One person's month on the Budget page (F-033), in their report currency. Planned: the month has a

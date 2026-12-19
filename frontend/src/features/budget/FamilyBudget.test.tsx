@@ -13,12 +13,14 @@ import { FAMILY, whoseOf, WhoseMoneyContext } from '../family/whose';
 import { WHO_KEY } from '../family/WhoseProvider';
 import { shiftMonth, thisMonth } from './budget';
 import { AmountLeft } from './BudgetLines';
-import { monthWithRentInDollars, plannedMonth } from './budgetTestData';
+import { monthBudgetQuery } from './budgetApi';
+import { monthWithRentInDollars, notPlannedMonth, plannedMonth } from './budgetTestData';
 import {
   familyMonth,
   familyMonthWithSpendingOutsideThePlan,
   familyNotPlanned,
 } from './familyBudgetTestData';
+import { familyMonthWithTaxes, monthWithTaxes } from '../taxes/taxesTestData';
 import { setScreenWidth } from '../../test/screen';
 
 const month = thisMonth();
@@ -213,6 +215,85 @@ describe('the family’s plan on the Budget page (F-036)', () => {
         { url: '/api/budget/family/categories/c-food', body: { month, amount: 15_000 } },
       ]);
     });
+  });
+
+  it('opens everyone’s taxes from the Taxes row, and your own from there (B-035)', async () => {
+    useFamilyBudget((asked) => familyMonthWithTaxes(asked));
+    server.use(http.get('/api/budget', () => HttpResponse.json(monthWithTaxes(month))));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await user.click(await screen.findByTestId('budget-taxes', {}, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /taxes$/ });
+    const [olena, andriy] = within(dialog).getAllByTestId('member-taxes');
+    expect(olena).toHaveTextContent(
+      'Olena5 022 ₴Single tax, 5% of 52 000 ₴2 600 ₴Military levy, 1% of 52 000 ₴520 ₴ЄСВ, a month1 902 ₴',
+    );
+    expect(andriy).toHaveTextContent('Andriy3 000 ₴Single tax, 5% of 18 300 ₴915 ₴');
+    expect(dialog).toHaveTextContent('Together8 022 ₴');
+
+    // Only your own can be changed: the same window as in your own budget
+    const change = await within(dialog).findByRole('button', { name: 'Change my taxes' });
+    await waitFor(() => {
+      expect(change).toBeEnabled();
+    });
+    await user.click(change);
+    expect(await screen.findByRole('textbox', { name: /taxes$/ })).toHaveValue('5 022');
+    expect(screen.queryByTestId('member-taxes')).not.toBeInTheDocument();
+  });
+
+  it('has no Change my taxes before your own month is planned: they are saved with it (B-035)', async () => {
+    useFamilyBudget((asked) => familyMonthWithTaxes(asked));
+    server.use(
+      http.get('/api/budget', () =>
+        HttpResponse.json({ ...notPlannedMonth(month, null), tax: monthWithTaxes(month).tax }),
+      ),
+    );
+    const user = userEvent.setup();
+    const { queryClient } = renderApp('/budget');
+
+    await user.click(await screen.findByTestId('budget-taxes', {}, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /taxes$/ });
+    // Your own month has been read, so the button would be there by now
+    await waitFor(() => {
+      expect(queryClient.getQueryState(monthBudgetQuery(month).queryKey)).toMatchObject({
+        status: 'success',
+        fetchStatus: 'idle',
+      });
+    });
+    expect(within(dialog).getAllByTestId('member-taxes')).toHaveLength(2);
+    expect(
+      within(dialog).queryByRole('button', { name: 'Change my taxes' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('says when a member typed their taxes by hand, and has no Change my taxes without your own (B-035)', async () => {
+    useFamilyBudget((asked) => {
+      const family = familyMonthWithTaxes(asked);
+      const tax = family.month.tax;
+      const andriy = tax?.members?.[1];
+      if (!tax || !andriy) return family;
+      const members = [{ ...andriy, total: 2_500, byHand: true }];
+      return { ...family, month: { ...family.month, tax: { ...tax, total: 2_500, members } } };
+    });
+    const user = userEvent.setup();
+    const { queryClient } = renderApp('/budget');
+
+    await user.click(await screen.findByTestId('budget-taxes', {}, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /taxes$/ });
+    await waitFor(() => {
+      expect(queryClient.getQueryState(monthBudgetQuery(month).queryKey)).toMatchObject({
+        status: 'success',
+        fetchStatus: 'idle',
+      });
+    });
+    expect(within(dialog).getByTestId('member-taxes')).toHaveTextContent(
+      'Changed by hand. Worked out, it’s 3 000 ₴.',
+    );
+    expect(dialog).not.toHaveTextContent('Together');
+    expect(
+      within(dialog).queryByRole('button', { name: 'Change my taxes' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the family’s income so far against its budget (B-033)', async () => {
