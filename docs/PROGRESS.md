@@ -2,6 +2,17 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-19 (Plan: I-060)
+
+**Done**
+- Added [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) to the backlog: an income added to a budget in another currency is
+  summed in the report currency. Its plan was written on 2026-12-14 as I-054 but never pushed, and that ID went to
+  another change. Not approved and not built; priority proposed Medium.
+- No code, so no tests run; no test data made.
+
+**Next**
+- The owner confirms I-060's priority and answers its questions; B-034's root cause and fix wait for approval.
+
 ## 2026-12-18 (Plan: I-056 – I-059)
 
 **Done**

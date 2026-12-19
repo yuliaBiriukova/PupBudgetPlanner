@@ -167,6 +167,7 @@ owner asks for one.
 | [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md) | 🎨 Desktop, Budget and Transactions: the left column's blocks take the room they need and scroll with the page, not a sticky column of small scrolling boxes (owner, added 2026-12-18) | Medium | Todo |
 | [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md) | 🎨 Improve the menu (the sidebar, the phone's tab bar and More); what changes is discussed when the work starts (owner, added 2026-12-18) | Medium | Todo |
 | [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md) | 🎨 Check the UI and the texts for the made-by-AI look and wording, as I-055's first pass did; the owner rules on the findings on the canvas (owner, added 2026-12-18) | Medium | Todo |
+| [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) | An income added to a budget in another currency is summed in the report currency: the form's brackets in it, the slip's hint lists each part in its own currency and the sum in the report currency (owner, asked 2026-12-14, added 2026-12-19; after I-049) | Medium | Todo |
 
 ## Bugfixes
 
