@@ -187,24 +187,62 @@ describe('the Budget page', () => {
   });
 
   it.each([
-    { on: 'the phone', width: 375, areas: 0 },
-    { on: 'the tablet', width: 768, areas: 0 },
-    { on: 'the desktop', width: 1280, areas: 1 },
+    { on: 'the phone', width: 375 },
+    { on: 'the tablet', width: 768 },
   ])(
-    'puts each of the two lists in $areas scroll areas on $on, so a swipe there moves the page (B-034)',
-    async ({ width, areas }) => {
+    'lists every row on $on, in no scroll area, so a swipe there moves the page (B-034)',
+    async ({ width }) => {
       setScreenWidth(width);
       useBudget(monthWithLongLists);
       renderApp('/budget');
 
-      const split = await screen.findByRole('region', { name: /is planned$/ }, LOADED);
+      const plan = await screen.findByRole('region', { name: /is planned$/ }, LOADED);
+      expect(plan).toHaveTextContent('Not planned in a group');
+      expect(within(plan).queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument();
       const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
-      for (const list of [split, outside]) {
-        expect(within(list).getAllByRole('button').length).toBeGreaterThan(1);
-        expect(list.querySelectorAll('.mantine-ScrollArea-viewport')).toHaveLength(areas);
-      }
+      for (const list of [plan, outside])
+        expect(list.querySelectorAll('.mantine-ScrollArea-viewport')).toHaveLength(0);
     },
   );
+
+  it('shows a long list’s first 10 rows on the desktop until Show all, and again in another month (I-057)', async () => {
+    setScreenWidth(1280);
+    useBudget(monthWithLongLists);
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const plan = () => screen.findByRole('region', { name: /is planned$/ }, LOADED);
+    // Thirteen rows: twelve planned and what's in no group
+    const showAll = await within(await plan()).findByRole('button', { name: 'Show all 13' });
+    expect(showAll).toHaveAttribute('aria-expanded', 'false');
+    expect(within(await plan()).getAllByRole('button')).toHaveLength(10 + 1);
+    expect(await plan()).toHaveTextContent('Parking');
+    expect(await plan()).not.toHaveTextContent('Not planned in a group');
+    // Nine rows show whole, with no line under them
+    const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
+    expect(within(outside).getAllByRole('button')).toHaveLength(9);
+    expect(outside).toHaveTextContent('Software');
+
+    await user.click(showAll);
+    expect(await plan()).toHaveTextContent('Not planned in a group');
+    const showLess = within(await plan()).getByRole('button', { name: 'Show less' });
+    expect(showLess).toHaveAttribute('aria-expanded', 'true');
+    expect(showLess).toHaveFocus();
+    await user.click(showLess);
+    expect(await plan()).not.toHaveTextContent('Not planned in a group');
+
+    // Not remembered: opened, then another month
+    await user.click(within(await plan()).getByRole('button', { name: 'Show all 13' }));
+    const [previous] = screen.getAllByRole('button', {
+      name: `${monthName(last)} ${last.slice(0, 4)}`,
+    });
+    if (!previous) throw new Error('no previous month');
+    await user.click(previous);
+    expect(
+      await screen.findByRole('heading', { name: new RegExp(monthName(last)) }, LOADED),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Show all 13' }, LOADED)).toBeInTheDocument();
+  });
 
   it('says no group has a budget yet instead of an empty bar, the spending listed under it (I-046)', async () => {
     setScreenWidth(1280);

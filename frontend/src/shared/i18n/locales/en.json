@@ -5,13 +5,8 @@
   },
   "common": {
     "close": "Close",
-    "grabBar": {
-      "label": "Height of {{name}}",
-      "hint": "Drag to make the list taller or shorter, or click to show all of it",
-      "hintBack": "Drag to make the list taller or shorter, or click to show all of it or put it back",
-      "asItWas": "As it was",
-      "shown": "{{share}}% of its rows show"
-    }
+    "showAll": "Show all {{total}}",
+    "showLess": "Show less"
   },
   "nav": {
     "main": "Main navigation",

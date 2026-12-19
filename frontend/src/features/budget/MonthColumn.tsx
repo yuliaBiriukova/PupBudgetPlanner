@@ -1,19 +1,9 @@
 import { UnstyledButton } from '@mantine/core';
-import {
-  createContext,
-  useContext,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { useId, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
-import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
-import { GrabBar } from '../../shared/ui/GrabBar';
-import grab from '../../shared/ui/GrabBar.module.css';
-import { useHidesRows } from '../../shared/ui/useHidesRows';
+import { ShowAll } from '../../shared/ui/ShowAll';
+import { useFirstRows } from '../../shared/ui/useFirstRows';
 import { shareText } from '../transactions/calendar';
 import tx from '../transactions/TransactionsPage.module.css';
 import { inMonthOf, moneyIn, type MonthLines } from './budget';
@@ -22,90 +12,19 @@ import classes from './MonthColumn.module.css';
 /** Darkest for the biggest group, lighter for each next: shades of the text colour, no new colours. */
 const shade = (index: number) => `${String(Math.max(24, 92 - index * 30))}%`;
 
-/** The desktop column's two lists (I-047). */
-type Half = 'plan' | 'outside';
-
-/** Their heights once a grab bar has moved (I-052), empty while they share the room half each. */
-interface Halves {
-  heights: Partial<Record<Half, number>>;
-  resize: (half: Half, height: number | null) => void;
-}
-
-/** Only inside the desktop's column (`MonthHalves`): on the phone and tablet the lists are in the page, with no bar. */
-const HalvesContext = createContext<Halves | null>(null);
-
-/**
- * One of the two lists in the desktop column (I-047): its title and what's over the list (`head`), the list scrolling
- * in its room, and the grab bar under it while it hides rows or once it has been moved (I-052). On the phone and tablet
- * its rows are in the page with no scroll area, which would keep a swipe on them from the page (B-034).
- */
-function HalfList({
-  half,
-  name,
-  titleId,
-  head,
-  scrollClassName,
-  children,
-}: {
-  half: Half;
-  /** The title, for the grab bar's name. */
-  name: string;
-  titleId: string;
-  head: ReactNode;
-  scrollClassName?: string;
-  children: ReactNode;
-}) {
-  const halves = useContext(HalvesContext);
-  const block = useRef<HTMLElement>(null);
-  const [viewportRef, hides] = useHidesRows();
-  // Once moved it stays, also put back before its rows are measured again (it would lose the keyboard's focus)
-  const [moved, setMoved] = useState(false);
-  const height = halves?.heights[half] ?? null;
-  return (
-    <section
-      ref={block}
-      className={cx(classes.panel, classes.scrolling, grab.host)}
-      style={height == null ? undefined : { height }}
-      data-half={half}
-      aria-labelledby={titleId}
-    >
-      {head}
-      {halves ? (
-        <FadingScrollArea className={scrollClassName} viewportRef={viewportRef}>
-          {children}
-        </FadingScrollArea>
-      ) : (
-        children
-      )}
-      {halves && (hides || moved) && (
-        <GrabBar
-          name={name}
-          block={block}
-          height={height}
-          onResize={(next) => {
-            setMoved(true);
-            halves.resize(half, next);
-          }}
-        />
-      )}
-    </section>
-  );
-}
-
 /**
  * How the month's total is planned (F-033, owner's review of PR #115; called so since I-046, was *Where the … goes*):
  * one bar split by what was planned (a group's own budget, else its categories' budgets, I-046), the part in no group an outline, and a legend with each group's amount and
  * share; a row brings its group into view. The month's plan for jars is a part of its own beside the groups, sorted with
  * them (F-034, owner 2026-11-27); its row brings the Jars card into view. Nothing without a total; with nothing
- * planned in groups or jars, a line saying so (I-046).
+ * planned in groups or jars, a line saying so (I-046). `cut`: in the desktop's column, its first 10 rows and *Show all*
+ * (I-057).
  */
-export function PlanSplit({ lines }: { lines: MonthLines }) {
+export function PlanSplit({ lines, cut = false }: { lines: MonthLines; cut?: boolean }) {
   const { t } = useTranslation();
   const titleId = useId();
   const money = moneyIn(lines.currency);
-  const total = lines.total.budget;
-  if (total == null || total <= 0) return null;
-  const name = t('budget.split.title', { total: money(total) });
+  const total = lines.total.budget ?? 0;
   // What was planned (owner's review of PR #139, I-046): a group with its own budget as the group, one without as its
   // categories with a budget, each named with its group (every group has an "Other") and bringing its group into view
   const parts: { key: string; target: string; name: string; group?: string; amount: number }[] = [
@@ -136,13 +55,17 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
     .filter((part) => part.amount > 0)
     .sort((a, b) => b.amount - a.amount);
   const free = Math.max(0, lines.unplanned ?? 0);
+  // What's in no group is the list's last row
+  const count = parts.length + (free > 0 ? 1 : 0);
+  const { long, all, shown, setAll } = useFirstRows(count, { cut });
+  if (total <= 0) return null;
   const share = (amount: number) => Math.round((amount / total) * 100);
   // A plan bigger than the budget (I-050) fills the bar: its parts share it, their shares still of the budget
   const whole = Math.max(total, total - (lines.unplanned ?? 0));
   const width = (amount: number) => `${String((amount / whole) * 100)}%`;
   const title = (
     <h2 id={titleId} className={classes.title}>
-      {name}
+      {t('budget.split.title', { total: money(total) })}
     </h2>
   );
   // Nothing planned in any group or jar: one line, not an empty outlined bar (owner's review of PR #139, I-046)
@@ -154,71 +77,64 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
       </section>
     );
   return (
-    <HalfList
-      half="plan"
-      name={name}
-      titleId={titleId}
-      scrollClassName={cx(classes.scroll, classes.planScroll)}
-      head={
-        <>
-          {title}
-          <div className={classes.split} aria-hidden data-testid="plan-split">
-            {parts.map((part, index) => (
-              <span
-                key={part.key}
-                style={{ '--part': width(part.amount), '--shade': shade(index) } as CSSProperties}
-              />
-            ))}
-            {free > 0 && (
-              <span className={classes.free} style={{ '--part': width(free) } as CSSProperties} />
-            )}
-          </div>
-        </>
-      }
-    >
-      {/* On the desktop the legend scrolls under its title and bar, in its half of the column (I-047) */}
-      <div className={cx(classes.list, classes.scrolled)}>
+    <section className={classes.panel} aria-labelledby={titleId}>
+      {title}
+      <div className={classes.split} aria-hidden data-testid="plan-split">
         {parts.map((part, index) => (
-          <UnstyledButton
+          <span
             key={part.key}
-            className={cx(classes.row, classes.legendRow)}
-            onClick={() => {
-              document
-                .getElementById(part.target)
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }}
-          >
-            <span
-              className={classes.swatch}
-              style={{ '--shade': shade(index) } as CSSProperties}
-              aria-hidden
-            />
-            {part.group == null ? (
-              <span>{part.name}</span>
-            ) : (
-              <span className={classes.rowName}>
-                <span>{part.name}</span>
-                <span className={classes.dim}>{part.group}</span>
-              </span>
-            )}
-            <span className={classes.num}>{money(part.amount)}</span>
-            <span className={cx(classes.num, classes.dim, classes.share)}>
-              {t('budget.split.share', { share: share(part.amount) })}
-            </span>
-          </UnstyledButton>
+            style={{ '--part': width(part.amount), '--shade': shade(index) } as CSSProperties}
+          />
         ))}
         {free > 0 && (
-          <div className={cx(classes.row, classes.legendRow)}>
-            <span className={cx(classes.swatch, classes.free)} aria-hidden />
-            <span className={classes.dim}>{t('budget.split.free')}</span>
-            <span className={classes.num}>{money(free)}</span>
-            <span className={cx(classes.num, classes.dim, classes.share)}>
-              {t('budget.split.share', { share: share(free) })}
-            </span>
-          </div>
+          <span className={classes.free} style={{ '--part': width(free) } as CSSProperties} />
         )}
       </div>
-    </HalfList>
+      <div>
+        <div className={classes.list}>
+          {parts.slice(0, shown).map((part, index) => (
+            <UnstyledButton
+              key={part.key}
+              className={cx(classes.row, classes.legendRow)}
+              onClick={() => {
+                document
+                  .getElementById(part.target)
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              <span
+                className={classes.swatch}
+                style={{ '--shade': shade(index) } as CSSProperties}
+                aria-hidden
+              />
+              {part.group == null ? (
+                <span>{part.name}</span>
+              ) : (
+                <span className={classes.rowName}>
+                  <span>{part.name}</span>
+                  <span className={classes.dim}>{part.group}</span>
+                </span>
+              )}
+              <span className={classes.num}>{money(part.amount)}</span>
+              <span className={cx(classes.num, classes.dim, classes.share)}>
+                {t('budget.split.share', { share: share(part.amount) })}
+              </span>
+            </UnstyledButton>
+          ))}
+          {free > 0 && shown === count && (
+            <div className={cx(classes.row, classes.legendRow)}>
+              <span className={cx(classes.swatch, classes.free)} aria-hidden />
+              <span className={classes.dim}>{t('budget.split.free')}</span>
+              <span className={classes.num}>{money(free)}</span>
+              <span className={cx(classes.num, classes.dim, classes.share)}>
+                {t('budget.split.share', { share: share(free) })}
+              </span>
+            </div>
+          )}
+        </div>
+        {long && <ShowAll count={count} all={all} listTitleId={titleId} onChange={setAll} />}
+      </div>
+    </section>
   );
 }
 
@@ -226,14 +142,16 @@ export function PlanSplit({ lines }: { lines: MonthLines }) {
  * Spent outside the plan (F-033, owner's review of PR #115): this month's spending in categories without a budget,
  * biggest first, as Transactions' "Where it went" rows (the amount, its share of the month's spending and a bar). The
  * groups list only categories with a budget, so this is where the rest of the money shows; a row opens New budget with
- * its category picked. On the desktop its list scrolls in its half of the month's column (I-047). The family's month has
- * it too (I-046).
+ * its category picked. The family's month has it too (I-046). `cut`: in the desktop's column, its first 10 rows and
+ * *Show all* (I-057).
  */
 export function OutsidePlan({
   lines,
+  cut = false,
   onNew,
 }: {
   lines: MonthLines;
+  cut?: boolean;
   onNew: (groupId: string, categoryId: string) => void;
 }) {
   const { t } = useTranslation();
@@ -246,96 +164,43 @@ export function OutsidePlan({
         .map((c) => ({ ...c, groupId: group.id })),
     )
     .sort((a, b) => b.spent - a.spent);
+  const { long, all, shown, setAll } = useFirstRows(rows.length, { cut });
   if (rows.length === 0) return null;
   const sum = rows.reduce((total, row) => total + row.spent, 0);
   const max = rows[0]?.spent ?? 0;
   return (
-    <HalfList
-      half="outside"
-      name={t('budget.outside.title')}
-      titleId={titleId}
-      scrollClassName={classes.scroll}
-      head={
-        <>
-          <h2 id={titleId} className={classes.title}>
-            {t('budget.outside.title')}
-          </h2>
-          <p className={classes.lead}>{t('budget.outside.lead', { amount: money(sum) })}</p>
-        </>
-      }
-    >
-      <ul className={cx(tx.bars, classes.scrolled)}>
-        {rows.map((row) => (
-          <li key={row.id}>
-            <UnstyledButton
-              className={tx.bar}
-              aria-haspopup="dialog"
-              title={t('budget.outside.set')}
-              style={{
-                '--width': `${(max > 0 ? Math.max(2, (row.spent / max) * 100) : 2).toFixed(1)}%`,
-              }}
-              onClick={() => {
-                onNew(row.groupId, row.id);
-              }}
-            >
-              <span className={tx.barName}>{row.name}</span>
-              <span className={tx.barAmount}>{money(row.spent)}</span>
-              <span className={tx.barShare}>{shareText(row.spent, lines.total.spent)}</span>
-              <span className={tx.track} aria-hidden="true">
-                <span />
-              </span>
-            </UnstyledButton>
-          </li>
-        ))}
-      </ul>
-    </HalfList>
-  );
-}
-
-/**
- * The desktop's two lists under the month (I-047, owner 2026-12-12): *How the … is planned* and *Spent outside the plan*
- * each get half of the column's room and scroll in it; one that needs less than half gives the rest to the other. A
- * grid's rows grow evenly from nothing, each stopping at its content (CSS's track sizing), so nothing is measured.
- *
- * Since I-052 (owner 2026-12-13) each has a grab bar under it while it hides rows. Once one moves, both keep the heights
- * they had and only the one moved changes; what's under it moves with it. Put back to the heights they had, they share
- * the room again. `onGrown` says whether one has moved: the column then isn't fitted to the window (`FitColumn`'s
- * `grown`). Not remembered: the page keys it by the month it shows.
- */
-export function MonthHalves({
-  onGrown,
-  children,
-}: {
-  onGrown: (grown: boolean) => void;
-  children: ReactNode;
-}) {
-  const grid = useRef<HTMLDivElement>(null);
-  const [heights, setHeights] = useState<Partial<Record<Half, number>>>({});
-  /** The heights they had when a bar first moved: what Home or a second click puts a list back to. */
-  const before = useRef<Partial<Record<Half, number>>>({});
-  const grown = Object.keys(heights).length > 0;
-  const resize = (half: Half, height: number | null) => {
-    if (!grown) {
-      const heightOf = (name: Half) =>
-        grid.current?.querySelector(`[data-half="${name}"]`)?.getBoundingClientRect().height;
-      before.current = {};
-      for (const name of ['plan', 'outside'] as const) {
-        const value = heightOf(name);
-        if (value != null) before.current[name] = value;
-      }
-    }
-    const next = { ...(grown ? heights : before.current), [half]: height ?? before.current[half] };
-    const asBefore = (Object.keys(next) as Half[]).every(
-      (name) => Math.abs((next[name] ?? 0) - (before.current[name] ?? 0)) < 1,
-    );
-    setHeights(asBefore ? {} : next);
-    onGrown(!asBefore);
-  };
-  return (
-    <HalvesContext.Provider value={{ heights, resize }}>
-      <div ref={grid} className={classes.halves} data-grown={grown || undefined}>
-        {children}
+    <section className={classes.panel} aria-labelledby={titleId}>
+      <h2 id={titleId} className={classes.title}>
+        {t('budget.outside.title')}
+      </h2>
+      <p className={classes.lead}>{t('budget.outside.lead', { amount: money(sum) })}</p>
+      <div>
+        <ul className={tx.bars}>
+          {rows.slice(0, shown).map((row) => (
+            <li key={row.id}>
+              <UnstyledButton
+                className={tx.bar}
+                aria-haspopup="dialog"
+                title={t('budget.outside.set')}
+                style={{
+                  '--width': `${(max > 0 ? Math.max(2, (row.spent / max) * 100) : 2).toFixed(1)}%`,
+                }}
+                onClick={() => {
+                  onNew(row.groupId, row.id);
+                }}
+              >
+                <span className={tx.barName}>{row.name}</span>
+                <span className={tx.barAmount}>{money(row.spent)}</span>
+                <span className={tx.barShare}>{shareText(row.spent, lines.total.spent)}</span>
+                <span className={tx.track} aria-hidden="true">
+                  <span />
+                </span>
+              </UnstyledButton>
+            </li>
+          ))}
+        </ul>
+        {long && <ShowAll count={rows.length} all={all} listTitleId={titleId} onChange={setAll} />}
       </div>
-    </HalvesContext.Provider>
+    </section>
   );
 }

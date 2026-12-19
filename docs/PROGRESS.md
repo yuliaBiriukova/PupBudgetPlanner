@@ -2,6 +2,30 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-19 (I-057)
+
+**Done**
+- [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md): on the desktop the left
+  column of Budget and Transactions scrolls with the page, each block as tall as its content. A list over 10 rows ends
+  with a quiet *Show all 13*, then *Show less*. The sticky column, its small scrolling lists (I-047) and the grab bars
+  (I-052) are gone. Approved by the owner on the canvas `i057-month-column-own-height`, round 2, after one round of
+  variants. The phone and tablet don't change.
+- The plan said the columns start at 768 px and named the Jars card; they start at 1024 px, and the card is in the right
+  column. Corrected.
+- The reviewer found nothing to fix first; two of its notes are fixed (a picked row that moves past the 10th place stays
+  on screen; the gap between the Budget box and the calendar as it was).
+- Tests: all 574 unit tests and the server tests pass. The whole E2E run: 176 passed, 1 failed (signing in again hit the
+  sign-in rate limit after many test sign-ins; alone it passed 3 times on each device). The installable-app tests were
+  left to CI. The changed tests passed 3 times in a row. Design check: 0 issues. Screenshots at 375 and 1440 px, light
+  and dark, looked at.
+
+**Test data**
+- The E2E runs made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed them after every
+  run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-19 (B-034)
 
 **Done**

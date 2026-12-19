@@ -85,7 +85,7 @@ export function latestTransactions(): Transaction[] {
 
 /**
  * The latest transactions and spending in eight more categories this week: "Where it went" lists thirteen, more than the
- * desktop column's room, so its grab bar shows (I-052).
+ * 10 rows the desktop column shows first (I-057).
  */
 export function spreadTransactions(): Transaction[] {
   const more = [

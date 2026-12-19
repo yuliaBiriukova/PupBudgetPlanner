@@ -71,7 +71,7 @@ interface BudgetProps {
   salaryInDollars?: boolean;
   /** I-050: the month's budget lowered to 46 000 under the 47 500 its groups take. */
   overPlanned?: boolean;
-  /** I-047: thirteen rows in how the month is planned and nine spent outside the plan. */
+  /** Thirteen rows in how the month is planned and nine spent outside the plan. */
   longLists?: boolean;
   /** I-051: `longLists` in a 62 000 budget: 5 527 spent beyond the plan, 7 373 free. */
   beyondPlan?: boolean;
@@ -180,8 +180,7 @@ function BudgetScreen({
     <MemoryRouter initialEntries={[`/budget${search}`]}>
       <MockFetch routes={routes}>
         <WhoseMoneyContext.Provider value={family ? FAMILY_LENS : NOBODY_ELSE}>
-          {/* I-047: the page scrolls in its own area, as in the app's shell, so the desktop's month column fits the window;
-            inside Storybook's 1rem padding, so the column's last gap, with its grab bar (I-052), is on screen */}
+          {/* The page scrolls in its own area, as in the app's shell */}
           <main
             style={longLists ? { height: 'calc(100dvh - 2rem)', overflowY: 'auto' } : undefined}
           >
@@ -272,7 +271,7 @@ export const Phone: Story = {
   },
 };
 
-/** The desktop: the month in a sticky column on the left, the groups on the right. */
+/** The desktop: the month in a column on the left, the groups on the right. */
 export const Desktop: Story = { globals: desktop };
 
 /**
@@ -442,9 +441,8 @@ export const LongLists: Story = {
 };
 
 /**
- * Both lists under the month long (I-047): on the desktop *How the 50 000 ₴ is planned* and *Spent outside the plan*
- * each take half of the month's column and scroll in it, their titles staying. Since I-052 a grab bar under each makes
- * it taller (dragged, or clicked to show all of it) or shorter, the other keeping its size.
+ * A long month on the desktop (I-057): *How the 50 000 ₴ is planned* shows 10 of its 13 rows, with *Show all 13* under
+ * them; the nine rows of *Spent outside the plan* show whole. The column scrolls with the page.
  */
 export const LongListsDesktop: Story = {
   args: { longLists: true },
@@ -454,10 +452,9 @@ export const LongListsDesktop: Story = {
     await expect(
       await page.findByRole('region', { name: 'Spent outside the plan' }),
     ).toHaveTextContent('Software');
-    await expect(page.getByRole('region', { name: /is planned$/ })).toHaveTextContent('Parking');
-    await expect(
-      await page.findByRole('separator', { name: 'Height of Spent outside the plan' }),
-    ).toHaveAttribute('aria-valuetext', 'As it was');
+    const plan = page.getByRole('region', { name: /is planned$/ });
+    await expect(plan).toHaveTextContent('Parking');
+    await expect(within(plan).getByRole('button', { name: 'Show all 13' })).toBeVisible();
   },
 };
 

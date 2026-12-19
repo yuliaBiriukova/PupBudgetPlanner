@@ -94,7 +94,6 @@ const KNOWN_WITHOUT = [
   'features/transactions/WeekStrip.tsx',
   'features/transactions/WhereItWent.tsx',
   'shared/ui/CountUp.tsx',
-  'shared/ui/FitColumn.tsx',
 ];
 
 const rel = (file) => path.relative(SRC, file).split(path.sep).join('/');
