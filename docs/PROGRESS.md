@@ -2,6 +2,38 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-19 (B-034)
+
+**Done**
+- [B-034](changes/bugfixes/B-034-phone-budget-scroll-stuck/B-034-phone-budget-scroll-stuck.md): on a phone the Budget
+  page scrolls again from *How the … is planned* and *Spent outside the plan*. Since I-047 the two lists were scroll
+  areas there too and kept the swipe from the page; now they are only in the desktop's column. Approved by the owner
+  in chat ("build B-034").
+- The reviewer found nothing to fix first; its one note (the E2E test's way down could pass by luck) is fixed.
+- Tests: all 580 unit tests and 881 server tests pass. The whole E2E run: 176 passed, 1 failed (a family category on the
+  phone timed out at 30 s with 3 workers, as in I-055; alone with one worker, as CI runs, it passed 3 times). The 8
+  installable-app tests passed on a production build. The changed tests passed 3 times in a row. Design check: 0
+  issues. Screenshots at 375, 768 and 1440 px, light and dark, looked at.
+
+**Test data**
+- The E2E runs and two throwaway scripts made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown
+  removed them after every run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR. It also carries I-060's plan and I-005's status (below). After it, a release.
+
+## 2026-12-19 (Plan: I-060)
+
+**Done**
+- Added [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md)
+  to the backlog: an income added to a budget in another currency is summed in the report currency. Its plan was
+  written on 2026-12-14 as I-054 but never pushed, and that ID went to another change. Not approved and not built; priority proposed Medium.
+- I-005 (pages on the People list) is `Todo` again in the backlog, with priority Low (owner).
+- No code, so no tests run; no test data made.
+
+**Next**
+- The owner confirms I-060's priority and answers its questions.
+
 ## 2026-12-18 (Plan: I-056 – I-059)
 
 **Done**

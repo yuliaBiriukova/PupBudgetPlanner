@@ -66,6 +66,47 @@ async function plannedLastMonth(request: APIRequestContext, tag: string) {
   return ids;
 }
 
+/** This month planned with Eating out only, and spending in 14 categories without a budget: a long list on both pages. */
+async function longLists(request: APIRequestContext, tag: string) {
+  const ids = await plannedLastMonth(request, tag);
+  const categories = (await (await request.get('/api/categories')).json()) as {
+    groups: { kind: string; categories: { id: string }[] }[];
+  };
+  expect(
+    (
+      await send(request, 'post', '/api/budget/start', {
+        month,
+        copyLast: false,
+        total: 50_000,
+      })
+    ).status(),
+  ).toBe(204);
+  expect(
+    (
+      await send(request, 'put', `/api/budget/categories/${ids.eatingOut}`, {
+        month,
+        amount: 3_000,
+      })
+    ).status(),
+  ).toBe(204);
+  const spent = categories.groups
+    .filter((g) => g.kind === 'Expense')
+    .flatMap((g) => g.categories.map((c) => c.id))
+    .filter((id) => id !== ids.eatingOut)
+    .slice(0, 14);
+  for (const [index, categoryId] of spent.entries()) {
+    const saved = await send(request, 'post', '/api/transactions', {
+      type: 'Expense',
+      date: today,
+      note: null,
+      accountId: ids.wallet,
+      categoryId,
+      amount: 100 * (index + 1),
+    });
+    expect(saved.ok()).toBe(true);
+  }
+}
+
 /** Types the amount: on the app's own keys on the phone, into the display on the desktop. */
 async function typeAmount(dialog: Locator, isMobile: boolean, amount: string) {
   if (!isMobile) {
@@ -625,44 +666,7 @@ test('on the desktop a long list’s grab bar shows all of it or makes it shorte
   );
   // The desktop the design was made for: room enough for a list to be made shorter
   await page.setViewportSize({ width: 1440, height: 900 });
-  const ids = await plannedLastMonth(page.request, 'budget-grab');
-  const categories = (await (await page.request.get('/api/categories')).json()) as {
-    groups: { kind: string; categories: { id: string }[] }[];
-  };
-  // This month planned with Eating out only, and spending in 14 categories without a budget: a long list on both pages
-  expect(
-    (
-      await send(page.request, 'post', '/api/budget/start', {
-        month,
-        copyLast: false,
-        total: 50_000,
-      })
-    ).status(),
-  ).toBe(204);
-  expect(
-    (
-      await send(page.request, 'put', `/api/budget/categories/${ids.eatingOut}`, {
-        month,
-        amount: 3_000,
-      })
-    ).status(),
-  ).toBe(204);
-  const spent = categories.groups
-    .filter((g) => g.kind === 'Expense')
-    .flatMap((g) => g.categories.map((c) => c.id))
-    .filter((id) => id !== ids.eatingOut)
-    .slice(0, 14);
-  for (const [index, categoryId] of spent.entries()) {
-    const saved = await send(page.request, 'post', '/api/transactions', {
-      type: 'Expense',
-      date: today,
-      note: null,
-      accountId: ids.wallet,
-      categoryId,
-      amount: 100 * (index + 1),
-    });
-    expect(saved.ok()).toBe(true);
-  }
+  await longLists(page.request, 'budget-grab');
   const heightOf = async (block: Locator) => (await block.boundingBox())?.height ?? 0;
   // The fitted column is taller once the page has scrolled (it sticks under the slim bar): heights are compared at the top
   const toTop = () =>
@@ -728,6 +732,40 @@ test('on the desktop a long list’s grab bar shows all of it or makes it shorte
   await whereBar.click();
   await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
   expect(await hidden(where)).toBeGreaterThan(1);
+});
+
+test('on a phone the page scrolls from its two lists, to its end and back up (B-034)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'On the desktop the lists scroll in the column (I-047)');
+  await longLists(page.request, 'budget-scroll');
+  await page.goto('/budget');
+  const main = page.locator('main');
+  const scrolled = () => main.evaluate((el) => el.scrollTop);
+  const lists = [
+    page.getByRole('region', { name: /is planned$/ }),
+    page.getByRole('region', { name: 'Spent outside the plan' }),
+  ];
+  for (const list of lists) {
+    // Its last row: in the list itself, not its title, which was never in the scroll area
+    const row = list.getByRole('button').last();
+    await expect(row).toBeVisible();
+    await main.evaluate((el) => {
+      el.scrollTo(0, el.scrollHeight);
+    });
+    // Hovered first: it brings the row into view, which scrolls the page by itself
+    await row.hover();
+    const before = await scrolled();
+    expect(before).toBeGreaterThan(0);
+    await page.mouse.wheel(0, -200);
+    await expect.poll(scrolled).toBeLessThan(before - 100);
+    // And down again from the same list
+    await row.hover();
+    const up = await scrolled();
+    await page.mouse.wheel(0, 100);
+    await expect.poll(scrolled).toBeGreaterThan(up);
+  }
 });
 
 test('an income added to the month’s budget raises it, says so on the slip, and follows the income (I-049)', async ({

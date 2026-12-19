@@ -430,6 +430,17 @@ export const SpentOutsideThePlan: Story = {
   },
 };
 
+/** The same two lists long on the phone: every row in the page, so a swipe on them moves the page (B-034). */
+export const LongLists: Story = {
+  args: { longLists: true },
+  play: async ({ canvasElement }) => {
+    const outside = await within(canvasElement).findByRole('region', {
+      name: 'Spent outside the plan',
+    });
+    await expect(outside).toHaveTextContent('Software');
+  },
+};
+
 /**
  * Both lists under the month long (I-047): on the desktop *How the 50 000 ₴ is planned* and *Spent outside the plan*
  * each take half of the month's column and scroll in it, their titles staying. Since I-052 a grab bar under each makes

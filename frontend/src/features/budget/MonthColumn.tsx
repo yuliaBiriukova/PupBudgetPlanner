@@ -35,9 +35,9 @@ interface Halves {
 const HalvesContext = createContext<Halves | null>(null);
 
 /**
- * One of the two lists in the desktop column (I-047), on the phone and tablet the same list in the page: its title and
- * what's over the list (`head`), the list scrolling in its room, and in the desktop's column (I-052) the grab bar under
- * it while it hides rows or once it has been moved.
+ * One of the two lists in the desktop column (I-047): its title and what's over the list (`head`), the list scrolling
+ * in its room, and the grab bar under it while it hides rows or once it has been moved (I-052). On the phone and tablet
+ * its rows are in the page with no scroll area, which would keep a swipe on them from the page (B-034).
  */
 function HalfList({
   half,
@@ -70,9 +70,13 @@ function HalfList({
       aria-labelledby={titleId}
     >
       {head}
-      <FadingScrollArea className={scrollClassName} viewportRef={viewportRef}>
-        {children}
-      </FadingScrollArea>
+      {halves ? (
+        <FadingScrollArea className={scrollClassName} viewportRef={viewportRef}>
+          {children}
+        </FadingScrollArea>
+      ) : (
+        children
+      )}
       {halves && (hides || moved) && (
         <GrabBar
           name={name}

@@ -112,16 +112,6 @@ button.row:hover {
   color: var(--mantine-color-dimmed);
 }
 
-/* How the month is planned: its legend sits in a scroll area, which would cut off the rows' hover where it reaches 8 px
-   past the column's edge; the area reaches there instead (I-047) */
-.planScroll {
-  margin: 0 -8px;
-}
-
-.planScroll .list {
-  margin: 0;
-}
-
 /* The desktop's two lists under the month (I-047): How the … is planned and Spent outside the plan (Transactions' "Where
    it went" rows) each take half of the column's room left and scroll in it, their titles staying; one needing less gives
    the rest to the other. Their bars are in the gap beside them, as Transactions' */
@@ -160,8 +150,8 @@ button.row:hover {
     flex: none;
   }
 
-  /* Room for the list's own scroll bar in the gap beside it, only where it scrolls: on the phone it would reach past
-     the screen */
+  /* Room for the list's own scroll bar in the gap beside it; on the left the area reaches 8 px past the column's edge,
+     as the rows' hover does */
   .scrolling > .scroll {
     display: flex;
     flex: 1;

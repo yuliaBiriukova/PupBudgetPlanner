@@ -4,7 +4,7 @@
 |---|---|
 | Type | Improvement |
 | Milestone | M2 — Accounts & categories |
-| Priority | Medium |
+| Priority | Low (owner, 2026-12-19; was Medium) |
 | Status | Todo |
 | Branch | `improvement/I-005-people-pagination` (planned on `plan/f028-follow-ups`) |
 | Design | 3 HTML prototypes required (page controls on the People tab) |

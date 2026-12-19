@@ -112,7 +112,7 @@ owner asks for one.
 | [I-001](changes/improvements/I-001-working-agreement-rules/I-001-working-agreement-rules.md) | Working agreement: PR hand-off, Playwright checks, change docs first, design references | High | Done |
 | [I-003](changes/improvements/I-003-owner-approval-before-implementation/I-003-owner-approval-before-implementation.md) | Owner approval before implementation (backend or frontend) | High | Done |
 | [I-004](changes/improvements/I-004-custom-scroll-bars/I-004-custom-scroll-bars.md) | 🎨 Custom scroll bars; a dialog scrolls inside itself | Medium | Done |
-| [I-005](changes/improvements/I-005-people-pagination/I-005-people-pagination.md) | 🎨 Pages on the People list; "Select all" picks the current page | Medium | In progress |
+| [I-005](changes/improvements/I-005-people-pagination/I-005-people-pagination.md) | 🎨 Pages on the People list; "Select all" picks the current page | Low | Todo |
 | [I-006](changes/improvements/I-006-delete-old-invite-links/I-006-delete-old-invite-links.md) | 🎨 Delete invite links (one or many, Select all per group; family owners on the Family page too); morning cron job deletes old ones after 30 days (raised to High 2026-11-12) | High | Done |
 | [I-007](changes/improvements/I-007-remove-test-data-after-tests/I-007-remove-test-data-after-tests.md) | Remove test accounts and data after tests; E2E tests clean up after themselves | High | Done |
 | [I-008](changes/improvements/I-008-instant-click-feedback/I-008-instant-click-feedback.md) | Instant response to clicks on check boxes and dialog buttons (closed: fine on production) | High | Done |
@@ -167,6 +167,7 @@ owner asks for one.
 | [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md) | 🎨 Desktop, Budget and Transactions: the left column's blocks take the room they need and scroll with the page, not a sticky column of small scrolling boxes (owner, added 2026-12-18) | Medium | Todo |
 | [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md) | 🎨 Improve the menu (the sidebar, the phone's tab bar and More); what changes is discussed when the work starts (owner, added 2026-12-18) | Medium | Todo |
 | [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md) | 🎨 Check the UI and the texts for the made-by-AI look and wording, as I-055's first pass did; the owner rules on the findings on the canvas (owner, added 2026-12-18) | Medium | Todo |
+| [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) | An income added to a budget in another currency is summed in the report currency: the form's brackets in it, the slip's hint lists each part in its own currency and the sum in the report currency (owner, asked 2026-12-14, added 2026-12-19; after I-049) | Medium | Todo |
 
 ## Bugfixes
 
@@ -205,3 +206,4 @@ owner asks for one.
 | [B-031](changes/bugfixes/B-031-aspnetcore-security-update/B-031-aspnetcore-security-update.md) | The backend doesn't build: ASP.NET Core Identity 10.0.14 has a known vulnerability (GHSA-47j5-f64q-w7xc), and NuGet's audit warning is an error; the packages move to 10.0.16 (found in I-041's CI, 2026-12-10) | High | Done |
 | [B-032](changes/bugfixes/B-032-saved-money-ignores-overspending/B-032-saved-money-ignores-overspending.md) | The month's saved money "left of budgets" ignores overspending and spending outside the plan, so spent money can go into jars; it becomes the total − all spending (budget flow review, 2026-12-11) | High | Done |
 | [B-033](changes/bugfixes/B-033-family-month-income/B-033-family-month-income.md) | The family's month shows "Income so far: 0 ₴" though the family received money, and its saved money has no "income − expenses": the family's month never reads income (owner, 2026-12-12) | High | Done |
+| [B-034](changes/bugfixes/B-034-phone-budget-scroll-stuck/B-034-phone-budget-scroll-stuck.md) | On a phone the Budget page can't be scrolled back up from its bottom: a swipe on *How the … is planned* or *Spent outside the plan* doesn't reach the page since I-047 put them in a scroll area (owner, 2026-12-14) | High | Done |

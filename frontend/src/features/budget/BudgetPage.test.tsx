@@ -186,6 +186,26 @@ describe('the Budget page', () => {
     expect(within(dialog).getByRole('radio', { name: 'Clothing' })).toBeChecked();
   });
 
+  it.each([
+    { on: 'the phone', width: 375, areas: 0 },
+    { on: 'the tablet', width: 768, areas: 0 },
+    { on: 'the desktop', width: 1280, areas: 1 },
+  ])(
+    'puts each of the two lists in $areas scroll areas on $on, so a swipe there moves the page (B-034)',
+    async ({ width, areas }) => {
+      setScreenWidth(width);
+      useBudget(monthWithLongLists);
+      renderApp('/budget');
+
+      const split = await screen.findByRole('region', { name: /is planned$/ }, LOADED);
+      const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
+      for (const list of [split, outside]) {
+        expect(within(list).getAllByRole('button').length).toBeGreaterThan(1);
+        expect(list.querySelectorAll('.mantine-ScrollArea-viewport')).toHaveLength(areas);
+      }
+    },
+  );
+
   it('says no group has a budget yet instead of an empty bar, the spending listed under it (I-046)', async () => {
     setScreenWidth(1280);
     useBudget(monthWithNothingInGroups);
