@@ -4,10 +4,10 @@
 |---|---|
 | Type | Bugfix |
 | Priority | High (a broken flow on a main screen: on a phone the top of the Budget page can't be reached again) |
-| Status | Todo |
+| Status | Done |
 | Branch | `bugfix/B-034-phone-budget-scroll-stuck` |
 | Found in | owner, 2026-12-14, the phone (after I-047, PR #144) |
-| Approved | — |
+| Approved | 2026-12-19, the root cause and the planned fix (owner in chat: "build B-034") |
 
 ## Steps to reproduce
 1. On a phone (or a window under 1024 px), open the Budget page of a planned month: its lists *How the … is planned*
@@ -40,5 +40,22 @@ has nothing to scroll. Turning the containment off on the lists in the browser m
 - An E2E test at phone width: the page scrolled to its bottom scrolls up again with the wheel over the lists.
 
 ## Tasks
-- [ ] Owner approves the root cause and the planned fix.
-- [ ] Fix; E2E and unit tests; screenshots at 375 and 1440 px, light and dark.
+- [x] Owner approves the root cause and the planned fix.
+- [x] Fix; E2E and unit tests; screenshots at 375 and 1440 px, light and dark.
+
+## What was built
+- `HalfList` in `MonthColumn.tsx` (called `ScrollingPanel` in the root cause above) puts its rows in a
+  `FadingScrollArea` only inside the desktop's column (`MonthHalves`); on the phone and tablet they are in the page. The
+  family's month uses the same part.
+- Two style rules that only the phone's scroll area needed are gone (`.planScroll` outside the desktop's query).
+- The other lists in a `FadingScrollArea` checked: Transactions' *Where it went* has one only in the desktop's column;
+  the rest are in sheets, dialogs and pickers. Nothing else to fix.
+
+## Tests
+- [x] E2E `budget.spec.ts`, phone: the page scrolls up and down with the wheel over each of the two lists; it failed
+  before the fix (the page stayed at 1 221 px) and passes after it.
+- [x] `BudgetPage.test.tsx`: no scroll area in the two lists on the phone and tablet, one in each on the desktop.
+- [x] Story *Budget page › Long lists* (the phone).
+- [x] By hand with touch events on a phone profile: a swipe on each list moves the page 165 px; on the old code 0 px,
+  while a swipe on a group moved it on both.
+- [x] Screenshots at 375, 768 and 1440 px, light and dark, looked at.
