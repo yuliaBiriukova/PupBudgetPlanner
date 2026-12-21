@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Avatar,
+  Divider,
   UnstyledButton,
   useComputedColorScheme,
   useMantineColorScheme,
@@ -15,7 +16,13 @@ import { InstallMoreRow } from '../pwa/InstallParts';
 import { ColorSchemeToggle } from '../../shared/ui/ColorSchemeToggle';
 import { Brand } from './Logo';
 import classes from './PhoneBars.module.css';
-import { moreSectionsFor, TAB_SECTIONS, type ShellUser } from './sections';
+import {
+  MORE_DAILY_SECTIONS,
+  setupSectionsFor,
+  TAB_SECTIONS,
+  type Section,
+  type ShellUser,
+} from './sections';
 
 /**
  * Phone top bar: logo and name, the theme switch and the avatar (a link to Settings). In a family the lens of whose
@@ -54,8 +61,13 @@ interface TabBarProps {
   user?: ShellUser;
 }
 
+/** The pages under More: the other daily pages, then the setup pages (I-058). */
+function moreSectionsFor(user?: ShellUser): readonly Section[] {
+  return [...MORE_DAILY_SECTIONS, ...setupSectionsFor(user)];
+}
+
 /**
- * Phone tab bar: Transactions, Accounts, Reports and More sharing the width, each named under its icon; the open one in
+ * Phone tab bar: Transactions, Budget, Accounts and More (I-058) sharing the width, each named under its icon; the open one in
  * the accent with its name in medium weight, no pill behind it. Add floats above it (`AddDial`, I-030).
  */
 export function TabBar({ onMore, user }: TabBarProps) {
@@ -93,11 +105,21 @@ interface MoreSheetProps {
   onInstall?: () => void;
 }
 
-/** Phone bottom sheet with the sections that don't fit the tab bar, the theme switch and sign-out. */
+/**
+ * Phone bottom sheet: the daily pages that don't fit the tab bar, a line, the setup pages, a line, the theme switch and
+ * sign-out (I-058, in the sidebar's order).
+ */
 export function MoreSheet({ opened, onClose, user, onSignOut, onInstall }: MoreSheetProps) {
   const { t } = useTranslation();
   const { setColorScheme } = useMantineColorScheme();
   const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  // replace: the section takes the sheet's history step, so Back from it goes to the page under the sheet (I-015)
+  const row = ({ id, path, icon: Icon }: Section) => (
+    <NavLink key={id} to={path} replace className={classes.menuItem} onClick={onClose}>
+      <Icon size={20} stroke={1.7} />
+      {t(`nav.${id}`)}
+    </NavLink>
+  );
 
   return (
     <BottomSheet opened={opened} onClose={onClose} title={t('nav.more')} hideTitle>
@@ -109,13 +131,10 @@ export function MoreSheet({ opened, onClose, user, onSignOut, onInstall }: MoreS
           }}
         />
       )}
-      {moreSectionsFor(user).map(({ id, path, icon: Icon }) => (
-        // replace: the section takes the sheet's history step, so Back from it goes to the page under the sheet (I-015)
-        <NavLink key={id} to={path} replace className={classes.menuItem} onClick={onClose}>
-          <Icon size={20} stroke={1.7} />
-          {t(`nav.${id}`)}
-        </NavLink>
-      ))}
+      {MORE_DAILY_SECTIONS.map(row)}
+      <Divider className={classes.rule} />
+      {setupSectionsFor(user).map(row)}
+      <Divider className={classes.rule} />
       <UnstyledButton
         className={classes.menuItem}
         onClick={() => {

@@ -180,35 +180,102 @@
   background: var(--pup-color-accent);
 }
 
-/* The admin's sections sit under a line after the others (F-028) */
+/* The lines between the groups of your name's panel (I-058); no border, so not Mantine's own line over it */
 .navRule {
   height: 1px;
   margin: 8px 14px;
+  border: 0;
   background: var(--pup-color-rule);
 }
 
 .foot {
-  position: relative;
   display: flex;
-  align-items: center;
-  gap: 12px;
   min-height: 40px;
   margin-top: auto;
-  padding: 0 80px 0 8px;
 }
 
-/* Centred on the row, as the initial and the name are, whatever the buttons' size (B-022) */
-.footTools {
-  position: absolute;
-  inset-block: 0;
-  right: 0;
-  display: flex;
-  gap: 4px;
-  align-items: center;
+/* Your name's row (I-058): a row of the list, the initial on the icons' axis, the arrow turning while it is open */
+/* No overflow clip: the open page's edge bar sits 12 px out. In the rail the arrow is hidden, so nothing shows past it */
+.nameRow {
+  padding: 0 12px 0 8px;
 }
 
-.footName {
+.nameText {
+  flex: 1;
   font-size: 14px;
+  text-align: left;
+}
+
+.nameArrow {
+  transition:
+    opacity 160ms ease 60ms,
+    visibility 0s,
+    transform 150ms ease;
+}
+
+.nameRow[aria-expanded='true'] .nameArrow {
+  transform: rotate(180deg);
+}
+
+/* The panel over the list: its rows look and hover as the list's, their icons on the list's axis */
+/* 6 px in, and the rows' 8 px: the icons on the list's axis (give or take the panel's 1 px border) */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+}
+
+/* As tall as the list's rows: the panel is the desktop's only (a mouse), so not the app's 44 px menu rows */
+.menuItem {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px 0 8px;
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-text);
+  font-size: 14px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+/* Mantine marks the row under the mouse or the keys with :hover, :focus or data-menu-active */
+.menuItem:is(:hover, :focus, [data-menu-active]) {
+  background: var(--pup-color-hover);
+}
+
+.menuItem [data-position='left'] {
+  margin-inline-end: 12px;
+}
+
+/* The dark theme's switch, drawn: the whole row is the control */
+.switch {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--pup-color-rule);
+  transition: background 150ms ease;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mantine-color-body);
+  transition: transform 150ms ease;
+}
+
+.switch[data-on] {
+  background: var(--mantine-primary-color-filled);
+}
+
+.switch[data-on]::after {
+  transform: translateX(12px);
 }
 
 .resize {

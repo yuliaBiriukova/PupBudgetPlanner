@@ -30,41 +30,45 @@ export interface Section {
   icon: Icon;
 }
 
-/** The app's sections in navigation order (the sidebar's). */
-export const SECTIONS: readonly Section[] = [
+/**
+ * The daily pages, in the sidebar's list order (I-058): the phone's tab bar has the first three, More the rest.
+ */
+export const DAILY_SECTIONS: readonly Section[] = [
   { id: 'transactions', path: '/transactions', icon: IconReceipt },
   { id: 'budget', path: '/budget', icon: IconChartDonut3 },
-  // Saving jars (F-034): after Budget, under More on the phone too
-  { id: 'jars', path: '/jars', icon: IconPigMoney },
   { id: 'accounts', path: '/accounts', icon: IconWallet },
-  // Taxes (F-039): a page of its own after Accounts, under More on the phone (owner, 2026-12-15)
-  { id: 'taxes', path: '/taxes', icon: IconReceiptTax },
+  // Saving jars (F-034)
+  { id: 'jars', path: '/jars', icon: IconPigMoney },
   { id: 'reports', path: '/reports', icon: IconChartBar },
+  // Taxes (F-039)
+  { id: 'taxes', path: '/taxes', icon: IconReceiptTax },
+];
+
+/** The setup pages: on the desktop in the menu under your name, on the phone under More after a line (I-058). */
+const SETUP_SECTIONS: readonly Section[] = [
   { id: 'categories', path: '/categories', icon: IconListTree },
   { id: 'family', path: '/family', icon: IconUsers },
+  // Only the admin sees People (F-028)
+  { id: 'people', path: '/people', icon: IconUserShield },
+  // Settings last (owner, I-058)
   { id: 'settings', path: '/settings', icon: IconSettings },
 ];
+
+/** The setup pages this person sees: People only for the admin. */
+export function setupSectionsFor(user?: ShellUser): readonly Section[] {
+  return user?.isAdmin ? SETUP_SECTIONS : SETUP_SECTIONS.filter((s) => s.id !== 'people');
+}
 
 /** Matches Mantine's `sm` breakpoint: the sidebar from here up, the tab bar below. */
 export const DESKTOP_QUERY = '(min-width: 48em)';
 
-/** Only the admin sees these, under a line after the others (F-028). */
-export const ADMIN_SECTIONS: readonly Section[] = [
-  { id: 'people', path: '/people', icon: IconUserShield },
-];
-
 /**
- * The phone tab bar: Transactions, Accounts and Reports. Budget is the first row under More (F-033): a fifth place in
- * the bar would cut "Transactions" short at 375 px.
+ * The phone tab bar: Transactions, Budget and Accounts, then More (I-058). A fifth place in the bar would cut
+ * "Transactions" short at 375 px (F-033).
  */
-const IN_TABS: readonly SectionId[] = ['transactions', 'accounts', 'reports'];
-export const TAB_SECTIONS = SECTIONS.filter((s) => IN_TABS.includes(s.id));
-export const MORE_SECTIONS = SECTIONS.filter((s) => !IN_TABS.includes(s.id));
-
-/** The sections under More on the phone for this person: the admin's come last. */
-export function moreSectionsFor(user?: ShellUser): readonly Section[] {
-  return user?.isAdmin ? [...MORE_SECTIONS, ...ADMIN_SECTIONS] : MORE_SECTIONS;
-}
+export const TAB_SECTIONS = DAILY_SECTIONS.slice(0, 3);
+/** The daily pages under More on the phone, before the setup pages. */
+export const MORE_DAILY_SECTIONS = DAILY_SECTIONS.slice(3);
 
 /** The signed-in person shown in the shell; sign-in arrives in F-011, until then there is none. */
 export interface ShellUser {

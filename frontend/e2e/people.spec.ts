@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { E2E_ADMIN, newPerson, signedInAdmin, signUpThroughApi, type Person } from './auth.ts';
+import { openSection } from './nav.ts';
 
 // These tests sign in themselves: the admin, then the person they invite
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -13,18 +14,7 @@ async function signIn(page: Page, person: Pick<Person, 'email' | 'password'>) {
 }
 
 async function openPeople(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole('button', { name: en.nav.more, exact: true }).click();
-    await page
-      .getByRole('dialog', { name: en.nav.more })
-      .getByRole('link', { name: en.nav.people })
-      .click();
-  } else {
-    await page
-      .getByRole('complementary', { name: en.shell.sidebar })
-      .getByRole('link', { name: en.nav.people })
-      .click();
-  }
+  await openSection(page, 'people', isMobile);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.people })).toBeVisible();
 }
 

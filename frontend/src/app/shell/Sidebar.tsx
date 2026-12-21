@@ -1,27 +1,39 @@
-import { ActionIcon, Avatar, Tooltip, UnstyledButton } from '@mantine/core';
 import {
+  ActionIcon,
+  Avatar,
+  Menu,
+  Tooltip,
+  UnstyledButton,
+  useComputedColorScheme,
+  useMantineColorScheme,
+  VisuallyHidden,
+} from '@mantine/core';
+import {
+  IconChevronUp,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconDownload,
   IconLogout,
+  IconMoon,
   IconPlus,
 } from '@tabler/icons-react';
 import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type KeyboardEvent,
   type PointerEvent,
   type ReactElement,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { WhoseLens } from '../../features/family/WhoseLens';
 import { ColorSchemeToggle } from '../../shared/ui/ColorSchemeToggle';
 import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
 import { BrandName, Logo } from './Logo';
-import { ADMIN_SECTIONS, SECTIONS, type ShellUser } from './sections';
+import { DAILY_SECTIONS, setupSectionsFor, type ShellUser } from './sections';
 import classes from './Sidebar.module.css';
 import { SIDEBAR, type SidebarState } from './useSidebar';
 
@@ -70,6 +82,89 @@ function RailTip({
     <Tooltip label={label} position="right" offset={10} disabled={!collapsed}>
       {children}
     </Tooltip>
+  );
+}
+
+interface NameMenuProps {
+  user: ShellUser;
+  collapsed: boolean;
+  onSignOut?: () => void;
+}
+
+/**
+ * The sidebar's bottom row (I-058): your initial, your name and an arrow that turns. It opens a panel over the list,
+ * as wide as the row (to the right in the rail): the dark theme switch, the setup pages and Sign out, its rows in the
+ * list's own look. On a setup page the row is marked as the open page.
+ */
+function NameMenu({ user, collapsed, onSignOut }: NameMenuProps) {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const [opened, setOpened] = useState(false);
+  const { setColorScheme } = useMantineColorScheme();
+  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const setup = setupSectionsFor(user);
+  const onSetupPage = setup.some((s) => pathname.startsWith(s.path));
+
+  return (
+    <Menu
+      opened={opened}
+      onChange={setOpened}
+      position={collapsed ? 'right-end' : 'top'}
+      width={collapsed ? 232 : 'target'}
+      offset={6}
+      shadow="md"
+      classNames={{ dropdown: classes.menu, item: classes.menuItem, divider: classes.navRule }}
+    >
+      <RailTip label={user.name} collapsed={collapsed && !opened}>
+        <Menu.Target>
+          <UnstyledButton
+            className={cx(classes.link, classes.nameRow)}
+            aria-current={onSetupPage && !opened ? 'page' : undefined}
+          >
+            <Avatar size={32} radius="xl" color="gray" aria-hidden="true">
+              {user.name.slice(0, 1)}
+            </Avatar>
+            <span className={cx(classes.label, classes.nameText)}>{user.name}</span>
+            <IconChevronUp
+              className={cx(classes.fade, classes.nameArrow)}
+              size={18}
+              stroke={1.7}
+              aria-hidden="true"
+            />
+          </UnstyledButton>
+        </Menu.Target>
+      </RailTip>
+      <Menu.Dropdown>
+        {/* The switch keeps the panel open, so the change can be seen and taken back. Mantine makes every row a
+            menuitem, so the switch says whether it is on in words a screen reader reads */}
+        <Menu.Item
+          closeMenuOnClick={false}
+          leftSection={<IconMoon size={20} stroke={1.7} />}
+          rightSection={<span className={classes.switch} data-on={isDark || undefined} />}
+          onClick={() => {
+            setColorScheme(isDark ? 'light' : 'dark');
+          }}
+        >
+          {t('shell.darkTheme')}
+          <VisuallyHidden>, {isDark ? t('shell.switchOn') : t('shell.switchOff')}</VisuallyHidden>
+        </Menu.Item>
+        <Menu.Divider />
+        {setup.map(({ id, path, icon: Icon }) => (
+          <Menu.Item
+            key={id}
+            component={NavLink}
+            to={path}
+            leftSection={<Icon size={20} stroke={1.7} />}
+          >
+            {t(`nav.${id}`)}
+          </Menu.Item>
+        ))}
+        <Menu.Divider />
+        <Menu.Item leftSection={<IconLogout size={20} stroke={1.7} />} onClick={onSignOut}>
+          {t('shell.signOut')}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }
 
@@ -182,7 +277,7 @@ export function Sidebar({ state, user, onAdd, onSignOut, onInstall }: SidebarPro
       {/* In a low window the sections scroll between the Add button and the account row (I-004) */}
       <FadingScrollArea className={classes.navScroll}>
         <nav className={classes.nav} aria-label={t('nav.main')}>
-          {SECTIONS.map(({ id, path, icon: Icon }) => (
+          {DAILY_SECTIONS.map(({ id, path, icon: Icon }) => (
             <RailTip key={id} label={t(`nav.${id}`)} collapsed={collapsed}>
               <UnstyledButton component={NavLink} to={path} className={classes.link}>
                 <Icon size={20} stroke={1.7} />
@@ -190,19 +285,6 @@ export function Sidebar({ state, user, onAdd, onSignOut, onInstall }: SidebarPro
               </UnstyledButton>
             </RailTip>
           ))}
-          {user?.isAdmin && (
-            <>
-              <div className={classes.navRule} role="presentation" />
-              {ADMIN_SECTIONS.map(({ id, path, icon: Icon }) => (
-                <RailTip key={id} label={t(`nav.${id}`)} collapsed={collapsed}>
-                  <UnstyledButton component={NavLink} to={path} className={classes.link}>
-                    <Icon size={20} stroke={1.7} />
-                    <span className={classes.label}>{t(`nav.${id}`)}</span>
-                  </UnstyledButton>
-                </RailTip>
-              ))}
-            </>
-          )}
         </nav>
       </FadingScrollArea>
 
@@ -215,28 +297,13 @@ export function Sidebar({ state, user, onAdd, onSignOut, onInstall }: SidebarPro
         </RailTip>
       )}
 
+      {/* Your name opens the theme switch, the setup pages and Sign out (I-058) */}
       <div className={classes.foot}>
-        {user && (
-          <>
-            <Avatar size={32} radius="xl" color="gray" aria-hidden="true">
-              {user.name.slice(0, 1)}
-            </Avatar>
-            <span className={cx(classes.label, classes.footName)}>{user.name}</span>
-          </>
+        {user ? (
+          <NameMenu user={user} collapsed={collapsed} onSignOut={onSignOut} />
+        ) : (
+          <ColorSchemeToggle className={classes.fade} />
         )}
-        <div className={cx(classes.footTools, classes.fade)}>
-          <ColorSchemeToggle />
-          {user && (
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              aria-label={t('shell.signOut')}
-              onClick={onSignOut}
-            >
-              <IconLogout size={20} stroke={1.7} />
-            </ActionIcon>
-          )}
-        </div>
       </div>
 
       <div

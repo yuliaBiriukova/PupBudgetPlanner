@@ -1,23 +1,13 @@
 import { expect, request as playwrightRequest, test, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { antiforgery, BASE_URL, newPerson, signUpThroughApi, type Person } from './auth.ts';
+import { openSection } from './nav.ts';
 
 // These tests sign up their own people: the family's owner and the person they invite
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function openFamily(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole('button', { name: en.nav.more, exact: true }).click();
-    await page
-      .getByRole('dialog', { name: en.nav.more })
-      .getByRole('link', { name: en.nav.family })
-      .click();
-  } else {
-    await page
-      .getByRole('complementary', { name: en.shell.sidebar })
-      .getByRole('link', { name: en.nav.family })
-      .click();
-  }
+  await openSection(page, 'family', isMobile);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.family })).toBeVisible();
 }
 

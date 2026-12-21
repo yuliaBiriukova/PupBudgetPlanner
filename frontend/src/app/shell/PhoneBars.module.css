@@ -76,3 +76,8 @@
   background: var(--pup-color-active-bg);
   color: var(--pup-color-accent);
 }
+
+/* The lines between More's groups: daily pages, setup pages, theme and sign-out (I-058) */
+.rule {
+  margin-block: 4px;
+}

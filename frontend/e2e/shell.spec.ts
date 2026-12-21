@@ -1,28 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { openAddForm, phoneAdd, sidebarAdd, type AddType } from './add.ts';
+import { nameRow, openMenu, openSection, type PageId } from './nav.ts';
 
-const SECTIONS = [
+/** Pages from the list and the tab bar, from More, and from the menu under your name (I-058). */
+const SECTIONS: readonly PageId[] = [
   'accounts',
   'reports',
   'categories',
   'family',
   'settings',
   'transactions',
-] as const;
-type SectionId = (typeof SECTIONS)[number];
-const IN_MORE: readonly SectionId[] = ['categories', 'family', 'settings'];
-
-/** Opens a section the way a person would: the sidebar on desktop; the tab bar or More on the phone. */
-async function openSection(page: Page, id: SectionId, isMobile: boolean) {
-  const name = en.nav[id];
-  if (isMobile && IN_MORE.includes(id)) {
-    await page.getByRole('button', { name: en.nav.more, exact: true }).click();
-    await page.getByRole('dialog', { name: en.nav.more }).getByRole('link', { name }).click();
-  } else {
-    await page.getByRole('navigation', { name: en.nav.main }).getByRole('link', { name }).click();
-  }
-}
+];
 
 test('navigates between all sections', async ({ page, isMobile }) => {
   await page.goto('/transactions');
@@ -142,7 +131,7 @@ test('on the phone, More and Add are sheets at the bottom, each as tall as its c
       const box = await dialog.boundingBox();
       expect(box && Math.round(box.y + box.height)).toBe(screenHeight);
       // Add is no longer a set 90 % of the screen (I-029): this person has no account yet, so it holds only the
-      // "Add an account first" message, and More its eight rows since Taxes (F-039); both well short of the old height
+      // "Add an account first" message, and More its eight rows and two lines (I-058); both well short of the old height
       // (sheets.spec.ts has the form with its fields)
       expect(box?.height ?? screenHeight).toBeLessThan(screenHeight * 0.6);
     }).toPass();
@@ -162,9 +151,9 @@ test('the desktop sidebar collapses to a rail and expands from the logo', async 
   await page.getByRole('button', { name: en.shell.collapseSidebar }).click();
   await expect(handle).toHaveAttribute('aria-valuetext', en.shell.collapsed);
   await expect(page.locator('aside')).toHaveCSS('width', '72px');
-  // In the rail only the icons are left (Add and nine sections, F-034, F-039): each keeps its full size, centred on the rail
+  // In the rail only the icons are left (Add and the six daily pages, I-058): each keeps its full size, centred on the rail
   const icons = await page.locator('aside nav svg').or(sidebarAdd(page).locator('svg')).all();
-  expect(icons).toHaveLength(10);
+  expect(icons).toHaveLength(7);
   for (const icon of icons) {
     const box = await icon.boundingBox();
     expect(
@@ -180,13 +169,20 @@ test('the desktop sidebar collapses to a rail and expands from the logo', async 
   await expect(page.locator('aside')).toHaveCSS('width', '248px');
 });
 
-test('the light and dark mode switch works', async ({ page }) => {
+test('the light and dark mode switch works', async ({ page, isMobile }) => {
   await page.goto('/transactions');
   const html = page.locator('html');
   const before = await html.getAttribute('data-mantine-color-scheme');
   const switchTo = before === 'dark' ? en.colorScheme.switchToLight : en.colorScheme.switchToDark;
 
-  await page.getByRole('button', { name: switchTo }).first().click();
+  // The phone's top bar has the button; on the desktop it is the menu under your name (I-058)
+  if (isMobile) await page.getByRole('button', { name: switchTo }).click();
+  else
+    await (
+      await openMenu(page, isMobile)
+    )
+      .getByRole('menuitem', { name: new RegExp(`^${en.shell.darkTheme}`) })
+      .click();
 
   await expect(html).toHaveAttribute(
     'data-mantine-color-scheme',
@@ -194,26 +190,55 @@ test('the light and dark mode switch works', async ({ page }) => {
   );
 });
 
-test('the sidebar’s foot is on one line: the initial, the name, the theme button and Sign out (B-022)', async ({
+test('your name opens a panel over the list: the theme, the setup pages and Sign out, in the list’s look (I-058)', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, 'The phone has no sidebar');
   await page.goto('/transactions');
-  const signOut = page.getByRole('button', { name: en.shell.signOut });
-  await expect(signOut).toBeVisible();
+  const name = nameRow(page);
+  await expect(name).toHaveAttribute('aria-expanded', 'false');
+  const arrow = name.locator('svg');
+  await expect(arrow).toHaveCSS('transform', 'none');
 
-  // The foot holds the initial and the name, and a box with the two buttons
-  const middles = await signOut.evaluate((button) => {
-    const foot = button.parentElement?.parentElement;
-    if (!foot) throw new Error('no foot');
-    const middle = (element: Element) => {
-      const { top, height } = element.getBoundingClientRect();
-      return top + height / 2;
-    };
-    const [initial, name] = Array.from(foot.children);
-    return [initial, name, ...Array.from(foot.querySelectorAll('button'))].map(middle);
-  });
-  expect(middles).toHaveLength(4);
-  for (const middle of middles) expect(Math.abs(middle - middles[0])).toBeLessThanOrEqual(1);
+  await name.click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await expect(name).toHaveAttribute('aria-expanded', 'true');
+  // The arrow turns down
+  await expect(arrow).not.toHaveCSS('transform', 'none');
+
+  // Over the list, as wide as your name's row; its rows as tall as the list's, their icons on the list's axis
+  const [row, panel, listIcon] = await Promise.all([
+    name.boundingBox(),
+    menu.boundingBox(),
+    page.getByRole('navigation', { name: en.nav.main }).locator('svg').first().boundingBox(),
+  ]);
+  expect(panel && row && Math.round(panel.width)).toBe(row && Math.round(row.width));
+  expect(panel && row && panel.y + panel.height).toBeLessThanOrEqual(row?.y ?? 0);
+  const items = await menu.getByRole('menuitem').all();
+  expect(items).toHaveLength(5);
+  for (const item of items) {
+    const [box, icon] = await Promise.all([
+      item.boundingBox(),
+      item.locator('svg').first().boundingBox(),
+    ]);
+    expect(Math.round(box?.height ?? 0)).toBe(40);
+    // Within the panel's 1 px border of the list's icons
+    const centre = (box: { x: number; width: number } | null) =>
+      (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    expect(Math.abs(centre(icon) - centre(listIcon))).toBeLessThanOrEqual(1.5);
+  }
+
+  // The theme switches and the panel stays open
+  const html = page.locator('html');
+  const before = await html.getAttribute('data-mantine-color-scheme');
+  await menu.getByRole('menuitem', { name: new RegExp(`^${en.shell.darkTheme}`) }).click();
+  await expect(html).not.toHaveAttribute('data-mantine-color-scheme', before ?? '');
+  await expect(menu).toBeVisible();
+
+  // Escape closes it
+  await page.keyboard.press('Escape');
+  await expect(name).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeHidden();
 });
