@@ -182,17 +182,20 @@ public static class BudgetBuilder
         IReadOnlyList<ExpenseLeftOut>? notCounted = null)
     {
         var missing = false;
-        // I-049: the incomes added raise the month's budget, in the currency it is kept in
+        // I-049: the incomes added raise the month's budget, in the currency it is kept in. I-060: one kept in another
+        // currency than the month's with something added in a third one is summed in the month's, each part on its own
+        var kept = budgets?.ForeignTotal is { } keptTotal && keptTotal.Currency != currency ? keptTotal : null;
+        var plannedTotal = kept?.Amount ?? budgets?.Total;
+        var mixed = kept is not null && (added ?? []).Any(income => income.Currency != kept.Currency);
         var addedLines = budgets is null
             ? []
-            : AddedIn(
-                budgets.ForeignTotal is { } keptTotal && keptTotal.Currency != currency ? keptTotal.Currency : currency,
-                added ?? [],
-                rates,
-                ref missing);
+            : AddedIn(kept is null || mixed ? currency : kept.Currency, added ?? [], rates, ref missing, currency);
         if (budgets is not null && addedLines.Count > 0)
         {
-            budgets = WithAdded(budgets, addedLines.Sum(line => line.Amount), currency, lineRates);
+            var sum = addedLines.Sum(line => line.Amount);
+            budgets = mixed
+                ? budgets with { Total = (budgets.Total ?? 0) + sum, ForeignTotal = null }
+                : WithAdded(budgets, sum, currency, lineRates);
         }
 
         spentInLines ??= SpentInLines(budgets, spending, rates, ref missing);
@@ -297,34 +300,44 @@ public static class BudgetBuilder
                 Money.Whole(earned - spent.Values.Sum() - leftOut.Sum(expense => expense.Amount)),
                 savedIntoJars),
             jarRates ?? new Dictionary<string, decimal>(),
-            LineRatesOf(budgets, currency, lineRates),
+            LineRatesOf(budgets, currency, lineRates, mixed ? kept!.Currency : null),
             foreignTotal?.Currency,
             foreignTotal is null ? null : SpentIn(foreignTotal.Currency, spending, rates, ref missing))
         {
             RatesMissing = missing,
             Added = addedLines,
             NotCounted = leftOut,
+            PlannedTotal = plannedTotal,
+            PlannedCurrency = mixed ? kept!.Currency : null,
         };
     }
 
     /// <summary>
-    /// The incomes added to the month's budget (I-049) in <paramref name="currency"/>, the one its total is kept in: each
-    /// at the NBU rate of its day, whole, so the budget's sum adds up as shown; the oldest first. One without a rate adds
-    /// nothing and sets <paramref name="missing"/>.
+    /// The incomes added to the month's budget (I-049) in <paramref name="currency"/>, the one its total is summed in:
+    /// each at the NBU rate of its day, whole, so the budget's sum adds up as shown; the oldest first. One without a rate
+    /// adds nothing and sets <paramref name="missing"/>. Each says what it came as and, in <paramref name="month"/>'s
+    /// currency (the month's; none: <paramref name="currency"/>), what it is there (I-060).
     /// </summary>
     public static IReadOnlyList<AddedIncome> AddedIn(
         string currency,
         IEnumerable<IncomeToBudget> added,
         IReadOnlyDictionary<DateOnly, IReadOnlyDictionary<string, decimal>> rates,
-        ref bool missing)
+        ref bool missing,
+        string? month = null)
     {
         var lines = new List<AddedIncome>();
         foreach (var income in added.OrderBy(income => income.Date))
         {
-            var amount = SpentIn(
-                currency, [new BudgetSpending(income.Date, income.Currency, Guid.Empty, income.Amount)], rates, ref missing);
+            BudgetSpending[] row = [new(income.Date, income.Currency, Guid.Empty, income.Amount)];
+            var amount = SpentIn(currency, row, rates, ref missing);
+            var inMonth = month is null || month == currency ? amount : SpentIn(month, row, rates, ref missing);
             lines.Add(new AddedIncome(
-                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount), income.Jar, income.FromJar));
+                income.Id, income.PersonId, income.Date, income.Category, income.Note, Money.Whole(amount), income.Jar, income.FromJar)
+            {
+                Currency = income.Currency,
+                Original = income.Amount,
+                InMonth = Money.Whole(inMonth),
+            });
         }
 
         return lines;
@@ -352,15 +365,17 @@ public static class BudgetBuilder
 
     /// <summary>
     /// Today's rates for the currencies the month's budgets are kept in, the categories' (I-041), the groups' and the
-    /// total's (I-042), those of <paramref name="lineRates"/>; the page converts them with these.
+    /// total's (I-042), those of <paramref name="lineRates"/>; the page converts them with these. <paramref name="planned"/>:
+    /// the planned total's when the total is summed in the month's currency (I-060), for the budget's editor.
     /// </summary>
     private static Dictionary<string, decimal> LineRatesOf(
-        BudgetPlan? budgets, string currency, IReadOnlyDictionary<string, decimal>? lineRates)
+        BudgetPlan? budgets, string currency, IReadOnlyDictionary<string, decimal>? lineRates, string? planned = null)
     {
         var used = (budgets?.Foreign?.Values ?? [])
             .Concat(budgets?.ForeignGroups?.Values ?? [])
             .Concat(budgets?.ForeignTotal is { } total ? [total] : [])
             .Select(line => line.Currency)
+            .Concat(planned is null ? [] : [planned])
             .Where(code => code != currency)
             .ToHashSet();
         return (lineRates ?? new Dictionary<string, decimal>())

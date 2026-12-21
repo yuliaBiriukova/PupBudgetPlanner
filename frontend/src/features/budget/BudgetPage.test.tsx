@@ -597,6 +597,63 @@ describe('the Budget page', () => {
     });
   });
 
+  it('sums a dollar budget with a hryvnia gift in hryvnias, each part in its own currency in the hint (I-060)', async () => {
+    // $1 300 planned (53 755 ₴ at today's 41.35) and mum's 2 000 ₴ added: the API sums them in hryvnias
+    const sent = useBudget((asked) => ({
+      ...plannedMonth(asked),
+      total: 55_755,
+      plannedTotal: 1_300,
+      plannedCurrency: 'USD',
+      lineRates: { USD: 41.35 },
+      added: [
+        {
+          id: 'gift',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: 'Gifts',
+          note: null,
+          amount: 2_000,
+          fromJar: false,
+          currency: 'UAH',
+          original: 2_000,
+          inMonth: 2_000,
+        },
+      ],
+    }));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    expect(figure).toHaveTextContent('55 755 ₴');
+    expect(figure).toHaveTextContent('$1 300 planned + 2 000 ₴ Gifts = 55 755 ₴');
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(
+      within(hint)
+        .getAllByRole('term')
+        .map((term) =>
+          `${term.textContent} ${term.nextElementSibling?.textContent ?? ''}`.replace(
+            /\u00a0/g,
+            ' ',
+          ),
+        ),
+    ).toEqual(['Planned $1 300', 'Gifts + 2 000 ₴', 'Budget 55 755 ₴']);
+
+    // The editor still changes what was planned, in dollars
+    await user.click(screen.getByRole('button', { name: 'Change budget' }));
+    const dialog = await screen.findByRole('dialog', { name: /’s budget$/ });
+    const amount = within(dialog).getByRole('textbox', { name: 'Month’s budget' });
+    expect(amount).toHaveValue('1 300');
+    await user.clear(amount);
+    await user.type(amount, '1400');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/total', body: { month, amount: 1_400, currency: 'USD' } },
+      ]);
+    });
+  });
+
   it('shows the month’s budget plain while no income was added to it (I-049)', async () => {
     useBudget((asked) => plannedMonth(asked));
     renderApp('/budget');

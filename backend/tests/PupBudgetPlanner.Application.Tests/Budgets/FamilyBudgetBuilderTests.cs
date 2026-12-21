@@ -416,6 +416,33 @@ public sealed class FamilyBudgetBuilderTests
     }
 
     [Fact]
+    public void A_hryvnia_income_added_to_the_familys_budget_in_dollars_sums_it_in_hryvnias()
+    {
+        // I-060: the family's $2 000 at today's 42 ₴ and Olena's 2 000 ₴ gift, each in hryvnias on its own
+        var plan = FamilyBudgetMonth.Start(Guid.CreateVersion7(), December, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(2_000, "USD");
+        var today = new Dictionary<string, decimal> { ["USD"] = 42m };
+
+        var month = FamilyBudgetBuilder.Build(
+            December,
+            "UAH",
+            FamilyGroups(),
+            plan,
+            null,
+            People,
+            [],
+            Rates,
+            today,
+            added: [new IncomeToBudget(Guid.CreateVersion7(), Olena.Id, December2, "UAH", 2_000, "Gifts", null)]);
+
+        month.Month.Total.Should().Be(84_000 + 2_000);
+        month.Month.TotalCurrency.Should().BeNull();
+        month.Month.PlannedTotal.Should().Be(2_000);
+        month.Month.PlannedCurrency.Should().Be("USD");
+        month.Month.Added.Single().Should().BeEquivalentTo(new { Amount = 2_000m, Currency = "UAH", Original = 2_000m });
+    }
+
+    [Fact]
     public void Expenses_not_counted_are_left_out_of_the_familys_month_but_not_out_of_its_saved_money()
     {
         // I-053: Andriy's 6 000 ₴ of groceries count; Olena's 34 000 ₴ laptop and Andriy's $10 cable don't

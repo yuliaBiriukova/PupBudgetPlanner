@@ -127,7 +127,20 @@ public sealed record AddedIncome(
     string? Note,
     decimal Amount,
     string? Jar = null,
-    bool FromJar = false);
+    bool FromJar = false)
+{
+    /// <summary>The currency it came in: its account's, or the jar's (I-060).</summary>
+    public string Currency { get; init; } = "";
+
+    /// <summary>What it is in <see cref="Currency"/>, as it came (I-060: "Gifts + 2 000 ₴").</summary>
+    public decimal Original { get; init; }
+
+    /// <summary>
+    /// What it is in the month's currency at the NBU rate of its day, whole (I-060): what it would add once the budget is
+    /// summed in the month's currency.
+    /// </summary>
+    public decimal InMonth { get; init; }
+}
 
 /// <summary>
 /// An expense left out of the month's budget (I-053: "Don't count in the budget"): whose it is, its day, its category and
@@ -179,6 +192,20 @@ public sealed record MonthBudget(
     /// is the total less their sum. None for a month not planned.
     /// </summary>
     public required IReadOnlyList<AddedIncome> Added { get; init; }
+
+    /// <summary>
+    /// The month's budget as planned, without what was <see cref="Added"/> to it, in the currency it is kept in
+    /// (<see cref="PlannedCurrency"/>, else <see cref="TotalCurrency"/>, else the month's); none without a budget.
+    /// </summary>
+    public decimal? PlannedTotal { get; init; }
+
+    /// <summary>
+    /// I-060: the currency the planned budget is kept in, when the total isn't summed in it: a budget kept in another
+    /// currency than the month's with something added to it in a third one (a hryvnia gift in a dollar budget) is summed
+    /// in the month's currency, each part on its own: the planned part at today's NBU rate, each part added at the rate
+    /// of its day. None otherwise.
+    /// </summary>
+    public string? PlannedCurrency { get; init; }
 
     /// <summary>
     /// The month's expenses left out of its budget (I-053), the oldest first: not in <see cref="Spent"/> or any line, but

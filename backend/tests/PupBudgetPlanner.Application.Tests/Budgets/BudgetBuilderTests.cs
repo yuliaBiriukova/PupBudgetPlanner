@@ -433,11 +433,11 @@ public sealed class BudgetBuilderTests
     }
 
     [Fact]
-    public void An_income_added_to_a_budget_in_dollars_adds_in_dollars_at_its_days_rate()
+    public void An_income_in_dollars_added_to_a_budget_in_dollars_adds_in_dollars()
     {
         var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
         plan.SetTotal(1_000, "USD");
-        IncomeToBudget[] added = [new(Guid.CreateVersion7(), Person, November2, "UAH", 4_150, "Gifts", null)];
+        IncomeToBudget[] added = [new(Guid.CreateVersion7(), Person, November2, "USD", 100, "Bonus", null)];
         var today = new Dictionary<string, decimal> { ["USD"] = 42m };
 
         var budget = BudgetBuilder.Build(
@@ -445,9 +445,58 @@ public sealed class BudgetBuilderTests
 
         budget.Total.Should().Be(1_100);
         budget.TotalCurrency.Should().Be("USD");
-        budget.Added.Single().Amount.Should().Be(100);
+        budget.PlannedTotal.Should().Be(1_000);
+        budget.PlannedCurrency.Should().BeNull();
+        budget.Added.Single().Should().BeEquivalentTo(new { Amount = 100m, Currency = "USD", Original = 100m, InMonth = 4_150m });
         // In hryvnias at today's rate, as the planned part
         budget.Saved.LeftOfBudgets.Should().Be(1_100 * 42);
+    }
+
+    [Fact]
+    public void An_income_in_hryvnias_added_to_a_budget_in_dollars_sums_it_in_hryvnias()
+    {
+        // I-060: $1 000 planned at today's 42 ₴ and a 2 000 ₴ gift, each in hryvnias on its own
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(1_000, "USD");
+        IncomeToBudget[] added = [new(Guid.CreateVersion7(), Person, November2, "UAH", 2_000, "Gifts", null)];
+        var today = new Dictionary<string, decimal> { ["USD"] = 42m };
+        var spending = new BudgetSpending[] { new(November2, "USD", Food.Id, 100) };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, plan, null, spending, [], Rates, [], 0, null, today, added);
+
+        budget.Total.Should().Be(42_000 + 2_000);
+        budget.TotalCurrency.Should().BeNull();
+        budget.TotalSpent.Should().BeNull();
+        budget.PlannedTotal.Should().Be(1_000);
+        budget.PlannedCurrency.Should().Be("USD");
+        // The editor still converts the planned dollars at today's rate
+        budget.LineRates.Should().Contain("USD", 42m);
+        budget.Added.Single().Should().BeEquivalentTo(new { Amount = 2_000m, Currency = "UAH", Original = 2_000m, InMonth = 2_000m });
+        budget.Saved.LeftOfBudgets.Should().Be(44_000 - 4_150);
+    }
+
+    [Fact]
+    public void Once_one_part_is_in_another_currency_every_part_is_summed_in_hryvnias()
+    {
+        // I-060: $1 000 planned, a $100 bonus at its day's 41.5 ₴ and money taken out of a hryvnia jar
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(1_000, "USD");
+        IncomeToBudget[] added =
+        [
+            new(Guid.CreateVersion7(), Person, November2, "USD", 100, "Bonus", null),
+            new(Guid.CreateVersion7(), Person, November, "UAH", 32_000, null, null, Jar: "New laptop", FromJar: true),
+        ];
+        var today = new Dictionary<string, decimal> { ["USD"] = 42m };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, plan, null, [], [], Rates, [], 0, null, today, added);
+
+        budget.Total.Should().Be(42_000 + 4_150 + 32_000);
+        budget.TotalCurrency.Should().BeNull();
+        budget.PlannedCurrency.Should().Be("USD");
+        budget.Added.Select(line => (line.Amount, line.Currency, line.Original)).Should().Equal(
+            (32_000m, "UAH", 32_000m), (4_150m, "USD", 100m));
     }
 
     [Fact]

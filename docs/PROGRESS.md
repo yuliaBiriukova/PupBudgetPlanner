@@ -2,6 +2,35 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-21 (I-060)
+
+**Done**
+- [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md): a budget
+  kept in dollars with something added to it in another currency (a hryvnia gift, money taken out of a hryvnia jar) is
+  summed in the report currency, each part on its own: the planned dollars at today's NBU rate, each part at the rate of
+  its day. The form's and the Take out window's brackets are in hryvnias ("(53 755 ₴ → 55 755 ₴)"), the slip says "Left
+  of 55 755 ₴", and its hint lists *Planned* $1 300, *Gifts* + 2 000 ₴, *Budget* 55 755 ₴. The editor still changes the
+  planned dollars. Dollars only into a dollar budget stay in dollars. Works in the family's month too. No migration;
+  ADR 0042 amended.
+- The plan was written before I-053; checked against it (both months, jar take-outs) and approved by the owner on the
+  canvas `i060-added-income-in-report-currency`, round 1, with priority Medium and every proposal accepted (all parts
+  in hryvnias once one is; take-outs follow the same rule).
+- The reviewer found no code to fix. Fixed from its notes: PRODUCT.md rule 15 now points to the I-060 case; the rate
+  line's criterion reworded to what it does (it shows for any money turned into the sum's currency, a dollar income
+  too once the sum is in hryvnias); a unit test for changing the one hryvnia part back to dollars.
+- Tests: all 887 server tests and 582 unit tests pass; `npm run check` passes (lint, format, types, Storybook build).
+  The whole E2E run: 180 passed; the 8 installable-app tests need a production build and were left to CI; one family
+  test on the phone failed once, closing the second person's browser after all its checks had passed (a Playwright
+  clean-up error, also alone 1 in 3; not this change). The changed tests passed 3 times in a row. Screenshots at 375
+  and 1440 px, light and dark (the slip's hint and the income form), looked at.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them after every run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-19 (B-035, B-036)
 
 **Done**

@@ -1,6 +1,6 @@
 # 0042. An income added to the month's budget: a flag on the income, the raise worked out on each read
 
-- Status: Accepted; amended by I-053 (2026-12-14, see the end)
+- Status: Accepted; amended by I-053 (2026-12-14) and I-060 (2026-12-21), see the end
 - Date: 2026-12-13
 
 ## Context
@@ -45,3 +45,16 @@ At the review of I-053 the owner asked for the income box to raise both months, 
 `Both`: the form sends it, and saving keeps `Both`, `Mine` or `Family` by which months are planned. The person's month
 counts `Mine` and `Both`, the family's `Family` and `Both`; deleting one month's plan turns `Both` into the other's
 value. Incomes saved before keep their value. No migration: the column is a string and holds the new value as it is.
+
+## Amendment (I-060, 2026-12-21)
+
+The owner asked for a hryvnia gift added to a budget kept in dollars to stay hryvnias, not "+ $49" nobody received.
+Still nothing is stored: on each read, when the total is kept in another currency than the month's and any part added
+(an income or a jar take-out) is in another currency than the total's, `BudgetBuilder` sums the whole budget in the
+month's currency instead: the planned part at today's NBU rate, as the slip already showed it, and each part added at
+the NBU rate of its day. `MonthBudget.totalCurrency` is then none, so every rule (left, spent, free, saved) counts in the
+month's currency, and two fields say what the sum is made of: `plannedTotal` and `plannedCurrency` (the planned part
+as kept, for the hint and the budget's editor), and each `AddedIncome` carries its own `currency` and `original`
+amount, and `inMonth`, its value in the month's currency, for the income form's brackets before saving. All or
+nothing: one part in another currency moves the whole sum, a dollar income added beside it too (the owner, the canvas
+`i060-added-income-in-report-currency`, round 1). With every part in the total's own currency nothing changes.

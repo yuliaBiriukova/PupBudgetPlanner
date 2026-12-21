@@ -152,11 +152,18 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     When the family's month is planned too, it raises both, the person's own and the family's (I-053, the owner's
     review of PR #148); the family's month counts its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
     hint lists *Planned*, each income added and the *Budget*; "Income so far" counts the income as any other. The
-    budget's editor changes what was planned.
+    budget's editor changes what was planned. A budget kept in another currency than the report currency (I-042)
+    with something added to it in a third one (a hryvnia gift in a dollar budget, or money taken out of a hryvnia jar,
+    rule 15) is summed in the report currency, each part on its own (I-060): the planned part at today's NBU rate, each
+    part added at the NBU rate of its day. Then the brackets are in the report currency ("(53 755 ₴ → 55 755 ₴)"), the
+    slip says "Left of 55 755 ₴", and the hint lists each part in its own currency (*Planned* $1 300, *Gifts* + 2 000 ₴,
+    *Budget* 55 755 ₴); the editor still shows and saves $1 300. With every part in the budget's own currency it is
+    summed in it, as before.
 15. **Spending jar money doesn't make the month look overspent** (I-053). Two boxes, each for its own case:
     - The jar's *Take out* window has *Add to December's budget* (the take-out's month), with the budget and what it
       becomes in brackets: off every time, shown only when that month is planned. On, the month's budget is raised by
-      the amount, in the budget's currency at the NBU rate of the day, and the take-out isn't in rule 8's *Put in* less
+      the amount, in the budget's currency at the NBU rate of the day (in the report currency when the parts are in
+      different currencies, rule 14, I-060), and the take-out isn't in rule 8's *Put in* less
       *Take out*, so the money isn't counted twice. It raises both months, the person's own and the family's, each if it
       is planned, whichever jar it comes from (the owner, 2026-12-14); with both planned the box says "Add to December's
       budgets" with *Yours* and *The family's* amounts. In the family's month another member's own jar isn't named. A

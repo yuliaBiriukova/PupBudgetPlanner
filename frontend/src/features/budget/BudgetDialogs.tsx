@@ -190,9 +190,10 @@ export function EditBudgetDialog({
     target.kind === 'category' ? group?.categories.find((c) => c.id === target.id) : undefined;
   // Each budget is kept in its own currency (I-041, I-042), as it is: the total's, a group's own or a category's
   const line = target.kind === 'category' ? category : target.kind === 'group' ? group : undefined;
+  // I-060: a total summed in the month's currency is still planned, and changed, in its own
   const keptIn =
     target.kind === 'total'
-      ? (lines.total.kept?.currency ?? data.currency)
+      ? (data.plannedCurrency ?? lines.total.kept?.currency ?? data.currency)
       : (line?.currency ?? data.currency);
   // The month's budget as planned: the incomes added to it (I-049) stay on top of what is typed
   const current =
@@ -213,8 +214,13 @@ export function EditBudgetDialog({
   const hasCurrency = target.kind !== 'jar';
   const noRate = hasCurrency && rate == null;
   // The rules count every budget in the month's currency at today's rate (I-041, I-042), the total with the incomes
-  // added to it (I-049)
-  const added = target.kind === 'total' ? addedSumOf(data) * (rateToday(keptIn) ?? 0) : 0;
+  // added to it (I-049); each part on its own in the month's currency once they are in different ones (I-060)
+  const added =
+    target.kind !== 'total'
+      ? 0
+      : data.plannedCurrency
+        ? data.added.reduce((sum, income) => sum + income.inMonth, 0)
+        : addedSumOf(data) * (rateToday(keptIn) ?? 0);
   const inMonth = value == null || !hasCurrency ? value : value * (rate ?? 0) + added;
   const issues = newOverflows(plan, withBudget(plan, target, inMonth), data);
   // Every planned month has its budget (I-044): it is changed, not removed
@@ -232,7 +238,7 @@ export function EditBudgetDialog({
       ? t('budget.dialog.totalTitle', { month: monthName(data.month) })
       : ((category ?? group)?.name ?? '');
   // What was spent against it, in the currency it is kept in
-  const spentMoney = moneyIn(keptIn);
+  const spentMoney = moneyIn(target.kind === 'total' && !lines.total.kept ? data.currency : keptIn);
   const spent =
     target.kind === 'total'
       ? (lines.total.kept?.spent ?? lines.total.spent)
