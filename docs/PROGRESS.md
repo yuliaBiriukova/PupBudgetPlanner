@@ -2,6 +2,28 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-19 (B-035, B-036)
+
+**Done**
+- [B-035](changes/bugfixes/B-035-budget-taxes-row-opens-nothing/B-035-budget-taxes-row-opens-nothing.md): the family's
+  *Taxes* row on the Budget page opened nothing. It now opens *December's taxes*: each member's sum and their taxes, and
+  the sum of all; *Change my taxes* opens your own. The API sends each member's taxes; no migration.
+- [B-036](changes/bugfixes/B-036-same-name-accounts-in-taxes/B-036-same-name-accounts-in-taxes.md): in *What is taxed* an
+  account's pill has its currency after the name ("Mono UAH", "Mono USD").
+- Both on one branch, approved by the owner on the canvas `b035-budget-taxes`, round 2.
+- The reviewer's finding fixed: no *Change my taxes* while your own month isn't planned (it couldn't be saved). Three of
+  its smaller notes are fixed too.
+- Tests: all 578 unit tests and 884 server tests pass. The whole E2E run: 179 passed; the 8 installable-app tests need a
+  production build and passed on one. The changed tests passed 3 times in a row. Screenshots at 375 and 1440 px, light
+  and dark, looked at.
+
+**Test data**
+- The E2E runs and two throwaway tests made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown
+  removed them after every run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-19 (I-057)
 
 **Done**

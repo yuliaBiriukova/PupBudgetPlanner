@@ -29,8 +29,27 @@ public sealed record BudgetGroupLine(
 /// <summary>One tax's part of the month's Taxes line (F-039), in hryvnias.</summary>
 public sealed record MonthTaxPartLine(string Name, TaxKind Kind, decimal Value, TaxPaid Paid, decimal Amount);
 
-/// <summary>A family member's part of the family's Taxes line (F-039, Agreed 9).</summary>
-public sealed record MemberTaxLine(Guid PersonId, decimal Total);
+/// <summary>
+/// A family member's part of the family's Taxes line (F-039, Agreed 9) and how it's made (B-035): each of their taxes,
+/// the percentages counting <paramref name="Income"/>, the taxed income or, when <paramref name="OnExpected"/>, the
+/// expected one. <paramref name="ByHand"/>: they typed the total, so it isn't the parts' sum.
+/// </summary>
+public sealed record MemberTaxLine(
+    Guid PersonId,
+    decimal Total,
+    decimal Income,
+    bool OnExpected,
+    bool ByHand,
+    IReadOnlyList<MonthTaxPartLine> Parts)
+{
+    public static MemberTaxLine Of(Guid personId, MonthTax tax) => new(
+        personId,
+        tax.Total,
+        tax.OnExpected ? tax.Expected ?? 0 : tax.TaxedIncome,
+        tax.OnExpected,
+        tax.ByHand is not null,
+        tax.Parts.Select(part => new MonthTaxPartLine(part.Name, part.Kind, part.Value, part.Paid, part.Amount)).ToList());
+}
 
 /// <summary>
 /// The month's Taxes line (F-039, ADR 0046), in hryvnias, in the tax category's group: how it's made

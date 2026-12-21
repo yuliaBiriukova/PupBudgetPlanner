@@ -22,6 +22,28 @@
   line-height: 20px;
 }
 
+/* The family's month of taxes (B-035): a member's name and sum over their taxes, and the sum of all */
+.memberTotal,
+.together {
+  font-size: 14px;
+}
+
+.memberTotal dt,
+.memberTotal dd {
+  color: var(--mantine-color-text);
+  font-weight: 500;
+}
+
+/* The currency after an account's name in *What is taxed* (B-036), quieter than it; a picked pill's is in its color */
+.currency {
+  color: var(--mantine-color-dimmed);
+  font-size: 13px;
+}
+
+[aria-pressed='true'] > .currency {
+  color: inherit;
+}
+
 /* What you pay: the taxes as a small table, each row a button opening the tax */
 .taxTable {
   display: grid;

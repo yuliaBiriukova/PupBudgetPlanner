@@ -838,6 +838,6 @@ internal sealed class FamilyBudgetService(
             parts.Sum(part => part.Tax.Total),
             parts.Sum(part => part.Tax.IntoReserve),
             parts.Sum(part => part.Tax.ThisMonth),
-            parts.Select(part => new MemberTaxLine(part.Person, part.Tax.Total)).ToList());
+            parts.Select(part => MemberTaxLine.Of(part.Person, part.Tax)).ToList());
     }
 }

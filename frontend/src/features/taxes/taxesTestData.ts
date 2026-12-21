@@ -1,6 +1,8 @@
 import type { components } from '../../shared/api/schema';
 import { shiftMonth, thisMonth } from '../budget/budget';
 import { plannedMonth } from '../budget/budgetTestData';
+import { familyMonth } from '../budget/familyBudgetTestData';
+import { ANDRIY_ID, OLENA_ID } from '../family/familyTestData';
 import { JARS } from '../jars/jarsTestData';
 import { quarterOf } from './taxes';
 
@@ -175,6 +177,58 @@ export function monthWithTaxes(month: string): Schemas['MonthBudget'] {
       intoReserve: 5_022,
       thisMonth: 0,
       members: null,
+    },
+  };
+}
+
+/** A member's part of the family's taxes (B-035): the preset on this taxed income. */
+function memberTax(personId: string, income: number): Schemas['MemberTaxLine'] {
+  const parts: Schemas['MonthTaxPartLine'][] = [
+    { name: 'Single tax', kind: 'Percent', value: 5, paid: 'Quarter', amount: income * 0.05 },
+    { name: 'Military levy', kind: 'Percent', value: 1, paid: 'Quarter', amount: income * 0.01 },
+    { name: 'ЄСВ', kind: 'Fixed', value: 1_902, paid: 'Quarter', amount: 1_902 },
+  ];
+  return {
+    personId,
+    total: income * 0.06 + 1_902,
+    income,
+    onExpected: false,
+    byHand: false,
+    parts,
+  };
+}
+
+/** The family's month with the taxes of Olena (5 022 ₴) and Andriy (3 000 ₴), in Home expenses. */
+export function familyMonthWithTaxes(month: string): Schemas['FamilyMonthBudget'] {
+  const family = familyMonth(month);
+  const own = monthWithTaxes(month);
+  const members = [memberTax(OLENA_ID, 52_000), memberTax(ANDRIY_ID, 18_300)];
+  return {
+    ...family,
+    month: {
+      ...family.month,
+      saved: { ...family.month.saved, intoJars: 8_022 },
+      groups: family.month.groups.map((group) =>
+        group.id === 'g-home'
+          ? {
+              ...group,
+              categories: [
+                ...group.categories,
+                { id: 'c-tax', name: 'Tax', budget: null, spent: 0 },
+              ],
+            }
+          : group,
+      ),
+      tax: own.tax && {
+        ...own.tax,
+        parts: members.flatMap((member) => member.parts),
+        rate: 0,
+        taxedIncome: 70_300,
+        worked: 8_022,
+        total: 8_022,
+        intoReserve: 8_022,
+        members,
+      },
     },
   };
 }
