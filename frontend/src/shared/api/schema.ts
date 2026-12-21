@@ -5729,6 +5729,19 @@ export interface components {
             jar?: null | string;
             /** @default false */
             fromJar: boolean;
+            /** @description The currency it came in: its account's, or the jar's (I-060). */
+            currency?: string;
+            /**
+             * Format: double
+             * @description What it is in string AddedIncome.Currency, as it came (I-060: "Gifts + 2 000 ₴").
+             */
+            original?: number | string;
+            /**
+             * Format: double
+             * @description What it is in the month's currency at the NBU rate of its day, whole (I-060): what it would add once the budget is
+             *     summed in the month's currency.
+             */
+            inMonth?: number | string;
         };
         /** @description The id of what was added. */
         AddedItem: {
@@ -6369,6 +6382,19 @@ export interface components {
              *     is the total less their sum. None for a month not planned.
              */
             added: components["schemas"]["AddedIncome"][];
+            /**
+             * Format: double
+             * @description The month's budget as planned, without what was IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it, in the currency it is kept in
+             *     (string? MonthBudget.PlannedCurrency, else string? MonthBudget.TotalCurrency, else the month's); none without a budget.
+             */
+            plannedTotal?: null | number | string;
+            /**
+             * @description I-060: the currency the planned budget is kept in, when the total isn't summed in it: a budget kept in another
+             *     currency than the month's with something added to it in a third one (a hryvnia gift in a dollar budget) is summed
+             *     in the month's currency, each part on its own: the planned part at today's NBU rate, each part added at the rate
+             *     of its day. None otherwise.
+             */
+            plannedCurrency?: null | string;
             /**
              * @description The month's expenses left out of its budget (I-053), the oldest first: not in decimal MonthBudget.Spent or any line, but
              *     in the saved money's income − expenses.

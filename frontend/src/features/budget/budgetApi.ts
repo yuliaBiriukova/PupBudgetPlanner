@@ -73,6 +73,11 @@ export interface AddedIncome {
   amount: number;
   jar?: string | null;
   fromJar?: boolean;
+  /** I-060: the currency it came in (its account's, or the jar's), and what it is in it, as it came. */
+  currency: string;
+  original: number;
+  /** I-060: what it is in the month's currency at the NBU rate of its day, whole. */
+  inMonth: number;
 }
 
 /**
@@ -128,6 +133,17 @@ export interface MonthBudgetData {
    * `total` less their sum (`plannedTotalOf`).
    */
   added: AddedIncome[];
+  /**
+   * The month's budget as planned, without what was added to it, in the currency it is kept in: `plannedCurrency`,
+   * else `totalCurrency`, else the month's.
+   */
+  plannedTotal: number | null;
+  /**
+   * I-060: a budget kept in another currency than the month's with something added to it in a third one (a hryvnia
+   * gift in a dollar budget) is summed in the month's currency, each part on its own; this is then the currency the
+   * planned part is kept in, and `totalCurrency` is none. None otherwise.
+   */
+  plannedCurrency: string | null;
   /** The month's expenses left out of its budget (I-053), the oldest first. */
   notCounted: NotCountedExpense[];
   /** The month's taxes (F-039), in hryvnias; none without taxes. */
@@ -245,7 +261,12 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     amount: amount(income.amount),
     jar: income.jar ?? null,
     fromJar: income.fromJar,
+    currency: income.currency ?? '',
+    original: amount(income.original ?? 0),
+    inMonth: amount(income.inMonth ?? 0),
   })),
+  plannedTotal: optional(data.plannedTotal ?? null),
+  plannedCurrency: data.plannedCurrency ?? null,
   tax: data.tax
     ? {
         categoryId: data.tax.categoryId,
@@ -284,9 +305,13 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
 export const addedSumOf = (data: Pick<MonthBudgetData, 'added'>) =>
   data.added.reduce((sum, income) => sum + income.amount, 0);
 
-/** The month's budget as planned, without the incomes added to it (I-049); none without a budget. */
-export const plannedTotalOf = (data: Pick<MonthBudgetData, 'total' | 'added'>) =>
-  data.total == null ? null : data.total - addedSumOf(data);
+/**
+ * The month's budget as planned, without the incomes added to it (I-049), in the currency it is kept in (I-060:
+ * `plannedCurrency` when the total is summed in another one); none without a budget.
+ */
+export const plannedTotalOf = (
+  data: Pick<MonthBudgetData, 'total' | 'added'> & Partial<Pick<MonthBudgetData, 'plannedTotal'>>,
+) => (data.total == null ? null : (data.plannedTotal ?? data.total - addedSumOf(data)));
 
 /** Every month's budget: fetched again after a budget or a transaction changes, or the report currency. */
 export const budgetKey = ['budget'] as const;

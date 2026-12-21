@@ -821,6 +821,58 @@ test('an income added to the month’s budget raises it, says so on the slip, an
   await expect(page.getByTestId('budget-made')).toHaveCount(0);
 });
 
+test('a hryvnia income added to a budget in dollars is summed in hryvnias, each part in its own currency (I-060)', async ({
+  page,
+  isMobile,
+}) => {
+  await plannedLastMonth(page.request, 'budget-mixed');
+  expect(
+    (
+      await send(page.request, 'put', '/api/budget/total', {
+        month,
+        amount: 1_000,
+        currency: 'USD',
+      })
+    ).status(),
+  ).toBe(204);
+  // The NBU's dollar today, as the API has it (the real NBU locally, the stub in CI)
+  const rates = (await (await page.request.get(`/api/rates?date=${today}`)).json()) as {
+    rates: { currency: string; rate: number }[];
+  };
+  const dollar = rates.rates.find((rate) => rate.currency === 'USD')?.rate ?? NaN;
+  const planned = Math.round(1_000 * dollar);
+
+  // The income form: the brackets in hryvnias, the dollars at today's rate and the gift as it is
+  await page.goto('/transactions');
+  const dialog = await openAddForm(page, isMobile, 'Income');
+  await typeAmount(dialog, isMobile, '2000');
+  const option = dialog.getByTestId('to-budget');
+  await expect(option).toContainText(`(${money(planned)} → ${money(planned + 2_000)})`);
+  await dialog
+    .getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) })
+    .check();
+  await expect(option).not.toContainText('NBU');
+  await dialog.getByRole('radio', { name: 'Salary' }).click();
+  await dialog
+    .getByRole('button', {
+      name: isMobile ? new RegExp(`^(${form.save}|${form.saveIncome})$`) : form.saveIncome,
+      exact: !isMobile,
+    })
+    .click();
+  await expect(page.getByText('Income saved.')).toBeVisible();
+
+  // The Budget page: left of the sum in hryvnias, the hint lists each part in its own currency
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(planned + 2_000));
+  const figure = page.getByTestId('budget-made');
+  await expect(figure).toContainText(money(planned + 2_000));
+  await figure.focus();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText(`Planned$1${NO_BREAK}000`);
+  await expect(tip).toContainText(`Salary+ ${money(2_000)}`);
+  await expect(tip).toContainText(`Budget${money(planned + 2_000)}`);
+});
+
 test('jar money spent doesn’t make the month look overspent: taken out to its budget, or left out of it (I-053)', async ({
   page,
   isMobile,
