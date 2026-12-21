@@ -848,9 +848,7 @@ test('a hryvnia income added to a budget in dollars is summed in hryvnias, each 
   await typeAmount(dialog, isMobile, '2000');
   const option = dialog.getByTestId('to-budget');
   await expect(option).toContainText(`(${money(planned)} → ${money(planned + 2_000)})`);
-  await dialog
-    .getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) })
-    .check();
+  await dialog.getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) }).check();
   await expect(option).not.toContainText('NBU');
   await dialog.getByRole('radio', { name: 'Salary' }).click();
   await dialog

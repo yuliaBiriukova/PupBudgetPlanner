@@ -5,7 +5,7 @@
 | Type | Improvement |
 | Milestone | M7 — Budgets (the family's plan too, M14) |
 | Priority | Medium (confirmed by the owner on the canvas, round 1) |
-| Status | In progress |
+| Status | Done |
 | Branch | `improvement/I-060-added-income-in-report-currency` |
 | Canvas | `fafytib://canvas/pup-budget-planner/i060-added-income-in-report-currency` (the plan, for approval) |
 | Design | proposed: no prototype round, as I-042 (figures in the brackets and the slip's hint); screenshots sent to the owner before the PR |
@@ -28,26 +28,27 @@ budget with a 2 000 ₴ gift becomes about $1 349. The form says "($1 300 → $1
 Checked against I-053 on 2026-12-21: an income now raises both months (the person's and the family's), and money taken
 out of a jar to spend raises them too.
 
-- [ ] **When it applies**: the month's budget is kept in another currency than the report currency (I-042), and
+- [x] **When it applies**: the month's budget is kept in another currency than the report currency (I-042), and
       something added to it (an income, I-049, or money taken out of a jar, I-053) is in another currency than the
       budget's. Then each part is turned into the **report currency** on its own and summed there: the budget planned
       at today's NBU rate (as the slip already shows it, "$1 300 ≈ 53 755 ₴"), each part added at the NBU rate of its
       day (none needed when it is in the report currency).
-- [ ] **All or nothing**: once one part added is in another currency, the whole budget is summed in the report
+- [x] **All or nothing**: once one part added is in another currency, the whole budget is summed in the report
       currency, a dollar income added to the same month too (at the NBU rate of its day). With every part in the
       budget's own currency it is summed in it as today ("$1 300 + $200 = $1 500 ≈ 61 755 ₴").
-- [ ] **The income form**: *Add to December's budget (53 755 ₴ → 55 755 ₴)*, the brackets in the report currency. With
+- [x] **The income form**: *Add to December's budget (53 755 ₴ → 55 755 ₴)*, the brackets in the report currency. With
       both months planned, *Yours* and *The family's* each the same way. The "≈ … at the NBU rate of …" line only for
-      an income in neither the report currency nor the budget's.
-- [ ] **The jar's Take out window**: its *Add to December's budget* brackets the same way.
-- [ ] **The slip's hint** lists each part in its own currency and the sum in the report currency: *Planned* $1 300,
+      money in another currency than the one the budget is summed in (written first as "in neither the report
+      currency nor the budget's"; once the sum is in hryvnias a dollar income is turned too, so it says so).
+- [x] **The jar's Take out window**: its *Add to December's budget* brackets the same way.
+- [x] **The slip's hint** lists each part in its own currency and the sum in the report currency: *Planned* $1 300,
       *Gifts* + 2 000 ₴, *Budget* 55 755 ₴. A screen reader hears the same.
-- [ ] **The slip**: "Left of 55 755 ₴", the figure dotted for the hint; left, spent, the bar, *Free* / *Over* and "How
+- [x] **The slip**: "Left of 55 755 ₴", the figure dotted for the hint; left, spent, the bar, *Free* / *Over* and "How
       the … is planned" count against it as now, in the report currency.
-- [ ] **The budget's editor** still shows and saves what was planned, in its own currency ($1 300).
-- [ ] Works in a person's month and in the family's month (*Mine / Family*); the family's sum is in the family's
+- [x] **The budget's editor** still shows and saves what was planned, in its own currency ($1 300).
+- [x] Works in a person's month and in the family's month (*Mine / Family*); the family's sum is in the family's
       currency (the family owner's report currency), as the family's plan is today.
-- [ ] Nothing changes for a budget kept in the report currency: every part is already summed in it.
+- [x] Nothing changes for a budget kept in the report currency: every part is already summed in it.
 
 ## Questions (owner accepted the proposals on the canvas, round 1, 2026-12-21)
 | # | Question | Proposal |
@@ -62,11 +63,11 @@ out of a jar to spend raises them too.
 ## Tasks
 - [x] Owner confirms the priority and answers the questions.
 - [x] Owner approves the description.
-- [ ] Backend: each part added keeps its own currency and amount next to its value in the budget's sum; the month says
+- [x] Backend: each part added keeps its own currency and amount next to its value in the budget's sum; the month says
       what was planned (in its currency) and the sum's currency; the sum in the report currency when the parts differ;
       the family's month too. No migration: amounts are still worked out on each read (ADR 0042).
-- [ ] Frontend: the income form's and the Take out window's brackets and rate line; the slip's figure and hint.
-- [ ] Tests (backend, Vitest, E2E), screenshots at 375 and 1440 px, light and dark; docs: PRODUCT.md rules 14 and 15,
+- [x] Frontend: the income form's and the Take out window's brackets and rate line; the slip's figure and hint.
+- [x] Tests (backend, Vitest, E2E), screenshots at 375 and 1440 px, light and dark; docs: PRODUCT.md rules 14 and 15,
       an amendment to ADR 0042.
 
 ## Notes

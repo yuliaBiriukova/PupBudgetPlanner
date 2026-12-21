@@ -162,7 +162,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 15. **Spending jar money doesn't make the month look overspent** (I-053). Two boxes, each for its own case:
     - The jar's *Take out* window has *Add to December's budget* (the take-out's month), with the budget and what it
       becomes in brackets: off every time, shown only when that month is planned. On, the month's budget is raised by
-      the amount, in the budget's currency at the NBU rate of the day, and the take-out isn't in rule 8's *Put in* less
+      the amount, in the budget's currency at the NBU rate of the day (in the report currency when the parts are in
+      different currencies, rule 14, I-060), and the take-out isn't in rule 8's *Put in* less
       *Take out*, so the money isn't counted twice. It raises both months, the person's own and the family's, each if it
       is planned, whichever jar it comes from (the owner, 2026-12-14); with both planned the box says "Add to December's
       budgets" with *Yours* and *The family's* amounts. In the family's month another member's own jar isn't named. A
