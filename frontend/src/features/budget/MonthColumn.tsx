@@ -59,7 +59,6 @@ export function PlanSplit({ lines, cut = false }: { lines: MonthLines; cut?: boo
   const count = parts.length + (free > 0 ? 1 : 0);
   const { long, all, shown, setAll } = useFirstRows(count, { cut });
   if (total <= 0) return null;
-  const share = (amount: number) => Math.round((amount / total) * 100);
   // A plan bigger than the budget (I-050) fills the bar: its parts share it, their shares still of the budget
   const whole = Math.max(total, total - (lines.unplanned ?? 0));
   const width = (amount: number) => `${String((amount / whole) * 100)}%`;
@@ -117,7 +116,7 @@ export function PlanSplit({ lines, cut = false }: { lines: MonthLines; cut?: boo
               )}
               <span className={classes.num}>{money(part.amount)}</span>
               <span className={cx(classes.num, classes.dim, classes.share)}>
-                {t('budget.split.share', { share: share(part.amount) })}
+                {shareText(part.amount, total)}
               </span>
             </UnstyledButton>
           ))}
@@ -127,7 +126,7 @@ export function PlanSplit({ lines, cut = false }: { lines: MonthLines; cut?: boo
               <span className={classes.dim}>{t('budget.split.free')}</span>
               <span className={classes.num}>{money(free)}</span>
               <span className={cx(classes.num, classes.dim, classes.share)}>
-                {t('budget.split.share', { share: share(free) })}
+                {shareText(free, total)}
               </span>
             </div>
           )}

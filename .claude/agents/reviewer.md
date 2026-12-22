@@ -38,7 +38,11 @@ The rule file: `docs/DESIGN_RULES.md` (its §1 "Custom rules" wins over the rest
    - words: on-screen text (mostly `frontend/src/shared/i18n/locales/en.json`) that breaks DESIGN_RULES §8. Read it
      aloud: two thoughts joined by a colon or semicolon, lists of three for rhythm, "it's not X, it's Y",
      colon-then-reveal, a closing line that repeats the point, text that isn't needed; an error that doesn't say what
-     failed; "pick", "Pup" alone, "your connection", "we"
+     failed and what to do; "pick", "Pup" alone, "your connection", "we"
+   - what I-059's pass found (2026-12-22): a flourish on an empty page, a clipped opening ("Deleted, it…"), one thing
+     with two names, British spelling, a period after a short toast or none after a field's mistake; an empty page not
+     in the middle, a load error or a field's mistake with its own look, a library default left in (Mantine's red
+     weekend days)
    - a test weakened, skipped or deleted to go green; a "nothing there" check with no check before it that the page
      has loaded (CLAUDE.md, I-033); a check or hook loosened
    - a count that may only go down raised (CLAUDE.md → Checks): a new entry in `frontend/eslint-suppressions.json`,

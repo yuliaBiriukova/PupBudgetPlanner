@@ -888,7 +888,9 @@ function TransactionForm({
             placeholder={t(
               transfer
                 ? 'transactions.form.notePlaceholderTransfer'
-                : 'transactions.form.notePlaceholder',
+                : form.type === 'Income'
+                  ? 'transactions.form.notePlaceholderIncome'
+                  : 'transactions.form.notePlaceholder',
             )}
             onEnter={submit}
             onFocus={() => {

@@ -80,7 +80,7 @@ test('the owner invites someone new, who joins with the link, then removes them'
       .getByRole('dialog', { name: 'Remove Andriy from the family?' })
       .getByRole('button', { name: en.family.remove.confirm, exact: true })
       .click();
-    await expect(page.getByText('Andriy is no longer in the family.')).toBeVisible();
+    await expect(page.getByText('Andriy is no longer in the family')).toBeVisible();
     await expect(page.getByRole('heading', { name: en.family.leave.deleteTitle })).toBeVisible();
 
     await theirPage.reload();
@@ -117,7 +117,7 @@ test('someone with an account joins with the family’s link, then leaves', asyn
     await expect(page.getByRole('heading', { name: 'Join the E2E Melnyk family?' })).toBeVisible();
     await expect(page.getByText(`Signed in as ${iryna.email}.`)).toBeVisible();
     await page.getByRole('button', { name: en.family.joinPage.join }).click();
-    await expect(page.getByText('You joined the E2E Melnyk family.')).toBeVisible();
+    await expect(page.getByText('You joined the E2E Melnyk family')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: en.nav.family })).toBeVisible();
     await expect(memberRow(page, owner.displayName)).toContainText(en.family.members.owner);
 
@@ -133,7 +133,7 @@ test('someone with an account joins with the family’s link, then leaves', asyn
       .getByRole('dialog', { name: 'Leave the E2E Melnyk family?' })
       .getByRole('button', { name: en.family.leave.button })
       .click();
-    await expect(page.getByText('You left the E2E Melnyk family.')).toBeVisible();
+    await expect(page.getByText('You left the E2E Melnyk family')).toBeVisible();
     await expect(page.getByRole('heading', { name: en.family.start.title })).toBeVisible();
 
     const family = (await (await ownerApi.get('/api/family')).json()) as {

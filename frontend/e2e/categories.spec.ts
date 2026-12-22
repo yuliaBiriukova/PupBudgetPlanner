@@ -260,7 +260,7 @@ test('a hidden category leaves the quick-add form, stays in the report and comes
   await openGroup(page, isMobile, 'Daily living');
   await page.getByRole('button', { name: 'Food', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: sheet.editCategory });
-  await expect(dialog).toContainText('It has 1 transaction, so it’s hidden, not deleted.');
+  await expect(dialog).toContainText('It has 1 transaction, so it can only be hidden.');
   await dialog.getByRole('button', { name: sheet.hide }).click();
   await page
     .getByRole('dialog', { name: 'Hide “Food”?' })

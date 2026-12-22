@@ -263,10 +263,11 @@ describe('changing a category (F-029)', () => {
     );
     const sheet = await screen.findByRole('dialog', { name: 'New category' });
     await user.click(within(sheet).getByRole('button', { name: 'Add' }));
-    expect(within(sheet).getByText('Type a name')).toBeInTheDocument();
+    expect(within(sheet).getByText('Type a name.')).toBeInTheDocument();
+    expect(within(sheet).getByRole('textbox', { name: 'Name' })).toBeInvalid();
 
     await user.type(within(sheet).getByRole('textbox', { name: 'Name' }), 'salary ');
-    expect(within(sheet).getByText('“Salary” is already in Income')).toBeInTheDocument();
+    expect(within(sheet).getByText('“Salary” is already in Income.')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: 'Add' }));
     expect(sent).toEqual([]);
   });
@@ -342,7 +343,7 @@ describe('changing a category (F-029)', () => {
     await user.click(await screen.findByRole('button', { name: 'Salary' }, LOADED));
     const sheet = await screen.findByRole('dialog', { name: 'Edit category' });
     expect(sheet).toHaveTextContent('Hide this category');
-    expect(sheet).toHaveTextContent(/It has \d+ transactions, so it’s hidden, not deleted\./);
+    expect(sheet).toHaveTextContent(/It has \d+ transactions, so it can only be hidden\./);
     await user.click(within(sheet).getByRole('button', { name: 'Hide' }));
 
     let ask = await screen.findByRole('dialog', { name: 'Hide “Salary”?' });
@@ -425,7 +426,7 @@ describe('changing a group (F-029)', () => {
     let sheet = await screen.findByRole('dialog', { name: 'New group' });
     expect(within(sheet).getByRole('radio', { name: 'Expenses' })).toBeChecked();
     await user.type(within(sheet).getByRole('textbox', { name: 'Name' }), 'health');
-    expect(within(sheet).getByText('You already have a group “Health”')).toBeInTheDocument();
+    expect(within(sheet).getByText('You already have a group “Health”.')).toBeInTheDocument();
     await user.clear(within(sheet).getByRole('textbox', { name: 'Name' }));
     await user.type(within(sheet).getByRole('textbox', { name: 'Name' }), 'Pets');
     await user.click(within(sheet).getByRole('button', { name: 'Add' }));

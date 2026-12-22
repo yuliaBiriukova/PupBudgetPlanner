@@ -346,7 +346,6 @@
 
 .amountInput input {
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .issue {

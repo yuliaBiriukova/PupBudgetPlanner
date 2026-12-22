@@ -147,7 +147,7 @@ export const NameInUse: Story = {
     );
     const sheet = await page(canvasElement).findByRole('dialog', { name: 'New category' });
     await userEvent.type(within(sheet).getByRole('textbox', { name: 'Name' }), 'salary');
-    await expect(within(sheet).getByText('“Salary” is already in Income')).toBeVisible();
+    await expect(within(sheet).getByText('“Salary” is already in Income.')).toBeVisible();
   },
 };
 

@@ -174,7 +174,7 @@ describe('Delete account on Settings', () => {
 
     expect(await within(opened).findByText('You leave the Kovalenko family')).toBeInTheDocument();
     expect(
-      within(opened).getByText('Andriy and Iryna won’t see your money any more.'),
+      within(opened).getByText('Andriy and Iryna won’t see your money anymore.'),
     ).toBeInTheDocument();
     expect(within(opened).queryByRole('radiogroup')).not.toBeInTheDocument();
   });

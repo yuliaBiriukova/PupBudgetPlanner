@@ -24,7 +24,8 @@ export function AppProviders({ children, queryClient, env }: AppProvidersProps) 
       defaultColorScheme="auto"
       env={env}
     >
-      <DatesProvider settings={{ locale: 'en', firstDayOfWeek: 1 }}>
+      {/* No weekend days: Mantine draws them red, and red is an expense here (I-059) */}
+      <DatesProvider settings={{ locale: 'en', firstDayOfWeek: 1, weekendDays: [] }}>
         <AppNotifications />
         <QueryClientProvider client={client}>{children}</QueryClientProvider>
       </DatesProvider>

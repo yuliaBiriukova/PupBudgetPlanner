@@ -359,7 +359,7 @@ export function TransactionsPage() {
               <>
                 <span className={classes.miniLong}>{dayjs(`${month}-01`).format('MMMM YYYY')}</span>
                 <span className={classes.miniShort} aria-hidden="true">
-                  {dayjs(`${month}-01`).format('MMM YYYY')}
+                  {dayjs(`${month}-01`).format('MMM')}
                 </span>
               </>
             ) : (

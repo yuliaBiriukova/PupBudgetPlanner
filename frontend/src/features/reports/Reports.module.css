@@ -587,9 +587,12 @@
   font-size: 13px;
 }
 
+/* In the middle, as on every empty page (I-059) */
 .empty {
   max-width: 460px;
+  margin-inline: auto;
   padding: 24px 0 8px;
+  text-align: center;
 }
 
 .emptyTitle {
@@ -603,36 +606,6 @@
 .emptyText {
   margin: 8px 0 0;
   color: var(--mantine-color-dimmed);
-}
-
-.errorBanner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
-  padding: 4px 14px;
-  border-radius: var(--mantine-radius-md);
-  background: var(--pup-color-error-bg);
-  color: var(--pup-color-error-text);
-}
-
-.errorBanner p {
-  flex: 1 1 auto;
-  margin: 0;
-}
-
-.retry {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
-  color: inherit;
-  font-weight: 500;
-}
-
-.retry:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Another year or month loading: the last one stays, dimmed, until the new one comes */

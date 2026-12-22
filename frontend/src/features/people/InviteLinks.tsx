@@ -1,10 +1,12 @@
 import { ActionIcon, Button, Checkbox, Skeleton, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
+  IconAlertCircle,
   IconChevronDown,
   IconClock,
   IconClockX,
   IconLinkOff,
+  IconRefresh,
   IconTrash,
   IconUserCheck,
   IconX,
@@ -15,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { daysUntil } from '../../shared/format/date';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { cx } from '../../shared/ui/cx';
+import tx from '../transactions/TransactionsPage.module.css';
 import {
   GROUPS,
   groupOf,
@@ -100,16 +103,20 @@ export function InviteLinks({ place }: { place: Place }) {
       )}
 
       {query.isError && (
-        <div role="alert">
-          <p className={people.nobodyText}>{t('inviteLinks.loadFailed')}</p>
-          <Button
-            variant="quiet"
-            onClick={() => {
-              void query.refetch();
-            }}
-          >
-            {t('inviteLinks.retry')}
-          </Button>
+        <div className={tx.errorBanner} role="alert">
+          <IconAlertCircle size={20} stroke={1.7} aria-hidden />
+          <div>
+            <p>{t('inviteLinks.loadFailed')}</p>
+            <UnstyledButton
+              className={tx.textLink}
+              onClick={() => {
+                void query.refetch();
+              }}
+            >
+              <IconRefresh size={20} stroke={1.7} aria-hidden />
+              {t('inviteLinks.retry')}
+            </UnstyledButton>
+          </div>
         </div>
       )}
 

@@ -25,10 +25,10 @@ export const SwitchesToDark: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await userEvent.click(await canvas.findByRole('button', { name: 'Switch to dark mode' }));
+    await userEvent.click(await canvas.findByRole('button', { name: 'Switch to dark theme' }));
 
     await expect(
-      await canvas.findByRole('button', { name: 'Switch to light mode' }),
+      await canvas.findByRole('button', { name: 'Switch to light theme' }),
     ).toBeInTheDocument();
   },
 };

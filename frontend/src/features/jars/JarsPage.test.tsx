@@ -453,7 +453,7 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     expect(within(dialog).getByText('Who put in what').closest('section')).toHaveTextContent(
       /You54%100 000 ₴Andriy46%85 000 ₴/,
     );
-    const where = within(dialog).getByText('Where it lies').closest('section');
+    const where = within(dialog).getByText('Where it is').closest('section');
     expect(where).toHaveTextContent('Deposit for the new apartment');
     expect(where).toHaveTextContent('Salary card, Andriy’s');
     expect(where).toHaveTextContent('A hidden account of Andriy’s');

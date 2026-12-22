@@ -63,7 +63,7 @@ test('the Ukrainian preset fills in the taxes, a tax gets a due date, what is ta
   // No taxes yet: the preset is offered
   await expect(page.getByText('Ukraine, ФОП group 3')).toBeVisible();
   await page.getByRole('button', { name: 'Use these taxes' }).click();
-  await expect(page.getByText('Taxes filled in: Ukraine, ФОП group 3.')).toBeVisible();
+  await expect(page.getByText('Taxes filled in: Ukraine, ФОП group 3')).toBeVisible();
   const single = page.getByRole('button', { name: /^Single tax 5% Quarterly/ });
   await expect(single).toBeVisible();
   await expect(page.getByRole('button', { name: /^Military levy 1% Quarterly/ })).toBeVisible();
@@ -78,7 +78,7 @@ test('the Ukrainian preset fills in the taxes, a tax gets a due date, what is ta
   await dialog.getByRole('combobox', { name: 'Which month' }).selectOption('of the next month');
   await expect(dialog.getByText(/^Every quarter: by 25 /)).toBeVisible();
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Single tax saved.')).toBeVisible();
+  await expect(page.getByText('Single tax saved')).toBeVisible();
   await single.click();
   await expect(
     page.getByRole('dialog', { name: 'Single tax' }).getByRole('textbox', { name: 'Day' }),
@@ -105,9 +105,11 @@ test('the Ukrainian preset fills in the taxes, a tax gets a due date, what is ta
   // Start over: asked first, then back to the preset (the jar holds this month's ЄСВ, a sum with no income)
   await page.getByRole('button', { name: 'Reset tax settings' }).click();
   const question = page.getByRole('dialog', { name: 'Reset tax settings?' });
-  await expect(question).toContainText(`The ${money(esv)} in the Taxes jar stays on your account.`);
+  await expect(question).toContainText(
+    `The ${money(esv)} in the tax reserve stays on your account.`,
+  );
   await question.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(page.getByText('Tax settings reset. The Taxes jar is empty.')).toBeVisible();
+  await expect(page.getByText('Tax settings reset. The tax reserve is empty.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use these taxes' })).toBeVisible();
 });
 
@@ -117,14 +119,14 @@ test('a tax of your own is added with no due date and deleted', async ({ page })
   await page.getByRole('button', { name: 'Add a tax of my own' }).click();
   const dialog = page.getByRole('dialog', { name: 'New tax' });
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(dialog.getByText('Name the tax')).toBeVisible();
+  await expect(dialog.getByText('Name the tax.')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Income tax');
   await dialog.getByRole('textbox', { name: 'Percentage of taxed income' }).fill('18');
   await dialog.getByText('Every month', { exact: true }).click();
   await expect(dialog.getByRole('radio', { name: 'Every month' })).toBeChecked();
   await expect(dialog.getByText(/^Optional\. With a due date/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Income tax added.')).toBeVisible();
+  await expect(page.getByText('Income tax added')).toBeVisible();
   const row = page.getByRole('button', { name: /^Income tax 18% Monthly/ });
   await expect(row).toBeVisible();
 
@@ -133,7 +135,7 @@ test('a tax of your own is added with no due date and deleted', async ({ page })
     .getByRole('dialog', { name: 'Income tax' })
     .getByRole('button', { name: 'Delete' })
     .click();
-  await expect(page.getByText('Income tax deleted.')).toBeVisible();
+  await expect(page.getByText('Income tax deleted')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use these taxes' })).toBeVisible();
 });
 
@@ -202,7 +204,7 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   await jar.getByRole('button', { name: 'Pay taxes' }).click();
   const pay = page.getByRole('dialog', { name: en.transactions.add.Expense });
   await expect(pay.getByTestId('tax-pay')).toContainText(
-    `From ${quarterName}: ${money(600 + esv)} in the reserve.`,
+    `From ${quarterName}: ${money(600 + esv)} in the tax reserve.`,
   );
   await expect(pay.getByRole('radio', { name: 'Tax reserve' })).toBeChecked();
   await expect(pay.getByRole('textbox', { name: en.transactions.form.note })).toHaveValue(
@@ -252,10 +254,10 @@ test('reset empties the Taxes jar, and its money stays on the account in no mont
   await page.getByRole('button', { name: 'Reset tax settings' }).click();
   const question = page.getByRole('dialog', { name: 'Reset tax settings?' });
   await expect(question).toContainText(
-    `The ${money(600 + esv)} in the Taxes jar stays on your account. No month’s budget gets it.`,
+    `The ${money(600 + esv)} in the tax reserve stays on your account. No month’s budget gets it.`,
   );
   await question.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(page.getByText('Tax settings reset. The Taxes jar is empty.')).toBeVisible();
+  await expect(page.getByText('Tax settings reset. The tax reserve is empty.')).toBeVisible();
 
   await page.goto('/jars');
   await expect(page.getByTestId('jars-set-aside')).toHaveText(money(0));
