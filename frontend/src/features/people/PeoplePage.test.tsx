@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { renderApp } from '../../test/render';
+import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server, testUser } from '../../test/server';
 import type { Invitation, Person } from './peopleApi';
@@ -277,7 +277,7 @@ describe('the People page', () => {
 
     await user.click(within(bar).getByRole('button', { name: 'Delete' }));
     const dialog = await screen.findByRole('dialog', { name: 'Delete 200 accounts?' });
-    await user.type(within(dialog).getByLabelText('Type delete to confirm'), 'delete');
+    await user.type(within(dialog).getByLabelText('Type DELETE to confirm'), 'delete');
     await user.click(within(dialog).getByRole('button', { name: 'Delete 200 accounts' }));
 
     expect(await screen.findByText('200 accounts are deleted')).toBeInTheDocument();
@@ -364,8 +364,26 @@ describe('the People page', () => {
   });
 });
 
+describe('a list that couldn’t load (I-059)', () => {
+  it.each([
+    ['/people', '/api/admin/people', 'Couldn’t load the people.'],
+    ['/people/links', '/api/admin/invitations', 'Couldn’t load the invite links.'],
+  ])('on %s says so, what to do, and tries again', async (page, request, message) => {
+    adminServer();
+    server.use(http.get(request, () => new HttpResponse(null, { status: 500 }), { once: true }));
+    renderApp(page);
+
+    const alert = await screen.findByRole('alert', {}, LOADED);
+    expect(alert).toHaveTextContent(`${message} Check the connection and try again.`);
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+});
+
 describe('invite links', () => {
-  it('groups the links: Waiting open, Used and Expired and cancelled folded until opened, remembering it (B-027)', async () => {
+  it('groups the links: Waiting open, Used and Expired and canceled folded until opened, remembering it (B-027)', async () => {
     adminServer();
     const user = userEvent.setup();
     const { unmount } = renderApp('/people/links');
@@ -373,7 +391,7 @@ describe('invite links', () => {
     expect(await screen.findByText('For Mom')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Waiting' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Used' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Expired and cancelled' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Expired and canceled' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cancel the link For Mom' })).toBeInTheDocument();
     // The folded groups' links aren't on the page, and there is no one list's head
     const used = screen.getByRole('button', { name: /Used/ });
@@ -385,7 +403,7 @@ describe('invite links', () => {
     // The group's title says the status, so the row says it in words, without a tag
     expect(screen.getByText('Used by Iryna Melnyk on 6 Nov')).toBeInTheDocument();
     expect(screen.queryByText('For Taras')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Expired and cancelled/ }));
+    await user.click(screen.getByRole('button', { name: /Expired and canceled/ }));
     expect(screen.getByText('Expired on 10 Nov')).toBeInTheDocument();
     // Waiting folds too (I-006)
     await user.click(screen.getByRole('button', { name: /Waiting/ }));
@@ -418,7 +436,7 @@ describe('invite links', () => {
     renderApp('/people/links');
 
     expect(await screen.findByRole('heading', { name: 'Waiting' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Expired and cancelled' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Expired and canceled' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Used' })).not.toBeInTheDocument();
   });
 
@@ -451,7 +469,7 @@ describe('invite links', () => {
     expect(within(bar).queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('checkbox', { name: 'Select all expired and cancelled links' }),
+      screen.getByRole('checkbox', { name: 'Select all expired and canceled links' }),
     );
     expect(within(bar).getByText('2 selected')).toBeInTheDocument();
     await user.click(within(bar).getByRole('button', { name: 'Delete' }));
@@ -492,7 +510,7 @@ describe('invite links', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select For Mom' }));
     await user.click(
-      screen.getByRole('checkbox', { name: 'Select all expired and cancelled links' }),
+      screen.getByRole('checkbox', { name: 'Select all expired and canceled links' }),
     );
     const bar = screen.getByRole('region', { name: 'Selected links' });
     expect(within(bar).getByText('2 selected')).toBeInTheDocument();
@@ -500,13 +518,13 @@ describe('invite links', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Cancel “For Mom”?' });
     // The link moves to its group (B-027)
-    expect(within(dialog).getByText(/It moves to Expired and cancelled/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/It moves to Expired and canceled/)).toBeInTheDocument();
     expect(
-      within(dialog).getByText('The other selected link doesn’t work any more and stays as it is.'),
+      within(dialog).getByText('The other selected link doesn’t work anymore and stays as it is.'),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel link' }));
 
-    expect(await screen.findByText('Link cancelled')).toBeInTheDocument();
+    expect(await screen.findByText('Link canceled')).toBeInTheDocument();
     expect(actions).toEqual([{ url: '/api/admin/invitations/cancel', body: { ids: ['l-mom'] } }]);
   });
 

@@ -83,7 +83,7 @@ describe('after a release (F-025)', () => {
       updateReady(reload);
     });
 
-    expect(await screen.findByText('A new version is ready.')).toBeInTheDocument();
+    expect(await screen.findByText('A new version is ready')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalledOnce();
   });

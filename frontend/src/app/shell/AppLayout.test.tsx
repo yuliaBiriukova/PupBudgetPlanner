@@ -184,9 +184,11 @@ describe('app shell on the phone', () => {
     const user = userEvent.setup();
     renderApp('/transactions');
 
-    await user.click(await screen.findByRole('button', { name: 'Switch to dark mode' }, LOADED));
+    await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }, LOADED));
 
-    expect(await screen.findByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Switch to light theme' }),
+    ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark');
   });
 });
@@ -218,7 +220,7 @@ describe('app shell on the desktop', () => {
       'false',
     );
     expect(within(sidebar).queryByRole('button', { name: 'Sign out' })).toBeNull();
-    expect(within(sidebar).queryByRole('button', { name: 'Switch to dark mode' })).toBeNull();
+    expect(within(sidebar).queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     // The phone's floating + is not on the desktop (I-030)
     expect(screen.queryByRole('button', { name: 'Add a transaction' })).not.toBeInTheDocument();

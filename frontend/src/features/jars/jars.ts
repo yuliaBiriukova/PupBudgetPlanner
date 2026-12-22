@@ -136,7 +136,7 @@ export interface HoldingAccount {
   free: number;
 }
 
-/** The accounts the jar money lies on, in the accounts' order, for *Where the jar money lies*. */
+/** The accounts the jar money lies on, in the accounts' order, for *Where the jar money is*. */
 export function holdingAccounts(jars: Jar[], accounts: Account[]): HoldingAccount[] {
   return accounts.flatMap((account) => {
     const pieces = jars

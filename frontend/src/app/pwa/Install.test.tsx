@@ -94,7 +94,7 @@ describe('installing the app on the phone (F-025)', () => {
       }),
     );
 
-    expect(await screen.findByText('It’s in More whenever you want it.')).toBeInTheDocument();
+    expect(await screen.findByText('It’s in More whenever you want it')).toBeInTheDocument();
     expect(card()).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'More' }));
     const more = await screen.findByRole('dialog', { name: 'More' });

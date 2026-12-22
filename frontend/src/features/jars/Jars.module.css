@@ -781,8 +781,15 @@
 
 /* No jars yet: a line under the shelf */
 .emptyText {
-  margin: 12px 0 0;
+  max-width: 460px;
+  margin: 12px auto 0;
   color: var(--mantine-color-dimmed);
+  text-align: center;
+}
+
+/* No jars yet: the New jar tile and its words in the middle, as on every empty page (I-059) */
+.shelfList[data-empty] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* A suggestion button (the pace, Fill by the plan) sits at the start of its line */

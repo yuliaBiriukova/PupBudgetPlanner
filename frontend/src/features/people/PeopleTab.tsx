@@ -6,10 +6,12 @@ import {
   Menu,
   Skeleton,
   TextInput,
+  UnstyledButton,
   VisuallyHidden,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
+  IconAlertCircle,
   IconArrowDown,
   IconArrowsSort,
   IconArrowUp,
@@ -17,6 +19,7 @@ import {
   IconCheck,
   IconDots,
   IconLockOpen,
+  IconRefresh,
   IconSearch,
   IconTrash,
   IconX,
@@ -26,6 +29,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
 import { formatDate } from '../../shared/format/date';
+import tx from '../transactions/TransactionsPage.module.css';
 import classes from './People.module.css';
 import { BlockDialog, DeleteDialog } from './PeopleDialogs';
 import {
@@ -164,16 +168,20 @@ export function PeopleTab() {
       )}
 
       {people.isError && (
-        <div role="alert">
-          <p className={classes.nobodyText}>{t('people.errors.load')}</p>
-          <Button
-            variant="quiet"
-            onClick={() => {
-              void people.refetch();
-            }}
-          >
-            {t('people.retry')}
-          </Button>
+        <div className={tx.errorBanner} role="alert">
+          <IconAlertCircle size={20} stroke={1.7} aria-hidden />
+          <div>
+            <p>{t('people.errors.load')}</p>
+            <UnstyledButton
+              className={tx.textLink}
+              onClick={() => {
+                void people.refetch();
+              }}
+            >
+              <IconRefresh size={20} stroke={1.7} aria-hidden />
+              {t('people.retry')}
+            </UnstyledButton>
+          </div>
         </div>
       )}
 

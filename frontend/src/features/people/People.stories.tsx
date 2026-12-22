@@ -317,7 +317,7 @@ const freshFolds = () => {
   localStorage.removeItem('pup.people.links.open');
 };
 
-/** Used and Expired and cancelled opened. */
+/** Used and Expired and canceled opened. */
 export const LinksAllOpen: Story = {
   args: { tab: 'links' },
   globals: desktop,
@@ -325,7 +325,7 @@ export const LinksAllOpen: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: /Used/ }));
-    await userEvent.click(canvas.getByRole('button', { name: /Expired and cancelled/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /Expired and canceled/ }));
     await expect(canvas.getByText('For Taras')).toBeInTheDocument();
   },
 };
@@ -376,7 +376,7 @@ export const LinksCancelConfirm: Story = {
   },
 };
 
-/** Expired and cancelled cleared with its Select all and Delete: the empty group goes away (I-032, B-027). */
+/** Expired and canceled cleared with its Select all and Delete: the empty group goes away (I-032, B-027). */
 export const LinksGroupCleared: Story = {
   args: { tab: 'links' },
   globals: desktop,
@@ -384,7 +384,7 @@ export const LinksGroupCleared: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole('checkbox', { name: 'Select all expired and cancelled links' }),
+      await canvas.findByRole('checkbox', { name: 'Select all expired and canceled links' }),
     );
     await userEvent.click(canvas.getByRole('button', { name: 'Delete' }));
     const body = within(canvasElement.ownerDocument.body);
@@ -392,7 +392,7 @@ export const LinksGroupCleared: Story = {
     await expect(await body.findByText('2 links deleted')).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        canvas.queryByRole('heading', { name: 'Expired and cancelled' }),
+        canvas.queryByRole('heading', { name: 'Expired and canceled' }),
       ).not.toBeInTheDocument(),
     );
     await expect(canvas.getByRole('heading', { name: 'Used' })).toBeInTheDocument();

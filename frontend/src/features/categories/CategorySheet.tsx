@@ -32,6 +32,7 @@ import {
   type NameCheck,
 } from './categoryRules';
 import { useFamilyHere } from './familyPeople';
+import { FieldMistake } from './FieldMistake';
 import { PlaceList } from './PlaceList';
 
 /**
@@ -58,8 +59,7 @@ function NameError({
     return <>{t('categories.names.taken', { name: check.twin, group: group.name })}</>;
   return (
     <>
-      {t('categories.names.takenHidden', { name: check.twin.name, group: group.name })}
-      {'. '}
+      {t('categories.names.takenHidden', { name: check.twin.name, group: group.name })}{' '}
       <UnstyledButton
         className={classes.twin}
         onClick={() => {
@@ -449,17 +449,22 @@ export function CategorySheet({
         }}
         error={
           showCheck ? (
-            <NameError
-              check={check}
-              group={group}
-              onShowTwin={(twin) => {
-                showAgain(twin, group);
-              }}
-            />
+            <FieldMistake>
+              <NameError
+                check={check}
+                group={group}
+                onShowTwin={(twin) => {
+                  showAgain(twin, group);
+                }}
+              />
+            </FieldMistake>
           ) : taken ? (
-            t('categories.names.taken', { name: name.trim(), group: group.name })
+            <FieldMistake>
+              {t('categories.names.taken', { name: name.trim(), group: group.name })}
+            </FieldMistake>
           ) : undefined
         }
+        classNames={{ input: classes.input, error: classes.error }}
       />
       {newFor}
       <div className={classes.field}>

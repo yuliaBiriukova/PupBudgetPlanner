@@ -9,7 +9,7 @@ import type { Jar } from './jarsApi';
 import classes from './Jars.module.css';
 
 /**
- * Where the jar money lies (owner, 2026-11-27: *Bars* without the jars' colours): each account holding jar money with
+ * Where the jar money is (owner, 2026-11-27: *Bars* without the jars' colours): each account holding jar money with
  * its balance and one bar, a piece per jar in shades of the text colour (darkest the biggest), the free rest an
  * outline; under it the jars with their amounts and, on the right, what is free or how much of the jar money was spent.
  * Two or three accounts in a row on a wide screen.

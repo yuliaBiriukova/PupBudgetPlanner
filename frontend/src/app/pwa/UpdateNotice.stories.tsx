@@ -16,7 +16,7 @@ const meta = {
   },
   play: async () => {
     await expect(
-      await within(document.body).findByText('A new version is ready.'),
+      await within(document.body).findByText('A new version is ready'),
     ).toBeInTheDocument();
   },
 } satisfies Meta<typeof UpdateNotice>;

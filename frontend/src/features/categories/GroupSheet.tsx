@@ -18,6 +18,7 @@ import {
 import classes from './CategorySheets.module.css';
 import { checkGroupName, groupRemoval, groupsOf } from './categoryRules';
 import { useFamilyHere } from './familyPeople';
+import { FieldMistake } from './FieldMistake';
 import { PlaceList } from './PlaceList';
 
 /** A group to change, or a new one of a kind. */
@@ -318,14 +319,17 @@ export function GroupSheet({
           if (event.key === 'Enter') submit();
         }}
         error={
-          showCheck
-            ? check.error === 'taken'
-              ? t('categories.names.groupTaken', { name: check.twin })
-              : t('categories.names.empty')
-            : taken
-              ? t('categories.names.groupTaken', { name: name.trim() })
-              : undefined
+          showCheck ? (
+            <FieldMistake>
+              {check.error === 'taken'
+                ? t('categories.names.groupTaken', { name: check.twin })
+                : t('categories.names.empty')}
+            </FieldMistake>
+          ) : taken ? (
+            <FieldMistake>{t('categories.names.groupTaken', { name: name.trim() })}</FieldMistake>
+          ) : undefined
         }
+        classNames={{ input: classes.input, error: classes.error }}
       />
       {!group && (
         <div className={classes.field}>

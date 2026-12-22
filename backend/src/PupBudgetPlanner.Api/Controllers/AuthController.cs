@@ -64,7 +64,7 @@ public sealed partial class AuthController(IAuthService auth, IAntiforgery antif
     public const string InviteOnlyTitle = "Pup Budget is invite-only for now. You need an invite link to create an account.";
 
     /// <summary>One message for a used, expired, cancelled or made-up link (F-028).</summary>
-    public const string InvitationGoneTitle = "This invite link doesn't work any more.";
+    public const string InvitationGoneTitle = "This invite link doesn't work anymore.";
 
     [HttpPost("login")]
     [EnableRateLimiting(AuthRateLimiting.PolicyName)]

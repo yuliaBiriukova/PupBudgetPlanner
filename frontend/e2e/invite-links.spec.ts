@@ -100,17 +100,17 @@ test('the admin sees the links in groups, deletes a used and a waiting one and c
   // The deleted waiting link no longer opens
   expect((await page.request.get(`/api/invitations/${waitingToken}`)).status()).toBe(404);
 
-  // Cancel links in the bulk bar: the link moves to Expired and cancelled
+  // Cancel links in the bulk bar: the link moves to Expired and canceled
   await page.getByRole('checkbox', { name: `Select ${toCancel}` }).check();
   await bar.getByRole('button', { name: /Cancel/ }).click();
   const cancelDialog = page.getByRole('dialog', { name: `Cancel “${toCancel}”?` });
-  await expect(cancelDialog).toContainText('It moves to Expired and cancelled');
+  await expect(cancelDialog).toContainText('It moves to Expired and canceled');
   await cancelDialog.getByRole('button', { name: 'Cancel link' }).click();
   await expect(page.getByText(en.inviteLinks.confirmCancel.doneOne)).toBeVisible();
-  const oldFold = oldGroup.getByRole('button', { name: /^Expired and cancelled/ });
+  const oldFold = oldGroup.getByRole('button', { name: /^Expired and canceled/ });
   if ((await oldFold.getAttribute('aria-expanded')) === 'false') await oldFold.click();
   await expect(oldGroup.getByRole('listitem').filter({ hasText: toCancel })).toContainText(
-    'Cancelled on',
+    'Canceled on',
   );
   await expect(waitingGroup.getByRole('listitem').filter({ hasText: toCancel })).toHaveCount(0);
   const links = (await (await page.request.get('/api/admin/invitations')).json()) as {

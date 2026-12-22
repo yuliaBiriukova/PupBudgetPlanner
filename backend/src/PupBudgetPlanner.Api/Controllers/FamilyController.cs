@@ -139,7 +139,7 @@ public sealed class FamilyController(IFamilyService families) : ControllerBase
         FamilyActionOutcome.NotOwner => Problem(
             statusCode: StatusCodes.Status403Forbidden, title: "Only the family's owner can do this."),
         FamilyActionOutcome.NotWaiting => Problem(
-            statusCode: StatusCodes.Status409Conflict, title: "This link was already used, cancelled or expired."),
+            statusCode: StatusCodes.Status409Conflict, title: "This link was already used, canceled or expired."),
         FamilyActionOutcome.IsOwner => Problem(
             statusCode: StatusCodes.Status409Conflict,
             title: "You can't remove yourself. Leave the family and name who looks after it next."),

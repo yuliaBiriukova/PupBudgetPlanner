@@ -17,7 +17,7 @@ function inviteOnlyServer() {
       params.token === 'good-token'
         ? HttpResponse.json({ inviterName: 'Yulia', expiresAt: '2026-11-19T10:00:00Z' })
         : HttpResponse.json(
-            { title: 'This invite link doesn’t work any more.', status: 404 },
+            { title: 'This invite link doesn’t work anymore.', status: 404 },
             { status: 404 },
           ),
     ),
@@ -85,7 +85,7 @@ describe('the invite page', () => {
     renderApp('/invite/used-token');
 
     expect(
-      await screen.findByRole('heading', { name: 'This invite link doesn’t work any more' }),
+      await screen.findByRole('heading', { name: 'This invite link doesn’t work anymore' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Yulia/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
@@ -106,7 +106,7 @@ describe('invite-only sign-up', () => {
 
   it.each([
     ['invite-only', /new accounts need an invite link/],
-    ['invite', /This invite link doesn’t work any more/],
+    ['invite', /This invite link doesn’t work anymore/],
     ['blocked', /Your access to Pup Budget is turned off/],
   ])('says why Google came back to sign in (?error=%s)', async (error, message) => {
     inviteOnlyServer();

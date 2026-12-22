@@ -204,7 +204,9 @@ export const LoadError: Story = {
   args: { data: 'error' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText('Couldn’t load your family.')).toBeInTheDocument();
+    await expect(
+      await canvas.findByText('Couldn’t load your family. Check the connection and try again.'),
+    ).toBeInTheDocument();
   },
 };
 

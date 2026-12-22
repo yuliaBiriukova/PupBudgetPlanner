@@ -164,14 +164,14 @@ describe('the Budget page', () => {
     const legend = within(split).getAllByRole('button');
     expect(legend).toHaveLength(5);
     for (const [row, text] of [
-      [legend[0], 'Home expenses23 000 ₴46 %'],
-      [legend[1], 'Daily living22 000 ₴44 %'],
-      [legend[2], 'Entertainment2 000 ₴4 %'],
-      [legend[3], 'PhoneSubscriptions300 ₴1 %'],
-      [legend[4], 'Music & streamingSubscriptions200 ₴0 %'],
+      [legend[0], 'Home expenses23 000 ₴46%'],
+      [legend[1], 'Daily living22 000 ₴44%'],
+      [legend[2], 'Entertainment2 000 ₴4%'],
+      [legend[3], 'PhoneSubscriptions300 ₴<1%'],
+      [legend[4], 'Music & streamingSubscriptions200 ₴<1%'],
     ] as const)
       expect(row).toHaveTextContent(text);
-    expect(split).toHaveTextContent('Not planned in a group2 500 ₴5 %');
+    expect(split).toHaveTextContent('Not planned in a group2 500 ₴5%');
 
     const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
     expect(outside).toHaveTextContent('2 586 ₴ in categories without a budget');
@@ -275,7 +275,7 @@ describe('the Budget page', () => {
     const dialog = await screen.findByRole('dialog', { name: /^Delete .*’s plan\?$/ });
     expect(dialog).toHaveTextContent('Transactions stay');
     await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
-    expect(await screen.findByText(/’s plan is deleted\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/’s plan is deleted$/)).toBeInTheDocument();
     expect(sent).toEqual([{ url: `DELETE /api/budget?month=${month}`, body: null }]);
   });
 
@@ -747,7 +747,13 @@ describe('the Budget page', () => {
     server.use(http.get('/api/budget', () => new HttpResponse(null, { status: 500 })));
     renderApp('/budget');
 
-    expect(await screen.findByText('Couldn’t load the budget.', {}, LOADED)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Couldn’t load the budget. Check the connection and try again.',
+        {},
+        LOADED,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

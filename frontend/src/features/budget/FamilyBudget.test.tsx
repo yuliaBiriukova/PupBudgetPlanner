@@ -110,7 +110,7 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
 
-    expect(await screen.findByText(/^The family’s .* plan is deleted\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^The family’s .* plan is deleted$/)).toBeInTheDocument();
     expect(sent).toEqual([{ url: `DELETE /api/budget/family?month=${month}`, body: null }]);
     expect(await screen.findByRole('heading', { level: 2 })).toHaveTextContent(
       /^The family’s .* has no budget yet$/,
@@ -129,8 +129,8 @@ describe('the family’s plan on the Budget page (F-036)', () => {
       { name: /^How the 60.000.₴ is planned$/ },
       LOADED,
     );
-    expect(plan).toHaveTextContent('Home expenses25 000 ₴42 %');
-    expect(plan).toHaveTextContent('Not planned in a group35 000 ₴58 %');
+    expect(plan).toHaveTextContent('Home expenses25 000 ₴42%');
+    expect(plan).toHaveTextContent('Not planned in a group35 000 ₴58%');
     // I-051: the family's free money, less the 11 460 spent outside the plan
     expect(screen.getByTestId('month-free')).toHaveTextContent('Free 23 540 ₴');
     const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
@@ -160,9 +160,9 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     const legend = within(plan).getAllByRole('button');
     expect(legend).toHaveLength(3);
     for (const [row, text] of [
-      [legend[0], 'Home expenses25 000 ₴42 %'],
-      [legend[1], 'FoodDaily living14 000 ₴23 %'],
-      [legend[2], 'Eating outDaily living3 000 ₴5 %'],
+      [legend[0], 'Home expenses25 000 ₴42%'],
+      [legend[1], 'FoodDaily living14 000 ₴23%'],
+      [legend[2], 'Eating outDaily living3 000 ₴5%'],
     ] as const)
       expect(row).toHaveTextContent(text);
     expect(
@@ -288,7 +288,7 @@ describe('the family’s plan on the Budget page (F-036)', () => {
       });
     });
     expect(within(dialog).getByTestId('member-taxes')).toHaveTextContent(
-      'Changed by hand. Worked out, it’s 3 000 ₴.',
+      'Changed by hand. The app’s sum is 3 000 ₴.',
     );
     expect(dialog).not.toHaveTextContent('Together');
     expect(

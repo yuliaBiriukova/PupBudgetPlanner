@@ -273,8 +273,8 @@ export function DeleteDialog({ people, onClose, onDone }: ConfirmProps) {
   const action = usePeopleAction();
   const [typed, setTyped] = useState('');
   const one = people.length === 1 ? people[0] : undefined;
-  const expected = one ? one.email.toLocaleLowerCase() : t('people.delete.word');
-  const ready = typed.trim().toLocaleLowerCase() === expected;
+  const expected = one ? one.email : t('people.delete.word');
+  const ready = typed.trim().toLocaleLowerCase() === expected.toLocaleLowerCase();
   const close = () => {
     setTyped('');
     onClose();

@@ -274,7 +274,7 @@ test('a budget can be removed, a new one added in a group, and a past month open
   // (owner's review of PR #139, I-046); the rest is in no group
   const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Food/ })).toHaveText(
-    new RegExp(`^FoodDaily living${money(8_000)}53.%$`),
+    new RegExp(`^FoodDaily living${money(8_000)}53%$`),
   );
   await expect(split.getByRole('button', { name: /^Daily living/ })).toHaveCount(0);
   await expect(split).toContainText(`Not planned in a group${money(7_000)}47`);
@@ -306,7 +306,7 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await page.getByRole('button', { name: `Delete ${lastName}’s plan` }).click();
   dialog = page.getByRole('dialog', { name: `Delete ${lastName}’s plan?` });
   await dialog.getByRole('button', { name: 'Delete plan' }).click();
-  await expect(page.getByText(`${lastName}’s plan is deleted.`)).toBeVisible();
+  await expect(page.getByText(`${lastName}’s plan is deleted`)).toBeVisible();
   await expect(page.getByRole('heading', { name: `${lastName} has no budget yet` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start empty' })).toBeVisible();
 });

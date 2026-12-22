@@ -356,7 +356,7 @@ function Fields() {
     >
       <Section title="Fields">
         <Specs>
-          <Spec name="Text" where="Every form: names, amounts, the note, Type delete to confirm">
+          <Spec name="Text" where="Every form: names, amounts, the note, Type DELETE to confirm">
             <TextInput label="Name" defaultValue="Monobank black" w={280} />
           </Spec>
           <Spec name="With a mistake" where="Under the field, in plain language (DESIGN_RULES §6)">

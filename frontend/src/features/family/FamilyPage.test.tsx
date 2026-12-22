@@ -79,13 +79,13 @@ describe('the Family page', () => {
     renderApp('/family');
 
     await user.click(await screen.findByRole('button', { name: 'Start a family' }, LOADED));
-    expect(screen.getByText('Give the family a name')).toBeInTheDocument();
+    expect(screen.getByText('Give the family a name.')).toBeInTheDocument();
     expect(sent).toEqual([]);
 
     await user.type(screen.getByLabelText(/Family name/), '  Kovalenko ');
     await user.click(screen.getByRole('button', { name: 'Start a family' }));
 
-    expect(await screen.findByText('The Kovalenko family is started.')).toBeInTheDocument();
+    expect(await screen.findByText('The Kovalenko family is started')).toBeInTheDocument();
     expect(sent).toEqual([{ method: 'POST', path: '/api/family', body: { name: 'Kovalenko' } }]);
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Delete the family' })).toBeInTheDocument();
@@ -121,11 +121,11 @@ describe('the Family page', () => {
     const name = await screen.findByRole('textbox', { name: 'Family name' }, LOADED);
     expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument();
     await user.clear(name);
-    expect(screen.getByText('Give the family a name')).toBeInTheDocument();
+    expect(screen.getByText('Give the family a name.')).toBeInTheDocument();
     await user.type(name, 'Kovalenko-Melnyk');
     await user.click(screen.getByRole('button', { name: 'Save name' }));
 
-    expect(await screen.findByText('Family name saved.')).toBeInTheDocument();
+    expect(await screen.findByText('Family name saved')).toBeInTheDocument();
     expect(sent).toEqual([
       { method: 'PUT', path: '/api/family/name', body: { name: 'Kovalenko-Melnyk' } },
     ]);
@@ -161,10 +161,10 @@ describe('the Family page', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Cancel the link Mom' }, LOADED));
 
-    expect(await screen.findByText('Link cancelled')).toBeInTheDocument();
+    expect(await screen.findByText('Link canceled')).toBeInTheDocument();
     // It stays in the one list, its tag now Cancelled (I-032)
     await waitFor(() => {
-      expect(screen.getByText('Mom').closest('li')).toHaveTextContent('Cancelled');
+      expect(screen.getByText('Mom').closest('li')).toHaveTextContent('Canceled');
     });
     expect(sent).toEqual([
       { method: 'POST', path: '/api/family/invitations/inv-mom/cancel', body: undefined },
@@ -186,7 +186,7 @@ describe('the Family page', () => {
     const [mom, iryna, grandpa] = rows;
     expect(mom).toHaveTextContent('Waiting');
     expect(iryna).toHaveTextContent(/Usedby Iryna on/);
-    expect(grandpa).toHaveTextContent(/Cancelledon/);
+    expect(grandpa).toHaveTextContent(/Canceledon/);
     expect(screen.getByRole('checkbox', { name: 'Select all links' })).toBeInTheDocument();
     expect(screen.getByText('3 links')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^(Waiting|Used)/ })).not.toBeInTheDocument();
@@ -250,7 +250,7 @@ describe('the Family page', () => {
     expect(within(dialog).getByText(/Nothing is deleted/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
-    expect(await screen.findByText('Iryna is no longer in the family.')).toBeInTheDocument();
+    expect(await screen.findByText('Iryna is no longer in the family')).toBeInTheDocument();
     expect(sent).toEqual([
       { method: 'POST', path: `/api/family/members/${IRYNA_ID}/remove`, body: undefined },
     ]);
@@ -268,14 +268,14 @@ describe('the Family page', () => {
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Leave family' }));
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Select who looks after the family',
+      'Select who looks after the family.',
     );
     expect(sent).toEqual([]);
 
     await user.click(within(dialog).getByRole('radio', { name: 'Andriy' }));
     await user.click(within(dialog).getByRole('button', { name: 'Leave family' }));
 
-    expect(await screen.findByText('You left the Kovalenko family.')).toBeInTheDocument();
+    expect(await screen.findByText('You left the Kovalenko family')).toBeInTheDocument();
     expect(sent).toEqual([
       {
         method: 'POST',
@@ -301,7 +301,7 @@ describe('the Family page', () => {
     expect(within(dialog).queryByRole('radiogroup')).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Leave family' }));
 
-    expect(await screen.findByText('You left the Kovalenko family.')).toBeInTheDocument();
+    expect(await screen.findByText('You left the Kovalenko family')).toBeInTheDocument();
     expect(sent).toEqual([
       { method: 'POST', path: '/api/family/leave', body: { newOwnerId: null, keepJarParts: true } },
     ]);
@@ -322,7 +322,7 @@ describe('the Family page', () => {
     await user.click(within(choice).getByRole('radio', { name: 'Make it free to spend' }));
     await user.click(within(dialog).getByRole('button', { name: 'Leave family' }));
 
-    expect(await screen.findByText('You left the Kovalenko family.')).toBeInTheDocument();
+    expect(await screen.findByText('You left the Kovalenko family')).toBeInTheDocument();
     expect(sent).toEqual([
       {
         method: 'POST',
@@ -342,7 +342,13 @@ describe('the Family page', () => {
     const user = userEvent.setup();
     renderApp('/family');
 
-    expect(await screen.findByText('Couldn’t load your family.', {}, LOADED)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Couldn’t load your family. Check the connection and try again.',
+        {},
+        LOADED,
+      ),
+    ).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument();
@@ -368,7 +374,7 @@ describe('a family’s invite link', () => {
 
     await user.click(screen.getByRole('button', { name: 'Join family' }));
 
-    expect(await screen.findByText('You joined the Kovalenko family.')).toBeInTheDocument();
+    expect(await screen.findByText('You joined the Kovalenko family')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 1, name: 'Family' })).toBeInTheDocument();
     expect(sent).toEqual([
       { method: 'POST', path: '/api/family/join', body: { token: KOVALENKO_TOKEN } },
@@ -410,7 +416,7 @@ describe('a family’s invite link', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'kyiv-budget-26');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByText('You joined the Kovalenko family.')).toBeInTheDocument();
+    expect(await screen.findByText('You joined the Kovalenko family')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 1, name: 'Family' })).toBeInTheDocument();
   }, 10_000);
 

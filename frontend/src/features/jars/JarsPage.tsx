@@ -126,7 +126,11 @@ export function JarsPage() {
       ) : (
         <>
           <div className={classes.shelf}>
-            <ul ref={listRef} className={classes.shelfList}>
+            <ul
+              ref={listRef}
+              className={classes.shelfList}
+              data-empty={jars.data.length === 0 || undefined}
+            >
               {jars.data.map((jar) => (
                 <li key={jar.id} className={classes.shelfItem} {...itemProps(jar.id)}>
                   <JarTile

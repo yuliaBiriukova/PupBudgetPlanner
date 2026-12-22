@@ -94,7 +94,7 @@ test('a jar is made, money goes in and out, the account says what is free, and t
   await expect(
     out
       .getByRole('paragraph')
-      .filter({ hasText: `Only ${money(20_000)} of the jar lies on Wallet.` }),
+      .filter({ hasText: `Only ${money(20_000)} of the jar is on Wallet.` }),
   ).toBeVisible();
   await out.getByLabel('Amount', { exact: true }).fill('5000');
   await out.getByRole('button', { name: `Take out ${money(5_000)}` }).click();

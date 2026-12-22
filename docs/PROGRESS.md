@@ -2,6 +2,31 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-22 (I-059)
+
+**Done**
+- [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md): the whole app checked for
+  the made-by-AI look and wording, the finds ruled on by the owner on the canvas `i059-ai-look-and-words-check` in 4
+  rounds (approved in round 4) and fixed. The look: the scrolled slip fits the phone, one red box for what couldn't load,
+  no red weekend days, typed amounts at the left, mistakes in the category and group forms as in the account form,
+  `46%` and `<1%`, every empty page's words in the middle. The words: over 100 texts, among them plain empty pages,
+  *tax reserve*, American spelling, and errors that say what to do; four of the server's messages too.
+- `scripts/check-texts.mjs` catches the new word rulings, the reviewer agent the rest; the rules are in DESIGN_RULES §1,
+  §5, §6 and §8.
+- The reviewer's fixes: two texts with a wrong period, and the error-look rule says which forms don't follow it yet.
+- Tests: lint, format, types, 593 unit tests, the server tests and the Storybook and app builds pass. The whole E2E run:
+  185 passed; one budget test still expected "53 %" and was updated, and the installable-app tests need a production
+  build and passed on one. The edited E2E tests passed 3 times in a row. The new test of the scrolled slip found it still
+  4 px too wide at 360 px with the short month, so its parts stand closer on the phone. The Storybook stories' own tests
+  were not run. Screenshots at 375 and 1440 px, light and dark, looked at.
+
+**Test data**
+- The E2E runs made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed them. Nothing was made
+  by hand.
+
+**Next**
+- The owner reviews the PR, and decides whether the other forms get the same error look.
+
 ## 2026-12-22 (I-056)
 
 **Done**

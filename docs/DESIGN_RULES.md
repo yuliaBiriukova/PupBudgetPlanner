@@ -64,7 +64,7 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
   purple-to-blue gradients; cream with terracotta; black with acid green; gradient text; glow; the same card repeated
   with the same radius and shadow where a page could have its own shape; cards inside cards; uppercase eyebrow labels;
   01 / 02 / 03 markers that aren't a real sequence; "A · B · C" meta lines; a fade-up on every section; emoji as
-  icons; the same spacing everywhere; everything centred. The look pass of I-055 found none in the app; a list of the
+  icons; the same spacing everywhere; everything centred (an empty page's words are, by the owner's ruling, §6). The look pass of I-055 found none in the app; a list of the
   same rows (People, Family members) is a list, not a repeated card. (2026-12-16, I-055, the design setup)
 - One way to add per screen: on the phone the floating + only, the Transactions slip's own + is the desktop's.
   (2026-12-16, owner, I-055, canvas *Prototypes on the canvas*, round 9)
@@ -177,7 +177,9 @@ Each element has one look, set once in `theme.ts` or a shared style; a screen do
   plainly: "This makes December 7 500 ₴ over budget." (I-050: a plan bigger than its budget).
 - Amount inputs open the numeric keyboard on mobile (`inputMode="decimal"`), accept both `.` and `,`; cents typed
   are rounded, and the field shows the whole amount once it loses the focus.
-- Dates: `27 Oct 2026` in lists, `Oct 2026` for months. Week starts on Monday.
+- A share is written `46%`, with no space, and `<1%` when it is under one. (2026-12-22, owner, I-059, round 3)
+- Dates: `27 Oct 2026` in lists, `Oct 2026` for months. Week starts on Monday. The calendars' weekend days look like the
+  others: red is an expense. (2026-12-22, owner, I-059, round 2)
 - Default transaction date is today; the last used account is preselected.
 
 ## 6. Feedback and states
@@ -189,7 +191,15 @@ Each element has one look, set once in `theme.ts` or a shared style; a screen do
 - Successful saves show a short notification; destructive actions (delete) ask for confirmation.
 - Notifications (toasts) sit at the **bottom right** on the desktop and at the **top** on the phone, full width with
   the 16 px gutters, 8 px under the header, clear of the bottom bar and the + (B-013, owner, 2026-11-11).
-- Form validation messages appear under the field, in plain language.
+- Form validation messages appear under the field, in plain language, as on sign-in and in the account form: a
+  red border, the typed text in its own color, and the message in red after an alert icon. The category and group forms
+  follow it since I-059 (2026-12-22, owner, round 3); the jar, tax, family and Settings name forms still have Mantine's
+  own look.
+- An empty page has its title, its line and its button in the middle, on the phone and the desktop (Accounts,
+  Transactions, Budget, Reports, Jars with its *New jar* tile, Categories, People). A page that offers a form instead
+  (Taxes) keeps its card. (2026-12-22, owner, I-059, canvas `i059-ai-look-and-words-check`, round 4)
+- A page or a list that couldn't load shows the red box with the alert icon, the message and *Try again* under it, the
+  same on every page. (2026-12-22, owner, I-059, round 1)
 
 ## 7. Accessibility
 
@@ -211,6 +221,16 @@ Each element has one look, set once in `theme.ts` or a shared style; a screen do
   - *Delete* for an account that goes for good (not "Remove"); *Remove* stays where something leaves a place and
     lives on (Remove from family, Remove budget, Remove from plan);
   - "the connection", never "your connection".
+- From the words pass of I-059 (2026-12-22, owner, canvas `i059-ai-look-and-words-check`, rounds 1–3;
+  `scripts/check-texts.mjs` catches most of them):
+  - American spelling: Color, Canceled, anymore;
+  - the money kept for taxes is the *tax reserve* (its jar's name is *Taxes*), never "the Taxes jar" or "the reserve";
+  - *Dark theme*, never "dark mode"; "Type DELETE to confirm" wherever a word confirms;
+  - money *is* on an account, it doesn't "lie" there; *Select*, never "tap", as the desktop has no tap (the iPhone's
+    install steps keep it);
+  - a whole sentence, not a clipped one: "If you delete it, nobody can join with it.", not "Deleted, it stops working";
+  - an empty page says plainly what is missing and what to do, with no flourish: "No accounts yet";
+  - a short message after an action has no period ("Name saved"); a mistake under a field has one ("Type a name.").
 - The app doesn't say "we": "Couldn’t create an account with this email." (2026-12-16, owner, I-055, round 8)
 - Two thoughts are two sentences, not joined by a colon or a semicolon: "No connection. You can look, not save."
   A colon stays before a label's value ("Sort: Name", "NBU: …"), a list ("everything in it: accounts, transactions,
@@ -274,3 +294,4 @@ Each element has one look, set once in `theme.ts` or a shared style; a screen do
 | Left column at its own height (I-057) | Final prototype (*A quiet line*, "but make the gap between 'show all X' and divider smaller"): on the desktop the left column of Budget and Transactions scrolls with the page, each block as tall as its content; a list over 10 rows ends with a grey *Show all 13* with a chevron, 20 px over the next block's divider, then *Show less*; not remembered; on Transactions a picked category past the 10th row opens the whole list | 2026-12-19 | Approved by the owner on the canvas `i057-month-column-own-height` (round 2: Approve) |
 | Menu (I-058) | Final prototype after 7 rounds: the sidebar's list holds the daily pages (Transactions, Budget, Accounts, Jars, Reports, Taxes); the bottom row is your initial, your name and an arrow that turns, opening a panel over the list as wide as the row: *Dark theme* with a switch, Categories, Family, People (the admin) and Settings, Sign out, its rows in the list's own look and hover; the name's row marked on those pages. The theme button and Sign out leave the bottom row. On the phone the tab bar is Transactions, Budget, Accounts and More; More lists the other daily pages, then the setup pages, then *Dark theme* with the same switch and Sign out, each group under a line | 2026-12-21 | Approved by the owner on the canvas `i058-improve-menu` (round 8: Approve). See the [I-058 description](changes/improvements/I-058-improve-menu/I-058-improve-menu.md) |
 | Order of the jars (I-056) | Final prototype (*The jar itself*, without its line of text): a jar on the Jars page is dragged to its place, at once with the mouse, held for a moment first with a finger; it lifts on a light plate with a shadow, the others slide over to make its place, and the page scrolls near its edges. Shift and an arrow key move the focused jar. No grips, no mode and no line that says a jar can be moved, on any width | 2026-12-22 | Approved by the owner on the canvas `i056-reorder-jars` (round 2: Approve with changes, "Do not show the note on mobile too"). See the [I-056 description](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md) |
+| Second look and words pass (I-059) | The finds of the whole app ruled on one by one, each drawn next to today's look: the scrolled slip on the phone shows the month without its year; one red box for what couldn't load; weekend days like the others; typed amounts at the left; mistakes in the category and group forms as in the other forms; shares as 46% and <1%; the month field of a jar on one line; a gap under the invite box; the form calendar's arrows 44 px; every empty page's words in the middle; the plain words (§8). Kept: the short weekday names, and *Family* cut short on the phone with three people | 2026-12-22 | Approved by the owner on the canvas `i059-ai-look-and-words-check` (round 4: Approve). See [look.md](changes/improvements/I-059-ai-look-and-words-check/look.md) and [texts.md](changes/improvements/I-059-ai-look-and-words-check/texts.md) |

@@ -61,10 +61,10 @@
     "card": {
       "title": "Pup Budget on your home screen",
       "text": "Opens at once, even while the server sleeps at night.",
-      "inMore": "It’s in More whenever you want it."
+      "inMore": "It’s in More whenever you want it"
     },
     "update": {
-      "ready": "A new version is ready.",
+      "ready": "A new version is ready",
       "reload": "Reload"
     },
     "offline": {
@@ -73,8 +73,8 @@
     }
   },
   "colorScheme": {
-    "switchToDark": "Switch to dark mode",
-    "switchToLight": "Switch to light mode"
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme"
   },
   "notFound": {
     "title": "Page not found",
@@ -82,7 +82,7 @@
     "backHome": "Go to the home page"
   },
   "auth": {
-    "about": "Income, expenses and transfers across all your accounts and currencies. Monthly and yearly reports build themselves, for you and your family.",
+    "about": "Income, expenses and transfers across all your accounts and currencies. Monthly and yearly reports for you and your family.",
     "switchLabel": "Sign in or create an account",
     "signIn": "Sign in",
     "createAccount": "Create account",
@@ -122,7 +122,7 @@
       "google": "Google sign-in didn’t work. Try again, or use your email and password.",
       "unknown": "Couldn’t sign you in. Try again in a moment.",
       "inviteOnly": "There’s no Pup Budget account for this sign-in, and new accounts need an invite link. Ask the person who told you about Pup Budget.",
-      "inviteGone": "This invite link doesn’t work any more. Ask the person who sent it for a new one.",
+      "inviteGone": "This invite link doesn’t work anymore. Ask the person who sent it for a new one.",
       "blocked": "Your access to Pup Budget is turned off. Ask the person who invited you.",
       "unknownSignUp": "Couldn’t create your account. Try again in a moment."
     },
@@ -130,7 +130,7 @@
       "note": "It sleeps at night. This takes up to a minute."
     },
     "startup": {
-      "failed": "Couldn’t reach the server.",
+      "failed": "Couldn’t reach the server. Check the connection and try again.",
       "retry": "Try again"
     },
     "loading": "Loading…",
@@ -142,13 +142,13 @@
     },
     "invite": {
       "checking": "Checking the invite link…",
-      "failed": "Couldn’t check the invite link.",
+      "failed": "Couldn’t check the invite link. Check the connection and try again.",
       "retry": "Try again",
       "invited": "{{name}} invited you to Pup Budget",
       "until": "Create your account to join. This link works once, until {{date}}.",
       "haveAccount": "Already have an account?",
-      "goneTitle": "This invite link doesn’t work any more",
-      "goneText": "It may have been used already, cancelled or expired. Ask the person who sent it for a new one.",
+      "goneTitle": "This invite link doesn’t work anymore",
+      "goneText": "It may have been used already, canceled or expired. Ask the person who sent it for a new one.",
       "goneHint": "Already have an account? Sign in with it as usual."
     }
   },
@@ -195,8 +195,8 @@
     "cancel": "Cancel",
     "retry": "Try again",
     "errors": {
-      "load": "Couldn’t load the people.",
-      "loadLinks": "Couldn’t load the invite links.",
+      "load": "Couldn’t load the people. Check the connection and try again.",
+      "loadLinks": "Couldn’t load the invite links. Check the connection and try again.",
       "action": "Couldn’t change the accounts. Check the connection and try again.",
       "tooMany": "Select at most {{max}} people at a time."
     },
@@ -239,8 +239,8 @@
       "textMany": "This deletes these accounts and everything in them: accounts, transactions, categories and settings. It can’t be undone.",
       "again": "To join again, {{name}} would need a new invite link.",
       "typeEmail": "Type {{email}} to confirm",
-      "typeWord": "Type delete to confirm",
-      "word": "delete",
+      "typeWord": "Type DELETE to confirm",
+      "word": "DELETE",
       "confirm": "Delete account",
       "confirmMany_one": "Delete {{count}} account",
       "confirmMany_other": "Delete {{count}} accounts",
@@ -271,7 +271,7 @@
     "metaBlocked": "Blocked {{date}}, {{invitedWith}}"
   },
   "family": {
-    "loadFailed": "Couldn’t load your family.",
+    "loadFailed": "Couldn’t load your family. Check the connection and try again.",
     "retry": "Try again",
     "failed": "Couldn’t change the family. Check the connection and try again.",
     "means": {
@@ -285,8 +285,8 @@
       "nameHint": "Everyone in it sees the name, for example your surname.",
       "namePlaceholder": "Our family",
       "button": "Start a family",
-      "started": "The {{name}} family is started.",
-      "already": "You’re already in a family."
+      "started": "The {{name}} family is started",
+      "already": "You’re already in a family"
     },
     "join": {
       "title": "Join a family",
@@ -300,11 +300,11 @@
       "label": "Family name",
       "cancel": "Cancel",
       "save": "Save name",
-      "saved": "Family name saved."
+      "saved": "Family name saved"
     },
     "nameErrors": {
-      "required": "Give the family a name",
-      "tooLong": "Use at most {{max}} characters"
+      "required": "Give the family a name.",
+      "tooLong": "Use at most {{max}} characters."
     },
     "members": {
       "title": "Members",
@@ -347,7 +347,7 @@
       "nothingDeleted": "Nothing is deleted. Their accounts and transactions stay theirs. To come back they need a new link.",
       "keep": "Keep {{name}}",
       "confirm": "Remove",
-      "done": "{{name}} is no longer in the family."
+      "done": "{{name}} is no longer in the family"
     },
     "leave": {
       "title": "Leave the family",
@@ -363,15 +363,15 @@
       "dialogText": "You stop seeing {{names}}’s money, and they stop seeing yours. Nothing is deleted. To come back you need a new link.",
       "heirLabel": "Who looks after the family now?",
       "heirText": "They can invite and remove people and rename the family.",
-      "heirMissing": "Select who looks after the family",
+      "heirMissing": "Select who looks after the family.",
       "jarsLabel": "Your money in the family’s jars",
       "jarsText": "You have {{parts}} in them. It stays on your accounts either way.",
       "jarsKeep": "Keep it in jars of my own",
       "jarsFree": "Make it free to spend",
       "jarsLast": "The family’s jars become your own, with all the money in them.",
       "stay": "Stay",
-      "left": "You left the {{name}} family.",
-      "deleted": "The {{name}} family is deleted."
+      "left": "You left the {{name}} family",
+      "deleted": "The {{name}} family is deleted"
     },
     "joinPage": {
       "invites": "{{name}} invites you to the {{family}} family",
@@ -381,7 +381,7 @@
       "owner": "owner",
       "join": "Join family",
       "notNow": "Not now",
-      "joined": "You joined the {{family}} family.",
+      "joined": "You joined the {{family}} family",
       "signedInAs": "Signed in as {{email}}.",
       "notYou": "Not you?",
       "alreadyTitle": "You’re already in a family",
@@ -449,16 +449,16 @@
       "delete": "Delete",
       "hideCategory": "Hide this category",
       "deleteCategory": "Delete this category",
-      "hideWhy_one": "It has {{count}} transaction, so it’s hidden, not deleted.",
-      "hideWhy_other": "It has {{count}} transactions, so it’s hidden, not deleted.",
+      "hideWhy_one": "It has {{count}} transaction, so it can only be hidden.",
+      "hideWhy_other": "It has {{count}} transactions, so it can only be hidden.",
       "deleteWhy": "It has no transactions, so it’s deleted for good.",
       "askHide": "Hide “{{name}}”?",
       "askDelete": "Delete “{{name}}”?",
       "deleteText": "It has no transactions, so it’s deleted for good. You can add it again later.",
       "hideFacts": "You won’t see it when you add a transaction. Its transactions keep it, and the reports and the Transactions filters still show it. You can show it again here.",
       "hiddenTitle": "“{{name}}” is hidden",
-      "hiddenText_one": "It has {{count}} transaction and keeps it. You don’t see it when you add a transaction. Shown again, it’s back at the end of {{group}}.",
-      "hiddenText_other": "It has {{count}} transactions and keeps them. You don’t see it when you add a transaction. Shown again, it’s back at the end of {{group}}.",
+      "hiddenText_one": "It has {{count}} transaction and keeps it. You don’t see it when you add a transaction. If you show it again, it goes to the end of {{group}}.",
+      "hiddenText_other": "It has {{count}} transactions and keeps them. You don’t see it when you add a transaction. If you show it again, it goes to the end of {{group}}.",
       "showAgain": "Show again",
       "removeGroup": "Remove this group",
       "groupLast": {
@@ -473,11 +473,11 @@
       "askHideGroup": "Hide the group “{{name}}”?"
     },
     "names": {
-      "empty": "Type a name",
-      "taken": "“{{name}}” is already in {{group}}",
-      "takenHidden": "“{{name}}” is already in {{group}}, hidden",
+      "empty": "Type a name.",
+      "taken": "“{{name}}” is already in {{group}}.",
+      "takenHidden": "“{{name}}” is already in {{group}}, hidden.",
       "showItAgain": "Show it again",
-      "groupTaken": "You already have a group “{{name}}”"
+      "groupTaken": "You already have a group “{{name}}”."
     },
     "done": {
       "added": "“{{name}}” added",
@@ -532,8 +532,8 @@
       "mineText_other": "Only you have it from now on. The others keep their copies, with their transactions in them.",
       "newMine_one": "Only you have it. {{others}} doesn’t get it.",
       "newMine_other": "Only you have it. {{others}} don’t get it.",
-      "privateWarn_one": "“{{name}}” is private. Shared with the family it stops being private. {{others}} sees what’s spent in it.",
-      "privateWarn_other": "“{{name}}” is private. Shared with the family it stops being private. {{others}} see what’s spent in it.",
+      "privateWarn_one": "“{{name}}” is private. If you share it, it’s no longer private. {{others}} sees what’s spent in it.",
+      "privateWarn_other": "“{{name}}” is private. If you share it, it’s no longer private. {{others}} see what’s spent in it.",
       "doneShared": "“{{name}}” is the family’s now",
       "doneMine": "“{{name}}” is only yours now",
       "doneAdded": "“{{name}}” is added for {{people}}",
@@ -551,16 +551,16 @@
       "askDeleteEveryone": "Delete “{{name}}” for {{people}}?",
       "hideForMeAsk_one": "It leaves your lists and the quick-add form. {{others}} keeps it, and a change {{others}} makes to it reaches your copy too.",
       "hideForMeAsk_other": "It leaves your lists and the quick-add form. {{others}} keep it, and a change one of them makes to it reaches your copy too.",
-      "hideEveryoneAsk_one": "{{people}} have {{count}} transaction in it, so it’s hidden for everyone rather than deleted.",
-      "hideEveryoneAsk_other": "{{people}} have {{count}} transactions in it, so it’s hidden for everyone rather than deleted.",
+      "hideEveryoneAsk_one": "{{people}} have {{count}} transaction in it, so it can only be hidden for everyone.",
+      "hideEveryoneAsk_other": "{{people}} have {{count}} transactions in it, so it can only be hidden for everyone.",
       "deleteEveryoneAsk_one": "Neither of you has used it, so it’s deleted for both of you.",
       "deleteEveryoneAsk_other": "None of you has used it, so it’s deleted for all of you.",
       "doneHiddenForMe": "“{{name}}” is hidden for you",
       "hiddenForMeTitle": "“{{name}}” is hidden for you",
-      "hiddenForMeText_one": "{{others}} still has it. Shown again, it’s back at the end of {{group}} for you too.",
-      "hiddenForMeText_other": "{{others}} still have it. Shown again, it’s back at the end of {{group}} for you too.",
-      "hiddenEveryoneText_one": "Hidden for you and {{others}}. Its transactions keep it. Shown again, it’s back in {{group}} for both of you.",
-      "hiddenEveryoneText_other": "Hidden for everyone in the family. Its transactions keep it. Shown again, it’s back in {{group}} for all of you.",
+      "hiddenForMeText_one": "{{others}} still has it. If you show it again, it goes to the end of {{group}} for you too.",
+      "hiddenForMeText_other": "{{others}} still have it. If you show it again, it goes to the end of {{group}} for you too.",
+      "hiddenEveryoneText_one": "Hidden for you and {{others}}. Its transactions keep it. If you show it again, it goes to the end of {{group}} for both of you.",
+      "hiddenEveryoneText_other": "Hidden for everyone in the family. Its transactions keep it. If you show it again, it goes to the end of {{group}} for all of you.",
       "groupShare_one": "{{others}} gets it too, with its categories. A change to it is for both of you.",
       "groupShare_other": "{{others}} get it too, with its categories. A change to it is for all of you.",
       "groupSharePrivate_one": "{{names}} is private and stays only yours.",
@@ -575,8 +575,8 @@
       "groupGoes": "It goes for {{people}}.",
       "joinedAdded": "You’re in the {{family}} family now. {{names}} came with it, marked new.",
       "joinedPlain": "You’re in the {{family}} family now.",
-      "joinedLinked_one": "{{count}} of yours is the same as the family’s and is kept in step now. The ones only you had stay only yours, until you share them.",
-      "joinedLinked_other": "{{count}} of yours are the same as the family’s and are kept in step now. The ones only you had stay only yours, until you share them.",
+      "joinedLinked_one": "{{count}} of yours is the same as the family’s, and they change together now. The ones only you had stay only yours, until you share them.",
+      "joinedLinked_other": "{{count}} of yours are the same as the family’s, and they change together now. The ones only you had stay only yours, until you share them.",
       "closeNote": "Close the note",
       "you": "you",
       "You": "You"
@@ -618,8 +618,8 @@
     "bank": "Bank",
     "loading": "Loading accounts",
     "empty": {
-      "title": "Where is your money?",
-      "text": "Add each bank card, savings account and pocket of cash, in any currency. Each one becomes a card: solid, tinted, an envelope or plain, as you like.",
+      "title": "No accounts yet",
+      "text": "Add your bank cards, savings accounts and cash, in any currency.",
       "button": "Add your first account",
       "title_their": "{{name}} has no accounts yet",
       "text_their": "Once {{name}} adds a bank card or some cash, it shows here."
@@ -660,7 +660,7 @@
       "currencyFixed": "Can’t be changed once the account has transactions.",
       "source": "Source",
       "newSource": "New source",
-      "newSourceHint": "Only you see it, e.g. Deposit, Crypto wallet, Piggy bank.",
+      "newSourceHint": "Only you see it, for example Deposit, Crypto wallet, Piggy bank.",
       "pickYours": "Select one of yours instead",
       "bank": "Bank",
       "anotherBank": "Another bank",
@@ -699,7 +699,7 @@
     "archive": {
       "title": "Archive {{name}}?",
       "text": "It leaves the list, the totals and where you select an account. Its transactions stay in the lists and reports, and you can restore it from Archived.",
-      "stillHas": "It still has {{amount}}. Archived, that money is no longer in the {{currency}} total.",
+      "stillHas": "It still has {{amount}}. If you archive it, the {{currency}} total no longer counts that money.",
       "confirm": "Archive",
       "cancel": "Cancel",
       "done": "{{name}} archived"
@@ -773,7 +773,7 @@
       "categories_other": "{{n}} categories",
       "moneyStays": "The money itself stays in your banks. Only Pup Budget’s record of it goes.",
       "leaveTitle": "You leave the {{name}} family",
-      "leaveText": "{{names}} won’t see your money any more.",
+      "leaveText": "{{names}} won’t see your money anymore.",
       "leaveAlone": "No one else is in it, so the family is deleted too.",
       "heirTitle": "Who looks after the family next?",
       "heirText": "You leave the {{name}} family. They can rename it and invite people.",
@@ -919,6 +919,7 @@
       "noCategory": "No category matches “{{query}}”.",
       "note": "Note",
       "notePlaceholder": "Silpo, lunch with Vlad",
+      "notePlaceholderIncome": "October, bonus",
       "notePlaceholderTransfer": "Cash for the market, savings",
       "noteSuggestions": "Notes you used before",
       "save": "Save",
@@ -935,9 +936,9 @@
         "Exchange": "Delete this exchange"
       },
       "loading": "Loading the form",
-      "loadError": "Couldn’t load your accounts and categories.",
+      "loadError": "Couldn’t load your accounts and categories. Check the connection and try again.",
       "retry": "Try again",
-      "noAccounts": "Add an account first. The money has to come from somewhere, or go somewhere.",
+      "noAccounts": "Add an account first.",
       "goToAccounts": "Go to Accounts"
     },
     "rate": {
@@ -1010,10 +1011,10 @@
       "clearFilters": "Clear filters",
       "onlyDay": "Only {{day}}",
       "showAllOf": "Show all of {{month}}",
-      "error": "Couldn’t load your transactions.",
+      "error": "Couldn’t load your transactions. Check the connection and try again.",
       "retry": "Try again",
       "emptyTitle": "No transactions yet",
-      "emptyText": "Add an expense, an income or a transfer. The + is always at hand.",
+      "emptyText": "Add an expense, an income or a transfer.",
       "Transfer": "Transfer",
       "Exchange": "Exchange",
       "to": "to",
@@ -1040,7 +1041,7 @@
       "noIncomeMonthPicked": "No income this month on what’s selected.",
       "noIncomePeriodPicked": "No income in this period on what’s selected.",
       "ratesMissing": "Some amounts in other currencies aren’t counted. There is no NBU rate for their day yet.",
-      "error": "Couldn’t load the totals.",
+      "error": "Couldn’t load the totals. Check the connection and try again.",
       "backToTop": "Back to the top",
       "spentShort": "Spent ",
       "receivedShort": "Received "
@@ -1105,7 +1106,7 @@
   },
   "budget": {
     "loading": "Loading the budget",
-    "error": "Couldn’t load the budget.",
+    "error": "Couldn’t load the budget. Check the connection and try again.",
     "retry": "Try again",
     "ratesMissing": "Some expenses in other currencies have no NBU rate yet and aren’t counted.",
     "amount": {
@@ -1221,7 +1222,6 @@
     },
     "split": {
       "title": "How the {{total}} is planned",
-      "share": "{{share}} %",
       "free": "Not planned in a group",
       "none": "No group has a budget yet."
     },
@@ -1238,8 +1238,8 @@
       "text_family": "The family’s budget and every group, category and jar budget in it go, for everyone in the family. Transactions, jars and the money in them stay, and anyone in the family can plan {{month}} again.",
       "keep": "Keep",
       "confirm": "Delete plan",
-      "done": "{{month}}’s plan is deleted.",
-      "done_family": "The family’s {{month}} plan is deleted.",
+      "done": "{{month}}’s plan is deleted",
+      "done_family": "The family’s {{month}} plan is deleted",
       "error": "Couldn’t delete the plan. Check the connection and try again."
     },
     "dialog": {
@@ -1300,7 +1300,7 @@
       "notNow": "Not now",
       "howToInstall": "How to install",
       "on": "Reminders are on for this device. Turn them off in Settings.",
-      "off": "Reminders are off for this device.",
+      "off": "Reminders are off for this device",
       "blocked": "Notifications are blocked for Pup Budget in this browser. Allow them in its site settings, then try again.",
       "error": "Couldn’t turn the reminder on. Check the connection and try again.",
       "preview": "How the reminder shows on a phone",
@@ -1327,7 +1327,7 @@
     "newJar": "New jar",
     "putInto": "Put in {{name}}",
     "loading": "Loading the jars",
-    "error": "Couldn’t load the jars.",
+    "error": "Couldn’t load the jars. Check the connection and try again.",
     "retry": "Try again",
     "empty": "No jars yet. A jar sets money aside for a goal inside your accounts. The money stays where it is.",
     "cancel": "Cancel",
@@ -1346,7 +1346,7 @@
       "share": "{{share}}% of {{goal}}"
     },
     "where": {
-      "title": "Where the jar money lies",
+      "title": "Where the jar money is",
       "free": "{{amount}} free",
       "spent": "{{amount}} of jar money spent"
     },
@@ -1356,7 +1356,7 @@
       "toGo": "{{amount}} to go",
       "pace": "Save {{amount}} a month to make it by {{month}}",
       "plan": "{{month}}’s plan: {{done}} of {{planned}} set aside",
-      "where": "Where it lies",
+      "where": "Where it is",
       "history": "History",
       "takeOut": "Take out",
       "putIn": "Put in",
@@ -1391,7 +1391,7 @@
       "spent": "{{amount}} of jar money spent",
       "inJar": "{{amount}} in the jar",
       "typeAmount": "Enter an amount like 5000.",
-      "onlyOn": "Only {{amount}} of the jar lies on {{account}}.",
+      "onlyOn": "Only {{amount}} of the jar is on {{account}}.",
       "noRate": "There’s no NBU rate for today yet. Try again later.",
       "noFree": "{{account}} has no free money. {{amount}} of its jar money is already spent.",
       "someFree": "{{account}} has {{amount}} free. The rest would be money already spent.",
@@ -1415,13 +1415,13 @@
       "familyHint": "{{names}} sees it too and puts money in from their own accounts.",
       "nameMissing": "Give the jar a name.",
       "icon": "Icon",
-      "colour": "Colour",
+      "colour": "Color",
       "currency": "Currency",
       "currencyFixed": "A jar with money in it keeps its currency.",
       "goal": "Goal (optional)",
       "goalWrong": "Enter a goal like 40000, or leave it empty.",
       "by": "By (optional)",
-      "byPlaceholder": "Select a month",
+      "byPlaceholder": "Month",
       "note": "Note (optional)",
       "closeTitle": "Close jar",
       "closeText": "For a goal that is reached or given up. The jar leaves the list, and its history is kept.",
@@ -1565,10 +1565,10 @@
     "nextMonth": "Next month",
     "currency": "Report currency",
     "loading": "Loading the report",
-    "error": "Couldn’t load the report.",
+    "error": "Couldn’t load the report. Check the connection and try again.",
     "retry": "Try again",
     "emptyTitle": "Nothing to report yet",
-    "emptyText": "Add an expense or an income. The report fills itself in as you go. The + is always at hand.",
+    "emptyText": "Add an expense or an income to see it here.",
     "nothingTitle": "Nothing in {{period}}",
     "nothingText": "No income or expenses were added in {{period}}.",
     "ratesMissing": "Some amounts in other currencies aren’t counted. There is no NBU rate for their day yet.",
@@ -1635,8 +1635,8 @@
       "end": "Balance at the end",
       "note": "Other changes: the rates, exchanges and new accounts."
     },
-    "emptyText_their": "Nothing of {{name}}’s yet. The report fills itself in as {{name}} adds expenses and incomes.",
-    "emptyText_family": "Nothing of the family’s yet. The report fills itself in as you add expenses and incomes."
+    "emptyText_their": "{{name}} has no expenses or incomes yet.",
+    "emptyText_family": "The family has no expenses or incomes yet."
   },
   "whose": {
     "lens": "Whose money",
@@ -1725,12 +1725,12 @@
     "groups": {
       "waiting": "Waiting",
       "used": "Used",
-      "old": "Expired and cancelled"
+      "old": "Expired and canceled"
     },
     "pickAll": {
       "waiting": "Select all waiting links",
       "used": "Select all used links",
-      "old": "Select all expired and cancelled links"
+      "old": "Select all expired and canceled links"
     },
     "pickAllLinks": "Select all links",
     "linkCount_one": "{{count}} link",
@@ -1747,12 +1747,12 @@
     "usedBy": "Used by {{name}} on {{date}}",
     "deletedAccount": "a deleted account",
     "expired": "Expired on {{date}}",
-    "cancelledOn": "Cancelled on {{date}}",
+    "cancelledOn": "Canceled on {{date}}",
     "status": {
       "Waiting": "Waiting",
       "Used": "Used",
       "Expired": "Expired",
-      "Cancelled": "Cancelled"
+      "Cancelled": "Canceled"
     },
     "afterTag": {
       "usedBy": "by {{name}} on {{date}}",
@@ -1761,10 +1761,10 @@
     "pick": "Select {{note}}",
     "cancel": "Cancel",
     "cancelLabel": "Cancel the link {{note}}",
-    "cancelled": "Link cancelled",
-    "cancelFailed": "Couldn’t cancel the link.",
-    "legend": "Used, expired and cancelled links are deleted automatically {{days}} days after they stop working.",
-    "loadFailed": "Couldn’t load the invite links.",
+    "cancelled": "Link canceled",
+    "cancelFailed": "Couldn’t cancel the link. Check the connection and try again.",
+    "legend": "Used, expired and canceled links are deleted automatically {{days}} days after they stop working.",
+    "loadFailed": "Couldn’t load the invite links. Check the connection and try again.",
     "retry": "Try again",
     "bulk": {
       "label": "Selected links",
@@ -1779,7 +1779,7 @@
       "waiting": "still works",
       "used": "used by {{name}}",
       "expired": "expired",
-      "cancelled": "cancelled"
+      "cancelled": "canceled"
     },
     "keepOne": "Keep it",
     "keepMany": "Keep them",
@@ -1791,19 +1791,19 @@
       "buttonMany_one": "Cancel {{count}} link",
       "buttonMany_other": "Cancel {{count}} links",
       "textOne": {
-        "family": "Whoever has it can’t join with it any more. It shows as cancelled and is deleted automatically {{days}} days later.",
-        "admin": "Whoever has it can’t join with it any more. It moves to Expired and cancelled and is deleted automatically {{days}} days later."
+        "family": "Whoever has it can’t join with it anymore. It shows as canceled and is deleted automatically {{days}} days later.",
+        "admin": "Whoever has it can’t join with it anymore. It moves to Expired and canceled and is deleted automatically {{days}} days later."
       },
       "textMany": {
-        "family": "Whoever has them can’t join with them any more. They show as cancelled and are deleted automatically {{days}} days later.",
-        "admin": "Whoever has them can’t join with them any more. They move to Expired and cancelled and are deleted automatically {{days}} days later."
+        "family": "Whoever has them can’t join with them anymore. They show as canceled and are deleted automatically {{days}} days later.",
+        "admin": "Whoever has them can’t join with them anymore. They move to Expired and canceled and are deleted automatically {{days}} days later."
       },
-      "others_one": "The other selected link doesn’t work any more and stays as it is.",
-      "others_other": "The other {{count}} selected links don’t work any more and stay as they are.",
-      "doneOne": "Link cancelled",
-      "doneMany_one": "{{count}} link cancelled",
-      "doneMany_other": "{{count}} links cancelled",
-      "failed": "Couldn’t cancel the links."
+      "others_one": "The other selected link doesn’t work anymore and stays as it is.",
+      "others_other": "The other {{count}} selected links don’t work anymore and stay as they are.",
+      "doneOne": "Link canceled",
+      "doneMany_one": "{{count}} link canceled",
+      "doneMany_other": "{{count}} links canceled",
+      "failed": "Couldn’t cancel the links. Check the connection and try again."
     },
     "confirmDelete": {
       "titleOne": "Delete “{{note}}”?",
@@ -1812,9 +1812,9 @@
       "buttonOne": "Delete link",
       "buttonMany_one": "Delete {{count}} link",
       "buttonMany_other": "Delete {{count}} links",
-      "waitingOne": "This link still works. Deleted, it stops working at once. Whoever has it can’t join with it.",
-      "waitingMany_one": "{{count}} of them still works. Deleted, they stop working at once. Whoever has them can’t join with them.",
-      "waitingMany_other": "{{count}} of them still work. Deleted, they stop working at once. Whoever has them can’t join with them.",
+      "waitingOne": "This link still works. If you delete it, nobody can join with it.",
+      "waitingMany_one": "{{count}} of them still works. If you delete them, nobody can join with them.",
+      "waitingMany_other": "{{count}} of them still work. If you delete them, nobody can join with them.",
       "goneOne": "It is gone for good.",
       "goneMany": "They are gone for good.",
       "usedOne": "It is gone for good. Whoever joined with it keeps their account.",
@@ -1824,7 +1824,7 @@
       "doneOne": "Link deleted",
       "doneMany_one": "{{count}} link deleted",
       "doneMany_other": "{{count}} links deleted",
-      "failed": "Couldn’t delete the links."
+      "failed": "Couldn’t delete the links. Check the connection and try again."
     }
   },
   "privacyPolicy": {
@@ -1872,7 +1872,7 @@
           {
             "items": [
               {
-                "text": "your accounts (name, currency, bank, opening balance, card colour);"
+                "text": "your accounts (name, currency, bank, opening balance, card color);"
               },
               {
                 "text": "your transactions (amount, date, account, category and the note you write);"
@@ -1894,7 +1894,7 @@
                 "text": "one sign-in cookie that keeps you signed in. It is needed for the app to work, is not used for anything else and expires 30 days after you last used the app;"
               },
               {
-                "text": "a few display choices (such as the colour scheme, which groups are open, whether the sidebar is folded) kept in your browser’s storage. They never leave your device;"
+                "text": "a few display choices (such as the color scheme, which groups are open, whether the sidebar is folded) kept in your browser’s storage. They never leave your device;"
               },
               {
                 "text": "if you install the app, your device keeps the app’s own files so it opens quickly. Your money data is not stored there."
@@ -2043,7 +2043,7 @@
     },
     "pay": {
       "title": "What you pay",
-      "text": "The taxes on your income. Each month the Budget page works them out and plans them. Tap a tax to change it.",
+      "text": "The taxes on your income. Each month the Budget page works them out and plans them. Select a tax to change it.",
       "tax": "Tax",
       "much": "How much",
       "paid": "Paid",
@@ -2057,7 +2057,7 @@
       "text": "Single tax 5% and military levy 1% of taxed income, and ЄСВ, {{esv}} a month in {{year}}. All paid once a quarter, from a tax reserve.",
       "use": "Use these taxes",
       "own": "Add a tax of my own",
-      "done": "Taxes filled in: Ukraine, ФОП group 3."
+      "done": "Taxes filled in: Ukraine, ФОП group 3"
     },
     "taxed": {
       "title": "What is taxed",
@@ -2074,39 +2074,39 @@
     },
     "reset": {
       "title": "Start over",
-      "text": "Removes your taxes and what is taxed, and empties the Taxes jar. Its money stays on your account.",
+      "text": "Removes your taxes and what is taxed, and empties the tax reserve. Its money stays on your account.",
       "button": "Reset tax settings",
       "question": "Reset tax settings?",
-      "jar": "The {{amount}} in the Taxes jar stays on your account. No month’s budget gets it.",
+      "jar": "The {{amount}} in the tax reserve stays on your account. No month’s budget gets it.",
       "noJar": "Your taxes and what is taxed are removed.",
       "keep": "Keep settings",
       "confirm": "Reset",
-      "done": "Tax settings reset. The Taxes jar is empty."
+      "done": "Tax settings reset. The tax reserve is empty."
     },
     "dialog": {
       "newTitle": "New tax",
       "name": "Name",
-      "nameError": "Name the tax",
+      "nameError": "Name the tax.",
       "kind": "How it’s counted",
       "percent": "% of income",
       "fixed": "A sum a month",
       "percentLabel": "Percentage of taxed income",
       "fixedLabel": "A month",
-      "amountError": "Type how much",
+      "amountError": "Type how much.",
       "esv": "22% of the minimum wage, kept up to date by the app: {{now}} in {{year}}, {{next}} from January {{nextYear}}. Type more to pay more.",
       "fixedHint": "Counted every month, with income or without.",
       "paid": "When it’s paid",
       "quarter": "Once a quarter",
       "month": "Every month",
-      "quarterHint": "Each month’s part is set aside in the Taxes jar, and the payment comes from it.",
+      "quarterHint": "Each month’s part is set aside in the tax reserve, and the payment comes from it.",
       "monthHint": "It’s the month’s Taxes budget, and paying it is an expense against it.",
       "fromNext": "From next month.",
       "delete": "Delete",
       "cancel": "Cancel",
       "save": "Save",
-      "saved": "{{name}} saved.",
-      "added": "{{name}} added.",
-      "deleted": "{{name}} deleted."
+      "saved": "{{name}} saved",
+      "added": "{{name}} added",
+      "deleted": "{{name}} deleted"
     },
     "due": {
       "quarterLabel": "Due after the quarter, by",
@@ -2118,8 +2118,8 @@
       "after3": "of the 3rd month after",
       "everyQuarter": "Every quarter: by {{first}}, then by {{second}}, and so on.",
       "everyMonth": "Every month: by {{first}}, then by {{second}}, and so on.",
-      "noneQuarter": "Optional. With a due date, the Taxes jar says when the quarter is due and lets go of what’s left that day.",
-      "noneMonth": "Optional. With a due date, the Taxes jar says when the month is due."
+      "noneQuarter": "Optional. With a due date, the tax reserve shows when the quarter is due. What’s left after that day is free again.",
+      "noneMonth": "Optional. With a due date, the tax reserve shows when the month is due."
     },
     "month": {
       "row": "Taxes",
@@ -2129,7 +2129,7 @@
       "rateExpected": "{{rate}}% of {{base}} expected",
       "fixed": "{{name}} {{amount}}",
       "byHand": "Changed by hand (worked out {{amount}})",
-      "noIncome": "{{formula}}, with no taxed income yet. Tap to add the expected one",
+      "noIncome": "{{formula}}, with no taxed income yet. Select it to add the expected one",
       "intoReserve": "into the tax reserve",
       "paidMonth": "paid this month: {{paid}} of {{amount}}",
       "both": "{{reserve}} into the tax reserve, {{month}} paid this month",
@@ -2145,7 +2145,7 @@
       "expected": "Expected taxed income (optional)",
       "expectedHint": "Counted until taxed income comes in {{month}}.",
       "none": "None",
-      "changed": "Changed by hand. Worked out, it’s {{amount}}.",
+      "changed": "Changed by hand. The app’s sum is {{amount}}.",
       "back": "Back to the worked-out amount ({{amount}})",
       "cancel": "Cancel",
       "save": "Save",
@@ -2157,8 +2157,8 @@
       "paidFrom": "Paid from",
       "reserve": "Tax reserve",
       "budget": "{{month}}’s budget",
-      "fromQuarter": "From <strong>{{quarter}}</strong>: {{amount}} in the reserve. {{after}}",
-      "beyond": "{{amount}} more than the reserve counts in {{month}}’s budget.",
+      "fromQuarter": "From <strong>{{quarter}}</strong>: {{amount}} in the tax reserve. {{after}}",
+      "beyond": "{{amount}} more than the tax reserve counts in {{month}}’s budget.",
       "usesUp": "It uses up the quarter’s money and closes it.",
       "staysDue": "{{amount}} stays for the quarter’s other payments. What’s left on {{day}} becomes {{month}}’s free money.",
       "stays": "{{amount}} stays for the quarter’s other payments until you close it.",
@@ -2173,17 +2173,17 @@
       "takenOutOn": "Taken out {{day}}",
       "paidTotal": "Paid {{amount}}",
       "closedReleased": "Closed. The {{amount}} it didn’t use became free money.",
-      "closedFull": "Closed: paid in full from the reserve.",
+      "closedFull": "Closed. Paid in full from the tax reserve.",
       "progress": "Paid {{paid}} of {{amount}}, {{left}} left.",
       "due": "Due: {{due}}. What’s left on {{day}} becomes {{month}}’s free money.",
       "dueLine": "{{names}} by {{day}}",
-      "noDue": "What it holds stays here until you close the quarter.",
+      "noDue": "The money stays here until you close the quarter.",
       "close": "Close the quarter",
       "closed": "{{quarter}} is closed. Its {{amount}} became {{month}}’s free money.",
       "pay": "Pay taxes",
       "payNote": "Taxes for {{quarter}}",
       "takeOut": "Take out",
-      "where": "Where it lies"
+      "where": "Where it is"
     }
   }
 }

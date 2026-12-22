@@ -1033,4 +1033,17 @@ test('on phones from 320 to 412 px the month’s title fits its slip and spent a
     expect(received.overflow, `received at ${String(width)} px`).toBeLessThanOrEqual(0);
     expect(spent.right).toBeLessThan(received.left);
   }
+
+  // Scrolled, the narrow slip at the top fits too: its month without the year, and its arrow back up whole (I-059).
+  // A low screen, so that this short page scrolls
+  const backUp = page.getByRole('button', { name: en.transactions.totals.backToTop });
+  for (const width of [360, 375, 412]) {
+    await page.setViewportSize({ width, height: 420 });
+    await page.getByText(en.transactions.calendar.title).first().scrollIntoViewIfNeeded();
+    await page.mouse.move(width / 2, 200);
+    await page.mouse.wheel(0, 600);
+    await expect(backUp).toBeInViewport({ ratio: 1 });
+    await backUp.click();
+    await expect(slip).toBeInViewport();
+  }
 });

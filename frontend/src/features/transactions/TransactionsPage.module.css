@@ -412,6 +412,16 @@
   .miniShort {
     display: inline;
   }
+
+  /* Closer together, so the arrow back up is whole from 360 px on with six-digit amounts too (I-059) */
+  .mini {
+    gap: 4px;
+    padding-right: 4px;
+  }
+
+  .miniFigures {
+    gap: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1224,9 +1234,12 @@
   opacity: 0.3;
 }
 
+/* In the middle, as on every empty page (I-059) */
 .empty {
   max-width: 460px;
+  margin-inline: auto;
   padding: 24px 0 8px;
+  text-align: center;
 }
 
 .emptyTitle {
