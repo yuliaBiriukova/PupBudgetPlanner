@@ -187,6 +187,42 @@ function useRefresh() {
     ]);
 }
 
+const reorderKey = ['jars-order'] as const;
+
+/**
+ * Keeps the person's own order of their jars (I-056): the page and every list of jars have it at once, before the server
+ * answers. Moves made one after another are saved in turn, and the last one fetches the jars again; one that couldn't
+ * be saved brings back the order the server has (`onFailed` says so).
+ */
+export function useReorderJars(onFailed: () => void) {
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    mutationKey: reorderKey,
+    scope: { id: 'jars-order' },
+    mutationFn: async (jarIds: string[]) => {
+      const { response } = await apiClient.PUT('/api/jars/order', { body: { jarIds } });
+      if (!response.ok)
+        throw new Error(`Couldn’t save the order of the jars: ${String(response.status)}`);
+    },
+    onError: onFailed,
+    onSettled: async () => {
+      if (queryClient.isMutating({ mutationKey: reorderKey }) > 1) return;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: jarsKey }),
+        queryClient.invalidateQueries({ queryKey: budgetKey }),
+      ]);
+    },
+  });
+  return async (jarIds: string[]) => {
+    // A fetch under way would bring the old order back
+    await queryClient.cancelQueries({ queryKey: jarsKey });
+    queryClient.setQueryData(jarsQuery.queryKey, (jars) =>
+      jars?.toSorted((a, b) => jarIds.indexOf(a.id) - jarIds.indexOf(b.id)),
+    );
+    mutate(jarIds);
+  };
+}
+
 /** Adds a jar (no `id`) or saves the edited one. */
 export function useSaveJar() {
   const refresh = useRefresh();

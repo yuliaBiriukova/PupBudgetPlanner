@@ -117,6 +117,8 @@ erDiagram
     ACCOUNT ||--o{ JAR_MOVE : "set aside on"
     BUDGET_MONTH ||--o{ JAR_BUDGET : has
     JAR ||--o{ JAR_BUDGET : "planned in"
+    USER ||--o{ JAR_POSITION : "orders jars"
+    JAR ||--o{ JAR_POSITION : "placed in"
     USER ||--o{ PUSH_SUBSCRIPTION : "devices"
     EXCHANGE_RATE
 
@@ -136,6 +138,7 @@ erDiagram
     CATEGORY_BUDGET { guid BudgetMonthId guid CategoryId decimal Amount string Currency }
     JAR { guid Id guid UserId string Name JarIcon Icon JarColor Color string Currency decimal Goal date TargetMonth string Note datetime CreatedAt datetime ClosedAt }
     JAR_MOVE { guid Id guid JarId guid AccountId date Date JarMoveKind Kind decimal Amount decimal AccountAmount guid OtherJarId date Month datetime CreatedAt }
+    JAR_POSITION { guid UserId guid JarId int Position }
     JAR_BUDGET { guid BudgetMonthId guid JarId decimal Amount int Order }
     PUSH_SUBSCRIPTION { guid Id guid UserId string Endpoint string P256dh string Auth datetime CreatedAt date RemindedFor }
 ```

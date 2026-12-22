@@ -77,7 +77,7 @@ internal sealed class BudgetService(
             ratesOf[day] = (await rates.RatesOnAsync(day, cancellationToken)).ToUah;
         }
 
-        var jars = await JarLinesAsync(plan, month, last, cancellationToken);
+        var jars = await JarLinesAsync(userId, plan, month, last, cancellationToken);
         // The month's jar money (I-043): it comes out of what's left of the month
         var intoJars = await MonthJarMoney.OfPersonAsync(dbContext, rates, userId, month, currency, cancellationToken);
         if (tax is { IntoReserve: > 0 } reserved)
@@ -286,11 +286,12 @@ internal sealed class BudgetService(
             rates, clock, jars.Select(jar => (jar.Id, jar.Currency)).ToList(), currency, cancellationToken);
     }
 
-    /// <summary>The month's plan for jars, in the order they were planned (F-034), with what went in that month.</summary>
+    /// <summary>The month's plan for jars, in the person's order (I-056), with what went in that month.</summary>
     private Task<IReadOnlyList<BudgetJarLine>> JarLinesAsync(
-        BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
+        Guid userId, BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
         JarPlanLines.LinesAsync(
             dbContext,
+            userId,
             plan?.Jars.Select(line => new PlannedJar(line.JarId, line.Amount, line.Order)).ToList() ?? [],
             month,
             last,

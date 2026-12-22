@@ -51,6 +51,7 @@ function JarsScreen({ data = 'jars' }: JarsProps) {
     '/api/budget': (_, query) => ({ json: plannedMonth(query.get('month') ?? thisMonth()) }),
     // In the family, its month planned at 60 000 ₴ too: money taken out raises both (the owner's review, 2026-12-14)
     '/api/budget/family': (_, query) => ({ json: familyMonth(query.get('month') ?? thisMonth()) }),
+    'PUT /api/jars/order': { status: 204 },
     'POST /api/jars': { json: JARS[0] },
     'PUT /api/jars/{id}': { json: JARS[0] },
     'POST /api/jars/{id}/moves': { json: JARS[0] },
@@ -95,6 +96,30 @@ export const Phone: Story = {
 };
 
 export const Desktop: Story = { globals: desktop };
+
+/**
+ * A jar held with the mouse (I-056): lifted over the others, which make its place. Hold it with a finger on the phone, or
+ * move it with Shift and an arrow key.
+ */
+export const JarHeld: Story = {
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    const [car, , carpathians] = await within(canvasElement).findAllByTestId('jar-tile');
+    if (!car || !carpathians) return;
+    const from = car.getBoundingClientRect();
+    const to = carpathians.getBoundingClientRect();
+    const at = { clientX: from.left + 80, clientY: from.top + 80 };
+    await userEvent.pointer([
+      { keys: '[MouseLeft>]', target: car, coords: at },
+      { target: car, coords: { clientX: at.clientX + 20, clientY: at.clientY } },
+      {
+        target: car,
+        coords: { clientX: at.clientX + to.left - from.left - 24, clientY: at.clientY + 12 },
+      },
+    ]);
+    await expect(car.closest('li')).toHaveAttribute('data-held', 'true');
+  },
+};
 
 /** A jar opened: its goal, pace, this month's plan, where it lies and its history. */
 export const JarWindow: Story = {

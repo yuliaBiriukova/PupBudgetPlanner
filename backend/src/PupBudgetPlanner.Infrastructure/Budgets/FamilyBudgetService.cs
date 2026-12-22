@@ -123,6 +123,7 @@ internal sealed class FamilyBudgetService(
         // The family's jars (F-037): what the month plans for them and what everyone set aside in them
         var jars = await JarPlanLines.LinesAsync(
             dbContext,
+            userId,
             plan?.Jars.Select(line => new PlannedJar(line.JarId, line.Amount, line.Order)).ToList() ?? [],
             month,
             last,

@@ -60,6 +60,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     /// <summary>Saving jars (F-034) and the money set aside into them on the person's accounts.</summary>
     public DbSet<Jar> Jars => Set<Jar>();
 
+    public DbSet<JarPosition> JarPositions => Set<JarPosition>();
+
     public DbSet<JarMove> JarMoves => Set<JarMove>();
 
     /// <summary>The devices that get the budget reminder on the 1st (F-033).</summary>

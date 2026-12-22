@@ -121,9 +121,9 @@ describe('free money', () => {
 
 describe('filling the split by this month’s plan', () => {
   const plan = [
-    { id: 'car', planned: 15_000, setAside: 0 },
-    { id: 'carpathians', planned: 5_000, setAside: 2_000 },
-    { id: 'laptop', planned: 12_000, setAside: 0 },
+    { id: 'car', planned: 15_000, setAside: 0, planOrder: 0 },
+    { id: 'carpathians', planned: 5_000, setAside: 2_000, planOrder: 1 },
+    { id: 'laptop', planned: 12_000, setAside: 0, planOrder: 2 },
   ];
 
   it('gives each jar what is still to go, in the plan’s order, when the money is enough', () => {
@@ -133,5 +133,9 @@ describe('filling the split by this month’s plan', () => {
   it('stops where the money runs out', () => {
     expect(splitByPlan(16_000, plan)).toEqual({ car: 15_000, carpathians: 1_000 });
     expect(splitByPlan(-500, plan)).toEqual({});
+  });
+
+  it('fills the jar planned first, wherever the person has it on the shelf (I-056)', () => {
+    expect(splitByPlan(16_000, plan.toReversed())).toEqual({ car: 15_000, carpathians: 1_000 });
   });
 });

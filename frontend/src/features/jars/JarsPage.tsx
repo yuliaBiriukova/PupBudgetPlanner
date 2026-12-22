@@ -7,8 +7,9 @@ import {
   IconRefresh,
 } from '@tabler/icons-react';
 import taxes from '../taxes/Taxes.module.css';
+import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
-import { type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
@@ -18,15 +19,17 @@ import { JarMoney } from './JarMoney';
 import { useGoalText } from './jarTexts';
 import { FamilyWith } from './FamilyJarParts';
 import { JAR_ICONS, jarStyle, layersOf, reached } from './jars';
-import { jarsQuery, type Jar } from './jarsApi';
+import { jarsQuery, useReorderJars, type Jar } from './jarsApi';
 import classes from './Jars.module.css';
 import { useJarDialogs } from './useJarDialogs';
+import { useShelfDrag } from './useShelfDrag';
 
 /**
  * The Jars page (F-034, final prototype): Jars after Budget in the menu; on top what is set aside and what is free to
  * spend, in the report currency; the jars drawn on a shelf, each with Put in under it, and a dashed New jar; under them,
- * where the jar money lies. Personal: whose money the rest of the app shows doesn't change it. The family's jars
- * (F-037) come first, as the API lists them; what is set aside and free stays your own money.
+ * where the jar money lies. Personal: whose money the rest of the app shows doesn't change it. The jars, the family's
+ * too (F-037), are in the person's own order: a jar is dragged to its place, held first with a finger, or moved with
+ * Shift and an arrow key (I-056). What is set aside and free stays your own money.
  */
 export function JarsPage() {
   const { t } = useTranslation();
@@ -34,6 +37,25 @@ export function JarsPage() {
   const accounts = useQuery(accountsQuery);
   const total = useQuery(accountsTotalQueryOf());
   const dialogs = useJarDialogs();
+  // The jar just moved and its new place, for a screen reader
+  const [said, setSaid] = useState('');
+  const reorder = useReorderJars(() => {
+    setSaid('');
+    notifications.show({ color: 'red', message: t('jars.order.failed') });
+  });
+  const { listRef, itemProps, handleProps } = useShelfDrag(
+    jars.data?.map((jar) => jar.id) ?? [],
+    (ids, id) => {
+      setSaid(
+        t('jars.order.moved', {
+          name: jars.data?.find((jar) => jar.id === id)?.name,
+          place: ids.indexOf(id) + 1,
+          count: ids.length,
+        }),
+      );
+      void reorder(ids);
+    },
+  );
   const currency = total.data?.currency ?? 'UAH';
   const inJars = total.data?.inJars ?? null;
   const free = total.data?.total != null && inJars != null ? total.data.total - inJars : null;
@@ -104,10 +126,15 @@ export function JarsPage() {
       ) : (
         <>
           <div className={classes.shelf}>
-            <ul className={classes.shelfList}>
+            <ul ref={listRef} className={classes.shelfList}>
               {jars.data.map((jar) => (
-                <li key={jar.id} className={classes.shelfItem}>
-                  <JarTile jar={jar} fresh={dialogs.fresh === jar.id} onOpen={dialogs.openJar} />
+                <li key={jar.id} className={classes.shelfItem} {...itemProps(jar.id)}>
+                  <JarTile
+                    jar={jar}
+                    fresh={dialogs.fresh === jar.id}
+                    onOpen={dialogs.openJar}
+                    handle={handleProps(jar.id)}
+                  />
                   {/* F-039: the Taxes jar is filled only by the app */}
                   {jar.isTaxReserve ? (
                     <span className={taxes.mark}>{t('taxes.jar.byApp')}</span>
@@ -125,7 +152,7 @@ export function JarsPage() {
                   )}
                 </li>
               ))}
-              <li className={classes.shelfItem}>
+              <li className={classes.shelfItem} style={{ order: jars.data.length }}>
                 <UnstyledButton
                   className={cx(classes.tile, classes.tileNew)}
                   onClick={dialogs.addJar}
@@ -135,6 +162,7 @@ export function JarsPage() {
                 </UnstyledButton>
               </li>
             </ul>
+            <VisuallyHidden role="status">{said}</VisuallyHidden>
             {jars.data.length === 0 && <p className={classes.emptyText}>{t('jars.empty')}</p>}
           </div>
           <JarMoney jars={jars.data} accounts={accounts.data?.accounts ?? []} />
@@ -147,9 +175,20 @@ export function JarsPage() {
 
 /**
  * One jar on the shelf: the glass filled to the progress (a quarter without a goal), its name and amounts. A family jar
- * (F-037) is filled in layers, your part at the bottom, and says under its goal who else saves in it.
+ * (F-037) is filled in layers, your part at the bottom, and says under its goal who else saves in it. `handle`: what drags
+ * it (I-056).
  */
-function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (jar: Jar) => void }) {
+function JarTile({
+  jar,
+  fresh,
+  onOpen,
+  handle,
+}: {
+  jar: Jar;
+  fresh: boolean;
+  onOpen: (jar: Jar) => void;
+  handle: ReturnType<ReturnType<typeof useShelfDrag>['handleProps']>;
+}) {
   const { t } = useTranslation();
   const goalText = useGoalText();
   // F-039: the Taxes jar has the receipt's icon and says what it is under its amount
@@ -160,6 +199,7 @@ function JarTile({ jar, fresh, onOpen }: { jar: Jar; fresh: boolean; onOpen: (ja
     <UnstyledButton
       className={classes.tile}
       data-testid="jar-tile"
+      {...handle}
       onClick={() => {
         onOpen(jar);
       }}

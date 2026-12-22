@@ -1331,6 +1331,10 @@
     "retry": "Try again",
     "empty": "No jars yet. A jar sets money aside for a goal inside your accounts. The money stays where it is.",
     "cancel": "Cancel",
+    "order": {
+      "moved": "{{name}}, place {{place}} of {{count}}",
+      "failed": "Couldn’t save the order of the jars. Check the connection and try again."
+    },
     "summary": {
       "label": "Set aside and free",
       "setAside": "Set aside, in {{currency}}",

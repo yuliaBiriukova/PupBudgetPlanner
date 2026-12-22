@@ -153,16 +153,16 @@ export function holdingAccounts(jars: Jar[], accounts: Account[]): HoldingAccoun
 }
 
 /**
- * "Fill by this month's plan" (F-034): each planned jar, in the plan's order, gets what is still to go of its planned
- * amount, as far as the money reaches.
+ * "Fill by this month's plan" (F-034): each planned jar, in the order they were planned, gets what is still to go of
+ * its planned amount, as far as the money reaches. The person's own order of the jars (I-056) doesn't change who is first.
  */
 export function splitByPlan(
   money: number,
-  plan: { id: string; planned: number; setAside: number }[],
+  plan: { id: string; planned: number; setAside: number; planOrder: number }[],
 ): Record<string, number> {
   let left = Math.max(0, money);
   const out: Record<string, number> = {};
-  for (const jar of plan) {
+  for (const jar of plan.toSorted((a, b) => a.planOrder - b.planOrder)) {
     const toGo = Math.max(0, jar.planned - jar.setAside);
     const amount = Math.min(toGo, left);
     if (amount > 0) out[jar.id] = amount;

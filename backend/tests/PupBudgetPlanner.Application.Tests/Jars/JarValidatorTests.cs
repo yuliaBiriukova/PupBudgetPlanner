@@ -95,4 +95,15 @@ public sealed class JarValidatorTests
         moveValidator.Validate(new JarMoveRequest(JarMoveAction.Move, Account, 5_000, Car, ToBudget: true))
             .IsValid.Should().BeFalse();
     }
+
+    [Fact]
+    public void An_order_lists_at_least_one_jar_each_once()
+    {
+        // I-056
+        var validator = new JarOrderRequestValidator();
+
+        validator.Validate(new JarOrderRequest([Car, Account])).IsValid.Should().BeTrue();
+        validator.Validate(new JarOrderRequest([])).IsValid.Should().BeFalse();
+        validator.Validate(new JarOrderRequest([Car, Car])).IsValid.Should().BeFalse();
+    }
 }

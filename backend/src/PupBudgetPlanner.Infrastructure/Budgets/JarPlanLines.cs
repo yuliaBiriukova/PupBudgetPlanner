@@ -3,6 +3,7 @@ using PupBudgetPlanner.Application.Budgets;
 using PupBudgetPlanner.Application.ExchangeRates;
 using PupBudgetPlanner.Domain.ExchangeRates;
 using PupBudgetPlanner.Domain.Jars;
+using PupBudgetPlanner.Infrastructure.Jars;
 using PupBudgetPlanner.Infrastructure.Persistence;
 
 namespace PupBudgetPlanner.Infrastructure.Budgets;
@@ -56,11 +57,13 @@ internal static class JarPlanLines
     }
 
     /// <summary>
-    /// The month's plan for jars, in the order they were planned, with what went in that month less what came out: on
-    /// any account, so a family jar's is everyone's. A take-out added to the month's budget (I-053) isn't counted.
+    /// The month's plan for jars, in the person's own order of them (I-056; closed ones last, in the order they were
+    /// planned), with what went in that month less what came out: on any account, so a family jar's is everyone's. A
+    /// take-out added to the month's budget (I-053) isn't counted.
     /// </summary>
     public static async Task<IReadOnlyList<BudgetJarLine>> LinesAsync(
         AppDbContext dbContext,
+        Guid userId,
         IReadOnlyCollection<PlannedJar> lines,
         DateOnly month,
         DateOnly last,
@@ -80,9 +83,15 @@ internal static class JarPlanLines
             .GroupBy(move => move.JarId)
             .Select(moves => new { JarId = moves.Key, Amount = moves.Sum(move => move.Amount) })
             .ToDictionaryAsync(row => row.JarId, row => row.Amount, cancellationToken);
+        var inOrder = JarOrder.Sort(
+                jars.Values.Where(jar => !jar.IsClosed),
+                await JarPositions.OfAsync(dbContext, userId, cancellationToken))
+            .Select((jar, index) => (jar.Id, index))
+            .ToDictionary(place => place.Id, place => place.index);
         return lines
             .Where(line => jars.ContainsKey(line.JarId))
-            .OrderBy(line => line.Order)
+            .OrderBy(line => inOrder.GetValueOrDefault(line.JarId, int.MaxValue))
+            .ThenBy(line => line.Order)
             .Select(line =>
             {
                 var jar = jars[line.JarId];
@@ -94,7 +103,8 @@ internal static class JarPlanLines
                     jar.Currency,
                     line.Amount,
                     setAside.GetValueOrDefault(jar.Id),
-                    jar.IsClosed);
+                    jar.IsClosed,
+                    line.Order);
             })
             .ToList();
     }

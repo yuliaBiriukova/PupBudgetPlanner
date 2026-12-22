@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -59,6 +59,131 @@ beforeEach(() => {
 
 afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+});
+
+/** The jars' names in the order they stand on the shelf. */
+const shelf = () =>
+  screen.getAllByTestId('jar-tile').map((tile) => /^[A-Za-z ]+/.exec(tile.textContent)?.[0]);
+
+describe('the order of the jars (I-056)', () => {
+  it('moves the focused jar with Shift and an arrow key, says where it is, and keeps the order', async () => {
+    jarsServer();
+    let order = JARS.map((jar) => jar.id);
+    const asked: string[][] = [];
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(order.map((id) => JARS.find((jar) => jar.id === id))),
+      ),
+      http.put('/api/jars/order', async ({ request }) => {
+        ({ jarIds: order } = (await request.json()) as { jarIds: string[] });
+        asked.push(order);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    const car = await tileOf('Car');
+    car.focus();
+    // The first jar has nowhere to go
+    await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
+    expect(shelf()[0]).toBe('Car');
+    await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
+
+    await waitFor(() => {
+      expect(shelf()).toEqual([
+        'Apartment',
+        'Summer in the Carpathians',
+        'Car',
+        'Dollar cushion',
+        'New laptop',
+      ]);
+    });
+    expect(await tileOf('Car')).toHaveFocus();
+    expect(screen.getByText('Car, place 3 of 5')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked).toEqual([
+        ['apartment', 'car', 'carpathians', 'cushion', 'laptop'],
+        ['apartment', 'carpathians', 'car', 'cushion', 'laptop'],
+      ]);
+    });
+  });
+
+  it('says when the order couldn’t be saved, and puts the jars back', async () => {
+    jarsServer();
+    let answer: (() => void) | undefined;
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.put('/api/jars/order', async () => {
+        await answered;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    (await tileOf('Car')).focus();
+    await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    await waitFor(() => {
+      expect(shelf().slice(0, 2)).toEqual(['Apartment', 'Car']);
+    });
+    answer?.();
+
+    expect(
+      await screen.findByText(
+        'Couldn’t save the order of the jars. Check the connection and try again.',
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(shelf().slice(0, 2)).toEqual(['Car', 'Apartment']);
+    });
+  });
+
+  it('shows the order the server has when a jar held meanwhile is put back', async () => {
+    // jsdom has no layout: with no height the pointer is at the page's edge, and the page scrolls under the jar
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 1024, 768),
+    );
+    // jsdom has no animations either
+    HTMLElement.prototype.animate = vi.fn();
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    });
+    jarsServer();
+    let order = JARS.map((jar) => jar.id);
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(order.map((id) => JARS.find((jar) => jar.id === id))),
+      ),
+    );
+    const { queryClient } = renderApp('/jars');
+
+    const car = await tileOf('Car');
+    fireEvent.pointerDown(car, {
+      button: 0,
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientY: 300,
+    });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 20, clientY: 300 });
+    expect(car.closest('li')).toHaveAttribute('data-held', 'true');
+
+    // Moved on another device
+    order = order.toReversed();
+    await act(() => queryClient.invalidateQueries({ queryKey: ['jars'] }));
+    // Time for the drag's own frames, which must not move the jar: the pointer stands still
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 20, clientY: 300 });
+
+    await waitFor(() => {
+      expect(shelf()[0]).toBe('New laptop');
+    });
+    const first = (await tileOf('New laptop')).closest('li');
+    expect(first).toHaveStyle({ order: 0 });
+  });
 });
 
 describe('the Jars page', () => {

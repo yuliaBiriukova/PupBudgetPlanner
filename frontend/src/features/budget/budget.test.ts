@@ -53,6 +53,7 @@ describe('a month’s lines', () => {
           planned: 2_000,
           setAside: 500,
           isClosed: false,
+          planOrder: 0,
         },
       ],
     });
@@ -74,6 +75,7 @@ describe('a month’s lines', () => {
       planned: 50,
       setAside: 0,
       isClosed: false,
+      planOrder: 0,
     };
     const withCushion = { ...data, jars: [cushion] };
 
@@ -360,6 +362,7 @@ describe('the month’s free money (I-051)', () => {
     planned: 3_000,
     setAside: 0,
     isClosed: false,
+    planOrder: 0,
   };
 
   it('is the budget less what’s planned, the jars and what was spent beyond the plan', () => {

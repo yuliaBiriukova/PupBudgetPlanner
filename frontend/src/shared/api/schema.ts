@@ -3654,7 +3654,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The open jars, oldest first, with what is in each, where it lies and its history. */
+        /** The open jars in the signed-in person's own order, with what is in each, where it lies and its history. */
         get: {
             parameters: {
                 query?: never;
@@ -3711,6 +3711,55 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jars/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keeps the signed-in person's own order of their jars and their family's (I-056); the other members keep theirs. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JarOrderRequest"];
+                    "text/json": components["schemas"]["JarOrderRequest"];
+                    "application/*+json": components["schemas"]["JarOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5816,6 +5865,8 @@ export interface components {
          * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
          *     what came out, both in the jar's Currency (I-039: a jar in another currency is planned in its own;
          *     IReadOnlyDictionary&lt;string, decimal&gt; MonthBudget.JarRates converts it). A closed jar shows in the months it was planned in before it closed.
+         *     The lines are in the person's own order of their jars (I-056); PlanOrder is the order they were
+         *     planned in, in which the month's saved money fills them.
          */
         BudgetJarLine: {
             /** Format: uuid */
@@ -5829,6 +5880,11 @@ export interface components {
             /** Format: double */
             setAside: number | string;
             isClosed: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            planOrder: number | string;
         };
         /**
          * @description How an account's card looks on the Accounts page (F-014). Named by the look, so the names fit both themes: Solid
@@ -6239,6 +6295,10 @@ export interface components {
             toJarId: null | string;
             /** @default false */
             toBudget: boolean;
+        };
+        /** @description All of the person's open jars, the family's too, in the order they want them (I-056). */
+        JarOrderRequest: {
+            jarIds: string[];
         };
         /**
          * @description One person's money in a family jar on one of their accounts (F-037); AccountName is none for

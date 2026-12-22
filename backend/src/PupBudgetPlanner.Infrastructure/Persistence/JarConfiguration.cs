@@ -40,6 +40,19 @@ internal sealed class JarConfiguration : IEntityTypeConfiguration<Jar>
     }
 }
 
+internal sealed class JarPositionConfiguration : IEntityTypeConfiguration<JarPosition>
+{
+    public void Configure(EntityTypeBuilder<JarPosition> builder)
+    {
+        builder.HasKey(place => new { place.UserId, place.JarId });
+
+        // A person's order goes with their account, a jar's places with the jar (I-056)
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(place => place.UserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Jar>().WithMany().HasForeignKey(place => place.JarId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(place => place.JarId);
+    }
+}
+
 internal sealed class JarMoveConfiguration : IEntityTypeConfiguration<JarMove>
 {
     public void Configure(EntityTypeBuilder<JarMove> builder)
