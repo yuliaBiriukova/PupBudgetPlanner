@@ -12,6 +12,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   the panel opens to the right. The theme button and Sign out left the bottom row. On the phone the tab bar is
   Transactions, Budget, Accounts and More; More lists Jars, Reports and Taxes, a line, the setup pages, a line, the
   theme and Sign out.
+- The owner's review (2026-12-22): the theme row in the phone's More has the desktop's switch and name, *Dark theme*.
 - Designed on the canvas `i058-improve-menu` in 8 rounds; the owner approved the final prototype in round 8.
 - The reviewer's fixes: DESIGN_RULES §3 names the new tab bar and the panel's 40 px rows; the panel's lines have no
   Mantine border over the app's rule colour.
@@ -20,6 +21,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   menu) and passed alone twice each. The changed tests passed 3 times in a row. The installable-app tests need a
   production build and were left to CI; the server code is unchanged and its tests were not run. Screenshots at 375
   and 1440 px, light and dark, looked at.
+- After the review change: 586 unit tests, lint, format, types and the Storybook build pass; the whole E2E run: 180
+  passed. One family budget test and one unit test ran out of time while both suites ran at once, and passed alone.
 
 **Test data**
 - The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`

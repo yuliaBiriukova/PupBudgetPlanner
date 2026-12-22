@@ -6,7 +6,7 @@ import {
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
-import { IconDots, IconLogout, IconMoon, IconSun } from '@tabler/icons-react';
+import { IconDots, IconLogout, IconMoon } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router';
 import { useWhose } from '../../features/family/whose';
@@ -14,6 +14,7 @@ import { WhoseLens } from '../../features/family/WhoseLens';
 import { BottomSheet } from '../../shared/ui/BottomSheet';
 import { InstallMoreRow } from '../pwa/InstallParts';
 import { ColorSchemeToggle } from '../../shared/ui/ColorSchemeToggle';
+import { SwitchMark } from '../../shared/ui/SwitchMark';
 import { Brand } from './Logo';
 import classes from './PhoneBars.module.css';
 import {
@@ -135,14 +136,18 @@ export function MoreSheet({ opened, onClose, user, onSignOut, onInstall }: MoreS
       <Divider className={classes.rule} />
       {setupSectionsFor(user).map(row)}
       <Divider className={classes.rule} />
+      {/* The same switch as in the desktop's menu under your name; the sheet stays open */}
       <UnstyledButton
         className={classes.menuItem}
+        role="switch"
+        aria-checked={isDark}
         onClick={() => {
           setColorScheme(isDark ? 'light' : 'dark');
         }}
       >
-        {isDark ? <IconSun size={20} stroke={1.7} /> : <IconMoon size={20} stroke={1.7} />}
-        {isDark ? t('colorScheme.light') : t('colorScheme.dark')}
+        <IconMoon size={20} stroke={1.7} />
+        <span className={classes.menuLabel}>{t('shell.darkTheme')}</span>
+        <SwitchMark on={isDark} />
       </UnstyledButton>
       {user && (
         <UnstyledButton

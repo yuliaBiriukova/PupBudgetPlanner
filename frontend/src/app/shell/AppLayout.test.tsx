@@ -62,9 +62,25 @@ describe('app shell on the phone', () => {
       'Family',
       'Settings',
       '—',
-      'Dark mode',
+      'Dark theme',
       'Sign out',
     ]);
+  });
+
+  it('switches the theme in More with a switch, as on the desktop, and stays open (I-058)', async () => {
+    const user = userEvent.setup();
+    renderApp('/transactions');
+
+    await user.click(await screen.findByRole('button', { name: 'More' }, LOADED));
+    const sheet = await screen.findByRole('dialog', { name: 'More' });
+    const theme = within(sheet).getByRole('switch', { name: 'Dark theme' });
+    expect(theme).not.toBeChecked();
+
+    await user.click(theme);
+
+    expect(theme).toBeChecked();
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark');
+    expect(sheet).toBeInTheDocument();
   });
 
   it('marks More on a page under it (I-058)', async () => {

@@ -62,7 +62,7 @@ Desktop sidebar:
 Phone:
 - [x] The tab bar shows Transactions, Budget, Accounts and More.
 - [x] More lists Jars, Reports and Taxes; a line; Categories, Family, People (the admin only) and Settings; a line;
-      the theme row and Sign out. *Install the app* stays first when shown. More's look, the top bar and the round
+      the *Dark theme* row with its switch and Sign out. *Install the app* stays first when shown. More's look, the top bar and the round
       add button stay as they are.
 - [x] More is marked when the open page is one of its pages.
 
@@ -99,4 +99,5 @@ over the list, opened from your name (rounds 2–7) · Final prototype approved:
 - The menu's pages are in `frontend/src/app/shell/sections.ts` (`DAILY_SECTIONS`, `setupSectionsFor`).
 - Mantine gives every menu row the `menuitem` role, so the *Dark theme* row says "on" or "off" in words a screen
   reader reads. The panel's rows are 40 px, the list's height, not the app's 44 px menu rows (DESIGN_RULES §3).
-- The phone's More keeps its theme row's words (*Dark mode*, *Light mode*), as More's look stays (round 1).
+- The owner's review of PR #158 (2026-12-22): the phone's theme row in More has the desktop's switch and its name,
+  *Dark theme*, instead of *Dark mode* / *Light mode* (`shared/ui/SwitchMark`).

@@ -74,9 +74,7 @@
   },
   "colorScheme": {
     "switchToDark": "Switch to dark mode",
-    "switchToLight": "Switch to light mode",
-    "dark": "Dark mode",
-    "light": "Light mode"
+    "switchToLight": "Switch to light mode"
   },
   "notFound": {
     "title": "Page not found",

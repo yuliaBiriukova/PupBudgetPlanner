@@ -32,6 +32,7 @@ import { WhoseLens } from '../../features/family/WhoseLens';
 import { ColorSchemeToggle } from '../../shared/ui/ColorSchemeToggle';
 import { cx } from '../../shared/ui/cx';
 import { FadingScrollArea } from '../../shared/ui/FadingScrollArea';
+import { SwitchMark } from '../../shared/ui/SwitchMark';
 import { BrandName, Logo } from './Logo';
 import { DAILY_SECTIONS, setupSectionsFor, type ShellUser } from './sections';
 import classes from './Sidebar.module.css';
@@ -140,7 +141,7 @@ function NameMenu({ user, collapsed, onSignOut }: NameMenuProps) {
         <Menu.Item
           closeMenuOnClick={false}
           leftSection={<IconMoon size={20} stroke={1.7} />}
-          rightSection={<span className={classes.switch} data-on={isDark || undefined} />}
+          rightSection={<SwitchMark on={isDark} />}
           onClick={() => {
             setColorScheme(isDark ? 'light' : 'dark');
           }}
