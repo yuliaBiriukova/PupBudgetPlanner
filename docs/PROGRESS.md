@@ -18,6 +18,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   passed, one family categories test on the phone failed closing its browser and passed alone 3 times. The changed tests
   passed 3 times in a row. The installable-app tests need a production build and were left to CI. Not tried on a real
   phone. Screenshots at 375 and 1440 px, light and dark, looked at.
+- CI failed on the new phone test, not on the app: it told whether the page had scrolled from a jar's place, which also
+  moves while the jar slides and the totals load. It reads the scroll itself now, and passed 12 times in a row.
 
 **Test data**
 - The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`

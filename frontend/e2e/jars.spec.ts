@@ -474,6 +474,8 @@ test('on the phone a finger held on a jar drags it, and a swipe over it doesn’
   });
   await page.goto('/jars');
   await expect(page.getByTestId('jar-tile')).toHaveCount(6);
+  // The totals above the shelf move it when they come
+  await expect(page.getByTestId('jars-set-aside')).toBeVisible();
 
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
@@ -489,22 +491,30 @@ test('on the phone a finger held on a jar drags it, and a swipe over it doesn’
       await touch('touchMove', from.x + (dx * step) / 10, from.y + (dy * step) / 10);
     await touch('touchEnd', 0, 0);
   };
-  const topOf = async () => (await page.getByTestId('jar-tile').first().boundingBox())?.y ?? 0;
+  /** How far the page is scrolled, whatever box scrolls it. */
+  const scrolled = () =>
+    page
+      .getByTestId('jar-tile')
+      .first()
+      .evaluate((tile) => {
+        let sum = 0;
+        for (let el: Element | null = tile; el; el = el.parentElement) sum += el.scrollTop;
+        return sum;
+      });
 
   // A held jar is dragged, and the page stays
   const sofa = await glassOf(page, 'Sofa');
-  const top = await topOf();
   const saved = page.waitForResponse('**/api/jars/order');
   await draw(sofa, sofa.dx, sofa.dy, 600);
   expect((await saved).status()).toBe(204);
   await expect.poll(() => shelf(page)).toEqual(['Sofa', 'Car', 'Trip', 'Bike', 'Lamp', 'Desk']);
-  expect(await topOf()).toBe(top);
+  expect(await scrolled()).toBe(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // A swipe that starts on a jar scrolls the page; a drag over the same way would have saved a new order
   const trip = await glassOf(page, 'Trip');
   await draw(trip, 0, -300, 0);
-  await expect.poll(topOf).toBeLessThan(top - 100);
+  await expect.poll(scrolled).toBeGreaterThan(100);
   await page.reload();
   await expect(page.getByTestId('jar-tile')).toHaveCount(6);
   expect(await shelf(page)).toEqual(['Sofa', 'Car', 'Trip', 'Bike', 'Lamp', 'Desk']);
