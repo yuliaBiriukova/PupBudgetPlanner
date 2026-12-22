@@ -142,9 +142,14 @@ describe('the order of the jars (I-056)', () => {
   });
 
   it('shows the order the server has when a jar held meanwhile is put back', async () => {
-    // jsdom has no animations
+    // jsdom has no layout: with no height the pointer is at the page's edge, and the page scrolls under the jar
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 1024, 768),
+    );
+    // jsdom has no animations either
     HTMLElement.prototype.animate = vi.fn();
     onTestFinished(() => {
+      vi.restoreAllMocks();
       Reflect.deleteProperty(HTMLElement.prototype, 'animate');
     });
     jarsServer();
@@ -157,14 +162,21 @@ describe('the order of the jars (I-056)', () => {
     const { queryClient } = renderApp('/jars');
 
     const car = await tileOf('Car');
-    fireEvent.pointerDown(car, { button: 0, pointerId: 1, pointerType: 'mouse' });
-    fireEvent.pointerMove(window, { pointerId: 1, clientX: 20 });
+    fireEvent.pointerDown(car, {
+      button: 0,
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientY: 300,
+    });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 20, clientY: 300 });
     expect(car.closest('li')).toHaveAttribute('data-held', 'true');
 
     // Moved on another device
     order = order.toReversed();
     await act(() => queryClient.invalidateQueries({ queryKey: ['jars'] }));
-    fireEvent.pointerUp(window, { pointerId: 1, clientX: 20 });
+    // Time for the drag's own frames, which must not move the jar: the pointer stands still
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 20, clientY: 300 });
 
     await waitFor(() => {
       expect(shelf()[0]).toBe('New laptop');

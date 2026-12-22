@@ -20,6 +20,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   phone. Screenshots at 375 and 1440 px, light and dark, looked at.
 - CI failed on the new phone test, not on the app: it told whether the page had scrolled from a jar's place, which also
   moves while the jar slides and the totals load. It reads the scroll itself now, and passed 12 times in a row.
+- CI then failed on a new unit test (a jar held while the list changes): jsdom has no sizes, so the drag thought it was
+  at the page's edge and moved the jar. The test gives the page a size now; the app was right.
 
 **Test data**
 - The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
