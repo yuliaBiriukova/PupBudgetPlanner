@@ -33,7 +33,10 @@
     "addTransaction": "Add transaction",
     "openAdd": "Add a transaction",
     "closeAdd": "Close",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "darkTheme": "Dark theme",
+    "switchOn": "on",
+    "switchOff": "off"
   },
   "wake": {
     "message": "Waking up the server…",
@@ -71,9 +74,7 @@
   },
   "colorScheme": {
     "switchToDark": "Switch to dark mode",
-    "switchToLight": "Switch to light mode",
-    "dark": "Dark mode",
-    "light": "Light mode"
+    "switchToLight": "Switch to light mode"
   },
   "notFound": {
     "title": "Page not found",

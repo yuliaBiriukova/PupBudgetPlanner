@@ -181,7 +181,7 @@ describe('installing the app on the desktop (F-025)', () => {
     renderApp('/transactions');
 
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' }, LOADED);
-    expect(within(sidebar).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Transactions' })).toBeInTheDocument();
     expect(
       within(sidebar).queryByRole('button', { name: 'Install the app' }),
     ).not.toBeInTheDocument();

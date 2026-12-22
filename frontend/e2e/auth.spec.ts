@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { newInviteToken, newPerson, signUpThroughApi, type Person } from './auth.ts';
+import { signOut } from './nav.ts';
 
 // These tests start signed out
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -14,21 +15,6 @@ async function signIn(page: Page, person: Pick<Person, 'email' | 'password'>) {
   await page.getByLabel(en.auth.fields.email).fill(person.email);
   await page.getByLabel(en.auth.fields.password, { exact: true }).fill(person.password);
   await page.getByRole('button', { name: en.auth.signIn, exact: true }).click();
-}
-
-async function signOut(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole('button', { name: en.nav.more, exact: true }).click();
-    await page
-      .getByRole('dialog', { name: en.nav.more })
-      .getByRole('button', { name: en.shell.signOut })
-      .click();
-  } else {
-    await page
-      .getByRole('complementary', { name: en.shell.sidebar })
-      .getByRole('button', { name: en.shell.signOut })
-      .click();
-  }
 }
 
 test('creates an account with an invite link, signs out and signs in again', async ({

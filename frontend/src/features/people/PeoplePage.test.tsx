@@ -147,15 +147,18 @@ afterEach(() => {
 });
 
 describe('the People page', () => {
-  it('is in the admin’s sidebar and lists everyone without how they sign in', async () => {
+  it('is in the admin’s menu under their name and lists everyone without how they sign in', async () => {
     adminServer();
+    const user = userEvent.setup();
     renderApp('/people');
 
+    // On People the name's row is marked as the open page; its menu has People (I-058)
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
-    expect(within(sidebar).getByRole('link', { name: 'People' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const name = within(sidebar).getByRole('button', { name: admin.displayName });
+    expect(name).toHaveAttribute('aria-current', 'page');
+    await user.click(name);
+    expect(await screen.findByRole('menuitem', { name: 'People' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
     expect(await screen.findByText('Iryna Melnyk')).toBeInTheDocument();
     expect(screen.getByText('You, admin')).toBeInTheDocument();
     expect(screen.getByText('“For Iryna”')).toBeInTheDocument();
@@ -163,11 +166,18 @@ describe('the People page', () => {
   });
 
   it('is not there for anyone but the admin', async () => {
+    const user = userEvent.setup();
     renderApp('/people');
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     const sidebar = screen.getByRole('complementary', { name: 'Sidebar' });
-    expect(within(sidebar).queryByRole('link', { name: 'People' })).not.toBeInTheDocument();
+    await user.click(within(sidebar).getByRole('button', { name: testUser.displayName }));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Dark theme, off', 'Categories', 'Family', 'Settings', 'Sign out']);
   });
 
   it('finds people by name or email and says when nobody matches', async () => {

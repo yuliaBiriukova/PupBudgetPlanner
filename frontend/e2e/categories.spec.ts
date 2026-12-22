@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { openAddForm } from './add.ts';
 import { antiforgery, newPerson, signUpThroughApi } from './auth.ts';
+import { openSection } from './nav.ts';
 
 // A person of its own, so the categories are the untouched default set; cleanup.teardown.ts deletes them
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -53,18 +54,7 @@ test('a new person sees the default categories in the report order', async ({ pa
   expect(response.ok()).toBe(true);
 
   await page.goto('/transactions');
-  if (isMobile) {
-    await page.getByRole('button', { name: en.nav.more, exact: true }).click();
-    await page
-      .getByRole('dialog', { name: en.nav.more })
-      .getByRole('link', { name: en.nav.categories })
-      .click();
-  } else {
-    await page
-      .getByRole('navigation', { name: en.nav.main })
-      .getByRole('link', { name: en.nav.categories })
-      .click();
-  }
+  await openSection(page, 'categories', isMobile);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.categories })).toBeVisible();
   await expect(page.getByText('41 categories in 7 groups')).toBeVisible();
 
