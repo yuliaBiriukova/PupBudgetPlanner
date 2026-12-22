@@ -40,6 +40,7 @@ function withJars(month: ReturnType<typeof plannedMonth>): ReturnType<typeof pla
       planned,
       setAside,
       isClosed: false,
+      planOrder: 0,
     };
   };
   return {
@@ -210,6 +211,7 @@ function withFamilyJar(data: ReturnType<typeof familyMonth>): ReturnType<typeof 
           planned: 6_000,
           setAside: 14_000,
           isClosed: false,
+          planOrder: 0,
         },
       ],
     },

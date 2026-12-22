@@ -1098,6 +1098,29 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("jar_moves", (string)null);
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Jars.JarPosition", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("JarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("jar_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.HasKey("UserId", "JarId")
+                        .HasName("pk_jar_positions");
+
+                    b.HasIndex("JarId")
+                        .HasDatabaseName("ix_jar_positions_jar_id");
+
+                    b.ToTable("jar_positions", (string)null);
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Reminders.PushSubscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1837,6 +1860,23 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OtherJarId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_jar_moves_jars_other_jar_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.Jars.JarPosition", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Jars.Jar", null)
+                        .WithMany()
+                        .HasForeignKey("JarId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_jar_positions_jars_jar_id");
+
+                    b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_jar_positions_users_user_id");
                 });
 
             modelBuilder.Entity("PupBudgetPlanner.Domain.Reminders.PushSubscription", b =>

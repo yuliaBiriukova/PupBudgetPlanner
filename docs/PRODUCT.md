@@ -117,6 +117,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
    the family's month the family's jars; the family's month has saved money too, both ways (its members' income, B-033),
    which goes into the family's jars.
+   Each person has their own order of the jars they see, the family's among their own (I-056): they drag them on the
+   Jars page, and every list of jars follows it. A new jar is at the end.
 9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept
    in a currency, the report currency by default (a salary in dollars, rent in dollars). Changing the report currency
    changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at

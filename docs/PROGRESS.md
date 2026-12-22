@@ -2,6 +2,30 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-22 (I-056)
+
+**Done**
+- [I-056](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md): the jars are dragged into the order a person
+  wants on the Jars page: at once with the mouse, held for a moment first with a finger, or with Shift and an arrow key.
+  The order is each person's own, the family's jars among their own, kept on the server and followed by the Budget page
+  and every list of jars. A new jar is at the end.
+- Designed on the canvas `i056-reorder-jars` in 2 rounds; approved in round 2 without the line that says a jar can be
+  moved. [ADR 0047](decisions/0047-each-persons-jar-order.md); migration `AddJarPositions` (table `jar_positions`).
+- *Fill by this month's plan* keeps filling the jars in the order they were planned.
+- The reviewer's fixes: a quick drop near the page's edge could land in the old place; the shelf could keep an old order
+  when the list changed while a jar was held; the phone test now checks that a swipe scrolls and saves nothing.
+- Tests: lint, format, types, 590 unit tests, 895 server tests and the Storybook build pass. The whole E2E run: 185
+  passed, one family categories test on the phone failed closing its browser and passed alone 3 times. The changed tests
+  passed 3 times in a row. The installable-app tests need a production build and were left to CI. Not tried on a real
+  phone. Screenshots at 375 and 1440 px, light and dark, looked at.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-21 (I-058)
 
 **Done**

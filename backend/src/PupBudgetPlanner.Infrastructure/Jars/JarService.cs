@@ -21,14 +21,18 @@ internal sealed class JarService(
 {
     public async Task<IReadOnlyList<JarItem>> ListAsync(Guid userId, CancellationToken cancellationToken)
     {
-        // The family's first (F-037), then the person's own, each oldest first
         var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
-        var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
-            .Where(jar => jar.ClosedAt == null)
-            .OrderBy(jar => jar.FamilyId == null)
-            .ThenBy(jar => jar.CreatedAt)
-            .ToListAsync(cancellationToken);
+        var jars = await OpenInOrderAsync(userId, familyId, cancellationToken);
         return await ItemsAsync(userId, familyId, jars, cancellationToken);
+    }
+
+    public async Task ReorderAsync(Guid userId, JarOrderRequest request, CancellationToken cancellationToken)
+    {
+        var familyId = await FamilyJars.FamilyOfAsync(dbContext, userId, cancellationToken);
+        var jars = await OpenInOrderAsync(userId, familyId, cancellationToken);
+        await JarPositions.KeepAsync(
+            dbContext, userId, JarOrder.Of(request.JarIds, [.. jars.Select(jar => jar.Id)]), cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<JarResult> CreateAsync(Guid userId, SaveJarRequest request, CancellationToken cancellationToken)
@@ -44,6 +48,14 @@ internal sealed class JarService(
         }
 
         var jar = Jar.Create(userId, DetailsOf(request), clock.GetUtcNow(), familyId);
+        // I-056: a new jar goes to the end; the first order lists the family's first, so there it is kept from now on
+        if (jar.IsFamily && (await JarPositions.OfAsync(dbContext, userId, cancellationToken)).Count == 0)
+        {
+            var before = await OpenInOrderAsync(userId, familyId, cancellationToken);
+            await JarPositions.KeepAsync(
+                dbContext, userId, [.. before.Select(other => other.Id), jar.Id], cancellationToken);
+        }
+
         dbContext.Jars.Add(jar);
         await dbContext.SaveChangesAsync(cancellationToken);
         return await SavedAsync(userId, jar, cancellationToken);
@@ -386,6 +398,16 @@ internal sealed class JarService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return JarResult.Done;
+    }
+
+    /// <summary>The open jars the person sees, in their own order (I-056).</summary>
+    private async Task<IReadOnlyList<Jar>> OpenInOrderAsync(
+        Guid userId, Guid? familyId, CancellationToken cancellationToken)
+    {
+        var jars = await FamilyJars.SeenBy(dbContext.Jars.AsNoTracking(), userId, familyId)
+            .Where(jar => jar.ClosedAt == null)
+            .ToListAsync(cancellationToken);
+        return JarOrder.Sort(jars, await JarPositions.OfAsync(dbContext, userId, cancellationToken));
     }
 
     private static JarDetails DetailsOf(SaveJarRequest request) => new(

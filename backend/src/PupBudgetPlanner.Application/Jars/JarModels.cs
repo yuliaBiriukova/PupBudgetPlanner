@@ -188,14 +188,23 @@ public sealed record JarResult(JarOutcome Outcome, JarItem? Jar = null)
     public static readonly JarResult Done = new(JarOutcome.Done);
 }
 
+/// <summary>All of the person's open jars, the family's too, in the order they want them (I-056).</summary>
+public sealed record JarOrderRequest(IReadOnlyList<Guid> JarIds);
+
 /// <summary>
 /// The person's saving jars (F-034) and their family's (F-037), implemented with EF Core in Infrastructure. Anyone in
 /// the family changes a family jar; each moves money only on their own accounts.
 /// </summary>
 public interface IJarService
 {
-    /// <summary>The open jars, oldest first, with their money and history.</summary>
+    /// <summary>The open jars in the person's own order (I-056), with their money and history.</summary>
     Task<IReadOnlyList<JarItem>> ListAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Keeps the person's own order of the jars they see (I-056); nobody else's changes. Jars they don't see are left out,
+    /// their jars missing from the request stay after the others.
+    /// </summary>
+    Task ReorderAsync(Guid userId, JarOrderRequest request, CancellationToken cancellationToken);
 
     Task<JarResult> CreateAsync(Guid userId, SaveJarRequest request, CancellationToken cancellationToken);
 

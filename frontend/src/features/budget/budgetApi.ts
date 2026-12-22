@@ -44,6 +44,8 @@ export interface BudgetJar {
   currency: string;
   planned: number;
   setAside: number;
+  /** The order the jars were planned in (I-056): the saved money fills them in it; the lines are in the person’s own. */
+  planOrder: number;
   isClosed: boolean;
 }
 
@@ -243,6 +245,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     currency: jar.currency,
     planned: amount(jar.planned),
     setAside: amount(jar.setAside),
+    planOrder: Number(jar.planOrder),
     isClosed: jar.isClosed,
   })),
   saved: {

@@ -335,6 +335,7 @@ describe('the Budget page', () => {
           planned: 3_000,
           setAside: 0,
           isClosed: false,
+          planOrder: 0,
         },
       ],
     }));
@@ -878,6 +879,7 @@ describe('the reminder banner', () => {
           planned: 50,
           setAside: 20,
           isClosed: false,
+          planOrder: 0,
         },
       ],
     }));
