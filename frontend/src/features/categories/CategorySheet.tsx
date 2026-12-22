@@ -10,6 +10,8 @@ import {
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
+import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
@@ -32,7 +34,6 @@ import {
   type NameCheck,
 } from './categoryRules';
 import { useFamilyHere } from './familyPeople';
-import { FieldMistake } from './FieldMistake';
 import { PlaceList } from './PlaceList';
 
 /**
@@ -130,9 +131,7 @@ export function CategorySheet({
     restore.isError ||
     share.isError;
   const error = failed ? (
-    <p className={classes.formError} role="alert">
-      {t('categories.errors.save')}
-    </p>
+    <IssueText className={classes.formError}>{t('categories.errors.save')}</IssueText>
   ) : null;
   const back = () => {
     setAsking(undefined);
@@ -464,7 +463,6 @@ export function CategorySheet({
             </FieldMistake>
           ) : undefined
         }
-        classNames={{ input: classes.input, error: classes.error }}
       />
       {newFor}
       <div className={classes.field}>

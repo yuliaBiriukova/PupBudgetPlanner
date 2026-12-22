@@ -56,10 +56,6 @@
   font-weight: 500;
 }
 
-.error {
-  margin-top: 6px;
-}
-
 .buttons {
   display: flex;
   gap: 8px;

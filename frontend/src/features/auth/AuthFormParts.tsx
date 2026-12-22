@@ -11,14 +11,13 @@ import { IconAlertCircle, IconEye, IconEyeOff, IconZzz } from '@tabler/icons-rea
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation } from 'react-router';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import type { AuthFailure, AuthLocationState } from './authApi';
 import classes from './AuthForm.module.css';
 
 const fieldClassNames = {
   label: classes.label,
-  input: classes.input,
   description: classes.description,
-  error: classes.error,
 };
 
 /** Hints and errors go under the field; an error takes the hint's place. */
@@ -26,12 +25,7 @@ const ORDER: TextInputProps['inputWrapperOrder'] = ['label', 'input', 'descripti
 
 function fieldMessages(error: ReactNode, description: ReactNode) {
   return {
-    error: error ? (
-      <>
-        <IconAlertCircle size={16} stroke={1.7} aria-hidden="true" />
-        {error}
-      </>
-    ) : undefined,
+    error: error ? <FieldMistake>{error}</FieldMistake> : undefined,
     description: error ? undefined : description,
   };
 }

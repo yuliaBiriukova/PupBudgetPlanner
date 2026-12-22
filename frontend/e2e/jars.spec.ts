@@ -49,6 +49,42 @@ async function newJar(request: APIRequestContext, name: string, goal: number, cu
   return jar?.id ?? '';
 }
 
+test('a jar’s mistakes are red in the border and the words, not in what the field says (I-035)', async ({
+  page,
+}) => {
+  await personWithWallet(page.request, 'jar-mistakes');
+  await page.goto('/jars');
+  await page.getByRole('button', { name: 'New jar' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New jar' });
+  const name = dialog.getByLabel('Name');
+  const goal = dialog.getByLabel('Goal (optional)');
+  await expect(name).toBeVisible();
+  const color = (element: Element) => getComputedStyle(element).color;
+  const placeholder = (element: Element) => getComputedStyle(element, '::placeholder').color;
+  const usual = {
+    placeholder: await name.evaluate(placeholder),
+    typed: await goal.evaluate(color),
+  };
+
+  await goal.fill('a lot');
+  await dialog.getByRole('button', { name: 'Add jar' }).click();
+  const words = dialog.getByText('Give the jar a name.');
+  await expect(words).toBeVisible();
+  await expect(dialog.getByText('Enter a goal like 40000, or leave it empty.')).toBeVisible();
+  // The alert circle stands before the words
+  await expect(words.locator('xpath=..').locator('svg')).toBeVisible();
+  const red = await words.evaluate(color);
+
+  expect(red).not.toBe(usual.typed);
+  expect(await name.evaluate(placeholder)).toBe(usual.placeholder);
+  expect(await goal.evaluate(color)).toBe(usual.typed);
+  // Red all around, also in focus: the border and the outline on it
+  await name.focus();
+  await expect(name).toHaveCSS('border-top-color', red);
+  await expect(name).toHaveCSS('outline-color', red);
+  await expect(goal).toHaveCSS('border-top-color', red);
+});
+
 test('a jar is made, money goes in and out, the account says what is free, and the jar closes', async ({
   page,
 }) => {
@@ -91,11 +127,7 @@ test('a jar is made, money goes in and out, the account says what is free, and t
   const out = page.getByRole('dialog', { name: 'Take out of Car' });
   await out.getByLabel('Amount', { exact: true }).fill('25000');
   await out.getByRole('button', { name: /^Take out/ }).click();
-  await expect(
-    out
-      .getByRole('paragraph')
-      .filter({ hasText: `Only ${money(20_000)} of the jar is on Wallet.` }),
-  ).toBeVisible();
+  await expect(out.getByRole('alert')).toHaveText(`Only ${money(20_000)} of the jar is on Wallet.`);
   await out.getByLabel('Amount', { exact: true }).fill('5000');
   await out.getByRole('button', { name: `Take out ${money(5_000)}` }).click();
   await expect(page.getByText(`${money(5_000)} taken out of Car`)).toBeVisible();

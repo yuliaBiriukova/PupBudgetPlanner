@@ -7,6 +7,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currencySign, formatMoney, parseAmount } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { accountsQuery } from '../accounts/accountsApi';
@@ -330,7 +331,9 @@ function PlanJarDialog({
           }
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           error={
-            tried && (amount === null || amount <= 0) ? t('jars.budget.typeAmount') : undefined
+            tried && (amount === null || amount <= 0) ? (
+              <FieldMistake>{t('jars.budget.typeAmount')}</FieldMistake>
+            ) : undefined
           }
           data-autofocus
         />

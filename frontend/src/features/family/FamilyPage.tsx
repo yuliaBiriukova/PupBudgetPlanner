@@ -19,6 +19,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import { formatDate } from '../../shared/format/date';
 import { InviteLinks } from '../people/InviteLinks';
 import people from '../people/People.module.css';
@@ -171,7 +172,7 @@ function NameSection({ family }: { family: Family }) {
         aria-label={t('family.nameSection.label')}
         value={name}
         maxLength={FAMILY_NAME_MAX}
-        error={error}
+        error={error && <FieldMistake>{error}</FieldMistake>}
         onChange={(event) => {
           setName(event.currentTarget.value);
         }}

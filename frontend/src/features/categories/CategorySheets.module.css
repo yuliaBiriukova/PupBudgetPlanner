@@ -12,27 +12,6 @@
   font-weight: 500;
 }
 
-/* A mistake under the name, as in the account form (I-059): an alert icon, a red border, the typed text not red */
-.input[data-error] {
-  border-color: var(--mantine-color-error);
-  outline: 1px solid var(--mantine-color-error);
-  color: var(--mantine-color-text);
-}
-
-.error {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.error > svg {
-  flex: none;
-}
-
 /* "Show it again" in a name's mistake: the accent's words, underlined */
 .twin {
   display: inline;
@@ -69,10 +48,7 @@
 }
 
 .formError {
-  margin: 16px 0 0;
-  color: var(--mantine-color-error);
-  font-size: 14px;
-  font-weight: 500;
+  margin-top: 16px;
 }
 
 /* The place in the group: the others in order, the one being changed marked among them */

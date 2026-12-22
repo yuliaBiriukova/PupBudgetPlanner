@@ -2,6 +2,32 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-22 (I-035)
+
+**Done**
+- [I-035](changes/improvements/I-035-calm-error-placeholders/I-035-calm-error-placeholders.md): a mistake looks the same
+  in every form, as in the account form: a red border, also in focus, and the alert circle before the words. The
+  placeholder, the typed text and the currency sign keep their colors, so an empty field no longer reads as filled in.
+  New in the jar, tax, family, budget and Settings forms. A failed save or delete in a dialog has the same icon, size and
+  weight. In Settings the name's mistake goes when the person types.
+- The owner widened it from the placeholder to all form errors (I-059 had left them open). Designed on the canvas
+  `i035-form-errors`; approved in round 1.
+- The look is in one place, the theme and `Mistake.module.css`; `FieldMistake` and `IssueText` are shared parts with
+  stories, and the forms' own copies are gone.
+- The reviewer's fixes: the failed delete of a month's plan had lost its red look (it has a test now), and the People
+  dialogs' error line touched the field above it.
+- Tests: lint, format, types, 595 unit tests, 895 server tests and the app and Storybook builds pass. The whole E2E run:
+  186 passed; one jar test failed on both sizes because it looked for the limit message by its old role, was updated and
+  passes. The changed tests passed 3 times in a row. The installable-app tests need a production build and were left to
+  CI; the Storybook stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-22 (I-059)
 
 **Done**

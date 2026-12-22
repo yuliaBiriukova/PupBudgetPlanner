@@ -297,10 +297,6 @@ label.pick {
   color: var(--pup-color-error-text);
 }
 
-.danger {
-  color: var(--mantine-color-error);
-}
-
 /* The bar for picked people: a 24 px panel on the phone, a pill on the desktop */
 .bulk {
   position: sticky;

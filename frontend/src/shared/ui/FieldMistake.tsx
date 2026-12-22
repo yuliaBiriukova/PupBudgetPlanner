@@ -1,7 +1,7 @@
 import { IconAlertCircle } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 
-/** A mistake under a field, after an alert icon, as in the account form (I-059). */
+/** A mistake under a field, for the field's `error`: the alert icon and the words. The theme styles it (I-035). */
 export function FieldMistake({ children }: { children: ReactNode }) {
   return (
     <>

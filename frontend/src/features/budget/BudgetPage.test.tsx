@@ -279,6 +279,25 @@ describe('the Budget page', () => {
     expect(sent).toEqual([{ url: `DELETE /api/budget?month=${month}`, body: null }]);
   });
 
+  it('says when the plan couldn’t be deleted, after the alert icon (I-035)', async () => {
+    useBudget(plannedMonth);
+    server.use(http.delete('/api/budget', () => new HttpResponse(null, { status: 503 })));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await screen.findByTestId('month-left', {}, LOADED);
+    const [deleteButton] = screen.getAllByRole('button', { name: /^Delete .*’s plan$/ });
+    if (!deleteButton) throw new Error('no Delete plan button');
+    await user.click(deleteButton);
+    const dialog = await screen.findByRole('dialog', { name: /^Delete .*’s plan\?$/ });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Couldn’t delete the plan. Check the connection and try again.',
+    );
+    expect(alert.querySelector('svg')).toBeInTheDocument();
+  });
+
   it('warns about a budget that doesn’t fit its group and saves it anyway (I-050)', async () => {
     const sent = useBudget(plannedMonth);
     const user = userEvent.setup();

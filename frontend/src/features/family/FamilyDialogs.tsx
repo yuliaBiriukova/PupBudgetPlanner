@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../shared/format/date';
 import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
+import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
@@ -349,11 +350,7 @@ export function LeaveDialog({
                   </UnstyledButton>
                 ))}
               </div>
-              {missing && (
-                <p className={cx(people.dialogText, people.danger)} role="alert">
-                  {t('family.leave.heirMissing')}
-                </p>
-              )}
+              {missing && <IssueText>{t('family.leave.heirMissing')}</IssueText>}
             </div>
           )}
           {parts.length > 0 && (

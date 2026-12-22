@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { currencySign, formatMoney } from '../../shared/format/money';
+import { IssueText } from '../../shared/ui/IssueText';
 import { CurrencyPicker } from '../../shared/ui/CurrencyPicker';
 import pillClasses from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
@@ -38,7 +39,7 @@ import {
   type MonthBudgetData,
 } from './budgetApi';
 import classes from './Budget.module.css';
-import { IssueText, WarningText } from './parts';
+import { WarningText } from './parts';
 import { usePlanScope } from './scope';
 
 const bold = { b: <b /> };
@@ -326,7 +327,9 @@ export function EditBudgetDialog({
       )}
       {/* What the month's budget is, under its field: kept out of the label so the two fields line up on a phone */}
       {tried && missing ? (
-        <IssueText>{t('budget.dialog.totalMissing', { context })}</IssueText>
+        <IssueText className={classes.issue}>
+          {t('budget.dialog.totalMissing', { context })}
+        </IssueText>
       ) : (
         target.kind === 'total' && (
           <p className={classes.totalHint}>{t('budget.dialog.totalHint', { context })}</p>
@@ -499,7 +502,7 @@ export function NewBudgetDialog({
         />
       </div>
       {tried && picked != null && value == null && (
-        <IssueText>{t('budget.dialog.typeBudget')}</IssueText>
+        <IssueText className={classes.issue}>{t('budget.dialog.typeBudget')}</IssueText>
       )}
       {issues.map((issue) => (
         <WarningText key={issue.groupId ?? 'total'}>{overflowText(issue)}</WarningText>
@@ -541,7 +544,7 @@ function SaveError({ error }: { error: Error | null }) {
   const { t } = useTranslation();
   if (!error) return null;
   return (
-    <IssueText>
+    <IssueText className={classes.issue}>
       {isNoRate(error)
         ? t('budget.dialog.noRateSave')
         : error instanceof BudgetRefused
@@ -603,9 +606,7 @@ export function DeletePlanDialog({
     >
       <p className={classes.deleteText}>{t('budget.deletePlan.text', { month: name, context })}</p>
       {remove.isError && (
-        <p className={classes.issue} role="alert">
-          {t('budget.deletePlan.error')}
-        </p>
+        <IssueText className={classes.issue}>{t('budget.deletePlan.error')}</IssueText>
       )}
     </ResponsiveDialog>
   );
@@ -685,12 +686,14 @@ export function StartMonthDialog({
           autoFocus
         />
         {tried && missing ? (
-          <IssueText>{t('budget.dialog.totalMissing', { context })}</IssueText>
+          <IssueText className={classes.issue}>
+            {t('budget.dialog.totalMissing', { context })}
+          </IssueText>
         ) : (
           <p className={classes.totalHint}>{t('budget.dialog.totalHint', { context })}</p>
         )}
       </form>
-      {start.isError && <IssueText>{t('budget.empty.error')}</IssueText>}
+      {start.isError && <IssueText className={classes.issue}>{t('budget.empty.error')}</IssueText>}
       <ul className={classes.facts}>
         <li>{t('budget.empty.shared')}</li>
       </ul>
