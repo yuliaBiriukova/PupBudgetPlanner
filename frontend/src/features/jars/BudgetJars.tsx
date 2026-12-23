@@ -7,6 +7,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currencySign, formatMoney, parseAmount } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { accountsQuery } from '../accounts/accountsApi';
@@ -330,7 +331,9 @@ function PlanJarDialog({
           }
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           error={
-            tried && (amount === null || amount <= 0) ? t('jars.budget.typeAmount') : undefined
+            tried && (amount === null || amount <= 0) ? (
+              <FieldMistake>{t('jars.budget.typeAmount')}</FieldMistake>
+            ) : undefined
           }
           data-autofocus
         />
@@ -479,7 +482,7 @@ function SplitDialog({
   const name = monthName(data.month);
   const wayAmount = way === 'Net' ? data.saved.net : data.saved.leftOfBudgets;
   const saved = Math.max(0, wayAmount - data.saved.intoJars);
-  // The planned jars first, in the plan's order; then the others
+  // The planned jars first, then the others, both in the person's order (I-056)
   const planned = data.jars.filter((line) => !line.isClosed);
   const ordered = [
     ...planned.flatMap((line) => jars.filter((jar) => jar.id === line.id)),
@@ -520,6 +523,7 @@ function SplitDialog({
         id: line.id,
         planned: Math.round(inMonthCurrency(data, line, line.planned)),
         setAside: Math.round(inMonthCurrency(data, line, line.setAside)),
+        planOrder: line.planOrder,
       })),
     );
     setTexts(

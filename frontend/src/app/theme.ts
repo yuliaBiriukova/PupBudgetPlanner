@@ -13,6 +13,8 @@ import {
   type VariantColorsResolver,
 } from '@mantine/core';
 import { SCROLL_BAR_HIDE_DELAY } from '../shared/ui/FadingScrollArea';
+import { cx } from '../shared/ui/cx';
+import mistake from '../shared/ui/Mistake.module.css';
 import themeClasses from './theme.module.css';
 
 // The single place for theme settings (docs/DESIGN_RULES.md). Colors: "charcoal and sky", chosen in F-010 from the
@@ -150,6 +152,10 @@ export const theme = createTheme({
     Input: Input.extend({
       classNames: { wrapper: themeClasses.inputWrapper, input: themeClasses.input },
       vars: () => ({ wrapper: { '--input-height': '52px', '--input-fz': '16px' } }),
+    }),
+    // A mistake under a field, the same in every form (I-035); its icon comes with FieldMistake
+    InputWrapper: Input.Wrapper.extend({
+      classNames: { error: cx(mistake.mistake, mistake.underField) },
     }),
     // One pill switch (I-019): the picked option raised on the choice track, in the text colour
     SegmentedControl: SegmentedControl.extend({

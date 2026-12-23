@@ -1,7 +1,6 @@
 import { Button, Radio, TextInput, UnstyledButton } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import {
-  IconAlertCircle,
   IconArchive,
   IconCalendar,
   IconInfoCircle,
@@ -12,7 +11,8 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { currencySign, formatMoney } from '../../shared/format/money';
 import { CurrencyPicker } from '../../shared/ui/CurrencyPicker';
-import { cx } from '../../shared/ui/cx';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
+import { IssueText } from '../../shared/ui/IssueText';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
 import { AccountCard, CardStyleMini } from './AccountCard';
@@ -109,12 +109,11 @@ export function AccountDialog({
   /** A mistake under its field, after an alert icon (the sign-in fields' style, F-011). */
   const errorText = (error: FormError | undefined): ReactNode =>
     error === undefined ? undefined : (
-      <>
-        <IconAlertCircle size={16} stroke={1.7} aria-hidden="true" />
+      <FieldMistake>
         {error.key === 'tooLong'
           ? t('accounts.validation.tooLong', { max: error.max })
           : t(`accounts.validation.${error.key}`)}
-      </>
+      </FieldMistake>
     );
 
   /** Changes the form; a field's mistake goes away once it is edited. */
@@ -223,11 +222,7 @@ export function AccountDialog({
             </p>
           </div>
         )}
-        {archive.isError && (
-          <p className={classes.formError} role="alert">
-            {t('accounts.errors.archive')}
-          </p>
-        )}
+        {archive.isError && <IssueText>{t('accounts.errors.archive')}</IssueText>}
       </ResponsiveDialog>
     );
   }
@@ -308,9 +303,7 @@ export function AccountDialog({
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           classNames={{
             label: classes.label,
-            input: classes.input,
             description: classes.hint,
-            error: classes.error,
           }}
           data-autofocus={account ? undefined : autofocus}
         />
@@ -369,9 +362,8 @@ export function AccountDialog({
           inputWrapperOrder={['label', 'input', 'description', 'error']}
           classNames={{
             label: classes.label,
-            input: cx(classes.input, classes.amountInput),
+            input: classes.amountInput,
             description: classes.hint,
-            error: classes.error,
           }}
         />
 
@@ -387,13 +379,11 @@ export function AccountDialog({
             <IconCalendar size={20} stroke={1.7} aria-label={t('accounts.form.pickDate')} />
           }
           rightSectionPointerEvents="none"
-          classNames={{ label: classes.label, input: classes.input, error: classes.error }}
+          classNames={{ label: classes.label }}
         />
 
         {save.isError && !(save.error instanceof AccountCopyError) && (
-          <p className={classes.formError} role="alert">
-            {t('accounts.errors.save')}
-          </p>
+          <IssueText>{t('accounts.errors.save')}</IssueText>
         )}
       </form>
 
@@ -516,9 +506,7 @@ function SourceField({
             inputWrapperOrder={['label', 'input', 'description', 'error']}
             classNames={{
               label: classes.label,
-              input: classes.input,
               description: classes.hint,
-              error: classes.error,
             }}
           />
           <UnstyledButton
@@ -551,7 +539,7 @@ function BankField({ values, banks, errors, errorText, change }: FieldProps & { 
         change({ ...values, bank, newBank: null }, 'bank');
       }}
       error={typing ? undefined : errorText(errors.bank)}
-      classNames={{ label: classes.label, error: classes.error }}
+      classNames={{ label: classes.label }}
     >
       {(banks.length > 0 || !typing) && (
         <div className={pills.pills}>
@@ -589,9 +577,7 @@ function BankField({ values, banks, errors, errorText, change }: FieldProps & { 
             inputWrapperOrder={['label', 'input', 'description', 'error']}
             classNames={{
               label: classes.label,
-              input: classes.input,
               description: classes.hint,
-              error: classes.error,
             }}
           />
           {suggestions.length > 0 && (

@@ -1,5 +1,5 @@
 /* F-033 Monthly budget (final prototype, variant 2 without the pace). Tokens only; every size even (DESIGN_RULES §1).
-   Phone first; from 64em the month in a sticky column on the left, the groups on the right. */
+   Phone first; from 64em the month in a column on the left, the groups on the right. */
 
 .page {
   min-width: 0;
@@ -346,21 +346,10 @@
 
 .amountInput input {
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .issue {
-  display: flex;
-  gap: 6px;
-  margin: 4px 0 0;
-  color: var(--pup-color-error-text);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.issue > svg {
-  flex: none;
-  margin-top: 1px;
+  margin-top: 6px;
 }
 
 /* I-050: a plan bigger than its budget warns, the save goes through */
@@ -398,8 +387,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--pup-color-error-text);
+  color: var(--mantine-color-error);
   font-size: 13px;
+  font-weight: 500;
 }
 
 .newField {
@@ -442,24 +432,7 @@
     gap: 48px;
   }
 
-  /* As tall as its content, not the groups beside it, or it has no room to stay in place (owner's review of PR #115) */
-  /* Sticks under the slim bar (52 px and 16 px of room); at most the window's room left (FitColumn sets it as the page
-     scrolls): only the spending outside the plan scrolls in it, as Transactions' "Where it went" */
-  .left {
-    position: sticky;
-    top: 68px;
-    align-self: start;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .left > * {
-    flex: none;
-  }
-
-  /* The groups end 16 px above the window's bottom at the page's end, as the column beside them does mid-scroll (its
-     16 px of room), not the page's 48 px: the column, which ends no lower than the groups, keeps its height and nothing
-     opens under Delete (owner's review of PR #115) */
+  /* The page ends 16 px above the window's bottom, not the page's 48 px (owner's review of PR #115) */
   .page {
     margin-bottom: -32px;
   }

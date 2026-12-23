@@ -64,7 +64,7 @@ public sealed class AdminController(IPeopleService people, IInvitationService in
         {
             CancelInvitationOutcome.Cancelled => NoContent(),
             CancelInvitationOutcome.NotWaiting => Problem(
-                statusCode: StatusCodes.Status409Conflict, title: "This link was already used, cancelled or expired."),
+                statusCode: StatusCodes.Status409Conflict, title: "This link was already used, canceled or expired."),
             _ => Problem(statusCode: StatusCodes.Status404NotFound, title: "There is no such link."),
         };
 

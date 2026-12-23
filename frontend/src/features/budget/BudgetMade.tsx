@@ -1,6 +1,7 @@
 import { Tooltip, VisuallyHidden } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { moneyIn } from './budget';
 import type { AddedIncome, FamilyBudgetPerson, NotCountedExpense } from './budgetApi';
 import classes from './BudgetMade.module.css';
 
@@ -13,6 +14,12 @@ export interface BudgetMadeOf {
   people?: FamilyBudgetPerson[];
   /** I-053: the month's expenses left out of its budget. */
   notCounted?: NotCountedExpense[];
+  /**
+   * I-060: the budget as planned, in `plannedCurrency`, when the budget is summed in another currency (a hryvnia gift
+   * in a dollar budget): then the hint lists each part in its own currency.
+   */
+  plannedTotal?: number | null;
+  plannedCurrency?: string | null;
 }
 
 interface MadeTipProps extends BudgetMadeOf {
@@ -27,12 +34,27 @@ interface MadeTipProps extends BudgetMadeOf {
  * The budget's figure in the slip's "Left of 52 000 ₴" (I-049, the final prototype): underlined with dots, as the I-051
  * key's items, with a hint on hover (the "?" pointer), on keyboard focus and on a tap: what was planned, each income
  * added, each jar's money taken out to spend ("Taken out of New laptop", I-053) and the budget. A screen reader hears it
- * as a sum. With nothing added the figure is plain.
+ * as a sum. With nothing added the figure is plain. I-060: a budget summed in another currency than the one it was
+ * planned in lists each part in its own ("Planned $1 300, Gifts + 2 000 ₴, Budget 55 755 ₴").
  */
-export function MadeTip({ added, people, budget, money, children }: MadeTipProps) {
+export function MadeTip({
+  added,
+  people,
+  budget,
+  money,
+  plannedTotal,
+  plannedCurrency,
+  children,
+}: MadeTipProps) {
   const { t } = useTranslation();
   if (added.length === 0) return <>{children}</>;
-  const planned = budget - added.reduce((sum, income) => sum + income.amount, 0);
+  const own = plannedCurrency != null && plannedTotal != null;
+  const planned = own
+    ? plannedTotal
+    : budget - added.reduce((sum, income) => sum + income.amount, 0);
+  const plannedMoney = own ? moneyIn(plannedCurrency) : money;
+  const partMoney = (income: AddedIncome) =>
+    own && income.currency ? moneyIn(income.currency)(income.original) : money(income.amount);
   const what = (income: AddedIncome) => {
     if (income.jar) return t('budget.made.takenOut', { jar: income.jar });
     if (income.category)
@@ -49,11 +71,11 @@ export function MadeTip({ added, people, budget, money, children }: MadeTipProps
     return person ? t('budget.made.someones', { name: person.name }) : t('budget.made.kept');
   };
   const said = t('budget.made.said', {
-    planned: money(planned),
+    planned: plannedMoney(planned),
     parts: added
       .map((income) =>
         t('budget.made.part', {
-          amount: money(income.amount),
+          amount: partMoney(income),
           what: income.jar
             ? t('budget.made.takenOutPart', { jar: income.jar })
             : income.category
@@ -70,12 +92,12 @@ export function MadeTip({ added, people, budget, money, children }: MadeTipProps
         <dl className={classes.sum}>
           <div>
             <dt>{t('budget.made.planned')}</dt>
-            <dd>{money(planned)}</dd>
+            <dd>{plannedMoney(planned)}</dd>
           </div>
           {added.map((income) => (
             <div key={income.id}>
               <dt>{what(income)}</dt>
-              <dd className={classes.plus}>+ {money(income.amount)}</dd>
+              <dd className={classes.plus}>+ {partMoney(income)}</dd>
             </div>
           ))}
           <div className={classes.total}>

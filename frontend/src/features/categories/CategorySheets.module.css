@@ -48,10 +48,7 @@
 }
 
 .formError {
-  margin: 16px 0 0;
-  color: var(--mantine-color-error);
-  font-size: 14px;
-  font-weight: 500;
+  margin-top: 16px;
 }
 
 /* The place in the group: the others in order, the one being changed marked among them */

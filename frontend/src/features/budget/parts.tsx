@@ -1,10 +1,5 @@
 import { ActionIcon } from '@mantine/core';
-import {
-  IconAlertCircle,
-  IconAlertTriangle,
-  IconChevronLeft,
-  IconChevronRight,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { monthName, shiftMonth, thisMonth } from './budget';
 import classes from './Budget.module.css';
@@ -73,16 +68,6 @@ export function Bar({
     >
       <span />
     </div>
-  );
-}
-
-/** A message that stops a save: the red of a form's error, with its icon. */
-export function IssueText({ children }: { children: ReactNode }) {
-  return (
-    <p className={classes.issue} role="alert">
-      <IconAlertCircle size={16} stroke={1.7} aria-hidden />
-      <span>{children}</span>
-    </p>
   );
 }
 

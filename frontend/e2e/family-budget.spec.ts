@@ -265,7 +265,7 @@ test('anyone in the family deletes the family’s month, and everyone sees it no
       const dialog = andriy.getByRole('dialog', { name: `Delete ${monthName}’s family plan?` });
       await expect(dialog).toContainText('for everyone in the family');
       await dialog.getByRole('button', { name: en.budget.deletePlan.confirm }).click();
-      await expect(andriy.getByText(`The family’s ${monthName} plan is deleted.`)).toBeVisible();
+      await expect(andriy.getByText(`The family’s ${monthName} plan is deleted`)).toBeVisible();
       await expect(
         andriy.getByRole('heading', { name: `The family’s ${monthName} has no budget yet` }),
       ).toBeVisible();

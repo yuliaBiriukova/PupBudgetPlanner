@@ -596,13 +596,11 @@ test('the calendar’s weeks are whole: a tap on the month before’s day opens 
   ).toContainText('−275 ₴');
 });
 
-test('on the desktop, a month with many categories: Where it went scrolls in its column and the last one can be picked', async ({
+test('on the desktop, a month with many categories: Show all brings the last one, which stays on screen once picked (I-057)', async ({
   page,
   isMobile,
 }) => {
   test.skip(isMobile, 'Where it went is in the Filters sheet on the phone');
-  // A short window, so the list has to scroll (B-007)
-  await page.setViewportSize({ width: 1440, height: 720 });
   const response = await signUpThroughApi(page.request, newPerson('where'));
   expect(response.ok()).toBe(true);
   await addAccount(page, 'Mono black', 50000, 'Bank');
@@ -622,39 +620,33 @@ test('on the desktop, a month with many categories: Where it went scrolls in its
 
   await page.goto('/transactions');
   const where = page.getByRole('region', { name: en.transactions.where.spent });
-  const last = where.getByRole('listitem').last().getByRole('button');
+  const rows = where.getByRole('listitem');
+  const showAll = where.getByRole('button', { name: 'Show all 14' });
+  await expect(showAll).toBeVisible();
+  await expect(rows).toHaveCount(10);
+
+  // The last category, reached with the page's own scroll
+  await showAll.click();
+  await expect(rows).toHaveCount(14);
+  const last = rows.last().getByRole('button');
   await expect(last).toContainText(names.at(-1) ?? '');
-  // Down the page, over the receipts: the column sticks and ends inside the window
-  const receipt = page.getByRole('region', { name: /^Today, / });
-  await receipt.hover();
-  await page.mouse.wheel(0, 600);
-  await expect(receipt).not.toBeInViewport({ ratio: 1 });
-  await expect(last).not.toBeInViewport();
-  const bottom = async () => {
-    const box = await where.boundingBox();
-    return (box?.y ?? 0) + (box?.height ?? 0);
-  };
-  await expect.poll(bottom).toBeLessThanOrEqual(720);
-
-  // The wheel over the list scrolls it, not the page, and the last category comes into view
-  const listBox = await where.getByRole('list').boundingBox();
-  await page.mouse.move((listBox?.x ?? 0) + (listBox?.width ?? 0) / 2, (await bottom()) - 40);
-  await page.mouse.wheel(0, 2000);
-  // Not 1: the row's last fraction of a pixel can round under the fade's edge
-  await expect(last).toBeInViewport({ ratio: 0.9 });
-
-  // At the page's end the column ends with the receipts, so the calendar's top isn't pushed under the window's (B-008)
-  await receipt.hover();
-  await page.mouse.wheel(0, 3000);
-  await expect(
-    page.getByText(en.transactions.list.endOfMonth.replace('{{period}}.', '')),
-  ).toBeInViewport();
-  const calendar = page.getByRole('region', { name: en.transactions.calendar.title });
-  await expect.poll(async () => (await calendar.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(16);
-
   await last.click();
   await expect(page).toHaveURL(/category=/);
   await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows).toHaveCount(14);
+
+  // Loaded again with it picked: the whole list, or the picked row would be hidden
+  await page.reload();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows).toHaveCount(14);
+  // Picked off, the list stays as it is until Show less
+  await last.click();
+  await expect(page).not.toHaveURL(/category=/);
+  await expect(last).toHaveAttribute('aria-pressed', 'false');
+  await expect(rows).toHaveCount(14);
+  await where.getByRole('button', { name: 'Show less' }).click();
+  await expect(rows).toHaveCount(10);
+  await expect(showAll).toBeInViewport();
 });
 
 test('on the desktop, a long account list scrolls with its bar beside the rows, not over the balances', async ({
@@ -1040,5 +1032,18 @@ test('on phones from 320 to 412 px the month’s title fits its slip and spent a
     expect(spent.overflow, `spent at ${String(width)} px`).toBeLessThanOrEqual(0);
     expect(received.overflow, `received at ${String(width)} px`).toBeLessThanOrEqual(0);
     expect(spent.right).toBeLessThan(received.left);
+  }
+
+  // Scrolled, the narrow slip at the top fits too: its month without the year, and its arrow back up whole (I-059).
+  // A low screen, so that this short page scrolls
+  const backUp = page.getByRole('button', { name: en.transactions.totals.backToTop });
+  for (const width of [360, 375, 412]) {
+    await page.setViewportSize({ width, height: 420 });
+    await page.getByText(en.transactions.calendar.title).first().scrollIntoViewIfNeeded();
+    await page.mouse.move(width / 2, 200);
+    await page.mouse.wheel(0, 600);
+    await expect(backUp).toBeInViewport({ ratio: 1 });
+    await backUp.click();
+    await expect(slip).toBeInViewport();
   }
 });

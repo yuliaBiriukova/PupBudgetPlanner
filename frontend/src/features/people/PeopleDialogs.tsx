@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
 import { formatDate } from '../../shared/format/date';
+import { IssueText } from '../../shared/ui/IssueText';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
 import classes from './People.module.css';
@@ -163,9 +164,7 @@ export function NewLinkDialog({ opened, onClose, onDone }: NewLinkDialogProps) {
           data-autofocus={autofocus}
         />
         {create.isError && (
-          <p className={cx(classes.dialogText, classes.danger)} role="alert">
-            {t('people.errors.action')}
-          </p>
+          <IssueText className={classes.dialogText}>{t('people.errors.action')}</IssueText>
         )}
       </form>
     </ResponsiveDialog>
@@ -201,11 +200,11 @@ function ActionError({ error }: { error: Error | null }) {
   const { t } = useTranslation();
   if (!error) return null;
   return (
-    <p className={cx(classes.dialogText, classes.danger)} role="alert">
+    <IssueText className={classes.dialogText}>
       {error instanceof PeopleActionError && error.status === 400
         ? t('people.errors.tooMany', { max: MAX_PICKS })
         : t('people.errors.action')}
-    </p>
+    </IssueText>
   );
 }
 
@@ -273,8 +272,8 @@ export function DeleteDialog({ people, onClose, onDone }: ConfirmProps) {
   const action = usePeopleAction();
   const [typed, setTyped] = useState('');
   const one = people.length === 1 ? people[0] : undefined;
-  const expected = one ? one.email.toLocaleLowerCase() : t('people.delete.word');
-  const ready = typed.trim().toLocaleLowerCase() === expected;
+  const expected = one ? one.email : t('people.delete.word');
+  const ready = typed.trim().toLocaleLowerCase() === expected.toLocaleLowerCase();
   const close = () => {
     setTyped('');
     onClose();

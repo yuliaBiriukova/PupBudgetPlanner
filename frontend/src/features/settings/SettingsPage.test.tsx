@@ -133,6 +133,22 @@ describe('the Settings page', () => {
     expect(name).toHaveValue('Olena');
   });
 
+  it('drops the name’s mistake once the person types again (I-035)', async () => {
+    settingsServer();
+    renderApp('/settings');
+
+    const name = await screen.findByLabelText('Name', {}, LOADED);
+    await userEvent.clear(name);
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }));
+    expect(screen.getByText('Enter your name.')).toBeInTheDocument();
+    expect(name).toBeInvalid();
+
+    await userEvent.type(name, 'O');
+    expect(name).toHaveValue('O');
+    expect(name).toBeValid();
+    expect(screen.queryByText('Enter your name.')).not.toBeInTheDocument();
+  });
+
   it('saves US dollars the moment they are picked, and shows the total in them', async () => {
     const sent = settingsServer();
     renderApp('/settings');

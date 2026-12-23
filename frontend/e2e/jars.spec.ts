@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import dayjs from 'dayjs';
 import { antiforgery, newPerson, signUpThroughApi } from './auth.ts';
 
@@ -49,6 +49,42 @@ async function newJar(request: APIRequestContext, name: string, goal: number, cu
   return jar?.id ?? '';
 }
 
+test('a jar’s mistakes are red in the border and the words, not in what the field says (I-035)', async ({
+  page,
+}) => {
+  await personWithWallet(page.request, 'jar-mistakes');
+  await page.goto('/jars');
+  await page.getByRole('button', { name: 'New jar' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New jar' });
+  const name = dialog.getByLabel('Name');
+  const goal = dialog.getByLabel('Goal (optional)');
+  await expect(name).toBeVisible();
+  const color = (element: Element) => getComputedStyle(element).color;
+  const placeholder = (element: Element) => getComputedStyle(element, '::placeholder').color;
+  const usual = {
+    placeholder: await name.evaluate(placeholder),
+    typed: await goal.evaluate(color),
+  };
+
+  await goal.fill('a lot');
+  await dialog.getByRole('button', { name: 'Add jar' }).click();
+  const words = dialog.getByText('Give the jar a name.');
+  await expect(words).toBeVisible();
+  await expect(dialog.getByText('Enter a goal like 40000, or leave it empty.')).toBeVisible();
+  // The alert circle stands before the words
+  await expect(words.locator('xpath=..').locator('svg')).toBeVisible();
+  const red = await words.evaluate(color);
+
+  expect(red).not.toBe(usual.typed);
+  expect(await name.evaluate(placeholder)).toBe(usual.placeholder);
+  expect(await goal.evaluate(color)).toBe(usual.typed);
+  // Red all around, also in focus: the border and the outline on it
+  await name.focus();
+  await expect(name).toHaveCSS('border-top-color', red);
+  await expect(name).toHaveCSS('outline-color', red);
+  await expect(goal).toHaveCSS('border-top-color', red);
+});
+
 test('a jar is made, money goes in and out, the account says what is free, and the jar closes', async ({
   page,
 }) => {
@@ -91,11 +127,7 @@ test('a jar is made, money goes in and out, the account says what is free, and t
   const out = page.getByRole('dialog', { name: 'Take out of Car' });
   await out.getByLabel('Amount', { exact: true }).fill('25000');
   await out.getByRole('button', { name: /^Take out/ }).click();
-  await expect(
-    out
-      .getByRole('paragraph')
-      .filter({ hasText: `Only ${money(20_000)} of the jar lies on Wallet.` }),
-  ).toBeVisible();
+  await expect(out.getByRole('alert')).toHaveText(`Only ${money(20_000)} of the jar is on Wallet.`);
   await out.getByLabel('Amount', { exact: true }).fill('5000');
   await out.getByRole('button', { name: `Take out ${money(5_000)}` }).click();
   await expect(page.getByText(`${money(5_000)} taken out of Car`)).toBeVisible();
@@ -398,4 +430,125 @@ test('a jar in dollars is planned in dollars and gets the month’s saved money 
   ).toBeVisible();
   await expect(pillow).toContainText('Set aside');
   await expect(jars).toContainText(`${money(inHryvnias)} of it is in jars already.`);
+});
+
+/** The jars' names in the order they stand on the shelf. */
+async function shelf(page: Page) {
+  const texts = await page.getByTestId('jar-tile').allTextContents();
+  return texts.map((text) => /^[A-Za-z]+/.exec(text)?.[0]);
+}
+
+/** The middle of a jar's glass, and how far it is from the first jar's. */
+async function glassOf(page: Page, name: string) {
+  const tile = await page.getByTestId('jar-tile').filter({ hasText: name }).boundingBox();
+  const first = await page.getByTestId('jar-tile').first().boundingBox();
+  if (!tile || !first) throw new Error(`No jar ${name}`);
+  return {
+    x: tile.x + tile.width / 2,
+    y: tile.y + 80,
+    dx: first.x - tile.x,
+    dy: first.y - tile.y,
+  };
+}
+
+test('a jar is dragged to the front, stays there, and the budget lists the jars in the same order', async ({
+  page,
+}) => {
+  await personWithWallet(page.request, 'jars-order');
+  const car = await newJar(page.request, 'Car', 400_000);
+  await newJar(page.request, 'Sofa', 20_000);
+  const trip = await newJar(page.request, 'Trip', 80_000);
+  await send(page.request, 'post', '/api/budget/start', { month, copyLast: false, total: 20_000 });
+  await send(page.request, 'put', `/api/budget/jars/${car}`, { month, amount: 1_000 });
+  await send(page.request, 'put', `/api/budget/jars/${trip}`, { month, amount: 2_000 });
+
+  await page.goto('/jars');
+  await expect(page.getByTestId('jar-tile')).toHaveCount(3);
+  expect(await shelf(page)).toEqual(['Car', 'Sofa', 'Trip']);
+
+  const from = await glassOf(page, 'Trip');
+  const saved = page.waitForResponse('**/api/jars/order');
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 20, from.y, { steps: 3 });
+  await page.mouse.move(from.x + from.dx, from.y + from.dy, { steps: 10 });
+  await page.mouse.up();
+  expect((await saved).status()).toBe(204);
+  expect(await shelf(page)).toEqual(['Trip', 'Car', 'Sofa']);
+  // Letting go of a dragged jar doesn't open it; a click still does
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByTestId('jar-tile').first().click();
+  await expect(page.getByRole('dialog', { name: 'Trip' })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByTestId('jar-tile')).toHaveCount(3);
+  expect(await shelf(page)).toEqual(['Trip', 'Car', 'Sofa']);
+
+  // Planned Car first, listed in the new order
+  await page.goto('/budget');
+  const rows = page.getByTestId('budget-jar-row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Trip');
+  await expect(rows.nth(1)).toContainText('Car');
+});
+
+test('on the phone a finger held on a jar drags it, and a swipe over it doesn’t', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'touch only');
+  await personWithWallet(page.request, 'jars-touch');
+  for (const name of ['Car', 'Sofa', 'Trip', 'Bike', 'Lamp', 'Desk'])
+    await newJar(page.request, name, 20_000);
+  let saves = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/jars/order')) saves++;
+  });
+  await page.goto('/jars');
+  await expect(page.getByTestId('jar-tile')).toHaveCount(6);
+  // The totals above the shelf move it when they come
+  await expect(page.getByTestId('jars-set-aside')).toBeVisible();
+
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    });
+  const draw = async (from: { x: number; y: number }, dx: number, dy: number, hold: number) => {
+    await touch('touchStart', from.x, from.y);
+    // The hold itself is what is tested: 350 ms lift the jar
+    await page.waitForTimeout(hold);
+    for (let step = 1; step <= 10; step++)
+      await touch('touchMove', from.x + (dx * step) / 10, from.y + (dy * step) / 10);
+    await touch('touchEnd', 0, 0);
+  };
+  /** How far the page is scrolled, whatever box scrolls it. */
+  const scrolled = () =>
+    page
+      .getByTestId('jar-tile')
+      .first()
+      .evaluate((tile) => {
+        let sum = 0;
+        for (let el: Element | null = tile; el; el = el.parentElement) sum += el.scrollTop;
+        return sum;
+      });
+
+  // A held jar is dragged, and the page stays
+  const sofa = await glassOf(page, 'Sofa');
+  const saved = page.waitForResponse('**/api/jars/order');
+  await draw(sofa, sofa.dx, sofa.dy, 600);
+  expect((await saved).status()).toBe(204);
+  await expect.poll(() => shelf(page)).toEqual(['Sofa', 'Car', 'Trip', 'Bike', 'Lamp', 'Desk']);
+  expect(await scrolled()).toBe(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // A swipe that starts on a jar scrolls the page; a drag over the same way would have saved a new order
+  const trip = await glassOf(page, 'Trip');
+  await draw(trip, 0, -300, 0);
+  await expect.poll(scrolled).toBeGreaterThan(100);
+  await page.reload();
+  await expect(page.getByTestId('jar-tile')).toHaveCount(6);
+  expect(await shelf(page)).toEqual(['Sofa', 'Car', 'Trip', 'Bike', 'Lamp', 'Desk']);
+  expect(saves).toBe(1);
 });

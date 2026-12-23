@@ -171,7 +171,7 @@ describe('Add to December’s budget on the income form (I-049)', () => {
     expect(option).toHaveTextContent(/≈ 2 277 ₴ at the NBU rate of 5 \w+$/);
   });
 
-  it('adds to a budget kept in dollars in dollars', async () => {
+  it('adds dollars to a budget kept in dollars in dollars', async () => {
     server.use(
       http.get('/api/budget', () => HttpResponse.json(monthInDollars(month))),
       http.get('/api/rates', () =>
@@ -182,11 +182,118 @@ describe('Add to December’s budget on the income form (I-049)', () => {
         }),
       ),
     );
-    renderOption({ amount: 4_135 });
+    renderOption({ amount: 100, currency: 'USD', start: true });
 
     const option = await screen.findByTestId('to-budget', {}, LOADED);
     expect(await screen.findByText('$1 400', {}, LOADED)).toBeInTheDocument();
     expect(option).toHaveTextContent('($1 300 → $1 400)');
+    expect(option).not.toHaveTextContent('NBU');
+  });
+
+  it('sums hryvnias added to a budget kept in dollars in hryvnias, each part on its own (I-060)', async () => {
+    server.use(
+      http.get('/api/budget', () => HttpResponse.json(monthInDollars(month))),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: day,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.35 }],
+        }),
+      ),
+    );
+    renderOption({ amount: 2_000, start: true });
+
+    // $1 300 at today's 41.35 is 53 755 ₴; the gift is in hryvnias already, so no rate line
+    const option = await screen.findByTestId('to-budget', {}, LOADED);
+    expect(await screen.findByText('55 755 ₴', {}, LOADED)).toBeInTheDocument();
+    expect(option).toHaveTextContent('(53 755 ₴ → 55 755 ₴)');
+    expect(option).not.toHaveTextContent('NBU');
+  });
+
+  it('sums a dollar budget with hryvnias added before in hryvnias, a dollar income too (I-060)', async () => {
+    // $1 300 planned and a 2 000 ₴ gift added before: the API sums them in hryvnias
+    server.use(
+      http.get('/api/budget', () =>
+        HttpResponse.json({
+          ...monthInDollars(month),
+          total: 55_755,
+          totalCurrency: null,
+          totalSpent: null,
+          plannedTotal: 1_300,
+          plannedCurrency: 'USD',
+          added: [
+            {
+              id: 'gift',
+              personId: OLENA_ID,
+              date: day,
+              category: 'Gifts',
+              note: null,
+              amount: 2_000,
+              fromJar: false,
+              currency: 'UAH',
+              original: 2_000,
+              inMonth: 2_000,
+            },
+          ],
+        }),
+      ),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: day,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.5 }],
+        }),
+      ),
+    );
+    renderOption({ amount: 100, currency: 'USD', start: true });
+
+    // A $100 bonus at its day's 41.5 is 4 150 ₴
+    const option = await screen.findByTestId('to-budget', {}, LOADED);
+    expect(await screen.findByText('59 905 ₴', {}, LOADED)).toBeInTheDocument();
+    expect(option).toHaveTextContent('(55 755 ₴ → 59 905 ₴)');
+    expect(option).toHaveTextContent(/≈ 4 150 ₴ at the NBU rate of 5 \w+$/);
+  });
+
+  it('sums the budget in dollars again once the one hryvnia part is changed to dollars (I-060)', async () => {
+    // $1 300 planned, a $100 bonus and a 2 000 ₴ gift: the API sums them in hryvnias
+    const part = (id: string, currency: string, original: number, inMonth: number) => ({
+      id,
+      personId: OLENA_ID,
+      date: day,
+      category: 'Gifts',
+      note: null,
+      amount: inMonth,
+      fromJar: false,
+      currency,
+      original,
+      inMonth,
+    });
+    server.use(
+      http.get('/api/budget', () =>
+        HttpResponse.json({
+          ...monthInDollars(month),
+          total: 53_755 + 4_150 + 2_000,
+          totalCurrency: null,
+          totalSpent: null,
+          plannedTotal: 1_300,
+          plannedCurrency: 'USD',
+          added: [part('bonus', 'USD', 100, 4_150), part('gift', 'UAH', 2_000, 2_000)],
+        }),
+      ),
+      http.get('/api/rates', () =>
+        HttpResponse.json({
+          date: day,
+          status: 'Current',
+          rates: [{ currency: 'USD', rate: 41.5 }],
+        }),
+      ),
+    );
+    // The gift changed to $50: every part is in dollars, so the sum is in dollars, the bonus as it came
+    renderOption({ amount: 50, currency: 'USD', editingId: 'gift', start: true });
+
+    const option = await screen.findByTestId('to-budget', {}, LOADED);
+    expect(await screen.findByText('$1 450', {}, LOADED)).toBeInTheDocument();
+    expect(option).toHaveTextContent('($1 400 → $1 450)');
   });
 
   it('raises both budgets when the family’s month is planned too, saying what each becomes (I-053)', async () => {

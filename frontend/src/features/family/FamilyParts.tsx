@@ -3,6 +3,7 @@ import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import classes from './Family.module.css';
 import { FAMILY_NAME_MAX, FamilyError, useStartFamily } from './familyApi';
 import { useFamilyNameError } from './familyText';
@@ -58,7 +59,7 @@ export function StartFamilyForm() {
         placeholder={t('family.start.namePlaceholder')}
         value={name}
         maxLength={FAMILY_NAME_MAX}
-        error={error}
+        error={error && <FieldMistake>{error}</FieldMistake>}
         onChange={(event) => {
           setName(event.currentTarget.value);
         }}

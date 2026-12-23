@@ -109,7 +109,7 @@ export function monthWithSpendingOutsideThePlan(month: string): MonthBudget {
 }
 
 /**
- * A month whose two lists under it are long (I-047): Daily living, Health and Car planned by category (no budget of their
+ * A month whose two lists under it are long: Daily living, Health and Car planned by category (no budget of their
  * own), so *How the … is planned* has thirteen rows, and nine categories spent without a budget in *Spent outside the plan*.
  */
 export function monthWithLongLists(month: string): MonthBudget {

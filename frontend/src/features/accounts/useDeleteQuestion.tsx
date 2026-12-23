@@ -2,6 +2,7 @@ import { Button, TextInput } from '@mantine/core';
 import { IconInfoCircle, IconTrash } from '@tabler/icons-react';
 import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { IssueText } from '../../shared/ui/IssueText';
 import { formatMoney } from '../../shared/format/money';
 import classes from './Accounts.module.css';
 import { useDeleteAccount, type Account } from './accountsApi';
@@ -106,13 +107,9 @@ export function useDeleteQuestion(
           onChange={(event) => {
             setTyped(event.currentTarget.value);
           }}
-          classNames={{ label: classes.label, input: classes.input }}
+          classNames={{ label: classes.label }}
         />
-        {remove.isError && (
-          <p className={classes.formError} role="alert">
-            {t('accounts.errors.delete')}
-          </p>
-        )}
+        {remove.isError && <IssueText>{t('accounts.errors.delete')}</IssueText>}
       </form>
     ),
   };

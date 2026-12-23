@@ -2,6 +2,189 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-22 (I-035)
+
+**Done**
+- [I-035](changes/improvements/I-035-calm-error-placeholders/I-035-calm-error-placeholders.md): a mistake looks the same
+  in every form, as in the account form: a red border, also in focus, and the alert circle before the words. The
+  placeholder, the typed text and the currency sign keep their colors, so an empty field no longer reads as filled in.
+  New in the jar, tax, family, budget and Settings forms. A failed save or delete in a dialog has the same icon, size and
+  weight. In Settings the name's mistake goes when the person types.
+- The owner widened it from the placeholder to all form errors (I-059 had left them open). Designed on the canvas
+  `i035-form-errors`; approved in round 1.
+- The look is in one place, the theme and `Mistake.module.css`; `FieldMistake` and `IssueText` are shared parts with
+  stories, and the forms' own copies are gone.
+- The reviewer's fixes: the failed delete of a month's plan had lost its red look (it has a test now), and the People
+  dialogs' error line touched the field above it.
+- Tests: lint, format, types, 595 unit tests, 895 server tests and the app and Storybook builds pass. The whole E2E run:
+  186 passed; one jar test failed on both sizes because it looked for the limit message by its old role, was updated and
+  passes. The changed tests passed 3 times in a row. The installable-app tests need a production build and were left to
+  CI; the Storybook stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-22 (I-059)
+
+**Done**
+- [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md): the whole app checked for
+  the made-by-AI look and wording, the finds ruled on by the owner on the canvas `i059-ai-look-and-words-check` in 4
+  rounds (approved in round 4) and fixed. The look: the scrolled slip fits the phone, one red box for what couldn't load,
+  no red weekend days, typed amounts at the left, mistakes in the category and group forms as in the account form,
+  `46%` and `<1%`, every empty page's words in the middle. The words: over 100 texts, among them plain empty pages,
+  *tax reserve*, American spelling, and errors that say what to do; four of the server's messages too.
+- `scripts/check-texts.mjs` catches the new word rulings, the reviewer agent the rest; the rules are in DESIGN_RULES §1,
+  §5, §6 and §8.
+- The reviewer's fixes: two texts with a wrong period, and the error-look rule says which forms don't follow it yet.
+- Tests: lint, format, types, 593 unit tests, the server tests and the Storybook and app builds pass. The whole E2E run:
+  185 passed; one budget test still expected "53 %" and was updated, and the installable-app tests need a production
+  build and passed on one. The edited E2E tests passed 3 times in a row. The new test of the scrolled slip found it still
+  4 px too wide at 360 px with the short month, so its parts stand closer on the phone. The Storybook stories' own tests
+  were not run. Screenshots at 375 and 1440 px, light and dark, looked at.
+
+**Test data**
+- The E2E runs made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed them. Nothing was made
+  by hand.
+
+**Next**
+- The owner reviews the PR, and decides whether the other forms get the same error look.
+
+## 2026-12-22 (I-056)
+
+**Done**
+- [I-056](changes/improvements/I-056-reorder-jars/I-056-reorder-jars.md): the jars are dragged into the order a person
+  wants on the Jars page: at once with the mouse, held for a moment first with a finger, or with Shift and an arrow key.
+  The order is each person's own, the family's jars among their own, kept on the server and followed by the Budget page
+  and every list of jars. A new jar is at the end.
+- Designed on the canvas `i056-reorder-jars` in 2 rounds; approved in round 2 without the line that says a jar can be
+  moved. [ADR 0047](decisions/0047-each-persons-jar-order.md); migration `AddJarPositions` (table `jar_positions`).
+- *Fill by this month's plan* keeps filling the jars in the order they were planned.
+- The reviewer's fixes: a quick drop near the page's edge could land in the old place; the shelf could keep an old order
+  when the list changed while a jar was held; the phone test now checks that a swipe scrolls and saves nothing.
+- Tests: lint, format, types, 590 unit tests, 895 server tests and the Storybook build pass. The whole E2E run: 185
+  passed, one family categories test on the phone failed closing its browser and passed alone 3 times. The changed tests
+  passed 3 times in a row. The installable-app tests need a production build and were left to CI. Not tried on a real
+  phone. Screenshots at 375 and 1440 px, light and dark, looked at.
+- CI failed on the new phone test, not on the app: it told whether the page had scrolled from a jar's place, which also
+  moves while the jar slides and the totals load. It reads the scroll itself now, and passed 12 times in a row.
+- CI then failed on a new unit test (a jar held while the list changes): jsdom has no sizes, so the drag thought it was
+  at the page's edge and moved the jar. The test gives the page a size now; the app was right.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-21 (I-058)
+
+**Done**
+- [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md): the menu is easier to use. The sidebar's list
+  holds the daily pages (Transactions, Budget, Accounts, Jars, Reports, Taxes). The bottom row is your initial, your
+  name and an arrow; it opens a panel over the list with *Dark theme*, Categories, Family, People (the admin) and
+  Settings, and Sign out, its rows in the list's look and hover. On those pages your name's row is marked; in the rail
+  the panel opens to the right. The theme button and Sign out left the bottom row. On the phone the tab bar is
+  Transactions, Budget, Accounts and More; More lists Jars, Reports and Taxes, a line, the setup pages, a line, the
+  theme and Sign out.
+- The owner's review (2026-12-22): the theme row in the phone's More has the desktop's switch and name, *Dark theme*.
+- Designed on the canvas `i058-improve-menu` in 8 rounds; the owner approved the final prototype in round 8.
+- The reviewer's fixes: DESIGN_RULES §3 names the new tab bar and the panel's 40 px rows; the panel's lines have no
+  Mantine border over the app's rule colour.
+- Tests: `npm run check` passes (lint, format, types, 585 unit tests, Storybook build). The whole E2E run: 179
+  passed; two family tests on the phone failed once under load (a toast and the income form's budget lines, not the
+  menu) and passed alone twice each. The changed tests passed 3 times in a row. The installable-app tests need a
+  production build and were left to CI; the server code is unchanged and its tests were not run. Screenshots at 375
+  and 1440 px, light and dark, looked at.
+- After the review change: 586 unit tests, lint, format, types and the Storybook build pass; the whole E2E run: 180
+  passed. One family budget test and one unit test ran out of time while both suites ran at once, and passed alone.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them after every run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-21 (I-060)
+
+**Done**
+- [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md): a budget
+  kept in dollars with something added to it in another currency (a hryvnia gift, money taken out of a hryvnia jar) is
+  summed in the report currency, each part on its own: the planned dollars at today's NBU rate, each part at the rate of
+  its day. The form's and the Take out window's brackets are in hryvnias ("(53 755 ₴ → 55 755 ₴)"), the slip says "Left
+  of 55 755 ₴", and its hint lists *Planned* $1 300, *Gifts* + 2 000 ₴, *Budget* 55 755 ₴. The editor still changes the
+  planned dollars. Dollars only into a dollar budget stay in dollars. Works in the family's month too. No migration;
+  ADR 0042 amended.
+- The plan was written before I-053; checked against it (both months, jar take-outs) and approved by the owner on the
+  canvas `i060-added-income-in-report-currency`, round 1, with priority Medium and every proposal accepted (all parts
+  in hryvnias once one is; take-outs follow the same rule).
+- The reviewer found no code to fix. Fixed from its notes: PRODUCT.md rule 15 now points to the I-060 case; the rate
+  line's criterion reworded to what it does (it shows for any money turned into the sum's currency, a dollar income
+  too once the sum is in hryvnias); a unit test for changing the one hryvnia part back to dollars.
+- Tests: all 887 server tests and 582 unit tests pass; `npm run check` passes (lint, format, types, Storybook build).
+  The whole E2E run: 180 passed; the 8 installable-app tests need a production build and were left to CI; one family
+  test on the phone failed once, closing the second person's browser after all its checks had passed (a Playwright
+  clean-up error, also alone 1 in 3; not this change). The changed tests passed 3 times in a row. Screenshots at 375
+  and 1440 px, light and dark (the slip's hint and the income form), looked at.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them after every run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-19 (B-035, B-036)
+
+**Done**
+- [B-035](changes/bugfixes/B-035-budget-taxes-row-opens-nothing/B-035-budget-taxes-row-opens-nothing.md): the family's
+  *Taxes* row on the Budget page opened nothing. It now opens *December's taxes*: each member's sum and their taxes, and
+  the sum of all; *Change my taxes* opens your own. The API sends each member's taxes; no migration.
+- [B-036](changes/bugfixes/B-036-same-name-accounts-in-taxes/B-036-same-name-accounts-in-taxes.md): in *What is taxed* an
+  account's pill has its currency after the name ("Mono UAH", "Mono USD").
+- Both on one branch, approved by the owner on the canvas `b035-budget-taxes`, round 2.
+- The reviewer's finding fixed: no *Change my taxes* while your own month isn't planned (it couldn't be saved). Three of
+  its smaller notes are fixed too.
+- Tests: all 578 unit tests and 884 server tests pass. The whole E2E run: 179 passed; the 8 installable-app tests need a
+  production build and passed on one. The changed tests passed 3 times in a row. Screenshots at 375 and 1440 px, light
+  and dark, looked at.
+
+**Test data**
+- The E2E runs and two throwaway tests made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown
+  removed them after every run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-19 (I-057)
+
+**Done**
+- [I-057](changes/improvements/I-057-month-column-own-height/I-057-month-column-own-height.md): on the desktop the left
+  column of Budget and Transactions scrolls with the page, each block as tall as its content. A list over 10 rows ends
+  with a quiet *Show all 13*, then *Show less*. The sticky column, its small scrolling lists (I-047) and the grab bars
+  (I-052) are gone. Approved by the owner on the canvas `i057-month-column-own-height`, round 2, after one round of
+  variants. The phone and tablet don't change.
+- The plan said the columns start at 768 px and named the Jars card; they start at 1024 px, and the card is in the right
+  column. Corrected.
+- The reviewer found nothing to fix first; two of its notes are fixed (a picked row that moves past the 10th place stays
+  on screen; the gap between the Budget box and the calendar as it was).
+- Tests: all 574 unit tests and the server tests pass. The whole E2E run: 176 passed, 1 failed (signing in again hit the
+  sign-in rate limit after many test sign-ins; alone it passed 3 times on each device). The installable-app tests were
+  left to CI. The changed tests passed 3 times in a row. Design check: 0 issues. Screenshots at 375 and 1440 px, light
+  and dark, looked at.
+
+**Test data**
+- The E2E runs made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed them after every
+  run. Nothing else was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-19 (B-034)
 
 **Done**

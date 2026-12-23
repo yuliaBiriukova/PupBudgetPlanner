@@ -127,6 +127,50 @@ export const DesktopDark: Story = {
   args: { user: yulia },
 };
 
+/** Your name's menu open (I-058): the theme switch, the setup pages and Sign out in a panel over the list. */
+export const DesktopNameMenuOpen: Story = {
+  globals: desktop,
+  args: { user: yulia },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Yulia' }));
+
+    const menu = await within(document.body).findByRole('menu');
+    await expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toBeVisible();
+  },
+};
+
+/** The admin's menu has People, before Settings (F-028, I-058); on a setup page your name is marked. */
+export const DesktopNameMenuAdmin: Story = {
+  globals: { ...desktop, colorScheme: 'dark' },
+  args: { path: '/settings', user: { ...yulia, isAdmin: true } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = await canvas.findByRole('button', { name: 'Yulia' });
+    await expect(name).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(name);
+
+    const menu = await within(document.body).findByRole('menu');
+    await expect(within(menu).getByRole('menuitem', { name: 'People' })).toBeVisible();
+  },
+};
+
+/** In the rail the menu opens to the right of your initial (I-058). */
+export const DesktopCollapsedNameMenu: Story = {
+  globals: desktop,
+  args: { user: yulia },
+  beforeEach: () => {
+    localStorage.setItem('pup.sidebar', JSON.stringify({ width: 248, collapsed: true }));
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Yulia' }));
+
+    const menu = await within(document.body).findByRole('menu');
+    await expect(within(menu).getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
+  },
+};
+
 export const DesktopSignedOut: Story = {
   globals: desktop,
 };
@@ -185,7 +229,7 @@ export const PhoneOffline: Story = {
   beforeEach: asOffline,
 };
 
-/** Chrome or Edge can install the app (F-025): a row over the account row. */
+/** Chrome or Edge can install the app (F-025): a row over your name's row. */
 export const DesktopInstallRow: Story = {
   globals: desktop,
   args: { user: yulia },

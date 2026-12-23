@@ -16,11 +16,23 @@ public sealed class JarsController(IJarService jars) : ControllerBase
 {
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    /// <summary>The open jars, oldest first, with what is in each, where it lies and its history.</summary>
+    /// <summary>The open jars in the signed-in person's own order, with what is in each, where it lies and its history.</summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<JarItem>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<JarItem>>> List(CancellationToken cancellationToken) =>
         Ok(await jars.ListAsync(UserId, cancellationToken));
+
+    /// <summary>
+    /// Keeps the signed-in person's own order of their jars and their family's (I-056); the other members keep theirs.
+    /// </summary>
+    [HttpPut("order")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Reorder(JarOrderRequest request, CancellationToken cancellationToken)
+    {
+        await jars.ReorderAsync(UserId, request, cancellationToken);
+        return NoContent();
+    }
 
     [HttpPost]
     [ProducesResponseType<JarItem>(StatusCodes.Status200OK)]
@@ -105,7 +117,7 @@ public sealed class JarsController(IJarService jars) : ControllerBase
             case JarOutcome.FilledByApp:
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
-                    title: "The app fills the Taxes jar. Money only comes out of it by hand.");
+                    title: "The app fills the tax reserve. Money only comes out of it by hand.");
             case JarOutcome.Closed:
                 return Problem(statusCode: StatusCodes.Status409Conflict, title: "This jar is closed.");
             case JarOutcome.NoRate:

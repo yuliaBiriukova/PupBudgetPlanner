@@ -50,6 +50,8 @@ decision — write a new ADR that supersedes it.
 | [0043](0043-jar-money-spent-in-the-budget.md) | Jar money spent (I-053): a *Take out* added to the month's budget is a jar move with its month (`jar_moves.month`), raising the person's month and the family's (`for_own_month`, `for_family`, both when both are planned), added to the total on each read and left out of rule 8's sum; an expense left out of the budget is `transactions.not_counted`, out of spending but in income − expenses, listed in `MonthBudget.notCounted` | Accepted |
 | [0044](0044-prototypes-on-the-design-canvas.md) | Prototypes are rounds on the design canvas (I-055): drawn from the app's parts inside `.storybook/fafytib-stage.tsx`, kept in the canvas library, not the repo; Approve on a round is approval to build; the design check takes a round's prototype; the Storybook connector for Claude | Accepted |
 | [0045](0045-design-checks.md) | Design checks (I-055): Fafytib Design's lint rules, odd sizes and typed colors refused in the style files (sizes stay typed, even), the words in `en.json` checked, every part a story; old finds counted, counts only go down; an edit hook and a reviewer agent; no guard on `main` | Accepted |
+| [0046](0046-taxes-counted-and-reserved.md) | Taxes (F-039): the month's tax is counted on each read; the reserve is a jar whose money is worked out from its quarters | Accepted |
+| [0047](0047-each-persons-jar-order.md) | Each person's own order of the jars (I-056): a row per person and jar, none until the first move, a jar without one last; the whole order is sent; the app's own drag hook | Accepted |
 
 Template for new ADRs:
 

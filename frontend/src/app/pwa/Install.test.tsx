@@ -94,7 +94,7 @@ describe('installing the app on the phone (F-025)', () => {
       }),
     );
 
-    expect(await screen.findByText('It’s in More whenever you want it.')).toBeInTheDocument();
+    expect(await screen.findByText('It’s in More whenever you want it')).toBeInTheDocument();
     expect(card()).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'More' }));
     const more = await screen.findByRole('dialog', { name: 'More' });
@@ -181,7 +181,7 @@ describe('installing the app on the desktop (F-025)', () => {
     renderApp('/transactions');
 
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' }, LOADED);
-    expect(within(sidebar).getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Transactions' })).toBeInTheDocument();
     expect(
       within(sidebar).queryByRole('button', { name: 'Install the app' }),
     ).not.toBeInTheDocument();

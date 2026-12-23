@@ -15,7 +15,6 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { useTranslation } from 'react-i18next';
 import { DESKTOP_QUERY } from '../../app/shell/sections';
 import { cx } from '../../shared/ui/cx';
-import { FitColumn } from '../../shared/ui/FitColumn';
 import { accountsQueryOf } from '../accounts/accountsApi';
 import { BudgetSummary } from '../budget/BudgetLines';
 import { categoriesQuery } from '../categories/categoriesApi';
@@ -64,11 +63,6 @@ export function TransactionsPage() {
   const fresh = useFresh(form.lastChange?.key, form.lastChange?.transactionId);
   const wide = useMediaQuery(WIDE_QUERY, false, { getInitialValueInEffect: false });
   const tablet = useMediaQuery(DESKTOP_QUERY, false, { getInitialValueInEffect: false });
-  /** Where it went's height once its grab bar has moved (I-052), and for what it listed then. */
-  const [whereSize, setWhereSize] = useState<{
-    listed: string;
-    height: number | null;
-  } | null>(null);
   const dayTitle = useDayTitle();
   // Whose money (F-024): someone else's lines open nothing and the slip has no Add
   const whose = useWhose();
@@ -311,18 +305,11 @@ export function TransactionsPage() {
       openAtFirst={wide}
     />
   );
-  // Where it went made taller or shorter with its grab bar (I-052), for what it lists: another period, type, account or
-  // whose money starts as it was
+  // Where it went's Show all isn't remembered (I-057): another period, type, account or whose money starts at 10 rows
   const listed = JSON.stringify([filters.period, filters.type, filters.accountId, whose.who]);
-  const whereMoved = whereSize?.listed === listed;
-  const whereHeight = whereMoved ? whereSize.height : null;
   const bars = wide && filters.type !== 'Transfer' && (
     <WhereItWent
-      height={whereHeight}
-      moved={whereMoved}
-      onResize={(height) => {
-        setWhereSize({ listed, height });
-      }}
+      key={listed}
       categories={summary.data?.categories ?? []}
       currency={summary.data?.currency ?? 'UAH'}
       income={filters.type === 'Income'}
@@ -372,7 +359,7 @@ export function TransactionsPage() {
               <>
                 <span className={classes.miniLong}>{dayjs(`${month}-01`).format('MMMM YYYY')}</span>
                 <span className={classes.miniShort} aria-hidden="true">
-                  {dayjs(`${month}-01`).format('MMM YYYY')}
+                  {dayjs(`${month}-01`).format('MMM')}
                 </span>
               </>
             ) : (
@@ -428,11 +415,11 @@ export function TransactionsPage() {
       {!wide && budget}
       {!wide && controls}
       <div className={classes.columns} data-one={(!calendar && !bars) || undefined}>
-        <FitColumn fit={wide} grown={whereHeight != null} className={classes.left}>
+        <div className={classes.left}>
           {wide && budget}
           {calendar}
           {bars}
-        </FitColumn>
+        </div>
         <div className={classes.right}>
           {wide && controls}
           {filters.day && month && (

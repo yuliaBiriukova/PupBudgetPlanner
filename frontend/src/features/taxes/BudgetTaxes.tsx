@@ -1,14 +1,16 @@
 import { Button, TextInput, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconArrowBackUp } from '@tabler/icons-react';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { TFunction } from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
+import { cx } from '../../shared/ui/cx';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { budgetText, monthName, parseBudget } from '../budget/budget';
 import budget from '../budget/Budget.module.css';
 import made from '../budget/BudgetMade.module.css';
-import type { MonthTaxData } from '../budget/budgetApi';
+import { monthBudgetQuery, type MemberTax, type MonthTaxData } from '../budget/budgetApi';
 import { Bar } from '../budget/parts';
 import { uah } from './taxes';
 import classes from './Taxes.module.css';
@@ -53,30 +55,34 @@ function whereOf(tax: MonthTaxData, paid: number, t: T) {
 /**
  * The tax category's row in its group (F-039, final prototype): what's still to pay or what's set aside, its bar, how
  * the taxes are worked out and where they go. `paid`: what the month paid in the tax category. On the person's own month
- * it opens the month's taxes; the family's month only shows it.
+ * it opens the month's taxes; on the family's, everyone's (B-035), each member changing only their own.
  */
 export function TaxRow({
   month,
   tax,
   paid,
-  readOnly,
   people,
 }: {
   month: string;
   tax: MonthTaxData;
   paid: number;
-  readOnly?: boolean;
   /** The family's people, on the family's month: its row names each member's part. */
   people?: { id: string; name: string }[];
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  // The person's own month of taxes, or everyone's; from everyone's to their own, `mine` is that one
+  const [open, setOpen] = useState<'own' | 'family' | null>(null);
+  const [mine, setMine] = useState<MonthTaxData | null>(null);
+  const close = () => {
+    setOpen(null);
+  };
+  const own = people ? mine : tax;
   const done = tax.intoReserve + Math.min(paid, tax.thisMonth);
   const formula = formulaOf(tax, t, people);
   const how =
     tax.byHand != null
       ? t('taxes.month.byHand', { amount: uah(tax.worked) })
-      : tax.taxedIncome === 0 && tax.expected == null && !readOnly
+      : tax.taxedIncome === 0 && tax.expected == null && !people
         ? t('taxes.month.noIncome', { formula })
         : formula;
   const content = (
@@ -97,12 +103,6 @@ export function TaxRow({
       </span>
     </>
   );
-  if (readOnly)
-    return (
-      <div className={budget.row} data-testid="budget-taxes">
-        {content}
-      </div>
-    );
   return (
     <>
       <UnstyledButton
@@ -111,21 +111,116 @@ export function TaxRow({
         aria-haspopup="dialog"
         data-testid="budget-taxes"
         onClick={() => {
-          setOpen(true);
+          setOpen(people ? 'family' : 'own');
         }}
       >
         {content}
       </UnstyledButton>
-      {open && (
-        <TaxMonthDialog
+      {open === 'family' && people && (
+        <FamilyTaxDialog
           month={month}
           tax={tax}
-          onClose={() => {
-            setOpen(false);
+          people={people}
+          onClose={close}
+          onMine={(myTax) => {
+            setMine(myTax);
+            setOpen('own');
           }}
         />
       )}
+      {open === 'own' && own && <TaxMonthDialog month={month} tax={own} onClose={close} />}
     </>
+  );
+}
+
+/**
+ * The family's month of taxes (B-035, canvas `b035-budget-taxes`, round 2): each member's sum and every tax in it, then
+ * the sum of all. Only to look at: *Change my taxes*, for someone with taxes in a planned month of their own, opens them.
+ */
+function FamilyTaxDialog({
+  month,
+  tax,
+  people,
+  onClose,
+  onMine,
+}: {
+  month: string;
+  tax: MonthTaxData;
+  people: { id: string; name: string }[];
+  onClose: () => void;
+  onMine: (tax: MonthTaxData) => void;
+}) {
+  const { t } = useTranslation();
+  // Their taxes are saved with their own month's plan, so there is nothing to change before it's planned
+  const own = useQuery(monthBudgetQuery(month));
+  const myTax = own.data?.planned ? own.data.tax : null;
+  const members = tax.members ?? [];
+  const partName = (member: MemberTax, part: MemberTax['parts'][number]) =>
+    part.kind === 'Percent'
+      ? t(member.onExpected ? 'taxes.month.partPercentExpected' : 'taxes.month.partPercent', {
+          name: part.name,
+          value: String(part.value),
+          base: uah(member.income),
+        })
+      : t('taxes.month.partFixed', { name: part.name });
+  return (
+    <ResponsiveDialog
+      opened
+      onClose={onClose}
+      title={t('taxes.month.title', { month: monthName(month) })}
+      footer={
+        myTax && (
+          <div className={budget.dialogButtons}>
+            <Button
+              variant="quiet"
+              className={budget.push}
+              // Right after a save: its new numbers are still on the way
+              disabled={own.isFetching}
+              onClick={() => {
+                onMine(myTax);
+              }}
+            >
+              {t('taxes.month.changeMine')}
+            </Button>
+          </div>
+        )
+      }
+    >
+      <div className={classes.stack}>
+        {members.map((member) => (
+          <div key={member.personId} data-testid="member-taxes">
+            <dl className={made.sum}>
+              <div className={classes.memberTotal}>
+                <dt>{people.find((person) => person.id === member.personId)?.name ?? ''}</dt>
+                <dd>{uah(member.total)}</dd>
+              </div>
+              {member.parts.map((part, index) => (
+                <div key={index}>
+                  <dt>{partName(member, part)}</dt>
+                  <dd>{uah(part.amount)}</dd>
+                </div>
+              ))}
+            </dl>
+            {member.byHand && (
+              <p className={classes.hint}>
+                {t('taxes.month.changed', {
+                  amount: uah(member.parts.reduce((sum, part) => sum + part.amount, 0)),
+                })}
+              </p>
+            )}
+          </div>
+        ))}
+        {members.length > 1 && (
+          <dl className={made.sum}>
+            <div className={cx(made.total, classes.together)}>
+              <dt>{t('taxes.month.together')}</dt>
+              <dd>{uah(tax.total)}</dd>
+            </div>
+          </dl>
+        )}
+        <p className={classes.hint}>{t('taxes.month.eachOwn')}</p>
+      </div>
+    </ResponsiveDialog>
   );
 }
 

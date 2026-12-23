@@ -68,6 +68,28 @@
   outline-offset: 0;
 }
 
+/* A field with a mistake (I-035): only the border and the words under it are red. What was typed, the placeholder and
+   the sign at the edge keep their colours, so a red placeholder never reads as a typed value. The border stays red in
+   focus too: the first field with a mistake takes the focus */
+[data-mantine-color-scheme] .inputWrapper[data-error] {
+  --input-color: var(--mantine-color-text);
+  --input-placeholder-color: var(--mantine-color-placeholder);
+  --input-section-color: var(--mantine-color-dimmed);
+}
+
+[data-mantine-color-scheme] .inputWrapper .input[data-error] {
+  border-color: var(--mantine-color-error);
+  outline: 1px solid var(--mantine-color-error);
+  outline-offset: 0;
+}
+
+/* A picker's placeholder is an element of its own, which Mantine gives the typed text's colour */
+[data-mantine-color-scheme]
+  .inputWrapper[data-error]
+  :global(.mantine-InputPlaceholder-placeholder) {
+  --input-placeholder-color: var(--mantine-color-placeholder);
+}
+
 /* The pill switch (I-019): a pill track in the choice colour, the picked option raised in the text colour. A screen
    can colour its picked label (the transaction type) */
 .switch {

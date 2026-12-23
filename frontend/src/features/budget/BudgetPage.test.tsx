@@ -164,14 +164,14 @@ describe('the Budget page', () => {
     const legend = within(split).getAllByRole('button');
     expect(legend).toHaveLength(5);
     for (const [row, text] of [
-      [legend[0], 'Home expenses23 000 ₴46 %'],
-      [legend[1], 'Daily living22 000 ₴44 %'],
-      [legend[2], 'Entertainment2 000 ₴4 %'],
-      [legend[3], 'PhoneSubscriptions300 ₴1 %'],
-      [legend[4], 'Music & streamingSubscriptions200 ₴0 %'],
+      [legend[0], 'Home expenses23 000 ₴46%'],
+      [legend[1], 'Daily living22 000 ₴44%'],
+      [legend[2], 'Entertainment2 000 ₴4%'],
+      [legend[3], 'PhoneSubscriptions300 ₴<1%'],
+      [legend[4], 'Music & streamingSubscriptions200 ₴<1%'],
     ] as const)
       expect(row).toHaveTextContent(text);
-    expect(split).toHaveTextContent('Not planned in a group2 500 ₴5 %');
+    expect(split).toHaveTextContent('Not planned in a group2 500 ₴5%');
 
     const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
     expect(outside).toHaveTextContent('2 586 ₴ in categories without a budget');
@@ -187,24 +187,62 @@ describe('the Budget page', () => {
   });
 
   it.each([
-    { on: 'the phone', width: 375, areas: 0 },
-    { on: 'the tablet', width: 768, areas: 0 },
-    { on: 'the desktop', width: 1280, areas: 1 },
+    { on: 'the phone', width: 375 },
+    { on: 'the tablet', width: 768 },
   ])(
-    'puts each of the two lists in $areas scroll areas on $on, so a swipe there moves the page (B-034)',
-    async ({ width, areas }) => {
+    'lists every row on $on, in no scroll area, so a swipe there moves the page (B-034)',
+    async ({ width }) => {
       setScreenWidth(width);
       useBudget(monthWithLongLists);
       renderApp('/budget');
 
-      const split = await screen.findByRole('region', { name: /is planned$/ }, LOADED);
+      const plan = await screen.findByRole('region', { name: /is planned$/ }, LOADED);
+      expect(plan).toHaveTextContent('Not planned in a group');
+      expect(within(plan).queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument();
       const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
-      for (const list of [split, outside]) {
-        expect(within(list).getAllByRole('button').length).toBeGreaterThan(1);
-        expect(list.querySelectorAll('.mantine-ScrollArea-viewport')).toHaveLength(areas);
-      }
+      for (const list of [plan, outside])
+        expect(list.querySelectorAll('.mantine-ScrollArea-viewport')).toHaveLength(0);
     },
   );
+
+  it('shows a long list’s first 10 rows on the desktop until Show all, and again in another month (I-057)', async () => {
+    setScreenWidth(1280);
+    useBudget(monthWithLongLists);
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const plan = () => screen.findByRole('region', { name: /is planned$/ }, LOADED);
+    // Thirteen rows: twelve planned and what's in no group
+    const showAll = await within(await plan()).findByRole('button', { name: 'Show all 13' });
+    expect(showAll).toHaveAttribute('aria-expanded', 'false');
+    expect(within(await plan()).getAllByRole('button')).toHaveLength(10 + 1);
+    expect(await plan()).toHaveTextContent('Parking');
+    expect(await plan()).not.toHaveTextContent('Not planned in a group');
+    // Nine rows show whole, with no line under them
+    const outside = screen.getByRole('region', { name: 'Spent outside the plan' });
+    expect(within(outside).getAllByRole('button')).toHaveLength(9);
+    expect(outside).toHaveTextContent('Software');
+
+    await user.click(showAll);
+    expect(await plan()).toHaveTextContent('Not planned in a group');
+    const showLess = within(await plan()).getByRole('button', { name: 'Show less' });
+    expect(showLess).toHaveAttribute('aria-expanded', 'true');
+    expect(showLess).toHaveFocus();
+    await user.click(showLess);
+    expect(await plan()).not.toHaveTextContent('Not planned in a group');
+
+    // Not remembered: opened, then another month
+    await user.click(within(await plan()).getByRole('button', { name: 'Show all 13' }));
+    const [previous] = screen.getAllByRole('button', {
+      name: `${monthName(last)} ${last.slice(0, 4)}`,
+    });
+    if (!previous) throw new Error('no previous month');
+    await user.click(previous);
+    expect(
+      await screen.findByRole('heading', { name: new RegExp(monthName(last)) }, LOADED),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Show all 13' }, LOADED)).toBeInTheDocument();
+  });
 
   it('says no group has a budget yet instead of an empty bar, the spending listed under it (I-046)', async () => {
     setScreenWidth(1280);
@@ -237,8 +275,27 @@ describe('the Budget page', () => {
     const dialog = await screen.findByRole('dialog', { name: /^Delete .*’s plan\?$/ });
     expect(dialog).toHaveTextContent('Transactions stay');
     await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
-    expect(await screen.findByText(/’s plan is deleted\.$/)).toBeInTheDocument();
+    expect(await screen.findByText(/’s plan is deleted$/)).toBeInTheDocument();
     expect(sent).toEqual([{ url: `DELETE /api/budget?month=${month}`, body: null }]);
+  });
+
+  it('says when the plan couldn’t be deleted, after the alert icon (I-035)', async () => {
+    useBudget(plannedMonth);
+    server.use(http.delete('/api/budget', () => new HttpResponse(null, { status: 503 })));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    await screen.findByTestId('month-left', {}, LOADED);
+    const [deleteButton] = screen.getAllByRole('button', { name: /^Delete .*’s plan$/ });
+    if (!deleteButton) throw new Error('no Delete plan button');
+    await user.click(deleteButton);
+    const dialog = await screen.findByRole('dialog', { name: /^Delete .*’s plan\?$/ });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete plan' }));
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Couldn’t delete the plan. Check the connection and try again.',
+    );
+    expect(alert.querySelector('svg')).toBeInTheDocument();
   });
 
   it('warns about a budget that doesn’t fit its group and saves it anyway (I-050)', async () => {
@@ -297,6 +354,7 @@ describe('the Budget page', () => {
           planned: 3_000,
           setAside: 0,
           isClosed: false,
+          planOrder: 0,
         },
       ],
     }));
@@ -559,6 +617,63 @@ describe('the Budget page', () => {
     });
   });
 
+  it('sums a dollar budget with a hryvnia gift in hryvnias, each part in its own currency in the hint (I-060)', async () => {
+    // $1 300 planned (53 755 ₴ at today's 41.35) and mum's 2 000 ₴ added: the API sums them in hryvnias
+    const sent = useBudget((asked) => ({
+      ...plannedMonth(asked),
+      total: 55_755,
+      plannedTotal: 1_300,
+      plannedCurrency: 'USD',
+      lineRates: { USD: 41.35 },
+      added: [
+        {
+          id: 'gift',
+          personId: 'olena',
+          date: `${asked}-03`,
+          category: 'Gifts',
+          note: null,
+          amount: 2_000,
+          fromJar: false,
+          currency: 'UAH',
+          original: 2_000,
+          inMonth: 2_000,
+        },
+      ],
+    }));
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const figure = await screen.findByTestId('budget-made', {}, LOADED);
+    expect(figure).toHaveTextContent('55 755 ₴');
+    expect(figure).toHaveTextContent('$1 300 planned + 2 000 ₴ Gifts = 55 755 ₴');
+    figure.focus();
+    const hint = await screen.findByRole('tooltip');
+    expect(
+      within(hint)
+        .getAllByRole('term')
+        .map((term) =>
+          `${term.textContent} ${term.nextElementSibling?.textContent ?? ''}`.replace(
+            /\u00a0/g,
+            ' ',
+          ),
+        ),
+    ).toEqual(['Planned $1 300', 'Gifts + 2 000 ₴', 'Budget 55 755 ₴']);
+
+    // The editor still changes what was planned, in dollars
+    await user.click(screen.getByRole('button', { name: 'Change budget' }));
+    const dialog = await screen.findByRole('dialog', { name: /’s budget$/ });
+    const amount = within(dialog).getByRole('textbox', { name: 'Month’s budget' });
+    expect(amount).toHaveValue('1 300');
+    await user.clear(amount);
+    await user.type(amount, '1400');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { url: '/api/budget/total', body: { month, amount: 1_400, currency: 'USD' } },
+      ]);
+    });
+  });
+
   it('shows the month’s budget plain while no income was added to it (I-049)', async () => {
     useBudget((asked) => plannedMonth(asked));
     renderApp('/budget');
@@ -651,7 +766,13 @@ describe('the Budget page', () => {
     server.use(http.get('/api/budget', () => new HttpResponse(null, { status: 500 })));
     renderApp('/budget');
 
-    expect(await screen.findByText('Couldn’t load the budget.', {}, LOADED)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        'Couldn’t load the budget. Check the connection and try again.',
+        {},
+        LOADED,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
@@ -783,6 +904,7 @@ describe('the reminder banner', () => {
           planned: 50,
           setAside: 20,
           isClosed: false,
+          planOrder: 0,
         },
       ],
     }));

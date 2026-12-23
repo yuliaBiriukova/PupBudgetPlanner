@@ -306,7 +306,7 @@ function TaxedPills({ settings: state, onError }: { settings: TaxSettings; onErr
               toggle('accounts', account.id);
             }}
           >
-            {account.name}
+            {account.name} <span className={classes.currency}>{account.currency}</span>
           </UnstyledButton>
         ))}
       </div>

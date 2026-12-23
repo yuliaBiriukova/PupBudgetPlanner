@@ -1,0 +1,30 @@
+.mark {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--pup-color-rule);
+  transition: background 150ms ease;
+}
+
+.mark::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mantine-color-body);
+  transition: transform 150ms ease;
+}
+
+.mark[data-on] {
+  background: var(--mantine-primary-color-filled);
+}
+
+.mark[data-on]::after {
+  transform: translateX(12px);
+}

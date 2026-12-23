@@ -52,6 +52,17 @@ public sealed class JarsControllerTests
     }
 
     [Fact]
+    public async Task A_new_order_is_kept_for_the_signed_in_person_only()
+    {
+        var request = new JarOrderRequest([JarId]);
+
+        var result = await controller.Reorder(request, CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        await jars.Received(1).ReorderAsync(Person, request, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task A_new_jar_is_answered_as_saved()
     {
         jars.CreateAsync(Person, Request, Arg.Any<CancellationToken>()).Returns(new JarResult(JarOutcome.Done, Car));

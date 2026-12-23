@@ -1,23 +1,13 @@
 import { expect, request as playwrightRequest, test, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { antiforgery, BASE_URL, newPerson, signUpThroughApi, type Person } from './auth.ts';
+import { openSection } from './nav.ts';
 
 // These tests sign up their own people: the family's owner and the person they invite
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function openFamily(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole('button', { name: en.nav.more, exact: true }).click();
-    await page
-      .getByRole('dialog', { name: en.nav.more })
-      .getByRole('link', { name: en.nav.family })
-      .click();
-  } else {
-    await page
-      .getByRole('complementary', { name: en.shell.sidebar })
-      .getByRole('link', { name: en.nav.family })
-      .click();
-  }
+  await openSection(page, 'family', isMobile);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.family })).toBeVisible();
 }
 
@@ -90,7 +80,7 @@ test('the owner invites someone new, who joins with the link, then removes them'
       .getByRole('dialog', { name: 'Remove Andriy from the family?' })
       .getByRole('button', { name: en.family.remove.confirm, exact: true })
       .click();
-    await expect(page.getByText('Andriy is no longer in the family.')).toBeVisible();
+    await expect(page.getByText('Andriy is no longer in the family')).toBeVisible();
     await expect(page.getByRole('heading', { name: en.family.leave.deleteTitle })).toBeVisible();
 
     await theirPage.reload();
@@ -127,7 +117,7 @@ test('someone with an account joins with the family’s link, then leaves', asyn
     await expect(page.getByRole('heading', { name: 'Join the E2E Melnyk family?' })).toBeVisible();
     await expect(page.getByText(`Signed in as ${iryna.email}.`)).toBeVisible();
     await page.getByRole('button', { name: en.family.joinPage.join }).click();
-    await expect(page.getByText('You joined the E2E Melnyk family.')).toBeVisible();
+    await expect(page.getByText('You joined the E2E Melnyk family')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: en.nav.family })).toBeVisible();
     await expect(memberRow(page, owner.displayName)).toContainText(en.family.members.owner);
 
@@ -143,7 +133,7 @@ test('someone with an account joins with the family’s link, then leaves', asyn
       .getByRole('dialog', { name: 'Leave the E2E Melnyk family?' })
       .getByRole('button', { name: en.family.leave.button })
       .click();
-    await expect(page.getByText('You left the E2E Melnyk family.')).toBeVisible();
+    await expect(page.getByText('You left the E2E Melnyk family')).toBeVisible();
     await expect(page.getByRole('heading', { name: en.family.start.title })).toBeVisible();
 
     const family = (await (await ownerApi.get('/api/family')).json()) as {

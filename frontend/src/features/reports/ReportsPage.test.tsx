@@ -150,7 +150,7 @@ describe('Reports on the phone', () => {
     renderApp('/reports');
 
     expect(await screen.findByRole('alert', {}, LOADED)).toHaveTextContent(
-      'Couldn’t load the report.',
+      'Couldn’t load the report. Check the connection and try again.',
     );
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });

@@ -222,3 +222,45 @@ test('the family’s month counts the money put into its jars, and its saved mon
     await andriyApi.dispose();
   }
 });
+
+test('each person in the family has their own order of the jars, the family’s among them', async ({
+  page,
+}) => {
+  const { andriyApi } = await kovalenko(page);
+  try {
+    const add = async (request: APIRequestContext, name: string, forFamily: boolean) => {
+      const jar = await send<JarItem>(request, 'post', '/api/jars', {
+        name,
+        icon: 'Car',
+        color: 'Blue',
+        currency: 'UAH',
+        goal: null,
+        by: null,
+        note: null,
+        forFamily,
+      });
+      return jar?.id ?? '';
+    };
+    const names = async (request: APIRequestContext) =>
+      (await jarsOf(request)).map((jar) => jar.name);
+    const car = await add(page.request, 'Car', false);
+    const bike = await add(andriyApi, 'Bike', false);
+    const sofa = await add(page.request, 'Sofa', true);
+
+    // Olena's new jar is at the end of hers; Andriy hasn't moved a jar, so the family's is first
+    expect(await names(page.request)).toEqual(['Car', 'Sofa']);
+    expect(await names(andriyApi)).toEqual(['Sofa', 'Bike']);
+
+    // Andriy moves his; Olena's jar in his list changes nothing
+    await send(andriyApi, 'put', '/api/jars/order', { jarIds: [bike, car, sofa] });
+    expect(await names(andriyApi)).toEqual(['Bike', 'Sofa']);
+    expect(await names(page.request)).toEqual(['Car', 'Sofa']);
+
+    // The next family jar is at the end for both
+    await add(page.request, 'Trip', true);
+    expect(await names(andriyApi)).toEqual(['Bike', 'Sofa', 'Trip']);
+    expect(await names(page.request)).toEqual(['Car', 'Sofa', 'Trip']);
+  } finally {
+    await andriyApi.dispose();
+  }
+});

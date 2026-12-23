@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { currencySign, formatMoney } from '../../shared/format/money';
+import { IssueText } from '../../shared/ui/IssueText';
 import { CurrencyPicker } from '../../shared/ui/CurrencyPicker';
 import pillClasses from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
@@ -38,7 +39,7 @@ import {
   type MonthBudgetData,
 } from './budgetApi';
 import classes from './Budget.module.css';
-import { IssueText, WarningText } from './parts';
+import { WarningText } from './parts';
 import { usePlanScope } from './scope';
 
 const bold = { b: <b /> };
@@ -190,9 +191,10 @@ export function EditBudgetDialog({
     target.kind === 'category' ? group?.categories.find((c) => c.id === target.id) : undefined;
   // Each budget is kept in its own currency (I-041, I-042), as it is: the total's, a group's own or a category's
   const line = target.kind === 'category' ? category : target.kind === 'group' ? group : undefined;
+  // I-060: a total summed in the month's currency is still planned, and changed, in its own
   const keptIn =
     target.kind === 'total'
-      ? (lines.total.kept?.currency ?? data.currency)
+      ? (data.plannedCurrency ?? lines.total.kept?.currency ?? data.currency)
       : (line?.currency ?? data.currency);
   // The month's budget as planned: the incomes added to it (I-049) stay on top of what is typed
   const current =
@@ -213,8 +215,13 @@ export function EditBudgetDialog({
   const hasCurrency = target.kind !== 'jar';
   const noRate = hasCurrency && rate == null;
   // The rules count every budget in the month's currency at today's rate (I-041, I-042), the total with the incomes
-  // added to it (I-049)
-  const added = target.kind === 'total' ? addedSumOf(data) * (rateToday(keptIn) ?? 0) : 0;
+  // added to it (I-049); each part on its own in the month's currency once they are in different ones (I-060)
+  const added =
+    target.kind !== 'total'
+      ? 0
+      : data.plannedCurrency
+        ? data.added.reduce((sum, income) => sum + income.inMonth, 0)
+        : addedSumOf(data) * (rateToday(keptIn) ?? 0);
   const inMonth = value == null || !hasCurrency ? value : value * (rate ?? 0) + added;
   const issues = newOverflows(plan, withBudget(plan, target, inMonth), data);
   // Every planned month has its budget (I-044): it is changed, not removed
@@ -232,7 +239,7 @@ export function EditBudgetDialog({
       ? t('budget.dialog.totalTitle', { month: monthName(data.month) })
       : ((category ?? group)?.name ?? '');
   // What was spent against it, in the currency it is kept in
-  const spentMoney = moneyIn(keptIn);
+  const spentMoney = moneyIn(target.kind === 'total' && !lines.total.kept ? data.currency : keptIn);
   const spent =
     target.kind === 'total'
       ? (lines.total.kept?.spent ?? lines.total.spent)
@@ -320,7 +327,9 @@ export function EditBudgetDialog({
       )}
       {/* What the month's budget is, under its field: kept out of the label so the two fields line up on a phone */}
       {tried && missing ? (
-        <IssueText>{t('budget.dialog.totalMissing', { context })}</IssueText>
+        <IssueText className={classes.issue}>
+          {t('budget.dialog.totalMissing', { context })}
+        </IssueText>
       ) : (
         target.kind === 'total' && (
           <p className={classes.totalHint}>{t('budget.dialog.totalHint', { context })}</p>
@@ -493,7 +502,7 @@ export function NewBudgetDialog({
         />
       </div>
       {tried && picked != null && value == null && (
-        <IssueText>{t('budget.dialog.typeBudget')}</IssueText>
+        <IssueText className={classes.issue}>{t('budget.dialog.typeBudget')}</IssueText>
       )}
       {issues.map((issue) => (
         <WarningText key={issue.groupId ?? 'total'}>{overflowText(issue)}</WarningText>
@@ -535,7 +544,7 @@ function SaveError({ error }: { error: Error | null }) {
   const { t } = useTranslation();
   if (!error) return null;
   return (
-    <IssueText>
+    <IssueText className={classes.issue}>
       {isNoRate(error)
         ? t('budget.dialog.noRateSave')
         : error instanceof BudgetRefused
@@ -597,9 +606,7 @@ export function DeletePlanDialog({
     >
       <p className={classes.deleteText}>{t('budget.deletePlan.text', { month: name, context })}</p>
       {remove.isError && (
-        <p className={classes.issue} role="alert">
-          {t('budget.deletePlan.error')}
-        </p>
+        <IssueText className={classes.issue}>{t('budget.deletePlan.error')}</IssueText>
       )}
     </ResponsiveDialog>
   );
@@ -679,12 +686,14 @@ export function StartMonthDialog({
           autoFocus
         />
         {tried && missing ? (
-          <IssueText>{t('budget.dialog.totalMissing', { context })}</IssueText>
+          <IssueText className={classes.issue}>
+            {t('budget.dialog.totalMissing', { context })}
+          </IssueText>
         ) : (
           <p className={classes.totalHint}>{t('budget.dialog.totalHint', { context })}</p>
         )}
       </form>
-      {start.isError && <IssueText>{t('budget.empty.error')}</IssueText>}
+      {start.isError && <IssueText className={classes.issue}>{t('budget.empty.error')}</IssueText>}
       <ul className={classes.facts}>
         <li>{t('budget.empty.shared')}</li>
       </ul>

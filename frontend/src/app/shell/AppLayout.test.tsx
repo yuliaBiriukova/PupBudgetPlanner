@@ -23,10 +23,10 @@ describe('app shell on the phone', () => {
     const user = userEvent.setup();
     renderApp('/transactions');
 
-    await user.click(await screen.findByRole('link', { name: 'Reports' }, LOADED));
+    await user.click(await screen.findByRole('link', { name: 'Accounts' }, LOADED));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Reports' }, LOADED),
+      await screen.findByRole('heading', { level: 1, name: 'Accounts' }, LOADED),
     ).toBeInTheDocument();
   });
 
@@ -43,13 +43,52 @@ describe('app shell on the phone', () => {
     ).toBeInTheDocument();
   });
 
-  it('puts Budget first under More on the phone, not in the tab bar (F-033)', async () => {
+  it('lists the other daily pages under More, a line, the setup pages, a line, the theme and Sign out (I-058)', async () => {
     const user = userEvent.setup();
     renderApp('/transactions');
 
     await user.click(await screen.findByRole('button', { name: 'More' }, LOADED));
     const sheet = await screen.findByRole('dialog', { name: 'More' });
-    expect(within(sheet).getAllByRole('link')[0]).toHaveTextContent('Budget');
+    const rows = Array.from(
+      sheet.querySelectorAll('a, button:not([aria-label]), .mantine-Divider-root'),
+      (row) => (row.classList.contains('mantine-Divider-root') ? '—' : row.textContent),
+    );
+    expect(rows).toEqual([
+      'Jars',
+      'Reports',
+      'Taxes',
+      '—',
+      'Categories',
+      'Family',
+      'Settings',
+      '—',
+      'Dark theme',
+      'Sign out',
+    ]);
+  });
+
+  it('switches the theme in More with a switch, as on the desktop, and stays open (I-058)', async () => {
+    const user = userEvent.setup();
+    renderApp('/transactions');
+
+    await user.click(await screen.findByRole('button', { name: 'More' }, LOADED));
+    const sheet = await screen.findByRole('dialog', { name: 'More' });
+    const theme = within(sheet).getByRole('switch', { name: 'Dark theme' });
+    expect(theme).not.toBeChecked();
+
+    await user.click(theme);
+
+    expect(theme).toBeChecked();
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark');
+    expect(sheet).toBeInTheDocument();
+  });
+
+  it('marks More on a page under it (I-058)', async () => {
+    renderApp('/reports');
+
+    const tabs = await screen.findByRole('navigation', { name: 'Main navigation' }, LOADED);
+    expect(within(tabs).getByRole('button', { name: 'More' })).toHaveAttribute('data-active');
+    expect(within(tabs).queryByRole('link', { current: 'page' })).toBeNull();
   });
 
   it('names the four places of the tab bar, with no + of its own (I-030)', async () => {
@@ -60,7 +99,7 @@ describe('app shell on the phone', () => {
       [...within(tabs).getAllByRole('link'), ...within(tabs).getAllByRole('button')].map(
         (place) => place.textContent,
       ),
-    ).toEqual(['Transactions', 'Accounts', 'Reports', 'More']);
+    ).toEqual(['Transactions', 'Budget', 'Accounts', 'More']);
     expect(within(tabs).getByRole('link', { name: 'Accounts' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -130,10 +169,10 @@ describe('app shell on the phone', () => {
     renderApp('/transactions');
 
     await user.click(await screen.findByRole('button', { name: 'Add a transaction' }, LOADED));
-    await user.click(screen.getByRole('link', { name: 'Reports' }));
+    await user.click(screen.getByRole('link', { name: 'Accounts' }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Reports' }, LOADED),
+      await screen.findByRole('heading', { level: 1, name: 'Accounts' }, LOADED),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add a transaction' })).toHaveAttribute(
       'aria-expanded',
@@ -145,9 +184,11 @@ describe('app shell on the phone', () => {
     const user = userEvent.setup();
     renderApp('/transactions');
 
-    await user.click(await screen.findByRole('button', { name: 'Switch to dark mode' }, LOADED));
+    await user.click(await screen.findByRole('button', { name: 'Switch to dark theme' }, LOADED));
 
-    expect(await screen.findByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Switch to light theme' }),
+    ).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark');
   });
 });
@@ -159,7 +200,7 @@ describe('app shell on the desktop', () => {
 
   const resizeHandle = () => screen.getByRole('separator', { name: 'Resize sidebar' });
 
-  it('shows every section in the sidebar', async () => {
+  it('lists the daily pages in the sidebar; on a setup page your name is marked (I-058)', async () => {
     renderApp('/settings');
 
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' }, LOADED);
@@ -168,21 +209,18 @@ describe('app shell on the desktop', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual([
-      'Transactions',
-      'Budget',
-      'Jars',
-      'Accounts',
-      'Taxes',
-      'Reports',
-      'Categories',
-      'Family',
-      'Settings',
-    ]);
-    expect(within(nav).getByRole('link', { name: 'Settings' })).toHaveAttribute(
+    ).toEqual(['Transactions', 'Budget', 'Accounts', 'Jars', 'Reports', 'Taxes']);
+    expect(within(sidebar).getByRole('button', { name: 'Olena' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    // The theme and Sign out are in the menu, not buttons of the row's own
+    expect(within(sidebar).getByRole('button', { name: 'Olena' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(within(sidebar).queryByRole('button', { name: 'Sign out' })).toBeNull();
+    expect(within(sidebar).queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     // The phone's floating + is not on the desktop (I-030)
     expect(screen.queryByRole('button', { name: 'Add a transaction' })).not.toBeInTheDocument();
@@ -236,5 +274,49 @@ describe('app shell on the desktop', () => {
     await user.click(within(sidebar).getByRole('button', { name: 'Add transaction' }));
 
     expect(await screen.findByRole('dialog', { name: 'Add expense' })).toBeInTheDocument();
+  });
+
+  it('opens the theme, the setup pages and Sign out from your name (I-058)', async () => {
+    const user = userEvent.setup();
+    renderApp('/transactions');
+    const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' }, LOADED);
+    const name = within(sidebar).getByRole('button', { name: 'Olena' });
+
+    await user.click(name);
+
+    const menu = await screen.findByRole('menu');
+    expect(name).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Dark theme, off', 'Categories', 'Family', 'Settings', 'Sign out']);
+
+    // The theme switches and the menu stays open
+    await user.click(within(menu).getByRole('menuitem', { name: 'Dark theme, off' }));
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark');
+    expect(within(menu).getByRole('menuitem', { name: 'Dark theme, on' })).toBeInTheDocument();
+
+    // A page opens and the menu closes
+    await user.click(within(menu).getByRole('menuitem', { name: 'Categories' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Categories' }, LOADED),
+    ).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(name).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('closes your name’s menu with Escape, focus back on the name (I-058)', async () => {
+    const user = userEvent.setup();
+    renderApp('/transactions');
+    const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' }, LOADED);
+    const name = within(sidebar).getByRole('button', { name: 'Olena' });
+
+    await user.click(name);
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    expect(name).toHaveAttribute('aria-expanded', 'false');
+    expect(name).toHaveFocus();
   });
 });

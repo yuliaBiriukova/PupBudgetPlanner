@@ -321,8 +321,10 @@ describe('signing out', () => {
     const user = userEvent.setup();
     renderApp('/transactions');
 
+    // Sign out is in the menu under your name (I-058)
     const sidebar = await screen.findByRole('complementary', { name: 'Sidebar' });
-    await user.click(within(sidebar).getByRole('button', { name: 'Sign out' }));
+    await user.click(within(sidebar).getByRole('button', { name: 'Olena' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Sign in to Pup Budget' }),

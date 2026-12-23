@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { formatMoney } from '../../shared/format/money';
 import { CurrencyPicker } from '../../shared/ui/CurrencyPicker';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import { accountsQuery, accountsTotalQuery } from '../accounts/accountsApi';
 import { yourCurrencies } from '../accounts/accountGroups';
 import { NotificationsBlocked, useReminder, useSetReminder } from '../budget/reminderApi';
@@ -186,14 +187,15 @@ function NameSection({ settings }: { settings: UserSettings }) {
         value={draft}
         maxLength={NAME_MAX}
         autoComplete="name"
-        error={error}
+        error={error && <FieldMistake>{error}</FieldMistake>}
         onChange={(event) => {
           setDraft(event.currentTarget.value);
+          setError(undefined);
         }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') save();
         }}
-        classNames={{ label: classes.label, error: classes.error }}
+        classNames={{ label: classes.label }}
       />
       {(dirty || error) && (
         <div className={classes.buttons}>

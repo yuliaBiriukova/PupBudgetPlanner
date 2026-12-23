@@ -6,7 +6,7 @@
   },
   "src/app/shell/Sidebar.tsx": {
     "fafytib/no-raw-color": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/accounts/accountsApi.ts": {
@@ -159,11 +159,6 @@
   },
   "src/shared/ui/CurrencyPicker.tsx": {
     "fafytib/no-raw-color": {
-      "count": 1
-    }
-  },
-  "src/shared/ui/GrabBar.stories.tsx": {
-    "fafytib/curly-quotes": {
       "count": 1
     }
   }

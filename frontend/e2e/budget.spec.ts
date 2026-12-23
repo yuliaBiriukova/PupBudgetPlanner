@@ -274,7 +274,7 @@ test('a budget can be removed, a new one added in a group, and a past month open
   // (owner's review of PR #139, I-046); the rest is in no group
   const split = page.getByRole('region', { name: /^How the .* is planned$/ });
   await expect(split.getByRole('button', { name: /^Food/ })).toHaveText(
-    new RegExp(`^FoodDaily living${money(8_000)}53.%$`),
+    new RegExp(`^FoodDaily living${money(8_000)}53%$`),
   );
   await expect(split.getByRole('button', { name: /^Daily living/ })).toHaveCount(0);
   await expect(split).toContainText(`Not planned in a group${money(7_000)}47`);
@@ -306,7 +306,7 @@ test('a budget can be removed, a new one added in a group, and a past month open
   await page.getByRole('button', { name: `Delete ${lastName}’s plan` }).click();
   dialog = page.getByRole('dialog', { name: `Delete ${lastName}’s plan?` });
   await dialog.getByRole('button', { name: 'Delete plan' }).click();
-  await expect(page.getByText(`${lastName}’s plan is deleted.`)).toBeVisible();
+  await expect(page.getByText(`${lastName}’s plan is deleted`)).toBeVisible();
   await expect(page.getByRole('heading', { name: `${lastName} has no budget yet` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start empty' })).toBeVisible();
 });
@@ -656,89 +656,61 @@ test('the API plans each level, also over the one above it (I-050)', async ({
   expect((await request.get(`/api/budget?month=${far}`)).status()).toBe(400);
 });
 
-test('on the desktop a long list’s grab bar shows all of it or makes it shorter, on Budget and Transactions (I-052)', async ({
+test('on the desktop a long list shows 10 rows until Show all, and its column scrolls with the page (I-057)', async ({
   page,
   isMobile,
 }) => {
-  test.skip(
-    isMobile,
-    'The grab bar is the desktop column’s; the phone lists everything in the page',
-  );
-  // The desktop the design was made for: room enough for a list to be made shorter
+  test.skip(isMobile, 'The phone lists everything in the page');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await longLists(page.request, 'budget-grab');
-  const heightOf = async (block: Locator) => (await block.boundingBox())?.height ?? 0;
-  // The fitted column is taller once the page has scrolled (it sticks under the slim bar): heights are compared at the top
-  const toTop = () =>
-    page.locator('main').evaluate((el) => {
-      el.scrollTo(0, 0);
-    });
-  /** How many pixels of its rows the list hides. */
-  const hidden = (block: Locator) =>
-    block.evaluate((el) => {
-      const viewport = el.querySelector('.mantine-ScrollArea-viewport');
-      return viewport ? viewport.scrollHeight - viewport.clientHeight : -1;
-    });
-
+  await longLists(page.request, 'budget-show-all');
   await page.goto('/budget');
+  const main = page.locator('main');
   const outside = page.getByRole('region', { name: 'Spent outside the plan' });
-  const plan = page.getByRole('region', { name: /is planned$/ });
-  const bar = page.getByRole('separator', { name: 'Height of Spent outside the plan' });
-  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
-  expect(await hidden(outside)).toBeGreaterThan(1);
-  const before = { outside: await heightOf(outside), plan: await heightOf(plan) };
+  const rows = outside.getByRole('listitem');
+  const showAll = outside.getByRole('button', { name: /^Show all \d+$/ });
+  await expect(showAll).toBeVisible();
+  const total = Number((await showAll.textContent())?.match(/\d+/)?.[0]);
+  expect(total).toBeGreaterThan(10);
+  await expect(rows).toHaveCount(10);
 
-  // A click shows all of it; the plan's list keeps its size
-  await bar.click();
-  await expect(bar).toHaveAttribute('aria-valuetext', '100% of its rows show');
-  expect(await hidden(outside)).toBeLessThanOrEqual(1);
-  expect(await heightOf(outside)).toBeGreaterThan(before.outside);
-  expect(Math.abs((await heightOf(plan)) - before.plan)).toBeLessThan(1);
-  // A second click puts it back
-  await bar.click();
-  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
-  await toTop();
-  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+  // No scroll of its own: the wheel over the list moves the page, and the column goes with it
+  await rows.first().hover();
+  const before = {
+    scrolled: await main.evaluate((el) => el.scrollTop),
+    y: (await rows.first().boundingBox())?.y ?? 0,
+  };
+  await page.mouse.wheel(0, 200);
+  await expect
+    .poll(() => main.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(before.scrolled + 100);
+  await expect
+    .poll(async () => {
+      const moved = (await main.evaluate((el) => el.scrollTop)) - before.scrolled;
+      return Math.abs(before.y - ((await rows.first().boundingBox())?.y ?? 0) - moved);
+    })
+    .toBeLessThan(2);
 
-  // ↑ makes it a row shorter, Home puts it back
-  await bar.focus();
-  await page.keyboard.press('ArrowUp');
-  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
-  expect(await heightOf(outside)).toBeCloseTo(before.outside - 44, 0);
-  await page.keyboard.press('Home');
-  await expect(bar).toHaveAttribute('aria-valuetext', 'As it was');
-  await toTop();
-  await expect.poll(() => heightOf(outside)).toBeCloseTo(before.outside, 0);
+  await showAll.click();
+  await expect(rows).toHaveCount(total);
+  // Back to 10, its line still on screen
+  const showLess = outside.getByRole('button', { name: 'Show less' });
+  await showLess.click();
+  await expect(rows).toHaveCount(10);
+  await expect(showAll).toBeInViewport();
 
-  // Dragged up 60 px, it's 60 px shorter
-  const box = await bar.boundingBox();
-  if (!box) throw new Error('no grab bar');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 60, { steps: 6 });
-  await page.mouse.up();
-  await expect(bar).toHaveAttribute('aria-valuetext', /% of its rows show$/);
-  expect(await heightOf(outside)).toBeCloseTo(before.outside - 60, 0);
-
-  // Transactions' Where it went has the same bar
-  await page.goto('/transactions');
-  const where = page.getByRole('region', { name: 'Where it went' });
-  const whereBar = page.getByRole('separator', { name: 'Height of Where it went' });
-  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
-  expect(await hidden(where)).toBeGreaterThan(1);
-  await whereBar.click();
-  await expect(whereBar).toHaveAttribute('aria-valuetext', '100% of its rows show');
-  expect(await hidden(where)).toBeLessThanOrEqual(1);
-  await whereBar.click();
-  await expect(whereBar).toHaveAttribute('aria-valuetext', 'As it was');
-  expect(await hidden(where)).toBeGreaterThan(1);
+  // Not remembered: opened, then loaded again
+  await showAll.click();
+  await expect(rows).toHaveCount(total);
+  await page.reload();
+  await expect(showAll).toBeVisible();
+  await expect(rows).toHaveCount(10);
 });
 
 test('on a phone the page scrolls from its two lists, to its end and back up (B-034)', async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, 'On the desktop the lists scroll in the column (I-047)');
+  test.skip(!isMobile, 'On the desktop a wheel over the lists is checked with Show all (I-057)');
   await longLists(page.request, 'budget-scroll');
   await page.goto('/budget');
   const main = page.locator('main');
@@ -847,6 +819,56 @@ test('an income added to the month’s budget raises it, says so on the slip, an
   await expect(page.getByTestId('month-left')).toHaveText(money(20_000));
   await expect(page.getByText(`Left of ${money(20_000)}`)).toBeVisible();
   await expect(page.getByTestId('budget-made')).toHaveCount(0);
+});
+
+test('a hryvnia income added to a budget in dollars is summed in hryvnias, each part in its own currency (I-060)', async ({
+  page,
+  isMobile,
+}) => {
+  await plannedLastMonth(page.request, 'budget-mixed');
+  expect(
+    (
+      await send(page.request, 'put', '/api/budget/total', {
+        month,
+        amount: 1_000,
+        currency: 'USD',
+      })
+    ).status(),
+  ).toBe(204);
+  // The NBU's dollar today, as the API has it (the real NBU locally, the stub in CI)
+  const rates = (await (await page.request.get(`/api/rates?date=${today}`)).json()) as {
+    rates: { currency: string; rate: number }[];
+  };
+  const dollar = rates.rates.find((rate) => rate.currency === 'USD')?.rate ?? NaN;
+  const planned = Math.round(1_000 * dollar);
+
+  // The income form: the brackets in hryvnias, the dollars at today's rate and the gift as it is
+  await page.goto('/transactions');
+  const dialog = await openAddForm(page, isMobile, 'Income');
+  await typeAmount(dialog, isMobile, '2000');
+  const option = dialog.getByTestId('to-budget');
+  await expect(option).toContainText(`(${money(planned)} → ${money(planned + 2_000)})`);
+  await dialog.getByRole('checkbox', { name: new RegExp(`^Add to ${monthName}’s budget`) }).check();
+  await expect(option).not.toContainText('NBU');
+  await dialog.getByRole('radio', { name: 'Salary' }).click();
+  await dialog
+    .getByRole('button', {
+      name: isMobile ? new RegExp(`^(${form.save}|${form.saveIncome})$`) : form.saveIncome,
+      exact: !isMobile,
+    })
+    .click();
+  await expect(page.getByText('Income saved.')).toBeVisible();
+
+  // The Budget page: left of the sum in hryvnias, the hint lists each part in its own currency
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(planned + 2_000));
+  const figure = page.getByTestId('budget-made');
+  await expect(figure).toContainText(money(planned + 2_000));
+  await figure.focus();
+  const tip = page.getByRole('tooltip');
+  await expect(tip).toContainText(`Planned$1${NO_BREAK}000`);
+  await expect(tip).toContainText(`Salary+ ${money(2_000)}`);
+  await expect(tip).toContainText(`Budget${money(planned + 2_000)}`);
 });
 
 test('jar money spent doesn’t make the month look overspent: taken out to its budget, or left out of it (I-053)', async ({

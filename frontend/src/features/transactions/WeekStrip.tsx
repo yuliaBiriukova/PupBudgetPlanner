@@ -169,6 +169,8 @@ function Calendar({ value, onPick }: { value: string; onPick: (day: string) => v
         }}
         classNames={{
           calendarHeader: classes.calendarHeader,
+          calendarHeaderControl: classes.calendarControl,
+          calendarHeaderLevel: classes.calendarLevel,
           levelsGroup: classes.calendarFill,
           month: classes.calendarFill,
           day: classes.calendarDay,

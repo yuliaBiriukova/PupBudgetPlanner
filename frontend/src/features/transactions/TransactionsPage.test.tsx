@@ -818,6 +818,20 @@ describe('adding a transaction', () => {
     expect(within(form).getByRole('radio', { name: 'Phone' })).toBeChecked();
   });
 
+  it('draws the calendar’s weekend like the other days: red is an expense (I-059)', async () => {
+    transactionsServer();
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.click(
+      within(form).getByRole('button', { name: 'Select a day in the calendar' }),
+    );
+
+    const calendar = await screen.findByRole('table');
+    expect(within(calendar).getAllByRole('button').length).toBeGreaterThan(27);
+    expect(calendar.querySelectorAll('[data-weekend]')).toHaveLength(0);
+  });
+
   it('switches to income with its own categories and keeps the amount', async () => {
     const sent = transactionsServer();
     renderApp('/transactions');
@@ -827,6 +841,8 @@ describe('adding a transaction', () => {
     await userEvent.click(within(form).getByText('Income'));
 
     const income = await screen.findByRole('dialog', { name: 'Add income' });
+    // The note's example is an income's too (I-059)
+    expect(within(income).getByPlaceholderText('October, bonus')).toBeInTheDocument();
     expect(
       within(pills(income))
         .getAllByRole('radio')

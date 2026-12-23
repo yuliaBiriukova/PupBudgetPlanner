@@ -12,27 +12,39 @@ import { today } from '../transactions/days';
 import { TaxRow } from './BudgetTaxes';
 import { TaxHint, TaxPay } from './FormTaxes';
 import { ReserveDialog } from './ReserveDialog';
-import { LAST_QUARTER, monthWithTaxes, TAX_SETTINGS, TAXES_JAR } from './taxesTestData';
+import {
+  familyMonthWithTaxes,
+  LAST_QUARTER,
+  monthWithTaxes,
+  TAX_SETTINGS,
+  TAXES_JAR,
+} from './taxesTestData';
 import { toSettings } from './taxesApi';
 
 /**
  * F-039's parts outside the Taxes page: the Budget page's Taxes row, the tax an income brings, *Paid from* for a tax
  * payment and the Taxes jar's window, each with a fake API: Olena's preset taxes and her Taxes jar.
  */
-function Parts({ part }: { part: 'row' | 'hint' | 'pay' | 'jar' }) {
+function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'pay' | 'jar' }) {
   const routes: MockRoutes = {
     '/api/taxes': { json: TAX_SETTINGS },
+    '/api/budget': { json: monthWithTaxes(thisMonth()) },
     '/api/accounts': { json: OVERVIEW },
     '/api/categories': { json: DEFAULT_CATEGORIES },
     'PUT /api/taxes/month': { json: TAX_SETTINGS },
     'POST /api/taxes/quarters/{quarter}/close': { json: TAX_SETTINGS },
   };
   const tax = toMonthBudget(monthWithTaxes(thisMonth())).tax;
+  const family = familyMonthWithTaxes(thisMonth());
+  const familyTax = toMonthBudget(family.month).tax;
   return (
     <MemoryRouter>
       <MockFetch routes={routes}>
         <TransactionFormProvider>
           {part === 'row' && tax && <TaxRow month={thisMonth()} tax={tax} paid={0} />}
+          {part === 'family' && familyTax && (
+            <TaxRow month={thisMonth()} tax={familyTax} paid={0} people={family.people} />
+          )}
           {part === 'hint' && <TaxHint amount={52_000} accountId="mono" categoryId={null} />}
           {part === 'pay' && (
             <TaxPay
@@ -75,6 +87,19 @@ export const BudgetRow: Story = {
     await userEvent.click(await canvas.findByTestId('budget-taxes'));
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: /taxes$/ }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The family's Taxes row (B-035): it opens each member's taxes and the sum of all, with *Change my taxes*. */
+export const FamilyRow: Story = {
+  args: { part: 'family' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByTestId('budget-taxes'));
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole('button', {
+        name: 'Change my taxes',
+      }),
     ).toBeInTheDocument();
   },
 };

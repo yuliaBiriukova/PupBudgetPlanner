@@ -23,6 +23,21 @@ const RULES = [
   [/\b(we|we’re|we’ll|we’ve|we’d)\b/i, '"we": the app doesn’t say we (round 8)'],
   [/!/, 'an exclamation mark'],
   [/\bPup\b(?! Budget)/, '"Pup" alone: the app is Pup Budget (round 8)'],
+  // I-059, the owner's rulings of 2026-12-22. A third part is the keys a rule leaves out
+  [
+    /cancelled|cancelling|colour|\bany more\b/i,
+    'British spelling: American (canceled, color, anymore)',
+  ],
+  [/\bTaxes jar\b|(?<!tax )\breserve\b/i, 'the money kept for taxes is the "tax reserve"'],
+  [/\b(dark|light) mode\b/i, '"mode": say dark theme, light theme'],
+  [/\blies\b/i, 'money "lies": say it is on an account'],
+  [/\btap\b/i, '"tap": say Select, the desktop has no tap', /^pwa\.install\./],
+  [/\be\.g\./i, '"e.g.": say "for example"'],
+  [
+    /^Couldn’t [^.]*\.?$/,
+    'an error that stops at what failed: also say what to do ("Check the connection and try again.")',
+    /^auth\.errors\.emailUnavailable$/,
+  ],
 ];
 
 const flat = (node, prefix = '', out = {}) => {
@@ -38,8 +53,8 @@ const problems = [];
 for (const [key, text] of Object.entries(flat(JSON.parse(readFileSync(TEXTS, 'utf8'))))) {
   // Placeholders and tags are code, not words
   const words = text.replace(/\{\{[^}]*\}\}/g, 'X').replace(/<[^>]*>/g, '');
-  for (const [pattern, why] of RULES)
-    if (pattern.test(words)) problems.push(`  ${key}: ${why}\n    ${text}`);
+  for (const [pattern, why, except] of RULES)
+    if (pattern.test(words) && !except?.test(key)) problems.push(`  ${key}: ${why}\n    ${text}`);
 }
 if (problems.length) {
   console.error(

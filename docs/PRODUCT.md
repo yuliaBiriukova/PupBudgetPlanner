@@ -117,6 +117,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
    the family's month the family's jars; the family's month has saved money too, both ways (its members' income, B-033),
    which goes into the family's jars.
+   Each person has their own order of the jars they see, the family's among their own (I-056): they drag them on the
+   Jars page, and every list of jars follows it. A new jar is at the end.
 9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept
    in a currency, the report currency by default (a salary in dollars, rent in dollars). Changing the report currency
    changes no plan's amounts, past or future. A budget in another currency counts the month's expenses in it, each at
@@ -152,11 +154,18 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     When the family's month is planned too, it raises both, the person's own and the family's (I-053, the owner's
     review of PR #148); the family's month counts its members' incomes added to it while they are in the family. The slip's budget figure is then dotted, and its
     hint lists *Planned*, each income added and the *Budget*; "Income so far" counts the income as any other. The
-    budget's editor changes what was planned.
+    budget's editor changes what was planned. A budget kept in another currency than the report currency (I-042)
+    with something added to it in a third one (a hryvnia gift in a dollar budget, or money taken out of a hryvnia jar,
+    rule 15) is summed in the report currency, each part on its own (I-060): the planned part at today's NBU rate, each
+    part added at the NBU rate of its day. Then the brackets are in the report currency ("(53 755 ₴ → 55 755 ₴)"), the
+    slip says "Left of 55 755 ₴", and the hint lists each part in its own currency (*Planned* $1 300, *Gifts* + 2 000 ₴,
+    *Budget* 55 755 ₴); the editor still shows and saves $1 300. With every part in the budget's own currency it is
+    summed in it, as before.
 15. **Spending jar money doesn't make the month look overspent** (I-053). Two boxes, each for its own case:
     - The jar's *Take out* window has *Add to December's budget* (the take-out's month), with the budget and what it
       becomes in brackets: off every time, shown only when that month is planned. On, the month's budget is raised by
-      the amount, in the budget's currency at the NBU rate of the day, and the take-out isn't in rule 8's *Put in* less
+      the amount, in the budget's currency at the NBU rate of the day (in the report currency when the parts are in
+      different currencies, rule 14, I-060), and the take-out isn't in rule 8's *Put in* less
       *Take out*, so the money isn't counted twice. It raises both months, the person's own and the family's, each if it
       is planned, whichever jar it comes from (the owner, 2026-12-14); with both planned the box says "Add to December's
       budgets" with *Yours* and *The family's* amounts. In the family's month another member's own jar isn't named. A
@@ -176,15 +185,15 @@ people the owner invites can sign up (F-028); later it can open to everyone.
       taxes* adds Ukraine's ФОП group 3: Single tax 5%, Military levy 1%, ЄСВ at the year's sum (1 902 ₴ in 2026,
       2 100 ₴ from 2027, kept by the app), all quarterly. What is taxed: the accounts and income categories selected;
       income is taxed once, a transfer never. The tax category (*Taxes* by default) holds the payments. *Reset tax
-      settings* asks first, then removes the taxes and what is taxed and empties the Taxes jar: its money stays on the
+      settings* asks first, then removes the taxes and what is taxed and empties the tax reserve: its money stays on the
       account, free to spend, and no month's budget gets it. The tax category stays.
     - The month's taxes are each percentage × the month's taxed income (in UAH at the NBU rate of its day), or of the
       *Expected taxed income* typed for the month before any comes in, plus each fixed sum. They can be typed by hand
       for the month, with *Back to the worked-out amount*. They show as the tax category's row on the Budget page
       ("6% of 52 000 ₴ + ЄСВ 1 902 ₴") and count in its group and the plan, in place of a budget planned for the
       category by hand. The slip says "5 022 ₴ to taxes".
-    - Monthly taxes are the tax category's budget for the month. Quarterly taxes go into the Taxes jar ("Tax
-      reserve", filled only by the app) and count as planned and done in the row, out of what's left of the month.
+    - Monthly taxes are the tax category's budget for the month. Quarterly taxes go into the tax reserve (a jar
+      filled only by the app) and count as planned and done in the row, out of what's left of the month.
     - A payment is an expense in the tax category, *Paid from* the tax reserve or the month's budget. From the reserve
       it draws from the quarter before while that one is open, else from its own quarter, and isn't spending of the
       month up to what the quarter has left; the rest is. A quarter stays open until its last due date, until its money

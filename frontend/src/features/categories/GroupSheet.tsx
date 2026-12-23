@@ -3,6 +3,8 @@ import { notifications } from '@mantine/notifications';
 import { IconEyeOff, IconTrash, IconUser, IconUsers } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
+import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
@@ -92,9 +94,7 @@ export function GroupSheet({
     (save.isError && !(save.error instanceof CategoryNameError)) ||
     remove.isError ||
     share.isError ? (
-      <p className={classes.formError} role="alert">
-        {t('categories.errors.save')}
-      </p>
+      <IssueText className={classes.formError}>{t('categories.errors.save')}</IssueText>
     ) : null;
   const familyOne = Boolean(family && group?.isFamily);
   const whom = family ? { others: family.others, count: family.count } : { others: '', count: 1 };
@@ -318,13 +318,15 @@ export function GroupSheet({
           if (event.key === 'Enter') submit();
         }}
         error={
-          showCheck
-            ? check.error === 'taken'
-              ? t('categories.names.groupTaken', { name: check.twin })
-              : t('categories.names.empty')
-            : taken
-              ? t('categories.names.groupTaken', { name: name.trim() })
-              : undefined
+          showCheck ? (
+            <FieldMistake>
+              {check.error === 'taken'
+                ? t('categories.names.groupTaken', { name: check.twin })
+                : t('categories.names.empty')}
+            </FieldMistake>
+          ) : taken ? (
+            <FieldMistake>{t('categories.names.groupTaken', { name: name.trim() })}</FieldMistake>
+          ) : undefined
         }
       />
       {!group && (

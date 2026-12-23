@@ -37,6 +37,20 @@ public sealed class SaveJarRequestValidator : AbstractValidator<SaveJarRequest>
     }
 }
 
+/// <summary>At least one jar, each once (I-056).</summary>
+public sealed class JarOrderRequestValidator : AbstractValidator<JarOrderRequest>
+{
+    public const int MaxJars = 500;
+
+    public JarOrderRequestValidator()
+    {
+        RuleFor(r => r.JarIds).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("List the jars in their new order.")
+            .Must(ids => ids.Count <= MaxJars).WithMessage($"At most {MaxJars} jars.")
+            .Must(ids => ids.Distinct().Count() == ids.Count).WithMessage("Each jar once.");
+    }
+}
+
 /// <summary>A whole amount above zero; a move names the other jar.</summary>
 public sealed class JarMoveRequestValidator : AbstractValidator<JarMoveRequest>
 {

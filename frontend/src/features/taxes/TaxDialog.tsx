@@ -2,6 +2,7 @@ import { Button, NativeSelect, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { shiftMonth } from '../budget/budget';
 import budget from '../budget/Budget.module.css';
@@ -108,7 +109,11 @@ export function TaxDialog({ tax, onClose }: { tax?: Tax; onClose: () => void }) 
           classNames={{ label: budget.amountLabel }}
           value={name}
           maxLength={60}
-          error={tried && !name.trim() ? t('taxes.dialog.nameError') : undefined}
+          error={
+            tried && !name.trim() ? (
+              <FieldMistake>{t('taxes.dialog.nameError')}</FieldMistake>
+            ) : undefined
+          }
           data-autofocus
           onChange={(event) => {
             setName(event.currentTarget.value);
@@ -151,7 +156,11 @@ export function TaxDialog({ tax, onClose }: { tax?: Tax; onClose: () => void }) 
                 : undefined
           }
           inputWrapperOrder={['label', 'input', 'description', 'error']}
-          error={tried && number == null ? t('taxes.dialog.amountError') : undefined}
+          error={
+            tried && number == null ? (
+              <FieldMistake>{t('taxes.dialog.amountError')}</FieldMistake>
+            ) : undefined
+          }
           onChange={(event) => {
             setValue(event.currentTarget.value.replace(/[^\d.,]/g, ''));
           }}

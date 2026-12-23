@@ -297,10 +297,6 @@ label.pick {
   color: var(--pup-color-error-text);
 }
 
-.danger {
-  color: var(--mantine-color-error);
-}
-
 /* The bar for picked people: a 24 px panel on the phone, a pill on the desktop */
 .bulk {
   position: sticky;
@@ -350,6 +346,7 @@ label.pick {
 /* Nobody matches the search */
 .nobody {
   padding: 28px 0 8px;
+  text-align: center;
 }
 
 .nobodyTitle {
@@ -518,6 +515,7 @@ label.pick {
 
 .empty {
   margin: 10px 4px 0;
+  text-align: center;
   color: var(--mantine-color-dimmed);
   font-size: 14px;
 }

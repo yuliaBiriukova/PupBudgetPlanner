@@ -1,6 +1,6 @@
 import { Skeleton, UnstyledButton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconAlertCircle, IconRefresh } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -9,6 +9,7 @@ import { afterPopupsClose } from '../../shared/ui/popupHistory';
 import { cx } from '../../shared/ui/cx';
 import { useWhose, whoParam } from '../family/whose';
 import { settingsQuery } from '../settings/settingsApi';
+import tx from '../transactions/TransactionsPage.module.css';
 import { MonthReport } from './MonthReport';
 import {
   addressFrom,
@@ -74,17 +75,20 @@ export function ReportsPage() {
   let body;
   if (report.isError && !data) {
     body = (
-      <div className={classes.errorBanner} role="alert">
-        <p>{t('reports.error')}</p>
-        <UnstyledButton
-          className={classes.retry}
-          onClick={() => {
-            void report.refetch();
-          }}
-        >
-          <IconRefresh size={16} stroke={1.7} aria-hidden />
-          {t('reports.retry')}
-        </UnstyledButton>
+      <div className={tx.errorBanner} role="alert">
+        <IconAlertCircle size={20} stroke={1.7} aria-hidden />
+        <div>
+          <p>{t('reports.error')}</p>
+          <UnstyledButton
+            className={tx.textLink}
+            onClick={() => {
+              void report.refetch();
+            }}
+          >
+            <IconRefresh size={20} stroke={1.7} aria-hidden />
+            {t('reports.retry')}
+          </UnstyledButton>
+        </div>
       </div>
     );
   } else if (!data) {

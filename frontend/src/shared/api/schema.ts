@@ -3654,7 +3654,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The open jars, oldest first, with what is in each, where it lies and its history. */
+        /** The open jars in the signed-in person's own order, with what is in each, where it lies and its history. */
         get: {
             parameters: {
                 query?: never;
@@ -3711,6 +3711,55 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jars/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keeps the signed-in person's own order of their jars and their family's (I-056); the other members keep theirs. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JarOrderRequest"];
+                    "text/json": components["schemas"]["JarOrderRequest"];
+                    "application/*+json": components["schemas"]["JarOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5729,6 +5778,19 @@ export interface components {
             jar?: null | string;
             /** @default false */
             fromJar: boolean;
+            /** @description The currency it came in: its account's, or the jar's (I-060). */
+            currency?: string;
+            /**
+             * Format: double
+             * @description What it is in string AddedIncome.Currency, as it came (I-060: "Gifts + 2 000 ₴").
+             */
+            original?: number | string;
+            /**
+             * Format: double
+             * @description What it is in the month's currency at the NBU rate of its day, whole (I-060): what it would add once the budget is
+             *     summed in the month's currency.
+             */
+            inMonth?: number | string;
         };
         /** @description The id of what was added. */
         AddedItem: {
@@ -5803,6 +5865,8 @@ export interface components {
          * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
          *     what came out, both in the jar's Currency (I-039: a jar in another currency is planned in its own;
          *     IReadOnlyDictionary&lt;string, decimal&gt; MonthBudget.JarRates converts it). A closed jar shows in the months it was planned in before it closed.
+         *     The lines are in the person's own order of their jars (I-056); PlanOrder is the order they were
+         *     planned in, in which the month's saved money fills them.
          */
         BudgetJarLine: {
             /** Format: uuid */
@@ -5816,6 +5880,11 @@ export interface components {
             /** Format: double */
             setAside: number | string;
             isClosed: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            planOrder: number | string;
         };
         /**
          * @description How an account's card looks on the Accounts page (F-014). Named by the look, so the names fit both themes: Solid
@@ -6227,6 +6296,10 @@ export interface components {
             /** @default false */
             toBudget: boolean;
         };
+        /** @description All of the person's open jars, the family's too, in the order they want them (I-056). */
+        JarOrderRequest: {
+            jarIds: string[];
+        };
         /**
          * @description One person's money in a family jar on one of their accounts (F-037); AccountName is none for
          *     another member's Hidden account (Q-018 point 3: the amount and whose it is, not the account).
@@ -6302,12 +6375,21 @@ export interface components {
             /** @default true */
             keepJarParts: boolean;
         };
-        /** @description A family member's part of the family's Taxes line (F-039, Agreed 9). */
+        /**
+         * @description A family member's part of the family's Taxes line (F-039, Agreed 9) and how it's made (B-035): each of their taxes,
+         *     the percentages counting Income, the taxed income or, when OnExpected, the
+         *     expected one. ByHand: they typed the total, so it isn't the parts' sum.
+         */
         MemberTaxLine: {
             /** Format: uuid */
             personId: string;
             /** Format: double */
             total: number | string;
+            /** Format: double */
+            income: number | string;
+            onExpected: boolean;
+            byHand: boolean;
+            parts: components["schemas"]["MonthTaxPartLine"][];
         };
         /**
          * @description One person's month on the Budget page (F-033), in their report currency. Planned: the month has a
@@ -6360,6 +6442,19 @@ export interface components {
              *     is the total less their sum. None for a month not planned.
              */
             added: components["schemas"]["AddedIncome"][];
+            /**
+             * Format: double
+             * @description The month's budget as planned, without what was IReadOnlyList&lt;AddedIncome&gt; MonthBudget.Added to it, in the currency it is kept in
+             *     (string? MonthBudget.PlannedCurrency, else string? MonthBudget.TotalCurrency, else the month's); none without a budget.
+             */
+            plannedTotal?: null | number | string;
+            /**
+             * @description I-060: the currency the planned budget is kept in, when the total isn't summed in it: a budget kept in another
+             *     currency than the month's with something added to it in a third one (a hryvnia gift in a dollar budget) is summed
+             *     in the month's currency, each part on its own: the planned part at today's NBU rate, each part added at the rate
+             *     of its day. None otherwise.
+             */
+            plannedCurrency?: null | string;
             /**
              * @description The month's expenses left out of its budget (I-053), the oldest first: not in decimal MonthBudget.Spent or any line, but
              *     in the saved money's income − expenses.
