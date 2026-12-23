@@ -56,7 +56,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
   (2026-11-16).
 - Email via Resend: email confirmation, password reset, invitations by email.
 - Ukrainian localization.
-- Import history from the Google Sheets spreadsheet (2024–2026).
+- Import history from the Google Sheets spreadsheet (2025–2026; M10, F-040, planned).
 - Import from Monefy CSV export.
 - Dashboard with charts.
 - A monthly budget (a total, groups and categories): what's left this month, a reminder on the 1st (M7, F-033, done

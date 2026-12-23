@@ -2,6 +2,20 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-23 (plan: F-040)
+
+**Done**
+- [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md), the spreadsheet import (M10, Medium),
+  is planned: the file's shape, its categories compared with the default set, what is proposed and seven points to
+  decide (Q-021). Nothing is built.
+- Q-021 is answered on the canvas (rounds 1 and 2): all seven as proposed. The owner asked for a simpler template (Q-022):
+  one table per year, chosen in round 3. The owner's months were moved into it, outside the repo; all totals match.
+- The owner cleaned the spreadsheet during the comparison: names as in the defaults, 2024 left out as invalid, the meter
+  rows removed. The import covers January 2025 – October 2026.
+
+**Next**
+- References and the design variants on the canvas. No code before the owner's approval.
+
 ## 2026-12-22 (I-035)
 
 **Done**
