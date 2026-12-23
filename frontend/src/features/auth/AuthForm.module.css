@@ -34,22 +34,11 @@
   gap: 20px;
 }
 
-/* Fields: 52 px, labels above, hints and errors below */
+/* Fields: 52 px, labels above, hints below (an error's look is the theme's) */
 .label {
   margin-bottom: 6px;
   font-size: 14px;
   font-weight: 500;
-}
-
-/* The border and the message carry the error; what the person typed keeps the normal text color */
-.input[data-error] {
-  border-color: var(--mantine-color-error);
-  outline: 1px solid var(--mantine-color-error);
-  color: var(--mantine-color-text);
-}
-
-.input[data-error] .innerInput {
-  color: var(--mantine-color-text);
 }
 
 /* Only the password field has one: room on the right for the show / hide button (rightSectionWidth 52 px). */
@@ -67,17 +56,13 @@
   color: var(--mantine-color-dimmed);
 }
 
-.description,
-.error {
+.description {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-top: 6px;
   font-size: 13px;
   line-height: 1.4;
-}
-
-.description {
   color: var(--mantine-color-dimmed);
 }
 

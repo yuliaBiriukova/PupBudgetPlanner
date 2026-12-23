@@ -1,6 +1,7 @@
 import { Button } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '../../shared/format/money';
+import { IssueText } from '../../shared/ui/IssueText';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import type { Account } from '../accounts/accountsApi';
 import { longDay } from './days';
@@ -112,9 +113,7 @@ export function DeleteTransactionDialog({
       </div>
       {text && <p className={classes.deleteText}>{text}</p>}
       {remove.isError && (
-        <p className={classes.error} role="alert">
-          {t('transactions.delete.error')}
-        </p>
+        <IssueText className={classes.error}>{t('transactions.delete.error')}</IssueText>
       )}
     </ResponsiveDialog>
   );

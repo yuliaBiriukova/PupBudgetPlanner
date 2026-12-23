@@ -627,9 +627,7 @@
 }
 
 .fieldError {
-  margin: -8px 0 0;
-  color: var(--pup-color-expense);
-  font-size: 13px;
+  margin-top: -8px;
 }
 
 /* The jar's history, folded at first (owner, 2026-11-17) */

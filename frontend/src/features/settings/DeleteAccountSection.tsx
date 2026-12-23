@@ -1,5 +1,5 @@
 import { Button, Loader, Skeleton, UnstyledButton } from '@mantine/core';
-import { IconAlertCircle, IconCircleCheck, IconTrash } from '@tabler/icons-react';
+import { IconCircleCheck, IconTrash } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
@@ -10,6 +10,7 @@ import { PasswordField, TextField } from '../auth/AuthFormParts';
 import { GoogleLogo } from '../auth/GoogleLogo';
 import { familyQuery, type Family } from '../family/familyApi';
 import { useNamesList } from '../family/familyText';
+import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { cx } from '../../shared/ui/cx';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
@@ -228,7 +229,7 @@ function DeleteAccountDialog({
           />
         </Part>
         <p className={classes.note}>{t('settings.delete.cantUndo')}</p>
-        {errors.form && <FieldError text={errors.form} />}
+        {errors.form && <IssueText>{errors.form}</IssueText>}
       </div>
     </ResponsiveDialog>
   );
@@ -354,7 +355,7 @@ function FamilyPart({
           </UnstyledButton>
         ))}
       </div>
-      {error && <FieldError text={error} />}
+      {error && <IssueText>{error}</IssueText>}
     </div>
   );
 }
@@ -409,16 +410,7 @@ function GoogleProof({
       >
         {leaving ? t('settings.delete.openingGoogle') : t('settings.delete.google')}
       </Button>
-      {error && <FieldError text={error} />}
+      {error && <IssueText>{error}</IssueText>}
     </>
-  );
-}
-
-function FieldError({ text }: { text: string }) {
-  return (
-    <p className={classes.fieldError} role="alert">
-      <IconAlertCircle size={16} stroke={1.7} aria-hidden />
-      {text}
-    </p>
   );
 }

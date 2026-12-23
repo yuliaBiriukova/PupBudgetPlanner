@@ -81,15 +81,6 @@
   font-weight: 500;
 }
 
-.fieldError {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  margin: 0;
-  color: var(--mantine-color-error);
-  font-size: 14px;
-}
-
 /* After the deletion, on the sign-in frame */
 .deleted {
   display: grid;

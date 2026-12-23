@@ -3,6 +3,8 @@ import { notifications } from '@mantine/notifications';
 import { IconEyeOff, IconTrash, IconUser, IconUsers } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
+import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { useDesktopAutofocus } from '../../shared/ui/useDesktopAutofocus';
@@ -18,7 +20,6 @@ import {
 import classes from './CategorySheets.module.css';
 import { checkGroupName, groupRemoval, groupsOf } from './categoryRules';
 import { useFamilyHere } from './familyPeople';
-import { FieldMistake } from './FieldMistake';
 import { PlaceList } from './PlaceList';
 
 /** A group to change, or a new one of a kind. */
@@ -93,9 +94,7 @@ export function GroupSheet({
     (save.isError && !(save.error instanceof CategoryNameError)) ||
     remove.isError ||
     share.isError ? (
-      <p className={classes.formError} role="alert">
-        {t('categories.errors.save')}
-      </p>
+      <IssueText className={classes.formError}>{t('categories.errors.save')}</IssueText>
     ) : null;
   const familyOne = Boolean(family && group?.isFamily);
   const whom = family ? { others: family.others, count: family.count } : { others: '', count: 1 };
@@ -329,7 +328,6 @@ export function GroupSheet({
             <FieldMistake>{t('categories.names.groupTaken', { name: name.trim() })}</FieldMistake>
           ) : undefined
         }
-        classNames={{ input: classes.input, error: classes.error }}
       />
       {!group && (
         <div className={classes.field}>

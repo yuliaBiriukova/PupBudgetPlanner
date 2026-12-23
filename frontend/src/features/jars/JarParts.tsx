@@ -25,6 +25,8 @@ import {
 } from '../../shared/format/money';
 import { CurrencyPicker } from '../../shared/ui/CurrencyPicker';
 import { cx } from '../../shared/ui/cx';
+import { FieldMistake } from '../../shared/ui/FieldMistake';
+import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
 import { yourCurrencies } from '../accounts/accountGroups';
@@ -648,7 +650,7 @@ export function MoveDialog({
         </AmountDisplay>
         {/* A missing amount only turns the display red, as in the transaction form (F-018); a limit is said */}
         {tried && problem && amount !== null && amount > 0 && (
-          <p className={classes.fieldError}>{problem}</p>
+          <IssueText className={classes.fieldError}>{problem}</IssueText>
         )}
         {picked && (
           <JarAccountField
@@ -839,7 +841,11 @@ export function JarFormDialog({
           onChange={(event) => {
             setName(event.currentTarget.value);
           }}
-          error={tried && !name.trim() ? t('jars.form.nameMissing') : undefined}
+          error={
+            tried && !name.trim() ? (
+              <FieldMistake>{t('jars.form.nameMissing')}</FieldMistake>
+            ) : undefined
+          }
           data-autofocus
         />
         <div>
@@ -909,7 +915,11 @@ export function JarFormDialog({
             }}
             inputMode="decimal"
             rightSection={currencySign(currency)}
-            error={tried && goalProblem ? t('jars.form.goalWrong') : undefined}
+            error={
+              tried && goalProblem ? (
+                <FieldMistake>{t('jars.form.goalWrong')}</FieldMistake>
+              ) : undefined
+            }
           />
           <MonthPickerInput
             label={t('jars.form.by')}

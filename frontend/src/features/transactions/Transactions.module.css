@@ -53,10 +53,7 @@
 }
 
 .error {
-  margin: 12px 0 0;
-  color: var(--mantine-color-error);
-  font-size: 14px;
-  font-weight: 500;
+  margin-top: 12px;
 }
 
 /* The notification after a transfer: what was saved, then both accounts counting on a second line (F-019) */

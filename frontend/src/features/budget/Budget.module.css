@@ -349,17 +349,7 @@
 }
 
 .issue {
-  display: flex;
-  gap: 6px;
-  margin: 4px 0 0;
-  color: var(--pup-color-error-text);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.issue > svg {
-  flex: none;
-  margin-top: 1px;
+  margin-top: 6px;
 }
 
 /* I-050: a plan bigger than its budget warns, the save goes through */
@@ -397,8 +387,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--pup-color-error-text);
+  color: var(--mantine-color-error);
   font-size: 13px;
+  font-weight: 500;
 }
 
 .newField {
