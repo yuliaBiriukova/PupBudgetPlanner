@@ -85,8 +85,8 @@ export function TaxPay({
   onQuarter,
 }: {
   settings: TaxSettings;
-  /** The payment typed; 0 while empty. */
-  amount: number;
+  /** The payment in hryvnias, as the reserve is (B-038); 0 while empty, null while there is no rate for it. */
+  amount: number | null;
   date: string;
   fromReserve: boolean;
   quarter: string;
@@ -104,19 +104,19 @@ export function TaxPay({
   const lastDue = money?.due.at(-1)?.date;
   // More than what's left takes all of it, the rest counts against the paying month; less leaves the rest for the
   // quarter's other payments until its last due date (owner, 2026-12-15)
-  const beyond = Math.max(0, amount - inReserve);
-  const after =
-    beyond > 0
-      ? t('taxes.form.beyond', { amount: uah(beyond), month })
-      : amount > 0 && amount === inReserve
-        ? t('taxes.form.usesUp')
-        : lastDue
-          ? t('taxes.form.staysDue', {
-              amount: uah(inReserve - amount),
-              day: dayName(lastDue),
-              month: monthName(lastDue.slice(0, 7)),
-            })
-          : t('taxes.form.stays', { amount: uah(inReserve - amount) });
+  const afterPaying = (paid: number) => {
+    if (paid > inReserve) return t('taxes.form.beyond', { amount: uah(paid - inReserve), month });
+    if (paid > 0 && paid === inReserve) return t('taxes.form.usesUp');
+    const stays = uah(inReserve - paid);
+    return lastDue
+      ? t('taxes.form.staysDue', {
+          amount: stays,
+          day: dayName(lastDue),
+          month: monthName(lastDue.slice(0, 7)),
+        })
+      : t('taxes.form.stays', { amount: stays });
+  };
+  const after = amount === null ? '' : afterPaying(amount);
   return (
     <div className={classes.pay} data-testid="tax-pay">
       <span className={classes.fieldLabel} id={labelId}>

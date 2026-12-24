@@ -25,7 +25,7 @@ import { toSettings } from './taxesApi';
  * F-039's parts outside the Taxes page: the Budget page's Taxes row, the tax an income brings, *Paid from* for a tax
  * payment and the Taxes jar's window, each with a fake API: Olena's preset taxes and her Taxes jar.
  */
-function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'pay' | 'jar' }) {
+function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'pay' | 'payNoRate' | 'jar' }) {
   const routes: MockRoutes = {
     '/api/taxes': { json: TAX_SETTINGS },
     '/api/budget': { json: monthWithTaxes(thisMonth()) },
@@ -46,10 +46,10 @@ function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'pay' | 'jar' }) {
             <TaxRow month={thisMonth()} tax={familyTax} paid={0} people={family.people} />
           )}
           {part === 'hint' && <TaxHint amount={52_000} accountId="mono" categoryId={null} />}
-          {part === 'pay' && (
+          {(part === 'pay' || part === 'payNoRate') && (
             <TaxPay
               settings={toSettings(TAX_SETTINGS)}
-              amount={5_706}
+              amount={part === 'pay' ? 5_706 : null}
               date={today()}
               fromReserve
               quarter={LAST_QUARTER}
@@ -116,6 +116,9 @@ export const IncomeHint: Story = {
 
 /** A tax payment: paid from the last quarter, still open, or the month's budget. */
 export const PaidFrom: Story = { args: { part: 'pay' } };
+
+/** A payment from a dollar account while there is no rate for it: only what the reserve has (B-038). */
+export const PaidFromNoRate: Story = { args: { part: 'payNoRate' } };
 
 /** The Taxes jar: its two quarters, the last one half paid, and *Pay taxes*. */
 export const TaxesJar: Story = {

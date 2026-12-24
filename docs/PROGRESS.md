@@ -2,6 +2,24 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-24 (B-038)
+
+**Done**
+- [B-038](changes/bugfixes/B-038-tax-payment-from-dollar-account/B-038-tax-payment-from-dollar-account.md): the
+  text under *Paid from* counts a tax payment from a dollar account in hryvnias at the NBU rate of its day, as the server
+  does. Before, it took the dollars as hryvnias. Without a rate it says only what the reserve has. Only the text was
+  wrong. Found while fixing B-037; approved by the owner today (Medium).
+- Tests: lint, format, types, 600 unit tests, 895 server tests, the app and Storybook builds and the whole E2E run (190
+  passed, 42 skipped) pass. The new tests passed 3 times in a row. The Storybook stories' own tests were not run.
+  Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix in the change.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR, and decides about the text when a saved tax payment is changed (B-038's notes).
+
 ## 2026-12-23 (plan: F-040)
 
 **Done**

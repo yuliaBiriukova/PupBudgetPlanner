@@ -323,3 +323,68 @@ test('the family’s Taxes row opens everyone’s taxes, and each changes their 
     `Single tax, 5% of ${money(10_000)} expected`,
   );
 });
+
+test('a tax payment from a dollar account is compared with the tax reserve in hryvnias (B-038)', async ({
+  page,
+  isMobile,
+}) => {
+  const account = await personWithAccount(page.request, 'taxes-dollars');
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/taxes/taxed', { accounts: [account], categories: [] });
+  await send(page.request, 'post', '/api/accounts', {
+    name: 'Dollars',
+    currency: 'USD',
+    source: 'Bank',
+    sourceName: null,
+    bankName: 'monobank',
+    openingBalance: 1_000,
+    openingDate: `${month}-01`,
+    cardStyle: 'Solid',
+  });
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { categories: { id: string; name: string }[] }[];
+  };
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: account,
+    categoryId:
+      categories.groups.flatMap((group) => group.categories).find((c) => c.name === 'Side income')
+        ?.id ?? '',
+    amount: 10_000,
+  });
+  // The NBU's dollar today, as the API has it (the real NBU locally, the stub in CI)
+  const rates = (await (await page.request.get(`/api/rates?date=${today}`)).json()) as {
+    rates: { currency: string; rate: number }[];
+  };
+  const dollar = rates.rates.find((rate) => rate.currency === 'USD')?.rate ?? NaN;
+  const reserve = 600 + esv;
+  const paid = Math.round(10 * dollar);
+
+  await page.goto('/accounts');
+  await page.getByRole('button', { name: 'Add a transaction from Dollars' }).click();
+  const dialog = page.getByRole('dialog', { name: en.transactions.add.Expense });
+  await typeAmount(dialog, isMobile, '10');
+  await dialog.getByRole('button', { name: en.transactions.form.allCategories }).click();
+  await page.getByLabel(en.transactions.form.searchCategories).fill('tax');
+  await page
+    .getByRole('dialog', { name: en.transactions.form.category })
+    .getByRole('button', { name: 'Tax' })
+    .click();
+  await expect(dialog.getByTestId('tax-pay')).toContainText(
+    `${money(reserve)} in the tax reserve. ${money(reserve - paid)} stays`,
+  );
+  await saveButton(dialog, isMobile, en.transactions.form.saveExpense).click();
+  await expect(dialog).toBeHidden();
+
+  // The Taxes jar has what the form said would stay
+  await page.goto('/jars');
+  await page
+    .getByRole('button', { name: /^Taxes/ })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('dialog', { name: 'Taxes' }).getByRole('region', { name: quarterName }),
+  ).toContainText(`Paid ${money(paid)} of ${money(reserve)}, ${money(reserve - paid)} left.`);
+});

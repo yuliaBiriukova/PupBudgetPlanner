@@ -198,6 +198,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
       it draws from the quarter before while that one is open, else from its own quarter, and isn't spending of the
       month up to what the quarter has left; the rest is. A quarter stays open until its last due date, until its money
       is used up, or until *Close the quarter*; what it has left then is that month's free money.
+      A payment from an account in another currency counts in hryvnias at the NBU rate of its day, also in the form's
+      text (B-038).
     - Switching a tax between quarterly and monthly counts from next month; a changed rate or sum, or a deleted tax,
       is worked out again for every month. Money taken out of the jar by hand shows there as "Taken out". The family's Taxes row adds up its members' (read-only there), leaving
       out income on a Hidden account. Income into a taxed account shows "Tax 6%: 3 120 ₴" under the amount in the

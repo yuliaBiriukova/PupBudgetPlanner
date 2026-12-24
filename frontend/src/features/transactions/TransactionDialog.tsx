@@ -381,8 +381,13 @@ function TransactionForm({
       ? allAccounts.find((item) => item.id === form.toAccountId)
       : undefined;
   const exchange = !!account && !!toAccount && account.currency !== toAccount.currency;
-  // The NBU rates of the picked day, for an exchange's second amount
-  const rates = useQuery({ ...ratesQuery(form?.date ?? today()), enabled: opened && exchange });
+  // A tax payment from an account in another currency: the reserve it draws from is in hryvnias (B-038)
+  const paysInCurrency = paysTaxes && !!account && account.currency !== 'UAH';
+  // The NBU rates of the picked day, for an exchange's second amount and such a tax payment
+  const rates = useQuery({
+    ...ratesQuery(form?.date ?? today()),
+    enabled: opened && (exchange || paysInCurrency),
+  });
   // I-049: the month's budgets an income can raise, the person's and the family's; I-053: an expense can be left out of
   // them while one of them is planned
   const toBudget = useBudgetsToAdd(form ? form.date : today());
@@ -491,6 +496,12 @@ function TransactionForm({
         )
       : null;
   const toText = form.toByHand ? form.toAmount : suggested === null ? '' : String(suggested);
+  // What the tax payment takes in hryvnias, as the server counts it; null until its day's rate is there (B-038)
+  const typedAmount = evaluate(form.amount) ?? 0;
+  const taxPayment =
+    paysInCurrency && typedAmount > 0
+      ? suggestedToAmount(typedAmount, account.currency, 'UAH', rates.data?.rates ?? {})
+      : typedAmount;
   const keysOn = exchange && form.keys === 'to' ? 'to' : 'amount';
   const saveLabel = editing
     ? t('transactions.form.saveChanges')
@@ -779,7 +790,7 @@ function TransactionForm({
         {paysTaxes && taxSettings && (
           <TaxPay
             settings={taxSettings}
-            amount={evaluate(form.amount) ?? 0}
+            amount={taxPayment}
             date={form.date}
             fromReserve={form.fromReserve}
             quarter={form.taxQuarter ?? defaultQuarter}
