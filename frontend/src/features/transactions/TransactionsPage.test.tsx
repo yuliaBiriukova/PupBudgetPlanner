@@ -15,6 +15,7 @@ import { OVERVIEW, TOTAL } from '../accounts/accountsTestData';
 import { plannedMonth } from '../budget/budgetTestData';
 import { DEFAULT_CATEGORIES } from '../categories/categoriesTestData';
 import { OLENA_ID } from '../family/familyTestData';
+import { TAX_SETTINGS } from '../taxes/taxesTestData';
 import { addDays, today } from './days';
 import { FORM_HEIGHT_KEY } from './formHeight';
 import {
@@ -907,6 +908,36 @@ describe('adding a transaction', () => {
 
     await waitFor(() => {
       expect(sent[0]?.body).toMatchObject({ type: 'Income', amount: 1500, addedTo: null });
+    });
+  });
+
+  it('shows an income’s tax in the currency of the account it comes to (B-037)', async () => {
+    transactionsServer();
+    server.use(
+      http.get('/api/taxes', () =>
+        HttpResponse.json({ ...TAX_SETTINGS, taxedAccounts: ['mono', 'mono-usd'] }),
+      ),
+    );
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.click(within(form).getByText('Income'));
+    const income = await screen.findByRole('dialog', { name: 'Add income' });
+    await pickAccount(income, 'Mono dollars');
+    await userEvent.type(within(income).getByLabelText('Amount'), '1330');
+    // The figure, then each tax for a screen reader
+    expect(await within(income).findByTestId('tax-hint')).toHaveTextContent(
+      'Tax 6%: $80Single tax $67, Military levy $13',
+    );
+    await userEvent.hover(within(income).getByText('$80'));
+    const hint = await screen.findByRole('tooltip');
+    expect(hint).toHaveTextContent('Single tax 5%$67Military levy 1%$13Tax on this income$80');
+
+    await pickAccount(income, 'Mono black');
+    await waitFor(() => {
+      expect(within(income).getByTestId('tax-hint')).toHaveTextContent(
+        'Tax 6%: 80 ₴Single tax 67 ₴, Military levy 13 ₴',
+      );
     });
   });
 

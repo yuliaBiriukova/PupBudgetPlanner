@@ -201,7 +201,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     - Switching a tax between quarterly and monthly counts from next month; a changed rate or sum, or a deleted tax,
       is worked out again for every month. Money taken out of the jar by hand shows there as "Taken out". The family's Taxes row adds up its members' (read-only there), leaving
       out income on a Hidden account. Income into a taxed account shows "Tax 6%: 3 120 ₴" under the amount in the
-      form. Reports don't change: a payment is an expense on its date.
+      form, in the account's currency (B-037). Reports don't change: a payment is an expense on its date.
 
 ## Default categories
 

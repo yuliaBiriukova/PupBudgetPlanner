@@ -2,6 +2,7 @@ import { Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import pills from '../../shared/ui/Pills.module.css';
+import { formatMoney } from '../../shared/format/money';
 import { monthName } from '../budget/budget';
 import made from '../budget/BudgetMade.module.css';
 import { Choice } from '../settings/SettingsPage';
@@ -12,14 +13,18 @@ import type { Quarter, TaxSettings } from './taxesApi';
 
 /**
  * Under an income's amount, when it comes into a taxed account or in a taxed category (F-039): the tax it brings. Only
- * the percentages: ЄСВ is a fixed sum a month, whatever comes in.
+ * the percentages: ЄСВ is a fixed sum a month, whatever comes in. In the income's own currency, not in hryvnias as the
+ * month's taxes are (B-037).
  */
 export function TaxHint({
   amount,
+  currency,
   accountId,
   categoryId,
 }: {
   amount: number;
+  /** The account's currency, which the amount is in. */
+  currency: string;
   accountId: string;
   categoryId: string | null;
 }) {
@@ -34,6 +39,7 @@ export function TaxHint({
   const rate = percents.reduce((sum, tax) => sum + tax.value, 0);
   const parts = percents.map((tax) => ({ tax, amount: Math.round((amount * tax.value) / 100) }));
   const total = parts.reduce((sum, part) => sum + part.amount, 0);
+  const money = (value: number) => formatMoney(value, currency);
   const tip = (
     <dl className={made.sum}>
       {parts.map((part) => (
@@ -41,12 +47,12 @@ export function TaxHint({
           <dt>
             {part.tax.name} {String(part.tax.value)}%
           </dt>
-          <dd>{uah(part.amount)}</dd>
+          <dd>{money(part.amount)}</dd>
         </div>
       ))}
       <div className={made.total}>
         <dt>{t('taxes.form.onIncome')}</dt>
-        <dd>{uah(total)}</dd>
+        <dd>{money(total)}</dd>
       </div>
     </dl>
   );
@@ -61,9 +67,9 @@ export function TaxHint({
         classNames={{ tooltip: made.tip, arrow: made.tipArrow }}
       >
         <strong className={classes.tipFigure} tabIndex={0}>
-          <span aria-hidden="true">{uah(total)}</span>
+          <span aria-hidden="true">{money(total)}</span>
           <VisuallyHidden>
-            {parts.map((part) => `${part.tax.name} ${uah(part.amount)}`).join(', ')}
+            {parts.map((part) => `${part.tax.name} ${money(part.amount)}`).join(', ')}
           </VisuallyHidden>
         </strong>
       </Tooltip>

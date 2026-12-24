@@ -25,7 +25,7 @@ import { toSettings } from './taxesApi';
  * F-039's parts outside the Taxes page: the Budget page's Taxes row, the tax an income brings, *Paid from* for a tax
  * payment and the Taxes jar's window, each with a fake API: Olena's preset taxes and her Taxes jar.
  */
-function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'pay' | 'jar' }) {
+function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'dollars' | 'pay' | 'jar' }) {
   const routes: MockRoutes = {
     '/api/taxes': { json: TAX_SETTINGS },
     '/api/budget': { json: monthWithTaxes(thisMonth()) },
@@ -45,7 +45,12 @@ function Parts({ part }: { part: 'row' | 'family' | 'hint' | 'pay' | 'jar' }) {
           {part === 'family' && familyTax && (
             <TaxRow month={thisMonth()} tax={familyTax} paid={0} people={family.people} />
           )}
-          {part === 'hint' && <TaxHint amount={52_000} accountId="mono" categoryId={null} />}
+          {part === 'hint' && (
+            <TaxHint amount={52_000} currency="UAH" accountId="mono" categoryId={null} />
+          )}
+          {part === 'dollars' && (
+            <TaxHint amount={1_330} currency="USD" accountId="mono" categoryId={null} />
+          )}
           {part === 'pay' && (
             <TaxPay
               settings={toSettings(TAX_SETTINGS)}
@@ -110,6 +115,16 @@ export const IncomeHint: Story = {
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByTestId('tax-hint')).toHaveTextContent(
       /^Tax 6%:/,
+    );
+  },
+};
+
+/** Under an income into a dollar account: the tax in dollars, as the income is (B-037). */
+export const IncomeHintDollars: Story = {
+  args: { part: 'dollars' },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('tax-hint')).toHaveTextContent(
+      /^Tax 6%: \$80/,
     );
   },
 };
