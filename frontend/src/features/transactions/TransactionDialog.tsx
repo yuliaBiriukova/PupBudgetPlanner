@@ -782,6 +782,7 @@ function TransactionForm({
         {form.type === 'Income' && (
           <TaxHint
             amount={evaluate(form.amount) ?? 0}
+            currency={account?.currency ?? 'UAH'}
             accountId={form.accountId}
             categoryId={form.categoryId}
           />

@@ -20,6 +20,24 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 **Next**
 - The owner reviews the PR, and decides about the text when a saved tax payment is changed (B-038's notes).
 
+## 2026-12-24 (B-037)
+
+**Done**
+- [B-037](changes/bugfixes/B-037-income-tax-in-hryvnias/B-037-income-tax-in-hryvnias.md): the tax under an income, and its
+  hint, are in the currency of the account it comes to: "Tax 6%: $80" for $1 330, not "80 ₴". Only the sign was wrong;
+  the month's taxes were right. Reported and approved by the owner today.
+- Tests: lint, format, types, 596 unit tests, 895 server tests, the app and Storybook builds and the whole E2E run (188
+  passed, 42 skipped) pass. The new test failed before the fix and passed 3 times in a row after it. The Storybook
+  stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing
+  to fix.
+
+**Test data**
+- The E2E run and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR, and decides about *Paid from* for a tax payment from a dollar account (B-037's notes).
+
 ## 2026-12-23 (plan: F-040)
 
 **Done**
