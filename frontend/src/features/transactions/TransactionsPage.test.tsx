@@ -995,6 +995,96 @@ describe('adding a transaction', () => {
       expect(pay).toHaveTextContent(/9 106 ₴ in the tax reserve\.$/);
     });
   });
+  describe('changing a tax payment paid from the reserve (B-039)', () => {
+    /** A saved payment, all of it from this quarter's 5 000 ₴; the quarter before has 800 ₴. */
+    async function openSaved(paid: number, closed = false) {
+      const [quarter] = TAX_SETTINGS.quarters;
+      const payment: Transaction = {
+        id: 'tax-paid',
+        ownerId: OLENA_ID,
+        type: 'Expense',
+        date: TODAY,
+        accountId: 'mono',
+        accountName: 'Mono black',
+        currency: 'UAH',
+        categoryId: TAX_SETTINGS.categoryId,
+        categoryName: 'Tax',
+        amount: paid,
+        note: 'Tax for autumn',
+        taxQuarter: '2026-10-01',
+      };
+      transactionsServer({ latest: [payment] });
+      server.use(
+        http.get('/api/taxes', () =>
+          HttpResponse.json({
+            ...TAX_SETTINGS,
+            quarters: [
+              {
+                ...quarter,
+                quarter: '2026-10-01',
+                setAside: 5_000,
+                paid,
+                left: closed ? 0 : 5_000 - paid,
+                payments: [
+                  {
+                    transactionId: payment.id,
+                    date: TODAY,
+                    amount: paid,
+                    fromReserve: paid,
+                    takenOut: false,
+                  },
+                ],
+                due: [],
+                closedOn: closed ? TODAY : null,
+                released: closed ? 5_000 - paid : 0,
+              },
+              { ...quarter, quarter: '2026-07-01', setAside: 800, left: 800, due: [] },
+            ],
+          }),
+        ),
+      );
+      renderApp('/transactions');
+      await userEvent.click(await screen.findByText(/Tax for autumn/));
+      const form = await screen.findByRole('dialog', { name: 'Edit expense' });
+      return { form, pay: await within(form).findByTestId('tax-pay') };
+    }
+
+    it('counts the reserve as before the payment', async () => {
+      const { form, pay } = await openSaved(2_000);
+      expect(pay).toHaveTextContent(
+        '5 000 ₴ in the tax reserve. 3 000 ₴ stays for the quarter’s other payments',
+      );
+
+      const amount = within(form).getByLabelText('Amount');
+      await userEvent.clear(amount);
+      await userEvent.type(amount, '6000');
+      expect(pay).toHaveTextContent(
+        '5 000 ₴ in the tax reserve. 1 000 ₴ more than the tax reserve',
+      );
+
+      // Another quarter has only its own money: this payment took nothing from it
+      await userEvent.click(within(pay).getByRole('radio', { name: 'Jul–Sep 2026' }));
+      expect(pay).toHaveTextContent('800 ₴ in the tax reserve. 5 200 ₴ more than the tax reserve');
+    });
+
+    it('says a payment of the whole reserve uses it up', async () => {
+      const { pay } = await openSaved(5_000);
+      expect(pay).toHaveTextContent(
+        '5 000 ₴ in the tax reserve. It uses up the quarter’s money and closes it.',
+      );
+    });
+
+    it('doesn’t say what stays in a quarter closed since', async () => {
+      const { form, pay } = await openSaved(2_000, true);
+      const line = within(pay).getByText(/in the tax reserve\./);
+      expect(line).toHaveTextContent(/5 000 ₴ in the tax reserve\.$/);
+
+      const amount = within(form).getByLabelText('Amount');
+      await userEvent.clear(amount);
+      await userEvent.type(amount, '6000');
+      expect(line).toHaveTextContent('1 000 ₴ more than the tax reserve counts');
+    });
+  });
 
   it('leaves an expense out of the month’s budget only when asked to, its budget line gone (I-053)', async () => {
     const sent = transactionsServer();

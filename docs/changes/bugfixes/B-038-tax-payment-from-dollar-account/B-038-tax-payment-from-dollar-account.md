@@ -5,7 +5,7 @@
 | Type | Bugfix |
 | Priority | Medium (owner, 2026-12-24) |
 | Status | Done |
-| Branch | `bugfix/B-038-tax-payment-from-dollar-account` |
+| Branch | `bugfix/B-038-tax-payment-from-dollar-account`, in one PR with B-037 and B-039 (owner, 2026-12-24) |
 | Found in | 2026-12-24, in the code, while fixing B-037; reproduced by the new unit tests |
 | Approved | 2026-12-24, the root cause and the planned fix (owner, in chat) |
 
@@ -49,9 +49,8 @@ compares. The texts themselves don't change, and a hryvnia account looks as befo
 - [x] Screenshots at 375 and 1440 px, light and dark, looked at.
 
 ## Notes
-- Related: B-037, the tax under an income (its own PR). Both change the same test and story files, so the one merged
-  second needs its conflicts solved by keeping both sides.
+- Related: B-037, the tax under an income.
 - Near it, older and not part of this fix: when a saved tax payment is opened to be changed, the reserve's "left"
   already has that payment taken out, and the text takes it off again. It happens with hryvnia accounts too. The saved
-  money is right. Seen in the code by the reviewer, not reproduced in the app.
+  money is right. Seen in the code by the reviewer; fixed as B-039.
 - The form and the server can differ by 1 ₴ when the converted sum is exactly half a hryvnia, as in an exchange.

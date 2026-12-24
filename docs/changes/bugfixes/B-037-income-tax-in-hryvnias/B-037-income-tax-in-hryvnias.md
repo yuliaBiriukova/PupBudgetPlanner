@@ -5,7 +5,7 @@
 | Type | Bugfix |
 | Priority | High (owner, 2026-12-24) |
 | Status | Done |
-| Branch | `bugfix/B-037-income-tax-in-hryvnias` |
+| Branch | `bugfix/B-037-income-tax-in-hryvnias`, merged into `bugfix/B-038-tax-payment-from-dollar-account`: one PR with B-038 and B-039 (owner, 2026-12-24) |
 | Found in | 2026-12-23, on the owner's phone, after F-039 |
 | Approved | 2026-12-24, the root cause and the planned fix (owner, in chat) |
 
@@ -42,4 +42,4 @@ at the NBU rate of its day (`TaxBook.InUahAsync`).
 ## Notes
 - Near it, not part of this fix: `TaxPay` (*Paid from* under a tax payment) compares the typed amount with the reserve in
   hryvnias without converting it, so its text would be wrong for a payment from a dollar account. The server converts
-  the payment itself.
+  the payment itself. Fixed as B-038.

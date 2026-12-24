@@ -87,6 +87,7 @@ export function TaxPay({
   date,
   fromReserve,
   quarter,
+  paymentId,
   onFromReserve,
   onQuarter,
 }: {
@@ -96,13 +97,20 @@ export function TaxPay({
   date: string;
   fromReserve: boolean;
   quarter: string;
+  /** The saved payment being changed: its money counts as still in its quarter (B-039). None for a new one. */
+  paymentId?: string;
   onFromReserve: (on: boolean) => void;
   onQuarter: (quarter: string) => void;
 }) {
   const { t } = useTranslation();
   const labelId = useId();
   const money: Quarter | undefined = settings.quarters.find((item) => item.quarter === quarter);
-  const inReserve = money && money.closedOn == null ? money.left : 0;
+  const closed = money?.closedOn != null;
+  // The payment being changed has already taken its part from its quarter: counted as before it was paid. A quarter
+  // closed since had that and what it let go of; what's left there now is free money, so nothing "stays" (B-039)
+  const saved = money?.payments.find((payment) => payment.transactionId === paymentId);
+  const now = closed ? (saved ? money.released : 0) : (money?.left ?? 0);
+  const inReserve = now + (saved?.fromReserve ?? 0);
   const month = monthName(date.slice(0, 7));
   const open = settings.quarters
     .filter((item) => item.closedOn == null || item.quarter === quarter)
@@ -112,6 +120,7 @@ export function TaxPay({
   // quarter's other payments until its last due date (owner, 2026-12-15)
   const afterPaying = (paid: number) => {
     if (paid > inReserve) return t('taxes.form.beyond', { amount: uah(paid - inReserve), month });
+    if (saved && closed) return '';
     if (paid > 0 && paid === inReserve) return t('taxes.form.usesUp');
     const stays = uah(inReserve - paid);
     return lastDue

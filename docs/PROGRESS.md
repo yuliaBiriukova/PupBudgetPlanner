@@ -2,6 +2,27 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-24 (B-039)
+
+**Done**
+- [B-039](changes/bugfixes/B-039-changed-tax-payment-counted-twice/B-039-changed-tax-payment-counted-twice.md): when a
+  saved tax payment is opened to be changed, the text under *Paid from* counts the reserve as before that payment. Before,
+  it took the payment off twice. In a quarter closed since, it doesn't say that money stays. Only the text was wrong.
+  Approved by the owner today (Medium).
+- B-037, B-038 and B-039 are in one PR, as the owner asked, on B-038's branch.
+- Tests: lint, format, types, 604 unit tests, 895 server tests and the app and Storybook builds pass. The whole E2E run:
+  189 passed, 42 skipped, 1 failed: the family's month test ran out of its 30 seconds on the phone size. It passed 3 times
+  in a row on both sizes after that. The new tests failed before the fix and passed 3 times in a row after it. The
+  Storybook stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found
+  nothing to fix before the PR; two rare wrong texts are in B-039's notes.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-24 (B-038)
 
 **Done**
@@ -18,7 +39,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   teardown removed them. Nothing was made by hand.
 
 **Next**
-- The owner reviews the PR, and decides about the text when a saved tax payment is changed (B-038's notes).
+- The text when a saved tax payment is changed: B-039.
 
 ## 2026-12-24 (B-037)
 
@@ -36,7 +57,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   teardown removed them. Nothing was made by hand.
 
 **Next**
-- The owner reviews the PR, and decides about *Paid from* for a tax payment from a dollar account (B-037's notes).
+- *Paid from* for a tax payment from a dollar account: B-038.
 
 ## 2026-12-23 (plan: F-040)
 

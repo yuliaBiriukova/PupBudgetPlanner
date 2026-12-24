@@ -324,7 +324,7 @@ test('the family’s Taxes row opens everyone’s taxes, and each changes their 
   );
 });
 
-test('a tax payment from a dollar account is compared with the tax reserve in hryvnias (B-038)', async ({
+test('a tax payment from a dollar account is compared with the tax reserve in hryvnias, also when changed (B-038, B-039)', async ({
   page,
   isMobile,
 }) => {
@@ -372,9 +372,8 @@ test('a tax payment from a dollar account is compared with the tax reserve in hr
     .getByRole('dialog', { name: en.transactions.form.category })
     .getByRole('button', { name: 'Tax' })
     .click();
-  await expect(dialog.getByTestId('tax-pay')).toContainText(
-    `${money(reserve)} in the tax reserve. ${money(reserve - paid)} stays`,
-  );
+  const says = `${money(reserve)} in the tax reserve. ${money(reserve - paid)} stays`;
+  await expect(dialog.getByTestId('tax-pay')).toContainText(says);
   await saveButton(dialog, isMobile, en.transactions.form.saveExpense).click();
   await expect(dialog).toBeHidden();
 
@@ -387,4 +386,14 @@ test('a tax payment from a dollar account is compared with the tax reserve in hr
   await expect(
     page.getByRole('dialog', { name: 'Taxes' }).getByRole('region', { name: quarterName }),
   ).toContainText(`Paid ${money(paid)} of ${money(reserve)}, ${money(reserve - paid)} left.`);
+
+  // Opened to be changed, it says the same as when it was added
+  await page.goto('/transactions');
+  await page
+    .getByRole('region', { name: /^Today, / })
+    .getByRole('button', { name: /Tax/ })
+    .click();
+  await expect(
+    page.getByRole('dialog', { name: 'Edit expense' }).getByTestId('tax-pay'),
+  ).toContainText(says);
 });

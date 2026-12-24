@@ -4,8 +4,8 @@
 |---|---|
 | Type | Bugfix |
 | Priority | Medium (owner, 2026-12-24) |
-| Status | Todo |
-| Branch | `bugfix/B-039-changed-tax-payment-counted-twice` |
+| Status | Done |
+| Branch | `bugfix/B-038-tax-payment-from-dollar-account`, in one PR with B-037 and B-038 (owner, 2026-12-24) |
 | Found in | 2026-12-24, in the code, by the reviewer of B-038; reproduced the same day in a throwaway unit test of the form |
 | Approved | 2026-12-24, the root cause and the planned fix (owner, in chat) |
 
@@ -33,7 +33,7 @@ Only the text is wrong. The server works out the quarter again from all its paym
 payment out of it (`QuarterMoney.Left` is `SetAside - Paid`), and the form takes the typed amount off it again. `TaxPay`
 doesn't know which payment is being changed. For a closed quarter it takes 0.
 
-## Fix (planned)
+## Fix
 - `TransactionDialog` gives `TaxPay` the id of the payment being changed. When the selected quarter has this payment in
   its `payments`, its `fromReserve` is added back to what the reserve has. Another quarter, or a new payment, counts as
   now.
@@ -43,10 +43,17 @@ doesn't know which payment is being changed. For a closed quarter it takes 0.
 - No new texts and no backend change.
 
 ## Tests
-- [ ] `TransactionsPage.test.tsx`: a saved payment opened unchanged, for a part of the reserve and for all of it; with a
-      changed amount, also more than the reserve; another quarter selected; a closed quarter.
-- [ ] `taxes.spec.ts` (E2E): a saved payment opened again says the same as when it was added.
-- [ ] Screenshots at 375 and 1440 px, light and dark, looked at.
+- [x] `TransactionsPage.test.tsx`: a saved payment opened unchanged, for a part of the reserve and for all of it; with a
+      changed amount, also more than the reserve; another quarter selected; a closed quarter. The
+      three tests failed before the fix.
+- [x] `taxes.spec.ts` (E2E): a saved payment opened again says the same as when it was added.
+- [x] A story of a saved payment being changed (*Taxes / Tax parts / Paid from changed*).
+- [x] Screenshots at 375 and 1440 px, light and dark, looked at.
 
 ## Notes
-- B-038 changes the same lines (it gives `TaxPay` the payment in hryvnias), so this is built after B-038 is merged.
+- Built on B-038's branch, which changes the same lines, and merged with B-037 and B-038 in one PR (owner, 2026-12-24).
+- The app loads the open quarters and the one closed last. A payment from a quarter closed earlier still reads "0 ₴ in the
+  tax reserve" when it's opened: its quarter isn't there to count from. That needs a backend change.
+- Rare: several payments that together are more than the quarter had. When an earlier one is made smaller, the form says
+  that the difference stays, but the server gives it to the later payment that was short. Only the text is wrong. Seen in
+  the code by the reviewer, not reproduced.

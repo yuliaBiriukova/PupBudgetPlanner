@@ -28,7 +28,7 @@ import { toSettings } from './taxesApi';
 function Parts({
   part,
 }: {
-  part: 'row' | 'family' | 'hint' | 'dollars' | 'pay' | 'payNoRate' | 'jar';
+  part: 'row' | 'family' | 'hint' | 'dollars' | 'pay' | 'payNoRate' | 'payChanged' | 'jar';
 }) {
   const routes: MockRoutes = {
     '/api/taxes': { json: TAX_SETTINGS },
@@ -55,10 +55,11 @@ function Parts({
           {part === 'dollars' && (
             <TaxHint amount={1_330} currency="USD" accountId="mono" categoryId={null} />
           )}
-          {(part === 'pay' || part === 'payNoRate') && (
+          {(part === 'pay' || part === 'payNoRate' || part === 'payChanged') && (
             <TaxPay
               settings={toSettings(TAX_SETTINGS)}
-              amount={part === 'pay' ? 5_706 : null}
+              amount={part === 'payNoRate' ? null : 5_706}
+              paymentId={part === 'payChanged' ? 'tr-esv' : undefined}
               date={today()}
               fromReserve
               quarter={LAST_QUARTER}
@@ -138,6 +139,16 @@ export const PaidFrom: Story = { args: { part: 'pay' } };
 
 /** A payment from a dollar account while there is no rate for it: only what the reserve has (B-038). */
 export const PaidFromNoRate: Story = { args: { part: 'payNoRate' } };
+
+/** A saved payment opened to be changed: the reserve as before it was paid (B-039). */
+export const PaidFromChanged: Story = {
+  args: { part: 'payChanged' },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('tax-pay')).toHaveTextContent(
+      '15 066 ₴ in the tax reserve. 9 360 ₴ stays',
+    );
+  },
+};
 
 /** The Taxes jar: its two quarters, the last one half paid, and *Pay taxes*. */
 export const TaxesJar: Story = {

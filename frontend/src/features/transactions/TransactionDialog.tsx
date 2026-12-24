@@ -795,6 +795,7 @@ function TransactionForm({
             date={form.date}
             fromReserve={form.fromReserve}
             quarter={form.taxQuarter ?? defaultQuarter}
+            paymentId={editing?.id}
             onFromReserve={(fromReserve) => {
               change({ fromReserve });
             }}
