@@ -32,11 +32,12 @@ export function AddDial({ onAdd }: { onAdd: (type: TransactionType) => void }) {
   const toggle = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
 
-  // Another page (Back, a tab) starts with the three folded
+  // Another page (Back, a tab) starts with the three folded. The start address isn't a page: it only sends on to
+  // Transactions, after the + already shows, so a tap in between stays open (B-040)
   const [shownOn, setShownOn] = useState(pathname);
   if (shownOn !== pathname) {
     setShownOn(pathname);
-    setOpen(false);
+    if (shownOn !== '/') setOpen(false);
   }
 
   useEffect(() => {
