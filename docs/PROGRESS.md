@@ -2,6 +2,18 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-25 (plan: F-041)
+
+**Done**
+- The Monefy CSV import is out of the plan (owner). It had no ID or folder, only its place in M10. M10 is the
+  spreadsheet import (F-040) alone, so it is done.
+- A new milestone, M15 Onboarding, with [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md):
+  a guide that helps a new person understand how the app works (Medium, proposed). Docs only, nothing is built.
+
+**Next**
+- The owner confirms F-041's priority and answers Q-023 (the guide's form and first steps) on the canvas. Then the
+  references and the design variants.
+
 ## 2026-12-25 (B-040)
 
 **Done**

@@ -6,6 +6,7 @@ When a question is answered, move it to "Answered" with the answer and date, and
 
 | ID | Question | Proposal | Blocks |
 |----|----------|----------|--------|
+| Q-023 | Onboarding guide (F-041): its form; the first steps in it; who sees it; where it is opened again; people who come with a family's invite link; before or after the Ukrainian UI | A short checklist (account, transaction, the month's budget) for new people and a guide page opened from Settings; a line on the family's privacy for those who join one; before M12. Details in [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md#to-decide-with-the-owner-q-023-on-the-canvas) | F-041 |
 
 ## Answered
 

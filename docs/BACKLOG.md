@@ -77,7 +77,7 @@ Index of all changes. The details of each change live in its folder in [changes/
 
 ## After MVP
 
-Milestones M7–M13 in [ROADMAP.md](ROADMAP.md). Their features get IDs and folders when we plan them, or when the
+Milestones M7–M15 in [ROADMAP.md](ROADMAP.md). Their features get IDs and folders when we plan them, or when the
 owner asks for one.
 
 ### M9 — Privacy & categories
@@ -110,6 +110,12 @@ owner asks for one.
 | ID | Feature | Priority | Status |
 |----|---------|----------|--------|
 | [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
+
+### M15 — Onboarding
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md) | 🎨 Onboarding guide: a new person understands how the app works and takes the first steps (an account, a transaction, the month's budget); its form is open (Q-023; owner, added 2026-12-25) | Medium | Todo |
 
 ## Improvements
 
