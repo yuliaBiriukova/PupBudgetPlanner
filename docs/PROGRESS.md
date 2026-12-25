@@ -2,6 +2,17 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-26 (plan: B-041)
+
+**Done**
+- [B-041](changes/bugfixes/B-041-form-closes-on-a-swipe/B-041-form-closes-on-a-swipe.md) added (owner; High, proposed): on
+  the phone a swipe down inside the transaction form closes it and what was typed is lost. The cause is found: I-015 lets a
+  swipe on a sheet's content close it when the content is at its top. The fix is planned, nothing is built.
+- Tried in Storybook only: no test accounts or data were made.
+
+**Next**
+- The owner approves B-041's cause and fix (for every phone sheet); then it is built on its own branch.
+
 ## 2026-12-25 (plan: F-041)
 
 **Done**
