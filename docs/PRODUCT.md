@@ -56,7 +56,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
   (2026-11-16).
 - Email via Resend: email confirmation, password reset, invitations by email.
 - Ukrainian localization.
-- Import history from the Google Sheets spreadsheet (2025–2026; M10, F-040, planned).
+- Import history from the Google Sheets spreadsheet (2025–2026; M10, F-040, done 2026-12-23).
 - Import from Monefy CSV export.
 - Dashboard with charts.
 - A monthly budget (a total, groups and categories): what's left this month, a reminder on the 1st (M7, F-033, done
@@ -101,7 +101,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    converted with the NBU rate of that day: what is really on the accounts, not "start + NET" as the
    spreadsheet worked it out. An account counts from its opening date's month, an archived one until the month
    before it was archived; this month's is the balance now, as on the Accounts page. The gap between the
-   balance's change and NET (rates, exchanges, new accounts) is the report's "Other changes" row (F-021).
+   balance's change and NET (rates, exchanges, new accounts, imported months: rule 17) is the report's "Other changes" row (F-021).
 5. **Categories are personal**, but every user starts from the same default set. The family report
    merges categories that have the same group and name.
 6. **One family per person.** A person can leave a family; the family owner can remove members.
@@ -204,6 +204,17 @@ people the owner invites can sign up (F-028); later it can open to everyone.
       is worked out again for every month. Money taken out of the jar by hand shows there as "Taken out". The family's Taxes row adds up its members' (read-only there), leaving
       out income on a Hidden account. Income into a taxed account shows "Tax 6%: 3 120 ₴" under the amount in the
       form, in the account's currency (B-037). Reports don't change: a payment is an expense on its date.
+17. **Imported months count in the reports only** (F-040, [ADR 0048](decisions/0048-imported-entries-in-their-own-table.md)).
+    A person fills in the app's Excel template, a sheet per year, and imports it from Settings. Each category's total for
+    a month becomes one entry on the month's last day, in its own currency, at the NBU rate of that day.
+    - Balances, budgets, jars and taxes don't change, and the Transactions page doesn't list the entries. Since the
+      balance stays, the report's "Other changes" takes an imported month's NET back out.
+    - Categories match by group and name, ignoring capital letters. For each other one the person selects one of theirs
+      or creates it, only for themselves. A category with imported entries can be hidden, not deleted.
+    - Text, a sum below zero, or a month that hasn't started is skipped and named before saving. A month that already has
+      entries by hand is pointed out: the import adds to it.
+    - A year is imported once. An import is removed as a whole; the categories it created stay.
+    - The family sees imported months in its reports, less the private categories.
 
 ## Default categories
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import dayjs from 'dayjs';
 import { MemoryRouter } from 'react-router';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, within } from 'storybook/test';
 import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { OVERVIEW } from '../accounts/accountsTestData';
 import { today } from '../transactions/days';
@@ -91,6 +91,17 @@ export const YearDesktop: Story = {
     await userEvent.click(fold);
     await expect(fold).toHaveAttribute('aria-expanded', 'true');
     await expect(canvas.getByRole('rowheader', { name: 'Groceries' })).toBeInTheDocument();
+  },
+};
+
+/** What *Other changes* are, from the button beside them. */
+export const YearOtherChanges: Story = {
+  globals: desktop,
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(
+      await within(canvasElement).findByRole('button', { name: 'What other changes are' }),
+    );
+    await expect(await screen.findByRole('tooltip')).toHaveTextContent(/^What changes the balance/);
   },
 };
 

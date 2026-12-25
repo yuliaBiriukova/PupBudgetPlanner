@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { http, HttpResponse } from 'msw/http';
@@ -198,6 +198,20 @@ describe('Reports on the desktop', () => {
     ).toBeInTheDocument();
     await user.click(within(table).getByRole('button', { name: /^Fold Jan/ }));
     expect(within(table).queryByRole('button', { name: /^Jan\s*, open the month/ })).toBeNull();
+  });
+
+  it('says what other changes are, to the keyboard too', async () => {
+    renderApp('/reports');
+    const info = await screen.findByRole('button', { name: 'What other changes are' }, LOADED);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    act(() => {
+      info.focus();
+    });
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'What changes the balance besides income and expenses: the rates, exchanges and new accounts.',
+    );
+    expect(info).toHaveAccessibleDescription(/An imported month doesn’t change the balance/);
   });
 
   it('opens a month from its heading', async () => {

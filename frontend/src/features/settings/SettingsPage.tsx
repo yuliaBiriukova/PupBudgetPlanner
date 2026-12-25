@@ -104,6 +104,7 @@ export function SettingsPage() {
         <CurrencySection current={settings.data.reportCurrency} />
         <ThemeSection />
         <ReminderSection />
+        <ImportSection />
         <PrivacySection />
         <DeleteAccountSection />
       </div>
@@ -136,6 +137,22 @@ export function Section({
       </div>
       <div className={classes.control}>{children}</div>
     </section>
+  );
+}
+
+/** Months from a spreadsheet (F-040): a row that opens its page. */
+function ImportSection() {
+  const { t } = useTranslation();
+  return (
+    <Section title={t('imports.settingsTitle')} text={t('imports.settingsText')}>
+      <Link to="/settings/import" className={classes.row}>
+        <span className={classes.rowText}>
+          <span className={classes.rowTitle}>{t('imports.title')}</span>
+          <span className={classes.rowHint}>{t('imports.settingsHint')}</span>
+        </span>
+        <IconChevronRight size={20} stroke={1.7} aria-hidden="true" className={classes.rowIcon} />
+      </Link>
+    </Section>
   );
 }
 

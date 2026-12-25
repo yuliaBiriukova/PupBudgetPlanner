@@ -8,6 +8,7 @@ using PupBudgetPlanner.Domain.Reminders;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.ExchangeRates;
 using PupBudgetPlanner.Domain.Families;
+using PupBudgetPlanner.Domain.SpreadsheetImports;
 using PupBudgetPlanner.Domain.Invitations;
 using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Domain.Taxes;
@@ -42,6 +43,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     /// <summary>Expenses and incomes (F-018), transfers (F-019).</summary>
     public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    /// <summary>Months brought in from a spreadsheet (F-040): only the reports read the entries (ADR 0048).</summary>
+    public DbSet<SpreadsheetImport> SpreadsheetImports => Set<SpreadsheetImport>();
+
+    public DbSet<ImportedYear> ImportedYears => Set<ImportedYear>();
+
+    public DbSet<ImportedEntry> ImportedEntries => Set<ImportedEntry>();
 
     /// <summary>The NBU's official rates kept per day (F-017), shared by everyone.</summary>
     public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();

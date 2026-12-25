@@ -84,6 +84,45 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 **Next**
 - *Paid from* for a tax payment from a dollar account: B-038.
 
+## 2026-12-23 (F-040)
+
+**Done**
+- [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md): *Import a spreadsheet*, a page opened
+  from Settings. A person downloads the Excel template with their categories, fills in each month's totals, sees what the
+  file would bring in, says where the unknown categories go, and imports it. An import is removed as a whole.
+- Imported months are in tables of their own that only the reports read
+  ([ADR 0048](decisions/0048-imported-entries-in-their-own-table.md)); `.xlsx` files are read with the Open XML SDK, with
+  limits ([ADR 0049](decisions/0049-reading-xlsx-files.md)). The file is never kept.
+- The report's *Other changes* takes an imported month's NET back out, as the balance doesn't change; its note says so. In the year's table
+  an info button beside the row explains it (asked for by the owner on 2026-12-25).
+- The privacy policy names the imported months and the file's name; its date moved to 23 December 2026.
+- A category with imported entries can only be hidden, as with transactions.
+- The reviewer's fixes: the warnings of every year show at once; a small file made to unpack into millions of cells is
+  refused (the parts are streamed now); two sheets for one year, amounts that are all text, a file changed on the disk
+  after it was read, and categories that didn't load are each handled and said.
+- Tests: new unit and server tests, and three E2E tests in `import.spec.ts`: the whole way in and out, the template sent
+  back, and a family of two where balances, budgets, jars, taxes and the other member's data stay the same. They passed
+  3 times in a row. With `develop` merged in, the full E2E run passed (197, 45 skipped), as did 627 frontend and 944
+  backend unit tests. The
+  template was also filled in and saved with real Excel and read back.
+- Test accounts were made on the `dev` database for the E2E tests and screenshots, and removed by the clean-up.
+- Open for the owner: a category's *Hide* text says "transactions" also when it counts imported months.
+- Open for the owner: *Balance at month end* shows 0 in the imported months before the first account; the plan said it
+  shows nothing there.
+
+**Next**
+- The owner's review; then importing the real file, which stays outside the repo.
+
+## 2026-12-23 (F-040, design)
+
+**Done**
+- F-040: references and three design variants (all on one page, inside your sheet, one question at a time), on the
+  canvas `f040-spreadsheet-import`, round 5. The owner chose all on one page, for the desktop and the phone; the final
+  prototype and the plan are approved in round 6. Made-up numbers, no app code, no test accounts or data.
+
+**Next**
+- Building the import.
+
 ## 2026-12-23 (plan: F-040)
 
 **Done**

@@ -507,6 +507,32 @@
   color: var(--pup-card-solid-muted);
 }
 
+/* The row's name and the button that says what it is; the button's edges don't make the row taller */
+.withInfo {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.info {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-block: -8px;
+  border-radius: var(--mantine-radius-sm);
+  color: inherit;
+}
+
+.info:hover {
+  color: var(--pup-card-on-solid);
+}
+
+.info:focus-visible {
+  outline: 2px solid var(--pup-card-on-solid);
+  outline-offset: -2px;
+}
+
 .summary .up {
   color: var(--pup-slip-received);
 }
