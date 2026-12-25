@@ -2,6 +2,32 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-26 (plan: B-041)
+
+**Done**
+- [B-041](changes/bugfixes/B-041-form-closes-on-a-swipe/B-041-form-closes-on-a-swipe.md) added (owner; High, proposed): on
+  the phone a swipe down inside the transaction form closes it and what was typed is lost. The cause is found: I-015 lets a
+  swipe on a sheet's content close it when the content is at its top. The fix is planned, nothing is built.
+- Tried in Storybook only: no test accounts or data were made.
+
+**Next**
+- The owner approves B-041's cause and fix (for every phone sheet); then it is built on its own branch.
+
+## 2026-12-25 (plan: F-041)
+
+**Done**
+- The Monefy CSV import is out of the plan (owner). It had no ID or folder, only its place in M10. M10 is the
+  spreadsheet import (F-040) alone, so it is done.
+- A new milestone, M15 Onboarding, with [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md):
+  a guide that helps a new person understand how the app works (Medium, proposed). Docs only, nothing is built.
+
+- Q-023 is answered on the canvas (rounds 1 to 3): a tour through the pages, not the checklist Claude proposed; only for
+  new people; one more stop for those who join a family; opened again from Settings; before the Ukrainian UI.
+
+**Next**
+- F-041 is planned and drawn (final prototype: round 4); the owner wants it built later. It isn't approved yet: ask
+  again before building.
+
 ## 2026-12-25 (B-040)
 
 **Done**

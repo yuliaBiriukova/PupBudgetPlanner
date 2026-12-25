@@ -77,7 +77,7 @@ Index of all changes. The details of each change live in its folder in [changes/
 
 ## After MVP
 
-Milestones M7–M13 in [ROADMAP.md](ROADMAP.md). Their features get IDs and folders when we plan them, or when the
+Milestones M7–M15 in [ROADMAP.md](ROADMAP.md). Their features get IDs and folders when we plan them, or when the
 owner asks for one.
 
 ### M9 — Privacy & categories
@@ -110,6 +110,12 @@ owner asks for one.
 | ID | Feature | Priority | Status |
 |----|---------|----------|--------|
 | [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
+
+### M15 — Onboarding
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md) | 🎨 Onboarding guide: a short tour through the pages for a new person (an account, a transaction, the month's budget, what the family sees), opened again from Settings (Q-023 answered; owner, added 2026-12-25) | Medium | Todo |
 
 ## Improvements
 
@@ -221,3 +227,4 @@ owner asks for one.
 | [B-038](changes/bugfixes/B-038-tax-payment-from-dollar-account/B-038-tax-payment-from-dollar-account.md) | The text under *Paid from* for a tax payment from a dollar account compares the dollars with the hryvnia reserve without converting them; the saved payment is right (found while fixing B-037, 2026-12-24) | Medium | Done |
 | [B-039](changes/bugfixes/B-039-changed-tax-payment-counted-twice/B-039-changed-tax-payment-counted-twice.md) | When a saved tax payment is opened to be changed, the text under *Paid from* takes it off the reserve a second time; the saved money is right (found by the reviewer of B-038, 2026-12-24) | Medium | Done |
 | [B-040](changes/bugfixes/B-040-unsteady-jars-and-family-tests/B-040-unsteady-jars-and-family-tests.md) | Two tests sometimes fail: a jars timer still runs after its page is gone (it turned CI on `main` red), and the phone's + menu folds by itself when it is tapped right after the app opens (the family's month test) (2026-12-25) | High | Done |
+| [B-041](changes/bugfixes/B-041-form-closes-on-a-swipe/B-041-form-closes-on-a-swipe.md) | On the phone a swipe inside the transaction form closes it and what was typed is lost; it should close only by a swipe from its very top (owner, 2026-12-25) | High | Todo |
