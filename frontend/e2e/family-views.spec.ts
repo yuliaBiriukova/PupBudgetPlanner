@@ -98,6 +98,10 @@ async function pickWhose(page: Page, name: RegExp) {
   await page.getByRole('button', { name }).click();
 }
 
+/** The lens says whose money the page shows: the only place that says it (I-061). */
+const lensOn = (page: Page, name: string) =>
+  page.getByRole('button', { name: new RegExp(`${en.whose.lens}.*${name}`) });
+
 test('a member sees another’s money and the family’s, but changes only their own', async ({
   page,
   isMobile,
@@ -152,8 +156,7 @@ test('a member’s expense appears in the family’s report, and their lines ope
   try {
     await page.goto('/reports');
     await pickWhose(page, /^.?.?Family/);
-    await expect(page.getByText(en.whose.familyMoney)).toBeVisible();
-    await expect(page.getByText(en.whose.merged)).toBeVisible();
+    await expect(lensOn(page, en.whose.family)).toBeVisible();
 
     if (isMobile) {
       await expect(page.getByRole('list', { name: en.reports.phone.months })).toContainText(
@@ -168,7 +171,7 @@ test('a member’s expense appears in the family’s report, and their lines ope
     // Andriy's money on Transactions: his line is there, only to look at; the slip has no Add
     await page.goto('/transactions');
     await pickWhose(page, /^.?Andriy/);
-    await expect(page.getByText('Andriy’s money.')).toBeVisible();
+    await expect(lensOn(page, 'Andriy')).toBeVisible();
     const line = page
       .getByRole('region', { name: /^Today/ })
       .locator('li')
@@ -179,10 +182,10 @@ test('a member’s expense appears in the family’s report, and their lines ope
     const add = page.getByRole('button', { name: en.shell.addTransaction, exact: true });
     await expect(add).toHaveCount(isMobile ? 0 : 1);
 
-    // Back to mine: Olena's own line opens her form again, and the slip can add again on the desktop (on the phone the
+    // Back to Me: Olena's own line opens her form again, and the slip can add again on the desktop (on the phone the
     // floating + adds, I-055)
-    await page.getByRole('button', { name: en.whose.backToMine }).click();
-    await expect(page.getByText('Andriy’s money.')).toHaveCount(0);
+    await pickWhose(page, /^.?Me/);
+    await expect(lensOn(page, en.whose.mine)).toBeVisible();
     await expect(line.getByRole('button')).toHaveCount(1);
     await expect(add).toHaveCount(isMobile ? 0 : 2);
     if (isMobile) await expect(phoneAdd(page)).toBeVisible();

@@ -3588,6 +3588,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportItem"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Saves the file's months. choices is a JSON list of CategoryChoice, one for each
+         *     category the preview named as missing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file?: components["schemas"]["IFormFile"];
+                    } & {
+                        choices?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportItem"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An Excel file with the person's categories, a sheet for last year and one for this year. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["Stream"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What the file would bring in. A file that can't be imported is a 400 whose `problem` says why
+         *     (ImportProblem).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        file?: components["schemas"]["IFormFile"];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportPreview"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ImportProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invitations/{token}": {
         parameters: {
             query?: never;
@@ -5996,6 +6205,11 @@ export interface components {
         CreateInvitationRequest: {
             note: null | string;
         };
+        CurrencySum: {
+            currency: string;
+            /** Format: double */
+            amount: number | string;
+        };
         /** @description The total of one currency over the accounts in use. */
         CurrencyTotal: {
             currency: string;
@@ -6134,6 +6348,55 @@ export interface components {
         HealthResponse: {
             status: string;
         };
+        /** Format: binary */
+        IFormFile: string;
+        /** @description An import the person has. */
+        ImportItem: {
+            /** Format: uuid */
+            id: string;
+            fileName: string;
+            years: (number | string)[];
+            /** Format: int32 */
+            entries: number | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @description What an import of the file would do, before anything is saved. */
+        ImportPreview: {
+            years: components["schemas"]["PreviewYear"][];
+            /** Format: int32 */
+            entries: number | string;
+            /** Format: int32 */
+            matched: number | string;
+            missing: components["schemas"]["MissingCategory"][];
+            skipped: components["schemas"]["SkippedCell"][];
+            byHand: components["schemas"]["MonthByHand"][];
+        };
+        /** @description What is wrong, and where: the sheet, its row as Excel numbers it, the value found, the years, a cell. */
+        ImportProblem: {
+            kind: components["schemas"]["ImportProblemKind"];
+            sheet?: null | string;
+            /** Format: int32 */
+            row?: null | number | string;
+            value?: null | string;
+            years?: null | (number | string)[];
+            skipped?: null | components["schemas"]["SkippedCell"];
+        };
+        /** @description A refused file (RFC 7807), with what is wrong and where. */
+        ImportProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number | string;
+            detail?: null | string;
+            instance?: null | string;
+            problem: components["schemas"]["ImportProblem"];
+        };
+        /**
+         * @description Why a file can't be imported (F-040). The page says it in words.
+         * @enum {unknown}
+         */
+        ImportProblemKind: "NotExcel" | "TooBig" | "NoYears" | "WrongYear" | "RepeatedYear" | "Header" | "Names" | "Currency" | "Repeated" | "Empty" | "AllSkipped" | "AlreadyImported" | "NotMatched" | "WrongCategory" | "HiddenGroup";
         /** @description One invite link on the admin's list. FamilyName is set for a family's link (F-023, open point 5). */
         InvitationItem: {
             /** Format: uuid */
@@ -6391,6 +6654,12 @@ export interface components {
             byHand: boolean;
             parts: components["schemas"]["MonthTaxPartLine"][];
         };
+        /** @description A category of the file the person doesn't have. */
+        MissingCategory: {
+            group: string;
+            category: string;
+            kind: components["schemas"]["CategoryKind"];
+        };
         /**
          * @description One person's month on the Budget page (F-033), in their report currency. Planned: the month has a
          *     plan (also an empty one); otherwise the amounts are none and StartFrom names the last planned month
@@ -6461,6 +6730,15 @@ export interface components {
              */
             notCounted?: components["schemas"]["NotCountedExpense"][];
             tax?: null | components["schemas"]["MonthTaxLine"];
+        };
+        /** @description A month of the file that already has incomes or expenses added by hand. */
+        MonthByHand: {
+            /** Format: int32 */
+            year: number | string;
+            /** Format: int32 */
+            month: number | string;
+            /** Format: int32 */
+            transactions: number | string;
         };
         /**
          * @description The month's Taxes line (F-039, ADR 0046), in hryvnias, in the tax category's group: how it's made
@@ -6551,6 +6829,21 @@ export interface components {
             invitationNote: null | string;
             /** Format: date-time */
             blockedAt: null | string;
+        };
+        /** @description A month's sums, each currency on its own, the hryvnia first. */
+        PreviewMonth: {
+            /** Format: int32 */
+            month: number | string;
+            income: components["schemas"]["CurrencySum"][];
+            expenses: components["schemas"]["CurrencySum"][];
+        };
+        /** @description A year from January to its last month with an amount, and its sums. */
+        PreviewYear: {
+            /** Format: int32 */
+            year: number | string;
+            months: components["schemas"]["PreviewMonth"][];
+            income: components["schemas"]["CurrencySum"][];
+            expenses: components["schemas"]["CurrencySum"][];
         };
         ProblemDetails: {
             type?: null | string;
@@ -6916,6 +7209,21 @@ export interface components {
          * @enum {unknown}
          */
         SignUpMode: "InviteOnly" | "Open";
+        SkippedCell: {
+            /** Format: int32 */
+            year: number | string;
+            /** Format: int32 */
+            month: number | string;
+            group: string;
+            category: string;
+            value: string;
+            reason: components["schemas"]["SkipReason"];
+        };
+        /**
+         * @description Why a cell isn't imported, though the rest of the file is.
+         * @enum {unknown}
+         */
+        SkipReason: "NotANumber" | "Negative" | "TooBig" | "NotYet";
         /** @description A source of the person's own, besides Cash and Bank. */
         SourceItem: {
             /** Format: uuid */
@@ -6944,6 +7252,8 @@ export interface components {
             total?: null | number | string;
             currency?: null | string;
         };
+        /** Format: binary */
+        Stream: string;
         /** @description The expense category the tax payments go into. */
         TaxCategoryRequest: {
             /** Format: uuid */

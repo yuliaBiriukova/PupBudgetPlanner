@@ -52,6 +52,8 @@ decision — write a new ADR that supersedes it.
 | [0045](0045-design-checks.md) | Design checks (I-055): Fafytib Design's lint rules, odd sizes and typed colors refused in the style files (sizes stay typed, even), the words in `en.json` checked, every part a story; old finds counted, counts only go down; an edit hook and a reviewer agent; no guard on `main` | Accepted |
 | [0046](0046-taxes-counted-and-reserved.md) | Taxes (F-039): the month's tax is counted on each read; the reserve is a jar whose money is worked out from its quarters | Accepted |
 | [0047](0047-each-persons-jar-order.md) | Each person's own order of the jars (I-056): a row per person and jar, none until the first move, a jar without one last; the whole order is sent; the app's own drag hook | Accepted |
+| [0048](0048-imported-entries-in-their-own-table.md) | Imported months (F-040) in tables of their own that only the reports read; a year once per person; the file is read again on import and never kept | Accepted |
+| [0049](0049-reading-xlsx-files.md) | `.xlsx` files (F-040) are read and written with the Open XML SDK: limits on size and rows, nothing in the file is run | Accepted |
 
 Template for new ADRs:
 

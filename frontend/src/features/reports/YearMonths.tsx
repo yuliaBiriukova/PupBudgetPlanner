@@ -38,6 +38,8 @@ export function YearMonths({
   const monthName = (m: number) => dayjs(report.months[m]?.month).format('MMMM');
   // This year: what is on the accounts now; an earlier year: at its end
   const balanceAt = current >= 0 ? current : report.months.length - 1;
+  // None in a year before the first account, an imported one (F-040)
+  const balance = s.balance.months[balanceAt] ?? null;
   const width = (value: number, whole: number) =>
     `${String(whole > 0 ? (Math.max(0, value) / whole) * 100 : 0)}%`;
 
@@ -54,12 +56,17 @@ export function YearMonths({
             <dd className={classes.slipUp}>{signed(s.income.total ?? 0, currency)}</dd>
           </div>
         </dl>
-        <p>
-          <span>
-            {t(current >= 0 ? 'reports.phone.onAccountsNow' : 'reports.phone.onAccountsAtEnd', of)}
-          </span>
-          <span>{formatMoney(s.balance.months[balanceAt] ?? 0, currency)}</span>
-        </p>
+        {balance !== null && (
+          <p>
+            <span>
+              {t(
+                current >= 0 ? 'reports.phone.onAccountsNow' : 'reports.phone.onAccountsAtEnd',
+                of,
+              )}
+            </span>
+            <span>{formatMoney(balance, currency)}</span>
+          </p>
+        )}
       </section>
 
       <ul className={classes.months} aria-label={t('reports.phone.months')}>

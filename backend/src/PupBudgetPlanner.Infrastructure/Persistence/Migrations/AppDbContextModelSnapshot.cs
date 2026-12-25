@@ -1171,6 +1171,118 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                     b.ToTable("push_subscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.ImportedEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("ImportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_imported_entries");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_imported_entries_category_id");
+
+                    b.HasIndex("ImportId")
+                        .HasDatabaseName("ix_imported_entries_import_id");
+
+                    b.HasIndex("UserId", "Date")
+                        .HasDatabaseName("ix_imported_entries_user_id_date");
+
+                    b.ToTable("imported_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_imported_entries_income_or_expense", "type IN ('Income', 'Expense')");
+                        });
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.ImportedYear", b =>
+                {
+                    b.Property<Guid>("ImportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("import_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("ImportId", "Year")
+                        .HasName("pk_imported_years");
+
+                    b.HasIndex("UserId", "Year")
+                        .IsUnique()
+                        .HasDatabaseName("ix_imported_years_user_id_year");
+
+                    b.ToTable("imported_years", (string)null);
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.SpreadsheetImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("file_name");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_spreadsheet_imports");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_spreadsheet_imports_user_id");
+
+                    b.ToTable("spreadsheet_imports", (string)null);
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.Tax", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1889,6 +2001,43 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_push_subscriptions_users_user_id");
                 });
 
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.ImportedEntry", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_imported_entries_categories_category_id");
+
+                    b.HasOne("PupBudgetPlanner.Domain.SpreadsheetImports.SpreadsheetImport", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("ImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_imported_entries_spreadsheet_imports_import_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.ImportedYear", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Domain.SpreadsheetImports.SpreadsheetImport", null)
+                        .WithMany("Years")
+                        .HasForeignKey("ImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_imported_years_spreadsheet_imports_import_id");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.SpreadsheetImport", b =>
+                {
+                    b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_spreadsheet_imports_users_user_id");
+                });
+
             modelBuilder.Entity("PupBudgetPlanner.Domain.Taxes.Tax", b =>
                 {
                     b.HasOne("PupBudgetPlanner.Infrastructure.Identity.AppUser", null)
@@ -1986,6 +2135,13 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("PupBudgetPlanner.Domain.Families.Family", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("PupBudgetPlanner.Domain.SpreadsheetImports.SpreadsheetImport", b =>
+                {
+                    b.Navigation("Entries");
+
+                    b.Navigation("Years");
                 });
 #pragma warning restore 612, 618
         }

@@ -85,6 +85,38 @@ describe('BottomSheet swipe', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  /** A finger on the sheet's content, which moves by touch events. */
+  function touch(target: Element, path: [x: number, y: number][]) {
+    const at = (x: number, y: number) => {
+      const finger = [{ clientX: 100 + x, clientY: 100 + y }];
+      return { touches: finger, changedTouches: finger };
+    };
+    now += 1000;
+    fireEvent.touchStart(target, at(0, 0));
+    for (const [x, y] of path) {
+      now += 100;
+      fireEvent.touchMove(target, at(x, y));
+    }
+    fireEvent.touchEnd(target, { touches: [] });
+  }
+
+  it('leaves a sideways swipe of its content to the content (I-062)', () => {
+    const { onClose } = sheet();
+    const form = screen.getByText('Form');
+    touch(form, [
+      [12, 6],
+      [60, 60],
+      [90, 300],
+    ]);
+    expect(onClose).not.toHaveBeenCalled();
+    touch(form, [
+      [6, 12],
+      [60, 60],
+      [90, 300],
+    ]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('does not start a swipe on the close button', () => {
     const { onClose } = sheet();
     const close = screen.getByRole('button', { name: 'Close' });

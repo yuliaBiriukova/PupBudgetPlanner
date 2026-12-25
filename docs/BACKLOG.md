@@ -105,6 +105,12 @@ owner asks for one.
 | [F-036](changes/features/F-036-family-budget/F-036-family-budget.md) | 🎨 Family budget: Me / Family on the Budget page; the family plans its month in Family categories and sees everyone's spending against it (Q-017; added 2026-12-03; after F-035) | Medium | Done |
 | [F-037](changes/features/F-037-family-jars/F-037-family-jars.md) | 🎨 Family jars: a shared goal every member puts money into from their own accounts, with each one's part (Q-018; added 2026-12-03; planned in the family's month after F-036) | Medium | Done |
 
+### M10 — Data import
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
+
 ## Improvements
 
 | ID | Improvement | Priority | Status |
@@ -168,6 +174,8 @@ owner asks for one.
 | [I-058](changes/improvements/I-058-improve-menu/I-058-improve-menu.md) | 🎨 Improve the menu (the sidebar, the phone's tab bar and More); what changes is discussed when the work starts (owner, added 2026-12-18) | Medium | Done |
 | [I-059](changes/improvements/I-059-ai-look-and-words-check/I-059-ai-look-and-words-check.md) | 🎨 Check the UI and the texts for the made-by-AI look and wording, as I-055's first pass did; the owner rules on the findings on the canvas (owner, added 2026-12-18) | Medium | Done |
 | [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) | An income added to a budget in another currency is summed in the report currency: the form's brackets in it, the slip's hint lists each part in its own currency and the sum in the report currency (owner, asked 2026-12-14, added 2026-12-19; after I-049) | Medium | Done |
+| [I-061](changes/improvements/I-061-remove-whose-money-band/I-061-remove-whose-money-band.md) | No message over the page about whose money it is, on any page; the *Whose money* choice says it (owner, 2026-12-25) | Medium | Done |
+| [I-062](changes/improvements/I-062-swipe-the-days-row/I-062-swipe-the-days-row.md) | On the phone a swipe on the days of the transaction form changes the week (owner, 2026-12-25) | Medium | Done |
 
 ## Bugfixes
 
@@ -209,3 +217,7 @@ owner asks for one.
 | [B-034](changes/bugfixes/B-034-phone-budget-scroll-stuck/B-034-phone-budget-scroll-stuck.md) | On a phone the Budget page can't be scrolled back up from its bottom: a swipe on *How the … is planned* or *Spent outside the plan* doesn't reach the page since I-047 put them in a scroll area (owner, 2026-12-14) | High | Done |
 | [B-035](changes/bugfixes/B-035-budget-taxes-row-opens-nothing/B-035-budget-taxes-row-opens-nothing.md) | Clicking *Taxes* on the Budget page opens nothing (owner, 2026-12-19) | High | Done |
 | [B-036](changes/bugfixes/B-036-same-name-accounts-in-taxes/B-036-same-name-accounts-in-taxes.md) | Accounts with the same name in different currencies ("Mono" in ₴ and in $) can't be told apart in the tax settings (owner, 2026-12-19) | Medium | Done |
+| [B-037](changes/bugfixes/B-037-income-tax-in-hryvnias/B-037-income-tax-in-hryvnias.md) | The tax under an income has the hryvna sign on a dollar account ("Tax 6%: 80 ₴" for $1 330); it should be in the account's currency (owner, 2026-12-24) | High | Done |
+| [B-038](changes/bugfixes/B-038-tax-payment-from-dollar-account/B-038-tax-payment-from-dollar-account.md) | The text under *Paid from* for a tax payment from a dollar account compares the dollars with the hryvnia reserve without converting them; the saved payment is right (found while fixing B-037, 2026-12-24) | Medium | Done |
+| [B-039](changes/bugfixes/B-039-changed-tax-payment-counted-twice/B-039-changed-tax-payment-counted-twice.md) | When a saved tax payment is opened to be changed, the text under *Paid from* takes it off the reserve a second time; the saved money is right (found by the reviewer of B-038, 2026-12-24) | Medium | Done |
+| [B-040](changes/bugfixes/B-040-unsteady-jars-and-family-tests/B-040-unsteady-jars-and-family-tests.md) | Two tests sometimes fail: a jars timer still runs after its page is gone (it turned CI on `main` red), and the phone's + menu folds by itself when it is tapped right after the app opens (the family's month test) (2026-12-25) | High | Done |

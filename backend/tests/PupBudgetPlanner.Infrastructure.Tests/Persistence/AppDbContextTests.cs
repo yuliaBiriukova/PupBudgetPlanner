@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using PupBudgetPlanner.Domain.Accounts;
 using PupBudgetPlanner.Domain.Categories;
 using PupBudgetPlanner.Domain.ExchangeRates;
+using PupBudgetPlanner.Domain.SpreadsheetImports;
 using PupBudgetPlanner.Domain.Transactions;
 using PupBudgetPlanner.Infrastructure.Identity;
 using PupBudgetPlanner.Infrastructure.Persistence;
@@ -135,6 +136,20 @@ public sealed class AppDbContextTests
         rates.FindPrimaryKey()!.Properties.Select(property => property.GetColumnName()).Should().Equal("date", "currency");
         rates.FindProperty(nameof(ExchangeRate.RateToUah))!.GetColumnType().Should().Be("numeric(18,6)");
         rates.FindProperty(nameof(ExchangeRate.Source))!.GetProviderClrType().Should().Be<string>();
+    }
+
+    [Fact]
+    public void An_import_goes_with_its_person_and_takes_its_entries_and_a_year_is_there_once()
+    {
+        using var context = CreateContext();
+
+        context.Model.FindEntityType(typeof(SpreadsheetImport))!.GetForeignKeys().Should().ContainSingle()
+            .Which.DeleteBehavior.Should().Be(DeleteBehavior.Cascade);
+        UniqueIndexColumns(context, typeof(ImportedYear)).Should().ContainSingle()
+            .Which.Should().Equal("user_id", "year");
+        context.Model.FindEntityType(typeof(ImportedEntry))!.GetForeignKeys().Should().HaveCount(2).And.Satisfy(
+            key => key.PrincipalEntityType.ClrType == typeof(SpreadsheetImport) && key.DeleteBehavior == DeleteBehavior.Cascade,
+            key => key.PrincipalEntityType.ClrType == typeof(Category) && key.DeleteBehavior == DeleteBehavior.NoAction);
     }
 
     private static IEnumerable<IEnumerable<string>> UniqueIndexColumns(AppDbContext context, Type entity) =>

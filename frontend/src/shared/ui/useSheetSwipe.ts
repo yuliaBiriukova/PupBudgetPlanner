@@ -33,9 +33,9 @@ interface Drag {
 
 /**
  * Swipe down to close a phone sheet (I-015): from its handle or title (`data-sheet-drag`) at any time; from its content
- * only when the content is at its top and the finger moves down, otherwise the content scrolls as before. The sheet and
- * the dimmed page follow the finger; let go, and the sheet closes (Mantine's own exit carries on from where it was) or
- * slides back with Mantine's transition, which is off with reduced motion.
+ * only when the content is at its top and the finger moves down (not sideways), otherwise the content scrolls as before.
+ * The sheet and the dimmed page follow the finger; let go, and the sheet closes (Mantine's own exit carries on from
+ * where it was) or slides back with Mantine's transition, which is off with reduced motion.
  */
 export function useSheetSwipe(onClose: () => void) {
   const [content, setContent] = useState<HTMLElement | null>(null);
@@ -51,6 +51,7 @@ export function useSheetSwipe(onClose: () => void) {
     if (!content) return;
     let drag: Drag | null = null;
     let lastScroll = 0;
+    let touchStartX = 0;
     let touchStartY: number | null = null;
 
     const begin = (y: number, by: Drag['by']) => {
@@ -140,8 +141,10 @@ export function useSheetSwipe(onClose: () => void) {
       )
         return;
       const y = e.touches[0]?.clientY;
-      if (y !== undefined && atTop() && performance.now() - lastScroll > SCROLL_LOCK_MS)
+      if (y !== undefined && atTop() && performance.now() - lastScroll > SCROLL_LOCK_MS) {
+        touchStartX = e.touches[0]?.clientX ?? 0;
         touchStartY = y;
+      }
     };
     const onTouchMove = (e: TouchEvent) => {
       const y = e.touches[0]?.clientY;
@@ -149,7 +152,10 @@ export function useSheetSwipe(onClose: () => void) {
       if (!drag) {
         if (touchStartY === null) return;
         const dy = y - touchStartY;
-        if (dy < -4 || !e.cancelable) {
+        const dx = Math.abs((e.touches[0]?.clientX ?? touchStartX) - touchStartX);
+        // Up is a scroll; sideways is the content's own swipe (the form's days, I-062)
+        const sideways = dx >= CONTENT_SLOP && dx > Math.abs(dy);
+        if (dy < -4 || sideways || !e.cancelable) {
           touchStartY = null;
           return;
         }

@@ -2,6 +2,165 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-25 (B-040)
+
+**Done**
+- [B-040](changes/bugfixes/B-040-unsteady-jars-and-family-tests/B-040-unsteady-jars-and-family-tests.md): two tests that
+  sometimes failed. Approved by the owner today (High).
+  - **Jars:** the timer that ends a jar's fill animation is stopped when the page closes. Left running, it turned CI on
+    `main` red on 2026-12-23, so Render didn't deploy that release by itself.
+  - **The phone's +:** its menu no longer folds by itself when + is tapped right after the app opens at `/`. This was the
+    family's month test that failed in B-039's, I-061's and F-040's runs. The entries below say it hung while closing its
+    second browser; that was a wrong reading, it was waiting for a button in the folded menu.
+- Tests: lint, format, types, 631 unit tests, 945 server tests, the app and Storybook builds and the whole E2E run (197
+  passed, 45 skipped) pass. The two new unit tests failed before the fix and passed 3 times in a row after it. Tapping +
+  as soon as it shows folded the menu in 0 of 51 tries (29 of 50 before). The Storybook stories' own tests were not run.
+  No screenshots: nothing looks different. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and throwaway tests made `e2e-…@example.com` people and test invite links; the `cleanup` teardown removed
+  them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR; then the release of `develop`.
+
+## 2026-12-25 (I-061, I-062)
+
+**Done**
+- [I-061](changes/improvements/I-061-remove-whose-money-band/I-061-remove-whose-money-band.md): the message over the page
+  about whose money it is ("…'s money. Only … changes it. Back to mine") is gone from Transactions, Accounts, Reports and
+  the family's Budget. The *Whose money* choice says it, and *Me* in it goes back. Nothing says any more that a member
+  keeps some money private, or that the family's report counts categories of one group and name as one.
+- [I-062](changes/improvements/I-062-swipe-the-days-row/I-062-swipe-the-days-row.md): on the phone a swipe on the days of
+  the transaction form changes the week, with the totals' swipe made into one hook (`useSideSwipe`). A sideways swipe
+  no longer pulls the sheet down. Fixed on the way: the first tap after a swipe on the totals could be ignored.
+- Both approved by the owner's request in chat today; one PR, as both are small.
+- Tests: lint, format, types, 610 unit tests and the app and Storybook builds pass. The whole E2E run: 192 passed, 43
+  skipped, 1 failed: the family's month test on the phone size ran out of its 30 seconds while closing its second browser,
+  after every check had passed (as in B-039's run); it passed in the three other runs. The new and changed tests passed 3
+  times in a row; the totals' swipe has its first E2E test, added after that run with the reviewer's other small points.
+  A long unit test got 10 seconds. The stories' own tests and the server tests (no server change) were not run. Not
+  tried on a real phone. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people and `E2E…` invite links; the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-24 (B-039)
+
+**Done**
+- [B-039](changes/bugfixes/B-039-changed-tax-payment-counted-twice/B-039-changed-tax-payment-counted-twice.md): when a
+  saved tax payment is opened to be changed, the text under *Paid from* counts the reserve as before that payment. Before,
+  it took the payment off twice. In a quarter closed since, it doesn't say that money stays. Only the text was wrong.
+  Approved by the owner today (Medium).
+- B-037, B-038 and B-039 are in one PR, as the owner asked, on B-038's branch.
+- Tests: lint, format, types, 604 unit tests, 895 server tests and the app and Storybook builds pass. The whole E2E run:
+  189 passed, 42 skipped, 1 failed: the family's month test ran out of its 30 seconds on the phone size. It passed 3 times
+  in a row on both sizes after that. The new tests failed before the fix and passed 3 times in a row after it. The
+  Storybook stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found
+  nothing to fix before the PR; two rare wrong texts are in B-039's notes.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-24 (B-038)
+
+**Done**
+- [B-038](changes/bugfixes/B-038-tax-payment-from-dollar-account/B-038-tax-payment-from-dollar-account.md): the
+  text under *Paid from* counts a tax payment from a dollar account in hryvnias at the NBU rate of its day, as the server
+  does. Before, it took the dollars as hryvnias. Without a rate it says only what the reserve has. Only the text was
+  wrong. Found while fixing B-037; approved by the owner today (Medium).
+- Tests: lint, format, types, 600 unit tests, 895 server tests, the app and Storybook builds and the whole E2E run (190
+  passed, 42 skipped) pass. The new tests passed 3 times in a row. The Storybook stories' own tests were not run.
+  Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix in the change.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The text when a saved tax payment is changed: B-039.
+
+## 2026-12-24 (B-037)
+
+**Done**
+- [B-037](changes/bugfixes/B-037-income-tax-in-hryvnias/B-037-income-tax-in-hryvnias.md): the tax under an income, and its
+  hint, are in the currency of the account it comes to: "Tax 6%: $80" for $1 330, not "80 ₴". Only the sign was wrong;
+  the month's taxes were right. Reported and approved by the owner today.
+- Tests: lint, format, types, 596 unit tests, 895 server tests, the app and Storybook builds and the whole E2E run (188
+  passed, 42 skipped) pass. The new test failed before the fix and passed 3 times in a row after it. The Storybook
+  stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing
+  to fix.
+
+**Test data**
+- The E2E run and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- *Paid from* for a tax payment from a dollar account: B-038.
+
+## 2026-12-23 (F-040)
+
+**Done**
+- [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md): *Import a spreadsheet*, a page opened
+  from Settings. A person downloads the Excel template with their categories, fills in each month's totals, sees what the
+  file would bring in, says where the unknown categories go, and imports it. An import is removed as a whole.
+- Imported months are in tables of their own that only the reports read
+  ([ADR 0048](decisions/0048-imported-entries-in-their-own-table.md)); `.xlsx` files are read with the Open XML SDK, with
+  limits ([ADR 0049](decisions/0049-reading-xlsx-files.md)). The file is never kept.
+- The report's *Other changes* takes the NET of a month imported after the first account back out, as the balance doesn't change; its note says so. In the year's table
+  an info button beside the row explains it (asked for by the owner on 2026-12-25).
+- The privacy policy names the imported months and the file's name; its date moved to 23 December 2026.
+- A category with imported entries can only be hidden, as with transactions.
+- The reviewer's fixes: the warnings of every year show at once; a small file made to unpack into millions of cells is
+  refused (the parts are streamed now); two sheets for one year, amounts that are all text, a file changed on the disk
+  after it was read, and categories that didn't load are each handled and said.
+- Tests: new unit and server tests, and three E2E tests in `import.spec.ts`: the whole way in and out, the template sent
+  back, and a family of two where balances, budgets, jars, taxes and the other member's data stay the same. They passed
+  3 times in a row. With `develop` merged in, the full E2E run passed (197, 45 skipped), as did 627 frontend and 944
+  backend unit tests. The
+  template was also filled in and saved with real Excel and read back.
+- Test accounts were made on the `dev` database for the E2E tests and screenshots, and removed by the clean-up.
+- Open for the owner: a category's *Hide* text says "transactions" also when it counts imported months.
+- After the PR was opened, on the owner's word (2026-12-25): before the first account *Balance at month end* and *Other
+  changes* are empty instead of 0, as the plan says. 629 frontend and 945 backend unit tests pass. The
+  whole E2E run: 196 passed, 45 skipped, 1 failed: the family's month test on the phone size, which hung while closing
+  its second browser, as in B-039's and I-061's runs. Repeated 3 times on both sizes, it passed 5 times and hung once.
+
+**Next**
+- The owner's review; then importing the real file, which stays outside the repo.
+
+## 2026-12-23 (F-040, design)
+
+**Done**
+- F-040: references and three design variants (all on one page, inside your sheet, one question at a time), on the
+  canvas `f040-spreadsheet-import`, round 5. The owner chose all on one page, for the desktop and the phone; the final
+  prototype and the plan are approved in round 6. Made-up numbers, no app code, no test accounts or data.
+
+**Next**
+- Building the import.
+
+## 2026-12-23 (plan: F-040)
+
+**Done**
+- [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md), the spreadsheet import (M10, Medium),
+  is planned: the file's shape, its categories compared with the default set, what is proposed and seven points to
+  decide (Q-021). Nothing is built.
+- Q-021 is answered on the canvas (rounds 1 and 2): all seven as proposed. The owner asked for a simpler template (Q-022):
+  one table per year, chosen in round 3. The owner's months were moved into it, outside the repo; all totals match.
+- The owner cleaned the spreadsheet during the comparison: names as in the defaults, 2024 left out as invalid, the meter
+  rows removed. The import covers January 2025 – October 2026.
+
+**Next**
+- References and the design variants on the canvas. No code before the owner's approval.
+
 ## 2026-12-22 (I-035)
 
 **Done**

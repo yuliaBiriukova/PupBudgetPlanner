@@ -77,10 +77,10 @@ interface BudgetProps {
   /** I-051: `longLists` in a 62 000 budget: 5 527 spent beyond the plan, 7 373 free. */
   beyondPlan?: boolean;
   /**
-   * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), with Andriy keeping some
-   * money private (`private`), or not planned yet (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
+   * F-036: Olena in a family with Andriy, the lens on Family: the family's plan (`planned`), or not planned yet
+   * (`notPlanned`); `outside`: Daily living spent without a budget (I-046).
    */
-  family?: 'planned' | 'private' | 'notPlanned' | 'outside';
+  family?: 'planned' | 'notPlanned' | 'outside';
   /** I-049: 50 000 ₴ planned, mum's 2 000 ₴ and a 1 500 ₴ bonus added: the month's budget is 53 500 ₴. */
   incomeAdded?: boolean;
   /**
@@ -122,7 +122,7 @@ function BudgetScreen({
                       ? familyMonthWithSpendingOutsideThePlan(asked)
                       : jars
                         ? withFamilyJar(familyMonth(asked))
-                        : familyMonth(asked, { andriyKeeps: family === 'private' }),
+                        : familyMonth(asked),
               };
             },
     'PUT /api/budget/family/{part}': { status: 204 },
@@ -581,16 +581,13 @@ export const Loading: Story = { args: { data: 'loading' } };
 export const CouldNotLoad: Story = { args: { data: 'error' } };
 
 /**
- * The family's plan (F-036) on the phone, the lens on Family: a band says anyone in the family can change it; every
- * bar is split by who spent it, with whose amounts under "… of …", and *Who spent it* after the groups.
+ * The family's plan (F-036) on the phone, the lens on Family: every bar is split by who spent it, with whose
+ * amounts under "… of …", and *Who spent it* after the groups.
  */
 export const Family: Story = {
   args: { family: 'planned' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByTestId('family-budget-band')).toHaveTextContent(
-      'The family’s plan.',
-    );
     await expect(await canvas.findByRole('heading', { name: 'Who spent it' })).toBeInTheDocument();
   },
 };
@@ -629,16 +626,6 @@ export const FamilySpentOutsideThePlan: Story = {
       name: 'Spent outside the plan',
     });
     await expect(outside).toHaveTextContent('11 460 ₴ in categories without a budget');
-  },
-};
-
-/** Andriy keeps some money on a Hidden account: the band says it isn't counted. */
-export const FamilyPrivateMoney: Story = {
-  args: { family: 'private' },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/Some of Andriy’s money is private/),
-    ).toBeInTheDocument();
   },
 };
 

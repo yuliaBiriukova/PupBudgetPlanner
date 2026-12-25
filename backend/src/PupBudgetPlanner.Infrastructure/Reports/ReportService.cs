@@ -63,6 +63,21 @@ internal sealed class ReportService(AppDbContext dbContext, IExchangeRateService
                     same.Sum(transaction => transaction.Amount)))
             .ToListAsync(cancellationToken);
 
+        // Imported months (F-040, ADR 0048) are on no account: they count here and never in the balances below
+        var privateCategories = kept.PrivateCategories;
+        var imported = dbContext.ImportedEntries.AsNoTracking()
+            .Where(entry => people.Contains(entry.UserId) && !privateCategories.Contains(entry.CategoryId));
+        amounts.AddRange(await imported
+            .Where(entry => entry.Date >= period.First && entry.Date <= period.Last)
+            .GroupBy(entry => new { entry.Date, entry.Type, entry.Currency, entry.CategoryId })
+            .Select(same => new ReportAmount(
+                same.Key.Date,
+                same.Key.Type,
+                same.Key.Currency,
+                same.Key.CategoryId,
+                same.Sum(entry => entry.Amount)))
+            .ToListAsync(cancellationToken));
+
         var accounts = (await dbContext.Accounts.AsNoTracking()
                 .Where(account => people.Contains(account.UserId))
                 .ToListAsync(cancellationToken))
@@ -108,7 +123,8 @@ internal sealed class ReportService(AppDbContext dbContext, IExchangeRateService
 
         var firstTransaction = await counted.MinAsync(transaction => (DateOnly?)transaction.Date, cancellationToken);
         var firstOpening = accounts.Count == 0 ? (DateOnly?)null : accounts.Min(account => account.OpeningDate);
-        var firstDay = new[] { firstTransaction, firstOpening }.Min();
+        var firstImported = await imported.MinAsync(entry => (DateOnly?)entry.Date, cancellationToken);
+        var firstDay = new[] { firstTransaction, firstOpening, firstImported }.Min();
 
         if (!scope.IsTogether)
         {

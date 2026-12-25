@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ReserveDialog } from '../taxes/ReserveDialog';
 import { CloseJarDialog, JarDialog, JarFormDialog, MoveDialog } from './JarParts';
 import { jarsQuery, type Jar } from './jarsApi';
@@ -19,7 +19,17 @@ export function useJarDialogs() {
   // Closing a jar asks first, from its window or its edit form
   const [closing, setClosing] = useState<Jar>();
   // The jar whose bar just changed: its one moment of motion
-  const [fresh, setFresh] = useState<string>();
+  const [fresh, setFresh] = useState<{ jarId: string }>();
+  // Starts again with each move of money, and stops when the page goes away (B-040)
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = window.setTimeout(() => {
+      setFresh(undefined);
+    }, FRESH_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [fresh]);
   const move = (jar: Jar, kind: 'in' | 'out') => {
     setMoving({ jar, kind, key: Date.now() });
   };
@@ -41,7 +51,7 @@ export function useJarDialogs() {
       )}
       <JarDialog
         jarId={reserve ? undefined : openId}
-        fresh={fresh}
+        fresh={fresh?.jarId}
         onClose={() => {
           setOpenId(undefined);
         }}
@@ -59,10 +69,7 @@ export function useJarDialogs() {
             setMoving(undefined);
           }}
           onDone={(jarId) => {
-            setFresh(jarId);
-            window.setTimeout(() => {
-              setFresh(undefined);
-            }, FRESH_MS);
+            setFresh({ jarId });
           }}
         />
       )}
@@ -93,7 +100,7 @@ export function useJarDialogs() {
   );
   return {
     dialogs,
-    fresh,
+    fresh: fresh?.jarId,
     openJar: (jar: Jar) => {
       setOpenId(jar.id);
     },

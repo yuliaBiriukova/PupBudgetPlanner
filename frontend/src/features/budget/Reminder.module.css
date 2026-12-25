@@ -100,7 +100,7 @@
   gap: 8px;
 }
 
-/* ---------- The banner over the other pages: the family band's look (F-024), the accent's tint ---------- */
+/* ---------- The banner over the other pages, in the accent's tint ---------- */
 .banner {
   display: flex;
   align-items: center;

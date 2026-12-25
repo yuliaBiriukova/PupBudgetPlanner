@@ -187,7 +187,6 @@ test('the family’s month counts the money put into its jars, and its saved mon
     await page.goto('/budget');
     await page.getByRole('button', { name: new RegExp(en.whose.lens) }).click();
     await page.getByRole('button', { name: /^.?.?Family/ }).click();
-    await expect(page.getByTestId('family-budget-band')).toBeVisible();
     const left = page.getByTestId('month-left');
     await expect(left).toHaveText(money(17_000));
     await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(3_000)} into jars`);

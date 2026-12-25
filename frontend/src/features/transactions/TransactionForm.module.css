@@ -123,6 +123,21 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
+  /* A swipe moves the week (I-062); the form still scrolls up and down */
+  touch-action: pan-y;
+  transition:
+    transform 120ms ease-out,
+    opacity 120ms ease-out;
+}
+
+.week[data-dragging] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week {
+    transition: none;
+  }
 }
 
 .day {
@@ -166,6 +181,8 @@
 }
 
 .day:disabled {
+  /* A swipe from a day that can't be picked is the row's: some browsers keep a disabled button's touches */
+  pointer-events: none;
   background: none;
   cursor: default;
   opacity: 0.4;

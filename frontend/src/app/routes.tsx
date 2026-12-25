@@ -6,6 +6,7 @@ import { GuestOnly, SignInPage, SignUpPage } from '../features/auth/AuthPages';
 import { InviteRoute } from '../features/auth/InviteRoute';
 import { CategoriesPage } from '../features/categories/CategoriesPage';
 import { FamilyPage } from '../features/family/FamilyPage';
+import { ImportPage } from '../features/imports/ImportPage';
 import { PeoplePage } from '../features/people/PeoplePage';
 import { PrivacyPolicyPage } from '../features/privacy-policy/PrivacyPolicyPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
@@ -28,6 +29,8 @@ export const sectionRoutes: RouteObject[] = [
   { path: 'categories', element: <CategoriesPage /> },
   { path: 'family', element: <FamilyPage /> },
   { path: 'settings', element: <SettingsPage /> },
+  // Months from a spreadsheet (F-040), opened from Settings
+  { path: 'settings/import', element: <ImportPage /> },
   // The admin's page (F-028); anyone else gets Page not found
   { path: 'people', element: <PeoplePage tab="people" /> },
   { path: 'people/links', element: <PeoplePage tab="links" /> },

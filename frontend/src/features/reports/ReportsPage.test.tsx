@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import { http, HttpResponse } from 'msw/http';
@@ -12,6 +12,7 @@ import {
   emptyYearReport,
   fakeMonthReport,
   fakeYearReport,
+  importedMonths,
   reportCategoryId,
 } from './reportsTestData';
 
@@ -92,6 +93,27 @@ describe('Reports on the phone', () => {
       'href',
       `/transactions?month=${october}&category=${reportCategoryId(1, 0)}`,
     );
+  });
+
+  it('shows no balance for a month before the first account, and none for its year', async () => {
+    server.use(
+      http.get('/api/reports/month', () =>
+        HttpResponse.json(importedMonths(fakeMonthReport(thisMonth), 1)),
+      ),
+      http.get('/api/reports/year', () =>
+        HttpResponse.json(importedMonths(fakeYearReport(thisYear), 12)),
+      ),
+    );
+    const { unmount } = renderApp(`/reports?month=${thisMonth}`);
+    const month = await screen.findByRole('region', { name: 'The month' }, LOADED);
+    expect(within(month).getByText('Income')).toBeInTheDocument();
+    expect(within(month).queryByText(/Balance|Other changes/)).not.toBeInTheDocument();
+    unmount();
+
+    renderApp('/reports');
+    const year = await screen.findByRole('region', { name: 'The year so far' }, LOADED);
+    expect(within(year).getByText('Spent')).toBeInTheDocument();
+    expect(within(year).queryByText(/accounts/)).not.toBeInTheDocument();
   });
 
   it('steps back over the years with data only', async () => {
@@ -198,6 +220,31 @@ describe('Reports on the desktop', () => {
     ).toBeInTheDocument();
     await user.click(within(table).getByRole('button', { name: /^Fold Jan/ }));
     expect(within(table).queryByRole('button', { name: /^Jan\s*, open the month/ })).toBeNull();
+  });
+
+  it('leaves the balance empty before the first account', async () => {
+    useReports((year, now, rate) => importedMonths(fakeYearReport(year, now, rate), 12));
+    renderApp('/reports');
+
+    const table = await screen.findByRole('table', {}, LOADED);
+    const row = (name: RegExp) => within(table).getByRole('rowheader', { name }).closest('tr');
+    expect(row(/^Net$/)).toHaveTextContent(/\d/);
+    expect(row(/^Other changes/)).not.toHaveTextContent(/\d/);
+    expect(row(/^Balance at month end$/)).toHaveTextContent(/^Balance at month end$/);
+  });
+
+  it('says what other changes are, to the keyboard too', async () => {
+    renderApp('/reports');
+    const info = await screen.findByRole('button', { name: 'What other changes are' }, LOADED);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    act(() => {
+      info.focus();
+    });
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'What changes the balance besides income and expenses: the rates, exchanges and new accounts.',
+    );
+    expect(info).toHaveAccessibleDescription(/An imported month doesn’t change the balance/);
   });
 
   it('opens a month from its heading', async () => {
