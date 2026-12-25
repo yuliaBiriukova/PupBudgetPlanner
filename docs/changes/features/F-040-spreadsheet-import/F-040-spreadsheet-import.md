@@ -5,10 +5,10 @@
 | Type | Feature |
 | Milestone | M10 — Data import |
 | Priority | Medium |
-| Status | Todo |
+| Status | Done |
 | Branch | `feature/F-040-spreadsheet-import` (planned on `plan/f040-spreadsheet-import`) |
 | Design | 🎨 3 variants on the design canvas required (the template, choosing the file, matching the categories, the preview, undoing an import) |
-| Approved | — |
+| Approved | 2026-12-23, on the canvas `f040-spreadsheet-import`, round 6: the final prototype and the plan |
 
 ## Goal
 A person brings the months they kept in the budget spreadsheet into Pup Budget, so the reports go back to
@@ -69,22 +69,24 @@ The person's own categories on production were not looked at; the matching step 
 | 7 | Who has it | Everyone, for a file in this shape; other shapes are refused with a clear message |
 
 ## Acceptance criteria
-- [ ] A person downloads the template with their own categories in it.
-- [ ] A person chooses the filled `.xlsx` file and sees the years in it; a file in another shape is refused with a message
+- [x] A person downloads the template with their own categories in it.
+- [x] A person chooses the filled `.xlsx` file and sees the years in it; a file in another shape is refused with a message
       that says what is wrong.
-- [ ] Every category in the file is matched by itself, selected by the person or created on their choice.
-- [ ] The preview shows each month's income and expenses, and they equal the sheet's rows, each in its own currency.
-- [ ] After saving, the monthly and yearly reports show the imported months, each category in its group.
-- [ ] Balances today, budgets, jars and the tax reserve are the same as before the import.
-- [ ] The same year can't be imported twice; months with entries by hand are pointed out first.
-- [ ] An import can be removed as a whole, with nothing else changed.
-- [ ] One person's import changes nothing on another member's accounts.
+- [x] Every category in the file is matched by itself, selected by the person or created on their choice.
+- [x] The preview shows each month's income and expenses, and they equal the sheet's rows, each in its own currency.
+- [x] After saving, the monthly and yearly reports show the imported months, each category in its group.
+- [x] Balances today, budgets, jars and the tax reserve are the same as before the import.
+- [x] The same year can't be imported twice; months with entries by hand are pointed out first.
+- [x] An import can be removed as a whole, with nothing else changed.
+- [x] One person's import changes nothing on another member's accounts.
 
 ### Answered by the owner on the canvas
 Round 1, 2026-12-23 (questions 1–4, Claude's proposals chosen):
 - An imported entry has the last day of its month.
 - Imported entries count in reports only; account balances and opening balances don't change.
 - *Balance at month end* shows nothing before an account's opening date.
+  Built as empty cells, *Other changes* too, before the month of the first account's opening (the owner in chat,
+  2026-12-25). The month's receipt has only income and expenses there, and the phone's year slip no balance line.
 - Imported salaries don't count for taxes.
 
 Round 2, 2026-12-23 (questions 5–7, Claude's proposals chosen):
@@ -99,21 +101,58 @@ Round 3, 2026-12-23 (Q-022, Claude's proposals chosen):
 ## Tasks
 - [x] Q-021 answered on the canvas; the plan updated with the answers.
 - [x] Q-022 (the template) answered; the criteria and the tests updated to it; the owner's months moved into it.
-- [ ] References, 3 variants, the final prototype approved.
-- [ ] ADR: how imported entries are kept, and how they relate to accounts and balances.
-- [ ] ADR: the library that reads `.xlsx`, and the limits on an uploaded file (size, rows, no macros, formulas never run:
-      the values saved in the file are read).
-- [ ] Domain and Application: reading the sheet, matching the categories, building the entries, checking for doubles.
-- [ ] Infrastructure: the migration, saving an import in one go, removing it.
-- [ ] Api: the template to download, the preview, the import and its removal.
-- [ ] Frontend: the import page with loading, empty and error states, its stories and i18n texts.
-- [ ] Reports, balances, taxes, budgets, jars and the family's views checked with imported entries.
-- [ ] PRODUCT.md business rules.
+- [x] References, 3 variants, the final prototype approved.
+- [x] ADR: how imported entries are kept, and how they relate to accounts and balances
+      ([0048](../../../decisions/0048-imported-entries-in-their-own-table.md)).
+- [x] ADR: the library that reads `.xlsx`, and the limits on an uploaded file (size, rows, no macros, formulas never run:
+      the values saved in the file are read) ([0049](../../../decisions/0049-reading-xlsx-files.md)).
+- [x] Domain and Application: reading the sheet, matching the categories, building the entries, checking for doubles.
+- [x] Infrastructure: the migration, saving an import in one go, removing it.
+- [x] Api: the template to download, the preview, the import and its removal.
+- [x] Frontend: the import page with loading, empty and error states, its stories and i18n texts.
+- [x] Reports, balances, taxes, budgets, jars and the family's views checked with imported entries.
+- [x] PRODUCT.md business rules.
 
 ## Design
-References: —
+References (Mobbin, 2026-12-23):
+- [Supabase, import a file](https://mobbin.com/flows/29a03902-356b-4af0-b982-da330f71e65a): the file first, then a table
+  of what will be added.
+- [Airtable, import](https://mobbin.com/flows/dce9a53c-788e-4821-bd15-08cd2b9c6529): matching done over the file's own
+  table ("Inside your sheet").
+- [ClickUp, import](https://mobbin.com/flows/d179f1f7-daf7-41e5-a750-df62db769f60): the file's value next to the app's,
+  and a past import that can be removed.
+- [Mailchimp, match](https://mobbin.com/screens/989e02c1-c081-4ec8-8405-7937ee27100a): only what didn't match by itself
+  is asked about.
+- [Klaviyo, upload](https://mobbin.com/screens/9cecff60-7c90-4246-9d84-c47bc3fb408a): the place for the file next to
+  help with its format.
+- [Copilot Money, categories](https://mobbin.com/screens/7ecdbf50-e381-40ac-a33c-0edcec8d4c54): a category list with
+  search and a new category in it.
+
 Design canvas: `fafytib://canvas/pup-budget-planner/f040-spreadsheet-import`
-Chosen variant: — · Final prototype approved: —
+
+Round 5, 2026-12-23: how the import works on the desktop, and on the phone. The owner chose **All on one page** for
+both. The variants:
+- **All on one page** (Claude's proposal): sections as in Settings, for the template, the file, the categories and the
+  months, with Import at the end.
+- **Inside your sheet:** the file drawn as a report table; a row with an unknown category has its choice in it.
+- **One question at a time:** the file, then each unknown category as a question, then a summary of each year.
+
+Round 6, 2026-12-23, approved by the owner: the final prototype (All on one page, unchanged) and the plan.
+- **Before a file:** *Template* with its download; *Your file* with a dashed place to select or drop the file. A file in
+  another shape, or a year already imported, is refused there with the reason.
+- **With a file:** its name and *Select another file*; *Categories* with a field for each one the person doesn't have (one
+  of theirs, or a new one) and *Create all*; *Months* with a year switch, a warning for a skipped cell or for entries added
+  by hand, and a table of each month's income and expenses, each currency on its own line, with the year's sums.
+- **At the end:** how many entries are added, *Import* and *Cancel*. *Import* with a category left names what is missing.
+- **After:** *Imported* on top with the years, the file and *Remove import*, which asks first.
+
+Added on the owner's request (chat, 2026-12-25): in the report's year table an info button beside *Other changes* says what
+they are and why an imported month's Net is in them.
+
+Built differently from the prototype, after the review: what is skipped or already there is said for every year at once,
+over the year switch. The prototype said it only for the open year, so a warning for the second year could be missed.
+
+Chosen variant: All on one page (round 5) · Final prototype approved: 2026-12-23 (round 6)
 
 ## Tests
 - Unit: the template with a person's categories, a wrong header or sheet name, an unknown currency, text or a formula in a

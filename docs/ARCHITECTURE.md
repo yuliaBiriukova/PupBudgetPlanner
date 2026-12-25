@@ -120,6 +120,10 @@ erDiagram
     USER ||--o{ JAR_POSITION : "orders jars"
     JAR ||--o{ JAR_POSITION : "placed in"
     USER ||--o{ PUSH_SUBSCRIPTION : "devices"
+    USER ||--o{ SPREADSHEET_IMPORT : imports
+    SPREADSHEET_IMPORT ||--|{ IMPORTED_YEAR : has
+    SPREADSHEET_IMPORT ||--|{ IMPORTED_ENTRY : has
+    CATEGORY ||--o{ IMPORTED_ENTRY : "classifies"
     EXCHANGE_RATE
 
     USER { guid Id string Email string DisplayName string ReportCurrency TransactionShare FamilySeesTransactions datetime CreatedAt datetime BlockedAt }
@@ -141,6 +145,9 @@ erDiagram
     JAR_POSITION { guid UserId guid JarId int Position }
     JAR_BUDGET { guid BudgetMonthId guid JarId decimal Amount int Order }
     PUSH_SUBSCRIPTION { guid Id guid UserId string Endpoint string P256dh string Auth datetime CreatedAt date RemindedFor }
+    SPREADSHEET_IMPORT { guid Id guid UserId string FileName datetime CreatedAt }
+    IMPORTED_YEAR { guid ImportId guid UserId int Year }
+    IMPORTED_ENTRY { guid Id guid ImportId guid UserId date Date TransactionType Type guid CategoryId string Currency decimal Amount }
 ```
 
 - `Amount` is always positive; `Type` gives the direction.
@@ -197,6 +204,12 @@ erDiagram
   exchange). Balances count it on both sides; an account used on either side counts as used. A check constraint keeps
   the shape. The form suggests an exchange's second amount from `GET /api/rates?date=…`
   ([ADR 0023](decisions/0023-transfers-one-row.md)).
+- Spreadsheet imports (F-040): `POST /api/imports/preview` reads the file and says what it would bring in, `POST
+  /api/imports` reads it again and saves it with the person's category choices; the file is never kept. The entries are in
+  their own table, without an account, and only `ReportService` counts them
+  ([ADR 0048](decisions/0048-imported-entries-in-their-own-table.md)). `TemplateParser` and `ImportMatcher` (Application)
+  are plain functions; `WorkbookReader` (Infrastructure) is the only part that knows `.xlsx`, with limits of 2 MB, 10 MB
+  unpacked, 50 sheets and 1000 rows a sheet ([ADR 0049](decisions/0049-reading-xlsx-files.md)).
 - The Transactions list (F-020): `GET /api/transactions` pages the rows the filters find (period, account, category,
   type) by offset, newest first; `GET /api/transactions/summary` gives what they come to (spent, received, each
   day's and each category's) in the report currency at the NBU rate of each day, or in one picked account's currency.

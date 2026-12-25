@@ -134,15 +134,29 @@ internal sealed class CategoryService(AppDbContext dbContext) : ICategoryService
         return new FamilySet(userId, others, groups);
     }
 
-    /// <summary>The transactions in each category of the person and the others in the family.</summary>
-    private Task<Dictionary<Guid, int>> CountsAsync(FamilySet family, CancellationToken cancellationToken)
+    /// <summary>
+    /// The transactions in each category of the person and the others in the family, imported months' entries too
+    /// (F-040): either keeps the category from being deleted.
+    /// </summary>
+    private async Task<Dictionary<Guid, int>> CountsAsync(FamilySet family, CancellationToken cancellationToken)
     {
         var people = family.Others.Select(set => set.UserId).Append(family.Mine.UserId).ToList();
-        return dbContext.Transactions.AsNoTracking()
+        var counts = await dbContext.Transactions.AsNoTracking()
             .Where(transaction => people.Contains(transaction.UserId) && transaction.CategoryId != null)
             .GroupBy(transaction => transaction.CategoryId!.Value)
             .Select(group => new { CategoryId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(row => row.CategoryId, row => row.Count, cancellationToken);
+        var imported = await dbContext.ImportedEntries.AsNoTracking()
+            .Where(entry => people.Contains(entry.UserId))
+            .GroupBy(entry => entry.CategoryId)
+            .Select(group => new { CategoryId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+        foreach (var row in imported)
+        {
+            counts[row.CategoryId] = counts.GetValueOrDefault(row.CategoryId) + row.Count;
+        }
+
+        return counts;
     }
 
     /// <summary>

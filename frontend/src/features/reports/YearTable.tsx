@@ -1,11 +1,17 @@
-import { ScrollArea, UnstyledButton, VisuallyHidden } from '@mantine/core';
-import { IconChevronDown, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { ScrollArea, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
+import {
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconInfoCircle,
+} from '@tabler/icons-react';
 import dayjs from 'dayjs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { currencySign, wholeAmount } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
+import hint from '../budget/FreeBar.module.css';
 import {
   currentIndex,
   heatLevel,
@@ -371,7 +377,25 @@ export function YearTable({
             </tr>
             <tr>
               <th className={cx(classes.name, classes.muted)} scope="row">
-                {t('reports.table.otherChanges')}
+                <span className={classes.withInfo}>
+                  {t('reports.table.otherChanges')}
+                  <Tooltip
+                    label={t('reports.table.otherChangesHint')}
+                    multiline
+                    w={260}
+                    withArrow
+                    position="top-start"
+                    events={{ hover: true, focus: true, touch: true }}
+                    classNames={{ tooltip: hint.tip, arrow: hint.tipArrow }}
+                  >
+                    <UnstyledButton
+                      className={classes.info}
+                      aria-label={t('reports.table.otherChangesInfo')}
+                    >
+                      <IconInfoCircle size={16} stroke={1.7} aria-hidden />
+                    </UnstyledButton>
+                  </Tooltip>
+                </span>
               </th>
               {cells(report.summary.otherChanges, { tone: () => classes.muted })}
             </tr>

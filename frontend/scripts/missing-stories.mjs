@@ -20,7 +20,10 @@ const NOT_PARTS = {};
 // story draws them: each with the screen file that imports it and whose story draws it. They
 // count as storied while that screen has a story; a screen that doesn't import its piece fails. A piece another screen also uses is a part, and gets its own story.
 // Example: 'screens/Portal/NotesTab.tsx': 'screens/Portal/Portal.tsx'
-const SCREEN_PIECES = {};
+const SCREEN_PIECES = {
+  'features/imports/ImportCategoryField.tsx': 'features/imports/ImportPage.tsx',
+  'features/imports/ImportMonths.tsx': 'features/imports/ImportPage.tsx',
+};
 
 // Parts that had no story when this check came in (2026-12-16, I-055), each waiting for its own. Most are a
 // page's pieces, drawn in that page's story; one moved to SCREEN_PIECES or given its story leaves this list. The

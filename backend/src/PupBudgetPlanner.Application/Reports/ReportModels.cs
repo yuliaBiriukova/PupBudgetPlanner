@@ -84,7 +84,8 @@ public sealed record ReportGroup(
 /// <paramref name="Balance"/> is what was really on the accounts at each month's end, the balance now for this month;
 /// <paramref name="StartBalance"/> the one at the end of the month before the period. <paramref name="OtherChanges"/>
 /// is each month's change in balance less its NET: the rates, exchanges and new accounts, so start + NET + other
-/// changes = end in every month.
+/// changes = end in every month. Before the month of the first account's opening there is no balance, so all three are null
+/// there and the total of the other changes leaves those months out.
 /// </summary>
 public sealed record ReportSummary(
     ReportLine Income,

@@ -109,7 +109,7 @@ owner asks for one.
 
 | ID | Feature | Priority | Status |
 |----|---------|----------|--------|
-| [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Todo |
+| [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
 
 ## Improvements
 

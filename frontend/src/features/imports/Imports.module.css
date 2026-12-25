@@ -1,0 +1,247 @@
+/* The import of a spreadsheet (F-040): Settings' sections (Settings.module.css) with what only this page has */
+
+.head {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding-bottom: 20px;
+}
+
+.back {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: -4px;
+  padding-right: 8px;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--mantine-color-text);
+}
+
+.back:focus-visible,
+.field:focus-visible {
+  outline: 2px solid var(--mantine-color-text);
+  outline-offset: 2px;
+}
+
+/* Clear of the next section's line */
+.banner {
+  padding-bottom: 20px;
+}
+
+.dim {
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+.text {
+  margin: 0;
+}
+
+/* A quiet button's icon on the section's left edge, its padding outside */
+.quiet {
+  justify-self: start;
+  margin-left: -12px;
+}
+
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  padding: 20px;
+  border: 1px dashed var(--pup-color-accent);
+  border-radius: var(--mantine-radius-lg);
+}
+
+.drop[data-over] {
+  background: var(--pup-color-active-bg);
+}
+
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.file > svg {
+  flex: none;
+}
+
+.fileName {
+  flex: 1;
+  min-width: 200px;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.imported {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.importedName {
+  overflow-wrap: anywhere;
+}
+
+/* A category of the file and where it goes */
+.match {
+  display: grid;
+  gap: 6px;
+}
+
+.match + .match {
+  margin-top: 4px;
+}
+
+.match p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--pup-color-field-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--pup-color-surface);
+  font-size: 16px;
+}
+
+.field[data-empty] {
+  color: var(--mantine-color-dimmed);
+}
+
+.field > svg {
+  flex: none;
+}
+
+.field > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A long name wraps: on one line it would make the whole list wider than its sheet */
+.optionName {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+/* The person's categories on their way, or not loaded */
+.optionsNote {
+  display: grid;
+  gap: 16px;
+  padding: 12px 8px;
+}
+
+.warnings {
+  display: grid;
+  gap: 8px;
+}
+
+.warnings ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The months to compare with the file: a table with thin lines, each currency on a line of its own */
+.months {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.months th,
+.months td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pup-color-rule);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+
+.months th:first-child {
+  font-weight: 500;
+  text-align: left;
+}
+
+.months thead th {
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+.months tfoot th,
+.months tfoot td {
+  border-bottom: 0;
+  font-weight: 500;
+}
+
+.amounts {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.amounts > span {
+  white-space: nowrap;
+}
+
+.amounts[data-kind='Income'] {
+  color: var(--pup-color-income);
+}
+
+.amounts[data-kind='Expense'] {
+  color: var(--pup-color-expense);
+}
+
+.none {
+  color: var(--mantine-color-dimmed);
+}
+
+.end {
+  display: grid;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--pup-color-rule);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.buttons[data-end] {
+  justify-content: flex-end;
+}
+
+@media (max-width: 47.99em) {
+  .wideOnly {
+    display: none;
+  }
+
+  /* Under the file's name: its padding is the page's, so its text starts at the page's edge */
+  .another {
+    margin-left: -16px;
+    padding-inline: 16px;
+  }
+}

@@ -11,7 +11,9 @@ export function MockFetch({ routes, children }: { routes: MockRoutes; children: 
   useState(() => {
     globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = input instanceof Request ? input : new Request(input, init);
-      const text = request.method === 'GET' ? '' : await request.text();
+      // A form with a file (F-040) isn't JSON: its route answers without a body
+      const isForm = request.headers.get('Content-Type')?.startsWith('multipart/') ?? false;
+      const text = request.method === 'GET' || isForm ? '' : await request.text();
       return answer(
         routes,
         request.method,

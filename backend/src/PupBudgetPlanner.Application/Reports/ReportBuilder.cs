@@ -116,14 +116,21 @@ public static class ReportBuilder
         var net = income.Zip(expenses, (received, spent) => received - spent).ToArray();
 
         // What was really on the accounts at each month's end, and what of its change NET doesn't explain
-        var (startBalance, _) = BalanceOf(period.First.AddMonths(-1), currency, today, data, RatesOn);
+        // Before the first account nothing is known of the balance, which isn't 0: imported months are that early (F-040)
+        bool IsBeforeAccounts(DateOnly month) =>
+            data.Accounts.All(account => account.OpeningDate >= month.AddMonths(1));
+
+        var startBalance = IsBeforeAccounts(period.First)
+            ? null
+            : BalanceOf(period.First.AddMonths(-1), currency, today, data, RatesOn).Balance;
         var balances = new List<decimal?>();
         var otherChanges = new List<decimal?>();
         var balanceRates = new List<RatesOfDay?>();
-        var previous = startBalance;
+        // The first accounts' own month starts from nothing, so their opening balances are its other changes
+        var previous = IsBeforeAccounts(period.First) ? 0m : startBalance;
         for (var index = 0; index < months.Count; index++)
         {
-            if (states[index] == ReportMonthState.Future)
+            if (states[index] == ReportMonthState.Future || IsBeforeAccounts(months[index]))
             {
                 balances.Add(null);
                 otherChanges.Add(null);
@@ -140,12 +147,14 @@ public static class ReportBuilder
             previous = balance;
         }
 
-        var passed = otherChanges.Where((_, index) => states[index] != ReportMonthState.Future).ToList();
+        var passed = otherChanges
+            .Where((_, index) => states[index] != ReportMonthState.Future && !IsBeforeAccounts(months[index]))
+            .ToList();
         var summary = new ReportSummary(
             Sums(income),
             Sums(expenses),
             Sums(net),
-            new ReportLine(otherChanges, passed.Any(change => change is null) ? null : passed.Sum(), null),
+            new ReportLine(otherChanges, passed.Count == 0 || passed.Any(change => change is null) ? null : passed.Sum(), null),
             new ReportLine(balances, null, null),
             startBalance);
 

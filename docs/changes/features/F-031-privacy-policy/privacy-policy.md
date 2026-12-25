@@ -17,7 +17,7 @@ a change alters what the app keeps or who sees it, this text is updated in the s
 
 # Pup Budget privacy policy
 
-*Last updated: 16 December 2026*
+*Last updated: 23 December 2026*
 
 Pup Budget is a small budgeting app for a family and the people they invite. It is run by one person, not a company.
 This page says what the app keeps about you, why, who can see it and how to have it deleted.
@@ -41,6 +41,8 @@ analytics and no trackers, and it never sells or shares your data.
 - your accounts (name, currency, bank, opening balance, card colour);
 - your transactions (amount, date, account, category and the note you write);
 - your categories and groups;
+- the months you import from a spreadsheet (each category’s total for a month) and the file’s name. The file itself is not
+  kept;
 - your family, if you are in one, and the invite links you create.
 
 **In your browser**
