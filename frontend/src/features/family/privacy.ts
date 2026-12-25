@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
 import { accountsQuery } from '../accounts/accountsApi';
 import { categoriesQuery } from '../categories/categoriesApi';
 import type { FamilyMember } from './familyApi';
 import type { AccountShare, TransactionShare } from './privacyApi';
-import { FAMILY, ME, useWhose } from './whose';
+import { useWhose } from './whose';
 
 /** The three shares of an account, in the order the menu offers them (F-030). */
 export const ACCOUNT_SHARES: readonly AccountShare[] = ['Everything', 'BalanceOnly', 'Hidden'];
@@ -77,25 +76,4 @@ export function listOf(names: readonly string[], language: string): string {
   } catch {
     return names.join(', ');
   }
-}
-
-/**
- * What the band over someone else's money adds about what they keep (F-030): one member's "… keeps some of it
- * private" (on Transactions "… shares only totals" when they do), the family's "Some of …'s money is private".
- * Nothing for your own money, or when nobody keeps anything.
- */
-export function useKeptText(pathname: string): string | undefined {
-  const { t, i18n } = useTranslation();
-  const { who, person, people } = useWhose();
-  if (who === ME) return undefined;
-  if (person) {
-    if (person.transactions === 'Totals' && pathname.startsWith('/transactions'))
-      return t('privacy.band.totals', { name: person.displayName });
-    return person.keepsPrivate ? t('privacy.band.keeps', { name: person.displayName }) : undefined;
-  }
-  if (who !== FAMILY) return undefined;
-  const keeping = people.filter((member) => !member.isYou && member.keepsPrivate);
-  if (keeping.length === 0) return undefined;
-  const names = keeping.map((member) => t('whose.theirs', { name: member.displayName }));
-  return t('privacy.band.family', { names: listOf(names, i18n.language) });
 }

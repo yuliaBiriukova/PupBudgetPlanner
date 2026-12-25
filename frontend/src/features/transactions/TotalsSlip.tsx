@@ -1,15 +1,7 @@
 import { ActionIcon, TextInput, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconChevronDown, IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react';
 import dayjs from 'dayjs';
-import {
-  forwardRef,
-  useRef,
-  useState,
-  type CSSProperties,
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-} from 'react';
+import { forwardRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
@@ -27,12 +19,7 @@ import { Picker } from './Picker';
 import formClasses from './TransactionForm.module.css';
 import classes from './TransactionsPage.module.css';
 import type { TransactionSummary } from './transactionsApi';
-
-/** How far a swipe goes before it moves the month, and how far the figures follow the finger. */
-const SWIPE_PX = 56;
-const FOLLOW = 0.5;
-/** Past this month the figures only give a little: there is nothing after it. */
-const FOLLOW_AT_END = 0.15;
+import { useSideSwipe } from './useSideSwipe';
 
 interface TotalsSlipProps {
   period: Period;
@@ -66,60 +53,18 @@ export const TotalsSlip = forwardRef<HTMLElement, TotalsSlipProps>(function Tota
   ref,
 ) {
   const { t } = useTranslation();
-  const figures = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; sideways: boolean | null } | null>(null);
-  const swallowClick = useRef(false);
   const unit = period.kind === 'year' ? 'Year' : 'Month';
   const previous = stepped(period, -1);
   const next = stepped(period, 1);
 
-  const follow = (dx: number | null) => {
-    const el = figures.current;
-    if (!el) return;
-    el.toggleAttribute('data-dragging', dx !== null);
-    el.style.transform = dx === null ? '' : `translateX(${String(dx)}px)`;
-    el.style.opacity = dx === null ? '' : String(1 - Math.min(0.6, Math.abs(dx) / 300));
-  };
-
   // Only a finger swipes, and only a month or a year
-  const swipes = swipe && (!!previous || !!next);
-  const onPointerDown = (event: PointerEvent) => {
-    if (!swipes || event.pointerType === 'mouse') return;
-    drag.current = { x: event.clientX, y: event.clientY, sideways: null };
-  };
-  const onPointerMove = (event: PointerEvent) => {
-    const start = drag.current;
-    if (!start) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (start.sideways === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10))
-      start.sideways = Math.abs(dx) > Math.abs(dy);
-    if (!start.sideways) return;
-    const target = dx < 0 ? next : previous;
-    follow(dx * (target ? FOLLOW : FOLLOW_AT_END));
-  };
-  const onPointerUp = (event: PointerEvent) => {
-    const start = drag.current;
-    drag.current = null;
-    follow(null);
-    if (!start?.sideways) return;
-    const dx = event.clientX - start.x;
-    if (Math.abs(dx) < SWIPE_PX) return;
-    // A swipe isn't a tap on the period's name
-    swallowClick.current = true;
-    const target = dx < 0 ? next : previous;
-    if (target) onPeriod(target);
-  };
-  const onPointerCancel = () => {
-    drag.current = null;
-    follow(null);
-  };
-  const onClickCapture = (event: MouseEvent) => {
-    if (!swallowClick.current) return;
-    swallowClick.current = false;
-    event.preventDefault();
-    event.stopPropagation();
-  };
+  const { content: figures, handlers } = useSideSwipe<HTMLDivElement>({
+    canStep: (step) => swipe && !!(step < 0 ? previous : next),
+    onStep: (step) => {
+      const target = step < 0 ? previous : next;
+      if (target) onPeriod(target);
+    },
+  });
 
   const stepButton = (step: -1 | 1, target: Period | null) => (
     <ActionIcon
@@ -145,11 +90,7 @@ export const TotalsSlip = forwardRef<HTMLElement, TotalsSlipProps>(function Tota
       ref={ref}
       aria-label={t('transactions.totals.label')}
       className={classes.slip}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onClickCapture={onClickCapture}
+      {...handlers}
     >
       <div className={classes.slipRow}>
         {steps && stepButton(-1, previous)}

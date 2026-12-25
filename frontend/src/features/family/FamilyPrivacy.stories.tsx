@@ -140,7 +140,7 @@ export const MyTransactions: Story = {
   args: { start: 'Transactions' },
 };
 
-/** Andriy's accounts: his hidden one gone, his pocket cash with the coins mark; the band says he keeps some. */
+/** Andriy's accounts: his hidden one gone, his pocket cash with the coins mark. */
 export const AndriysAccounts: Story = {
   name: "Andriy's accounts",
   args: { start: 'Accounts', whose: "Andriy's" },
@@ -148,7 +148,6 @@ export const AndriysAccounts: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText('Pocket')).toBeInTheDocument();
     await expect(canvas.queryByText('Dollars in the box')).not.toBeInTheDocument();
-    await expect(canvas.getByText(/Andriy keeps some of it private/)).toBeInTheDocument();
   },
 };
 
@@ -164,7 +163,7 @@ export const AndriysTotals: Story = {
   },
 };
 
-/** The family's money: Andriy's hidden account and lines are gone; the band says some of his money is private. */
+/** The family's money: Andriy's hidden account and lines are gone. */
 export const FamilysMoney: Story = {
   name: "The family's money",
   args: { start: 'Transactions', whose: "The family's" },

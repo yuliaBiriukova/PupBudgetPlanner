@@ -1,11 +1,7 @@
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import type { CSSProperties } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet } from 'react-router';
 import { ReminderBanner } from '../../features/budget/Reminder';
-import { useKeptText } from '../../features/family/privacy';
-import { FAMILY, useWhose } from '../../features/family/whose';
-import { WhoseBand } from '../../features/family/WhoseLens';
 import { WhoseProvider } from '../../features/family/WhoseProvider';
 import { TransactionFormProvider } from '../../features/transactions/TransactionFormProvider';
 import { useTransactionForm } from '../../features/transactions/transactionForm';
@@ -27,9 +23,6 @@ interface AppLayoutProps {
   onSignOut?: () => void;
 }
 
-/** The pages whose money can be someone else's or the family's (F-024). */
-const WHOSE_PAGES = ['/transactions', '/accounts', '/reports'];
-
 /**
  * The frame around every page: sidebar on desktop; top bar, tab bar and More on the phone. The sidebar's Add and the
  * phone's floating + (its ⇄ + −, I-030) open the quick-add form (F-018), which every page inside can open too. In a
@@ -45,21 +38,6 @@ export function AppLayout(props: AppLayoutProps) {
       </TransactionFormProvider>
     </WhoseProvider>
   );
-}
-
-/**
- * Over Transactions, Accounts and Reports when the money isn't only yours: whose it is, what they keep from you
- * (F-030), and Back to mine.
- */
-function PageBand() {
-  const { t } = useTranslation();
-  const { pathname } = useLocation();
-  const { who } = useWhose();
-  // What they keep from you (F-030)
-  const kept = useKeptText(pathname);
-  if (!WHOSE_PAGES.some((path) => pathname.startsWith(path))) return null;
-  const merged = who === FAMILY && pathname.startsWith('/reports') && t('whose.merged');
-  return <WhoseBand>{[kept, merged].filter(Boolean).join(' ') || undefined}</WhoseBand>;
 }
 
 function Shell({ user, onSignOut }: AppLayoutProps) {
@@ -103,7 +81,6 @@ function Shell({ user, onSignOut }: AppLayoutProps) {
           <div className={classes.content}>
             {showCard && <InstallCard onInstall={installSheet.open} onDismiss={card.dismiss} />}
             <ReminderBanner />
-            <PageBand />
             <Outlet />
           </div>
         </main>

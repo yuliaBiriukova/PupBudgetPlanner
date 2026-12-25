@@ -285,7 +285,7 @@ describe('the money you see and show (F-030)', () => {
     expect(screen.getByText('The family sees the balance only:')).toBeInTheDocument();
   });
 
-  it('shows Andriy’s money without what he keeps, and says so', async () => {
+  it('shows Andriy’s money without what he keeps', async () => {
     localStorage.setItem(WHO_KEY, ANDRIY_ID);
     viewsServer();
     renderApp('/accounts');
@@ -293,7 +293,6 @@ describe('the money you see and show (F-030)', () => {
     expect(await screen.findByText('Pocket', {}, LOADED)).toBeInTheDocument();
     expect(screen.queryByText('Dollars in the box')).not.toBeInTheDocument();
     expect(screen.getByText('Andriy shares only its balance:')).toBeInTheDocument();
-    expect(screen.getByText(/Andriy keeps some of it private/)).toBeInTheDocument();
   });
 
   it('shows only the totals of someone who shares only those', async () => {
@@ -305,7 +304,7 @@ describe('the money you see and show (F-030)', () => {
       await screen.findByRole('heading', { name: 'Only totals by category' }, LOADED),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Andriy shares only totals by category, not the transactions/),
+      screen.getByText(/Andriy shares how much went on each category, not the transactions/),
     ).toBeInTheDocument();
   });
 });

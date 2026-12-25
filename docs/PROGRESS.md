@@ -2,6 +2,31 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-25 (I-061, I-062)
+
+**Done**
+- [I-061](changes/improvements/I-061-remove-whose-money-band/I-061-remove-whose-money-band.md): the message over the page
+  about whose money it is ("…'s money. Only … changes it. Back to mine") is gone from Transactions, Accounts, Reports and
+  the family's Budget. The *Whose money* choice says it, and *Me* in it goes back. Nothing says any more that a member
+  keeps some money private, or that the family's report counts categories of one group and name as one.
+- [I-062](changes/improvements/I-062-swipe-the-days-row/I-062-swipe-the-days-row.md): on the phone a swipe on the days of
+  the transaction form changes the week, with the totals' swipe made into one hook (`useSideSwipe`). A sideways swipe
+  no longer pulls the sheet down. Fixed on the way: the first tap after a swipe on the totals could be ignored.
+- Both approved by the owner's request in chat today; one PR, as both are small.
+- Tests: lint, format, types, 610 unit tests and the app and Storybook builds pass. The whole E2E run: 192 passed, 43
+  skipped, 1 failed: the family's month test on the phone size ran out of its 30 seconds while closing its second browser,
+  after every check had passed (as in B-039's run); it passed in the three other runs. The new and changed tests passed 3
+  times in a row; the totals' swipe has its first E2E test, added after that run with the reviewer's other small points.
+  A long unit test got 10 seconds. The stories' own tests and the server tests (no server change) were not run. Not
+  tried on a real phone. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people and `E2E…` invite links; the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
 ## 2026-12-24 (B-039)
 
 **Done**

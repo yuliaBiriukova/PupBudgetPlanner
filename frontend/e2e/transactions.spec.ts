@@ -760,6 +760,91 @@ test('a receipt’s cents added up on the amount: the sum is saved rounded, on t
   ).toContainText('−58 ₴');
 });
 
+/** A finger from the middle of `from`, `dx` to the side and a little down: real touch events, as a phone sends them. */
+async function touchSwipe(page: Page, from: Locator, dx: number) {
+  const box = await from.boundingBox();
+  if (!box) throw new Error('nothing to swipe');
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 10; i++)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x + (dx * i) / 10, y: y + i }],
+    });
+  // The finger rests before it lifts: after a fling Chrome uses the next tap to stop it, and the page gets no click
+  await page.waitForTimeout(200);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test('a swipe on the totals moves the month, and the next tap on its name counts (F-020, I-062)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'A mouse doesn’t swipe: the desktop has the arrows');
+  expect((await signUpThroughApi(page.request, newPerson('month-swipe'))).ok()).toBe(true);
+  await addAccount(page, 'Mono black', 1000, 'Bank');
+  await page.goto('/transactions');
+  const totals = page.getByRole('region', { name: en.transactions.totals.label });
+  const month = (back: number) =>
+    totals.getByRole('button', {
+      name: new RegExp(dayjs().startOf('month').subtract(back, 'month').format('MMMM')),
+    });
+  await expect(month(0)).toBeVisible();
+  await expect(totals.getByText(en.transactions.totals.spent)).toBeVisible();
+
+  await touchSwipe(page, totals, 100);
+  await expect(month(1)).toBeVisible();
+  await touchSwipe(page, totals, -100);
+  await expect(month(0)).toBeVisible();
+
+  await month(0).tap();
+  await expect(page.getByRole('dialog', { name: en.transactions.period.title })).toBeVisible();
+});
+
+test('a swipe on the form’s days moves the week, from any day, and keeps the picked day and the form (I-062)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'A mouse doesn’t swipe: the desktop has the arrows');
+  expect((await signUpThroughApi(page.request, newPerson('week-swipe'))).ok()).toBe(true);
+  await addAccount(page, 'Mono black', 1000, 'Bank');
+  await page.goto('/transactions');
+  await openAddForm(page, isMobile);
+  const dialog = page.getByRole('dialog', { name: 'Add expense' });
+  const week = dialog.getByRole('radiogroup', { name: new RegExp(form.dateLabel) });
+  const dayOf = (day: dayjs.Dayjs) =>
+    week.getByRole('radio', { name: day.format('dddd, D MMM YYYY') });
+  const now = dayjs();
+  await expect(dayOf(now)).toBeChecked();
+  await expect(dayOf(now)).toBeInViewport({ ratio: 1 });
+
+  /** A finger from the row's day `from` (0 is Monday), `dx` to the side. */
+  const swipe = (from: number, dx: number) =>
+    touchSwipe(page, week.getByRole('radio').nth(from), dx);
+
+  // Right: the week before, from Sunday, which this week can't pick yet unless it is today
+  await swipe(6, -20);
+  await swipe(6, 40);
+  await swipe(6, -120);
+  await expect(dayOf(now)).toBeChecked();
+  await swipe(5, 60);
+  await expect(dayOf(now.subtract(7, 'day'))).toBeVisible();
+  await expect(week.getByRole('radio', { checked: true })).toHaveCount(0);
+
+  // Left: this week again, today still picked, the form where it was
+  await swipe(4, -100);
+  await expect(dayOf(now)).toBeChecked();
+  await expect(dialog).toBeInViewport();
+
+  // The first tap after a swipe counts
+  await swipe(1, 100);
+  await dayOf(now.subtract(7, 'day')).tap();
+  await expect(dayOf(now.subtract(7, 'day'))).toBeChecked();
+});
+
 test('the phone keys come up on a tap on the amount and fold away with Back or a swipe down, not the form', async ({
   page,
   isMobile,

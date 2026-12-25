@@ -1,49 +1,10 @@
-import { UnstyledButton } from '@mantine/core';
-import { IconEye } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import w from '../family/Whose.module.css';
-import { listOf } from '../family/privacy';
-import { ME, useWhose } from '../family/whose';
 import { cx } from '../../shared/ui/cx';
 import { moneyIn } from './budget';
 import type { FamilyBudgetPerson, FamilyMonthData } from './budgetApi';
 import classes from './Budget.module.css';
 import { Bar } from './parts';
 import f from './FamilyBudget.module.css';
-
-/**
- * Over the Budget page in the Family lens (F-036): the plan is the family's and anyone in it can change it; whose money
- * isn't counted because it's private (Q-017 point 3); and Back to mine.
- */
-export function FamilyBand({ family }: { family: FamilyMonthData | undefined }) {
-  const { t, i18n } = useTranslation();
-  const { setWho } = useWhose();
-  const keeping = (family?.people ?? []).filter((person) =>
-    family?.privateMoneyOf.includes(person.id),
-  );
-  const names = keeping.map((person) =>
-    person.isYou ? t('budget.family.yours') : t('whose.theirs', { name: person.name }),
-  );
-  return (
-    <p className={w.whoseLine} data-testid="family-budget-band">
-      <IconEye size={16} stroke={1.7} aria-hidden className={w.whoseIcon} />
-      <span className={w.whoseText}>
-        <strong>{t('budget.family.plan')}</strong> {t('budget.family.anyone')}
-        {names.length > 0 && (
-          <> {t('budget.family.private', { names: listOf(names, i18n.language) })}</>
-        )}
-      </span>
-      <UnstyledButton
-        className={w.backToMine}
-        onClick={() => {
-          setWho(ME);
-        }}
-      >
-        {t('whose.backToMine')}
-      </UnstyledButton>
-    </p>
-  );
-}
 
 /** Each person's shade: you in the text colour, the others lighter, in the order of the family's people. */
 const shadeOf = (index: number) => Math.min(index, 3);

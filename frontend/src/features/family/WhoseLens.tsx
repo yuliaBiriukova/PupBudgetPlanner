@@ -1,6 +1,6 @@
 import { UnstyledButton, VisuallyHidden } from '@mantine/core';
-import { IconCheck, IconChevronDown, IconEye } from '@tabler/icons-react';
-import { useState, type ReactNode } from 'react';
+import { IconCheck, IconChevronDown } from '@tabler/icons-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cx } from '../../shared/ui/cx';
 import { Picker } from '../transactions/Picker';
@@ -172,38 +172,6 @@ export function WhoseLens({
         }}
       />
     </Picker>
-  );
-}
-
-/**
- * Over the page, when the money isn't only yours: whose it is, what you can do with it, and a way back to your own
- * (the lens is away from the page). `children` adds a line of the page's own.
- */
-export function WhoseBand({ children }: { children?: ReactNode }) {
-  const { t } = useTranslation();
-  const { who, setWho, person, lens } = useWhose();
-  if (!lens || who === ME) return null;
-  return (
-    <p className={classes.whoseLine}>
-      <IconEye size={16} stroke={1.7} aria-hidden className={classes.whoseIcon} />
-      <span className={classes.whoseText}>
-        <strong>
-          {person ? t('whose.theirMoney', { name: person.displayName }) : t('whose.familyMoney')}
-        </strong>{' '}
-        {person
-          ? t('whose.onlyTheyChange', { name: person.displayName })
-          : t('whose.youChangeYours')}
-        {children && <> {children}</>}
-      </span>
-      <UnstyledButton
-        className={classes.backToMine}
-        onClick={() => {
-          setWho(ME);
-        }}
-      >
-        {t('whose.backToMine')}
-      </UnstyledButton>
-    </p>
   );
 }
 
