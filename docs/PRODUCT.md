@@ -62,7 +62,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
   2026-11-16).
 - Saving jars: symbolic jars for goals that set money aside inside real accounts (M7, F-034, done 2026-11-27).
 - Family planning (M14): categories the family shares (F-035), a family budget (F-036), family jars (F-037).
-- An onboarding guide: how the app works and the first steps for a new person (M15, F-041).
+- An onboarding guide: a short tour through the pages for a new person (M15, F-041).
 - Export of reports to Excel.
 - Automatic import of card transactions from the Monobank personal API.
 - Transfer fees as part of a transfer.

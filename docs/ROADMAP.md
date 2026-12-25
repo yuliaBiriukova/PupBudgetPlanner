@@ -28,6 +28,6 @@ Feature details are in [BACKLOG.md](BACKLOG.md) and [changes/](changes/).
 | M12 | Localization | Ukrainian UI |
 | M13 | Automation | Monobank API auto-import of card transactions |
 | M14 | Family planning | Family categories every member shares (F-035, done), a family budget for the month (F-036, done), family jars for shared goals (F-037, done); the family's spending outside the plan on its Budget page (I-046, done); deleting the family's month plan (I-045, done) |
-| M15 | Onboarding | A guide that helps a new person understand how the app works and take the first steps (F-041) |
+| M15 | Onboarding | A short tour that shows a new person how the app works and where to start (F-041) |
 
 Order after the MVP will be agreed when we get there.

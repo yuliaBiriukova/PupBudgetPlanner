@@ -115,7 +115,7 @@ owner asks for one.
 
 | ID | Feature | Priority | Status |
 |----|---------|----------|--------|
-| [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md) | 🎨 Onboarding guide: a new person understands how the app works and takes the first steps (an account, a transaction, the month's budget); its form is open (Q-023; owner, added 2026-12-25) | Medium | Todo |
+| [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md) | 🎨 Onboarding guide: a short tour through the pages for a new person (an account, a transaction, the month's budget, what the family sees), opened again from Settings (Q-023 answered; owner, added 2026-12-25) | Medium | Todo |
 
 ## Improvements
 
