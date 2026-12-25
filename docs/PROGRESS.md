@@ -2,6 +2,28 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-25 (B-040)
+
+**Done**
+- [B-040](changes/bugfixes/B-040-unsteady-jars-and-family-tests/B-040-unsteady-jars-and-family-tests.md): two tests that
+  sometimes failed. Approved by the owner today (High).
+  - **Jars:** the timer that ends a jar's fill animation is stopped when the page closes. Left running, it turned CI on
+    `main` red on 2026-12-23, so Render didn't deploy that release by itself.
+  - **The phone's +:** its menu no longer folds by itself when + is tapped right after the app opens at `/`. This was the
+    family's month test that failed in B-039's, I-061's and F-040's runs. The entries below say it hung while closing its
+    second browser; that was a wrong reading, it was waiting for a button in the folded menu.
+- Tests: lint, format, types, 631 unit tests, 945 server tests, the app and Storybook builds and the whole E2E run (197
+  passed, 45 skipped) pass. The two new unit tests failed before the fix and passed 3 times in a row after it. Tapping +
+  as soon as it shows folded the menu in 0 of 51 tries (29 of 50 before). The Storybook stories' own tests were not run.
+  No screenshots: nothing looks different. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and throwaway tests made `e2e-…@example.com` people and test invite links; the `cleanup` teardown removed
+  them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR; then the release of `develop`.
+
 ## 2026-12-25 (I-061, I-062)
 
 **Done**

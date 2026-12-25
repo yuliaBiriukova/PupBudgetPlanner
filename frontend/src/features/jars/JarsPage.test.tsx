@@ -266,6 +266,27 @@ describe('the Jars page', () => {
     });
   });
 
+  it('leaves no timer behind when the page closes while the jar still fills (B-040)', async () => {
+    jarsServer();
+    const started = vi.spyOn(window, 'setTimeout');
+    const stopped = vi.spyOn(window, 'clearTimeout');
+    const { unmount } = renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '100');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 100/ }));
+    await waitFor(async () => {
+      expect((await tileOf('Car')).querySelector('[data-fresh]')).toBeInTheDocument();
+    });
+    // The timer that ends the filling (FRESH_MS)
+    const filling = started.mock.results[started.mock.calls.findIndex(([, ms]) => ms === 1700)];
+    expect(filling).toBeDefined();
+    unmount();
+
+    expect(stopped).toHaveBeenCalledWith(filling?.value);
+  });
+
   it('takes money out to spend, added to the month’s budget only when asked to (I-053)', async () => {
     const sent = jarsServer();
     server.use(
