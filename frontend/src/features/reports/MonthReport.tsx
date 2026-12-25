@@ -81,11 +81,15 @@ function GroupHead({ group, currency }: { group: ReportGroup; currency: string }
   );
 }
 
-/** The month from the balance at the start to the end: start + income − expenses + other changes = end. */
+/**
+ * The month from the balance at the start to the end: start + income − expenses + other changes = end. A month before the
+ * first account (an imported one, F-040) has no balance, so only its income and expenses.
+ */
 function Ledger({ report }: { report: Report }) {
   const { t } = useTranslation();
   const s = report.summary;
   const currency = report.currency;
+  const end = s.balance.months[0] ?? null;
   const income = value(s.income);
   const expenses = value(s.expenses);
   const line = (label: string, amount: ReactNode, tone?: string) => (
@@ -102,7 +106,8 @@ function Ledger({ report }: { report: Report }) {
       </h2>
       <div className={paper.rule} role="presentation" />
       <ul className={classes.lines}>
-        {line(t('reports.ledger.start'), formatMoney(s.startBalance ?? 0, currency))}
+        {end !== null &&
+          line(t('reports.ledger.start'), formatMoney(s.startBalance ?? 0, currency))}
         {line(
           t('reports.ledger.income'),
           signed(income, currency),
@@ -113,14 +118,19 @@ function Ledger({ report }: { report: Report }) {
           signed(-expenses, currency),
           wholeAmount(expenses) ? classes.expense : undefined,
         )}
-        {line(t('reports.ledger.otherChanges'), signed(value(s.otherChanges), currency))}
+        {end !== null &&
+          line(t('reports.ledger.otherChanges'), signed(value(s.otherChanges), currency))}
       </ul>
-      <div className={paper.rule} role="presentation" />
-      <div className={classes.end}>
-        <span>{t('reports.ledger.end')}</span>
-        <span>{formatMoney(s.balance.months[0] ?? 0, currency)}</span>
-      </div>
-      <p className={classes.note}>{t('reports.ledger.note')}</p>
+      {end !== null && (
+        <>
+          <div className={paper.rule} role="presentation" />
+          <div className={classes.end}>
+            <span>{t('reports.ledger.end')}</span>
+            <span>{formatMoney(end, currency)}</span>
+          </div>
+          <p className={classes.note}>{t('reports.ledger.note')}</p>
+        </>
+      )}
     </section>
   );
 }

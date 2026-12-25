@@ -85,8 +85,8 @@ Round 1, 2026-12-23 (questions 1–4, Claude's proposals chosen):
 - An imported entry has the last day of its month.
 - Imported entries count in reports only; account balances and opening balances don't change.
 - *Balance at month end* shows nothing before an account's opening date.
-  Open: the report shows 0 there, not an empty cell, and *Other changes* takes the month's Net back out. The owner has seen
-  it (2026-12-25) and hasn't decided whether it stays.
+  Built as empty cells, *Other changes* too, before the month of the first account's opening (the owner in chat,
+  2026-12-25). The month's receipt has only income and expenses there, and the phone's year slip no balance line.
 - Imported salaries don't count for taxes.
 
 Round 2, 2026-12-23 (questions 5–7, Claude's proposals chosen):

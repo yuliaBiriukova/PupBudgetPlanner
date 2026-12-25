@@ -300,8 +300,36 @@ public sealed class ReportBuilderTests
 
         var report = Build(ReportPeriod.Year(2026), accounts: accounts, movements: movements);
 
-        report.Summary.Balance.Months.Take(6).Should().Equal(0m, 0m, 0m, 4_700m, 4_000m, 4_000m);
+        report.Summary.Balance.Months.Take(6).Should().Equal(null, null, null, 4_700m, 4_000m, 4_000m);
         report.Summary.OtherChanges.Months[3].Should().Be(4_700m);
+    }
+
+    [Fact]
+    public void Before_the_first_account_there_is_no_balance_and_no_other_changes()
+    {
+        // Imported months (F-040), then the accounts from April
+        var amounts = new[]
+        {
+            Received(new(2026, 2, 28), Salary, 60_000m), Spent(new(2026, 2, 28), Groceries, 9_000m),
+            Spent(new(2026, 4, 25), Groceries, 700m),
+        };
+        var accounts = new ReportAccount[] { new(Hryvnias, "UAH", 5_000m, new(2026, 4, 20)) };
+        var movements = new MonthMovement[] { new(Hryvnias, 2026, 4, -700m) };
+
+        var year = Build(ReportPeriod.Year(2026), amounts, accounts, movements).Summary;
+        var february = Build(ReportPeriod.Month(2026, 2), amounts, accounts, movements).Summary;
+        var april = Build(ReportPeriod.Month(2026, 4), amounts, accounts, movements).Summary;
+
+        year.Net.Months[1].Should().Be(51_000m);
+        year.Balance.Months.Take(4).Should().Equal(null, null, null, 4_300m);
+        year.OtherChanges.Months.Take(4).Should().Equal(null, null, null, 5_000m);
+        year.OtherChanges.Total.Should().Be(5_000m);
+        year.StartBalance.Should().BeNull();
+        Build(ReportPeriod.Year(2025), amounts, accounts, movements).Summary.OtherChanges.Total.Should().BeNull();
+        (february.StartBalance, february.OtherChanges.Months[0], february.Balance.Months[0])
+            .Should().Be(((decimal?)null, (decimal?)null, (decimal?)null));
+        (april.StartBalance, april.OtherChanges.Months[0], april.Balance.Months[0])
+            .Should().Be(((decimal?)0m, (decimal?)5_000m, (decimal?)4_300m));
     }
 
     [Fact]

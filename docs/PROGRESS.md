@@ -93,7 +93,7 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - Imported months are in tables of their own that only the reports read
   ([ADR 0048](decisions/0048-imported-entries-in-their-own-table.md)); `.xlsx` files are read with the Open XML SDK, with
   limits ([ADR 0049](decisions/0049-reading-xlsx-files.md)). The file is never kept.
-- The report's *Other changes* takes an imported month's NET back out, as the balance doesn't change; its note says so. In the year's table
+- The report's *Other changes* takes the NET of a month imported after the first account back out, as the balance doesn't change; its note says so. In the year's table
   an info button beside the row explains it (asked for by the owner on 2026-12-25).
 - The privacy policy names the imported months and the file's name; its date moved to 23 December 2026.
 - A category with imported entries can only be hidden, as with transactions.
@@ -107,8 +107,10 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   template was also filled in and saved with real Excel and read back.
 - Test accounts were made on the `dev` database for the E2E tests and screenshots, and removed by the clean-up.
 - Open for the owner: a category's *Hide* text says "transactions" also when it counts imported months.
-- Open for the owner: *Balance at month end* shows 0 in the imported months before the first account; the plan said it
-  shows nothing there.
+- After the PR was opened, on the owner's word (2026-12-25): before the first account *Balance at month end* and *Other
+  changes* are empty instead of 0, as the plan says. 629 frontend and 945 backend unit tests pass. The
+  whole E2E run: 196 passed, 45 skipped, 1 failed: the family's month test on the phone size, which hung while closing
+  its second browser, as in B-039's and I-061's runs. Repeated 3 times on both sizes, it passed 5 times and hung once.
 
 **Next**
 - The owner's review; then importing the real file, which stays outside the repo.

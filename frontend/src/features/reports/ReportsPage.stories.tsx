@@ -6,13 +6,21 @@ import { MockFetch, type MockRoutes } from '../../test/mockFetch';
 import { OVERVIEW } from '../accounts/accountsTestData';
 import { today } from '../transactions/days';
 import { ReportsPage } from './ReportsPage';
-import { emptyYearReport, fakeMonthReport, fakeYearReport } from './reportsTestData';
+import {
+  emptyYearReport,
+  fakeMonthReport,
+  fakeYearReport,
+  importedMonths,
+} from './reportsTestData';
 
 interface ReportsProps {
   /** The page's address: its period and currency (`month=2026-10`, `currency=USD`). */
   search?: string;
-  /** `started`: a person whose first entry is this month, so the months before it are folded. */
-  data?: 'year' | 'started' | 'none' | 'loading' | 'error';
+  /**
+   * `started`: a person whose first entry is this month, so the months before it are folded; `imported`: every month
+   * shown is an imported one, before the first account (F-040).
+   */
+  data?: 'year' | 'started' | 'imported' | 'none' | 'loading' | 'error';
 }
 
 /** The Reports page (F-022) over a test year in the spreadsheet's shape, with a fake API. */
@@ -28,15 +36,19 @@ function ReportsScreen({ search = '', data = 'year' }: ReportsProps) {
     '/api/reports/year': answer((query) =>
       data === 'none'
         ? emptyYearReport(Number(query.get('year')))
-        : fakeYearReport(
-            Number(query.get('year')),
-            today(),
-            rate(query),
-            data === 'started' ? `${today().slice(0, 7)}-01` : undefined,
-          ),
+        : data === 'imported'
+          ? importedMonths(fakeYearReport(Number(query.get('year'))), 12)
+          : fakeYearReport(
+              Number(query.get('year')),
+              today(),
+              rate(query),
+              data === 'started' ? `${today().slice(0, 7)}-01` : undefined,
+            ),
     ),
     '/api/reports/month': answer((query) =>
-      fakeMonthReport(query.get('month') ?? '', today(), rate(query)),
+      data === 'imported'
+        ? importedMonths(fakeMonthReport(query.get('month') ?? ''), 1)
+        : fakeMonthReport(query.get('month') ?? '', today(), rate(query)),
     ),
     '/api/accounts': { json: OVERVIEW },
     '/api/settings': {
@@ -161,6 +173,15 @@ export const MonthDesktopDark: Story = {
 };
 
 /** A person with nothing added yet. */
+/** Imported months from before the first account (F-040): no balance, which isn't the same as 0. */
+export const YearImported: Story = { args: { data: 'imported' }, globals: desktop };
+
+export const YearImportedPhone: Story = { args: { data: 'imported' } };
+
+export const MonthImportedPhone: Story = {
+  args: { data: 'imported', search: `month=${lastMonth}` },
+};
+
 export const Empty: Story = { args: { data: 'none' } };
 
 export const Loading: Story = { args: { data: 'loading' } };

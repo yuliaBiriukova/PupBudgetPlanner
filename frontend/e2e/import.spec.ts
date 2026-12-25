@@ -67,7 +67,7 @@ test('a person imports a year from a spreadsheet, sees it in the report, then re
       sourceName: null,
       bankName: null,
       openingBalance: 10_000,
-      openingDate: `${String(year)}-01-01`,
+      openingDate: `${String(year)}-02-01`,
       cardStyle: 'Envelope',
     },
   });
@@ -112,7 +112,9 @@ test('a person imports a year from a spreadsheet, sees it in the report, then re
   const imported = await report();
   expect(imported.summary.income.months.slice(0, 3).map(Number)).toEqual([50_000, 51_000, 0]);
   expect(imported.summary.expenses.months.slice(0, 3).map(Number)).toEqual([8_050, 8_100, 0]);
-  expect(imported.summary.balance.months.map(Number)).toEqual(Array(12).fill(10_000));
+  // January is before the account was opened: no balance, not 0
+  expect(imported.summary.balance.months).toEqual([null, ...Array<number>(11).fill(10_000)]);
+  expect(imported.summary.otherChanges.months.slice(0, 2)).toEqual([null, 10_000 - 42_900]);
   const coffee = imported.groups
     .flatMap((group) => group.categories)
     .find((category) => category.name === 'Coffee');

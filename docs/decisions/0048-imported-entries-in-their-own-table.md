@@ -28,6 +28,7 @@ account on every row (ADR 0023) and is read by the balances, budgets, jars, taxe
 ## Consequences
 
 - The report keeps its rule "start + NET + other changes = end". An imported month's NET never moved an account, so
-  *Other changes* offsets it, and the note under the month's receipt names imported months.
+  *Other changes* offsets it, and the note under the month's receipt names imported months. Before the month of the first
+  account's opening there is no balance to keep the rule for: both rows are empty.
 - The Transactions page doesn't list imported entries: a category's line in an imported month opens a list without them.
 - A new feature that should count imported months has to read this table on purpose.

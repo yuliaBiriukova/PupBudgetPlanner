@@ -102,6 +102,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    spreadsheet worked it out. An account counts from its opening date's month, an archived one until the month
    before it was archived; this month's is the balance now, as on the Accounts page. The gap between the
    balance's change and NET (rates, exchanges, new accounts, imported months: rule 17) is the report's "Other changes" row (F-021).
+   Before the month of the first account's opening there is no balance: both rows are empty there, not 0 (F-040).
 5. **Categories are personal**, but every user starts from the same default set. The family report
    merges categories that have the same group and name.
 6. **One family per person.** A person can leave a family; the family owner can remove members.
@@ -208,7 +209,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     A person fills in the app's Excel template, a sheet per year, and imports it from Settings. Each category's total for
     a month becomes one entry on the month's last day, in its own currency, at the NBU rate of that day.
     - Balances, budgets, jars and taxes don't change, and the Transactions page doesn't list the entries. Since the
-      balance stays, the report's "Other changes" takes an imported month's NET back out.
+      balance stays, the report's "Other changes" takes an imported month's NET back out; before the first account both rows are empty.
     - Categories match by group and name, ignoring capital letters. For each other one the person selects one of theirs
       or creates it, only for themselves. A category with imported entries can be hidden, not deleted.
     - Text, a sum below zero, or a month that hasn't started is skipped and named before saving. A month that already has

@@ -1683,7 +1683,7 @@
       "net": "Net",
       "otherChanges": "Other changes",
       "otherChangesInfo": "What other changes are",
-      "otherChangesHint": "What changes the balance besides income and expenses: the rates, exchanges and new accounts. An imported month doesn’t change the balance, so its Net is taken back out here.",
+      "otherChangesHint": "What changes the balance besides income and expenses: the rates, exchanges and new accounts. An imported month doesn’t change the balance, so its Net is taken back out here. Empty before the first account.",
       "balance": "Balance at month end",
       "showTransactions": "{{amount}}: {{category}} in {{period}}, show the transactions",
       "before_their": "before the first entry",

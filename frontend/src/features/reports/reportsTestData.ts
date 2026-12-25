@@ -163,13 +163,13 @@ export function fakeYearReport(
   const startsLater = first.isAfter(months[0] ?? first);
   const other = net.map((value, m) => {
     const month = months[m];
-    if (value === null || !month || month.isBefore(first)) return value === null ? null : 0;
+    if (value === null || !month || month.isBefore(first)) return null;
     return (700 + 40 * m) / rate + (startsLater && month.isSame(first, 'month') ? opening : 0);
   });
-  const startBalance = startsLater ? 0 : opening;
-  let balance = startBalance;
+  const startBalance = startsLater ? null : opening;
+  let balance = startBalance ?? 0;
   const balances = net.map((value, m) => {
-    if (value === null) return null;
+    if (value === null || months[m]?.isBefore(first)) return null;
     balance += value + (other[m] ?? 0);
     return balance;
   });
@@ -205,9 +205,7 @@ export function fakeMonthReport(month: string, now: string = today(), rate = 1):
     return { months: [value], total: withTotal ? value : null, average: null };
   };
   const previous =
-    index === 0
-      ? year.summary.startBalance
-      : (year.summary.balance.months[index - 1] ?? year.summary.startBalance);
+    index === 0 ? year.summary.startBalance : (year.summary.balance.months[index - 1] ?? null);
   return {
     ...year,
     months: year.months.slice(index, index + 1),
@@ -227,6 +225,26 @@ export function fakeMonthReport(month: string, now: string = today(), rate = 1):
       otherChanges: pick(year.summary.otherChanges),
       balance: pick(year.summary.balance, false),
       startBalance: previous,
+    },
+  };
+}
+
+/** The same report with its first `count` months imported (F-040): amounts, and no balance before the first account. */
+export function importedMonths(report: ApiReport, count: number): ApiReport {
+  const without = (line: ApiLine): ApiLine => ({
+    ...line,
+    months: line.months.map((value, m) => (m < count ? null : value)),
+  });
+  const otherChanges = without(report.summary.otherChanges);
+  const left = otherChanges.months.filter((value) => value !== null);
+  const sum = (values: ApiLine['months']) => values.reduce<number>((all, v) => all + Number(v), 0);
+  return {
+    ...report,
+    summary: {
+      ...report.summary,
+      otherChanges: { ...otherChanges, total: left.length ? sum(left) : null },
+      balance: without(report.summary.balance),
+      startBalance: null,
     },
   };
 }
@@ -254,9 +272,9 @@ export function emptyYearReport(year: number, now: string = today()): ApiReport 
       income: zero(report.summary.income),
       expenses: zero(report.summary.expenses),
       net: zero(report.summary.net),
-      otherChanges: zero(report.summary.otherChanges),
-      balance: zero(report.summary.balance),
-      startBalance: 0,
+      otherChanges: { months: report.months.map(() => null), total: null, average: null },
+      balance: { months: report.months.map(() => null), total: null, average: null },
+      startBalance: null,
     },
     firstMonth: null,
   };
