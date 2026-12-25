@@ -39,7 +39,7 @@ import { ReminderCard } from './Reminder';
 import { JarsPlan } from '../jars/BudgetJars';
 import { TaxRow } from '../taxes/BudgetTaxes';
 import { FAMILY, useWhose } from '../family/whose';
-import { FamilyBand, SplitBar, WhoSpent, WhoseParts } from './FamilyParts';
+import { SplitBar, WhoSpent, WhoseParts } from './FamilyParts';
 import f from './FamilyBudget.module.css';
 import { PlanScopeContext, usePlanScope } from './scope';
 
@@ -80,15 +80,14 @@ function OwnBudget() {
 }
 
 /**
- * The family's plan (F-036, final prototype): a band saying anyone can change it, then the page as your own, its lines'
- * bars split by who spent it and "Who spent it" in the month's column; its dialogs change the family's plan.
+ * The family's plan (F-036, final prototype): the page as your own, its lines' bars split by who spent it
+ * and "Who spent it" in the month's column; its dialogs change the family's plan.
  */
 function FamilyBudget() {
   const [month, setMonth] = useBudgetMonth();
   const query = useQuery(familyMonthQuery(month));
   return (
     <PlanScopeContext.Provider value="family">
-      <FamilyBand family={query.data} />
       <MonthView
         month={month}
         onMonth={setMonth}

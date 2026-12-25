@@ -35,6 +35,14 @@ async function pick(name: string) {
   await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^.?${name}`) }));
 }
 
+/** Whose money the lens says is shown: the only place that says it (I-061). */
+async function expectLens(name: string) {
+  const lens = await screen.findByRole('button', { name: /whose money/i }, LOADED);
+  await waitFor(() => {
+    expect(within(lens).getByText(name)).toBeVisible();
+  });
+}
+
 describe('family views (F-024)', () => {
   beforeEach(() => {
     setScreenWidth(1440);
@@ -57,8 +65,7 @@ describe('family views (F-024)', () => {
     renderApp('/transactions');
     await pick('Andriy');
 
-    expect(await screen.findByText('Andriy’s money.')).toBeVisible();
-    expect(screen.getByText(/Only Andriy changes it/)).toBeVisible();
+    await expectLens('Andriy');
     await waitFor(() => {
       expect(whoOf(asked, '/api/transactions/summary')).toContain(ANDRIY_ID);
     });
@@ -74,19 +81,19 @@ describe('family views (F-024)', () => {
     expect(screen.queryByRole('button', { name: /add account/i })).not.toBeInTheDocument();
     expect(screen.getByText('Mono white').closest('button')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Back to mine' }));
+    await pick('Me');
     expect(await screen.findByRole('button', { name: /add account/i })).toBeVisible();
-    expect(screen.queryByText('Andriy’s money.')).not.toBeInTheDocument();
+    await expectLens('Mine');
     expect(localStorage.getItem(WHO_KEY)).toBeNull();
-  });
+    // Three pages and the lens twice: over 5 s on a busy machine
+  }, 10_000);
 
   it('shows the family’s money with whose each card is, yours still yours', async () => {
     viewsServer(familyOf('Couple'));
     renderApp('/accounts');
     await pick('Family');
 
-    expect(await screen.findByText('The family’s money.')).toBeVisible();
-    expect(screen.getByText(/You change only your own/)).toBeVisible();
+    await expectLens('Family');
     expect(await screen.findByText('Andriy’s, Monobank')).toBeVisible();
     expect(screen.getByText('Mono white').closest('button')).toBeNull();
     // Your own card still opens the form, and the page can still add yours
@@ -94,12 +101,12 @@ describe('family views (F-024)', () => {
     expect(screen.getByRole('button', { name: /add account/i })).toBeVisible();
   });
 
-  it('says on the family’s report that categories of one group and name are one', async () => {
+  it('asks for the family’s report', async () => {
     const asked = viewsServer(familyOf('Three people'));
     renderApp('/reports');
     await pick('Family');
 
-    expect(await screen.findByText(/count as one/)).toBeVisible();
+    await expectLens('Family');
     await waitFor(() => {
       expect(whoOf(asked, '/api/reports/year')).toContain('family');
     });
@@ -112,7 +119,6 @@ describe('family views (F-024)', () => {
 
     const lens = await screen.findByRole('button', { name: /whose money/i }, LOADED);
     expect(within(lens).getByText('Mine')).toBeVisible();
-    expect(screen.queryByText(/’s money\./)).not.toBeInTheDocument();
     await waitFor(() => {
       expect(localStorage.getItem(WHO_KEY)).toBeNull();
     });

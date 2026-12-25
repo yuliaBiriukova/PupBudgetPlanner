@@ -11,19 +11,21 @@ import { addDays, mondayOf, today, weekFrom, weekTitle } from './days';
 import { Picker } from './Picker';
 import { KEEP_FORM_OPEN } from './transactionForm';
 import classes from './TransactionForm.module.css';
+import { useSideSwipe } from './useSideSwipe';
 
 interface WeekStripProps {
   /** The picked day, `YYYY-MM-DD`. */
   value: string;
   onChange: (day: string) => void;
-  /** The Monday of the week shown; ‹ › move it. */
+  /** The Monday of the week shown; ‹ › and a swipe move it. */
   week: string;
   onWeekChange: (monday: string) => void;
 }
 
 /**
  * The day (F-018 final prototype): this week's days, Monday first, the picked day filled and today outlined; ‹ › for
- * the weeks before, the calendar for anything else. Nothing after today (owner, 2026-11-01).
+ * the weeks before, the calendar for anything else. Nothing after today (owner, 2026-11-01). A finger's swipe on the
+ * days moves the week too (I-062); the picked day stays picked.
  */
 export function WeekStrip({ value, onChange, week, onWeekChange }: WeekStripProps) {
   const { t } = useTranslation();
@@ -32,6 +34,13 @@ export function WeekStrip({ value, onChange, week, onWeekChange }: WeekStripProp
   const now = today();
   const days = weekFrom(week);
   const lastDay = days[6] ?? week;
+  const isLastWeek = lastDay >= now;
+  const { content, handlers } = useSideSwipe<HTMLDivElement>({
+    canStep: (step) => step < 0 || !isLastWeek,
+    onStep: (step) => {
+      onWeekChange(addDays(week, step * 7));
+    },
+  });
 
   return (
     <div className={classes.block}>
@@ -57,7 +66,7 @@ export function WeekStrip({ value, onChange, week, onWeekChange }: WeekStripProp
             color="gray"
             className={classes.headButton}
             aria-label={t('transactions.form.weekAfter')}
-            disabled={lastDay >= now}
+            disabled={isLastWeek}
             onClick={() => {
               onWeekChange(addDays(week, 7));
             }}
@@ -100,7 +109,13 @@ export function WeekStrip({ value, onChange, week, onWeekChange }: WeekStripProp
           </Picker>
         </span>
       </div>
-      <div className={classes.week} role="radiogroup" aria-labelledby={headingId}>
+      <div
+        ref={content}
+        className={classes.week}
+        role="radiogroup"
+        aria-labelledby={headingId}
+        {...handlers}
+      >
         {days.map((day) => {
           const d = dayjs(day);
           return (

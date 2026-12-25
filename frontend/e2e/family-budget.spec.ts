@@ -109,7 +109,7 @@ test('one plans the family’s month, both spend in it, and both see what is lef
     await plan.getByLabel(en.budget.dialog.totalLabel).fill('20000');
     await plan.getByRole('button', { name: `Start ${monthName}` }).click();
     await expect(plan).toBeHidden();
-    await expect(page.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
+    await expect(page.getByTestId('month-left')).toHaveText(money(20_000));
 
     // She plans it (as the budget dialogs do): 20 000 expected, Daily living 10 000, Food 3 000
     const olenas = await dailyLiving(page.request);
@@ -131,7 +131,6 @@ test('one plans the family’s month, both spend in it, and both see what is lef
 
     // Olena's page counts both: the family's left, and who spent it
     await page.reload();
-    await expect(page.getByTestId('family-budget-band')).toBeVisible();
     await expect(page.getByTestId('month-left')).toHaveText(money(19_000));
     const food = page
       .getByRole('region', { name: 'Daily living' })
@@ -199,7 +198,6 @@ test('the family’s month lists what both spent without a budget in Spent outsi
 
     await page.goto('/budget');
     await pickWhose(page, /^.?.?Family/);
-    await expect(page.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
     // The plan's block says it is the plan, and with no group planned a line instead of an empty bar
     const plan = page.getByRole('region', { name: `How the ${money(20_000)} is planned` });
     await expect(plan).toContainText(en.budget.split.none);
@@ -260,7 +258,6 @@ test('anyone in the family deletes the family’s month, and everyone sees it no
       const andriy = await andriyBrowser.newPage();
       await andriy.goto('/budget');
       await pickWhose(andriy, /^.?.?Family/);
-      await expect(andriy.getByTestId('family-budget-band')).toContainText(en.budget.family.anyone);
       await andriy.getByRole('button', { name: `Delete ${monthName}’s plan` }).click();
       const dialog = andriy.getByRole('dialog', { name: `Delete ${monthName}’s family plan?` });
       await expect(dialog).toContainText('for everyone in the family');

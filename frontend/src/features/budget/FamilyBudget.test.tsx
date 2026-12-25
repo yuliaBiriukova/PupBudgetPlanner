@@ -62,9 +62,6 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     useFamilyBudget((asked) => familyMonth(asked));
     renderApp('/budget');
 
-    expect(await screen.findByTestId('family-budget-band', {}, LOADED)).toHaveTextContent(
-      'The family’s plan. Anyone in the family can change it.',
-    );
     expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('26 900 ₴');
     const daily = screen.getByRole('region', { name: 'Daily living' });
     expect(within(daily).getByRole('button', { name: /^Food/ })).toHaveTextContent(
@@ -385,16 +382,6 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     });
   });
 
-  it('says whose money isn’t counted because it’s private', async () => {
-    useFamilyBudget((asked) => familyMonth(asked, { andriyKeeps: true }));
-    renderApp('/budget');
-
-    await screen.findByTestId('month-left', {}, LOADED);
-    expect(screen.getByTestId('family-budget-band')).toHaveTextContent(
-      'Some of Andriy’s money is private and isn’t counted.',
-    );
-  });
-
   it('starts the family’s month from its last plan, for everyone', async () => {
     const sent = useFamilyBudget((asked) => familyNotPlanned(asked, shiftMonth(asked, -1)));
     renderApp('/budget');
@@ -433,7 +420,7 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     renderApp('/budget');
 
     expect(await screen.findByTestId('month-left', {}, LOADED)).toHaveTextContent('18 518 ₴');
-    expect(screen.queryByTestId('family-budget-band')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Who spent it' })).not.toBeInTheDocument();
   });
 });
 
@@ -479,7 +466,6 @@ describe('incomes added to the family’s budget (I-049)', () => {
     });
     renderApp('/budget');
 
-    expect(await screen.findByTestId('family-budget-band', {}, LOADED)).toBeInTheDocument();
     const figure = await screen.findByTestId('budget-made', {}, LOADED);
     figure.focus();
     const hint = await screen.findByRole('tooltip');
@@ -542,7 +528,6 @@ describe('money taken out of jars to spend, in the family’s budget (I-053)', (
     });
     renderApp('/budget');
 
-    expect(await screen.findByTestId('family-budget-band', {}, LOADED)).toBeInTheDocument();
     const figure = await screen.findByTestId('budget-made', {}, LOADED);
     figure.focus();
     const hint = await screen.findByRole('tooltip');

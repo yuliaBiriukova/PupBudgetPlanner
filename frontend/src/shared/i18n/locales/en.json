@@ -1310,10 +1310,6 @@
       "pushBody": "Start from {{from}}’s and change what you need."
     },
     "family": {
-      "plan": "The family’s plan.",
-      "anyone": "Anyone in the family can change it.",
-      "private": "Some of {{names}} money is private and isn’t counted.",
-      "yours": "your",
       "you": "You",
       "whoSpent": "Who spent it",
       "left": "(left the family)",
@@ -1647,12 +1643,6 @@
     "meHint": "Your own money",
     "memberHint": "Only to look at",
     "familyHint": "Everyone together",
-    "theirMoney": "{{name}}’s money.",
-    "familyMoney": "The family’s money.",
-    "onlyTheyChange": "Only {{name}} changes it.",
-    "youChangeYours": "You change only your own.",
-    "merged": "Categories of the same group and name count as one.",
-    "backToMine": "Back to mine",
     "theirs": "{{name}}’s",
     "theirsWith": "{{name}}’s, {{what}}",
     "theirsLine": "{{name}}’s:"
@@ -1708,11 +1698,6 @@
       "balance": "The family sees the balance only",
       "theirBalance": "{{name}} shares only its balance",
       "line": "Kept from the family"
-    },
-    "band": {
-      "keeps": "{{name}} keeps some of it private.",
-      "totals": "{{name}} shares only totals by category, not the transactions.",
-      "family": "Some of {{names}} money is private."
     },
     "totalsOnly": {
       "title": "Only totals by category",

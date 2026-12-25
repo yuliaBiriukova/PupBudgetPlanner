@@ -85,11 +85,10 @@ export const Mine: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole('button', { name: /whose money/i })).toBeVisible();
-    await expect(canvas.queryByText('Back to mine')).not.toBeInTheDocument();
   },
 };
 
-/** Andriy's money: his lines open nothing, the slip has no Add, the band says whose it is. */
+/** Andriy's money: his lines open nothing, the slip has no Add, the lens says whose it is. */
 export const AndriysMoney: Story = { name: "Andriy's money", args: { whose: "Andriy's" } };
 
 /** The family's money on Accounts: everyone's cards, Andriy's say whose they are and open nothing. */
@@ -110,5 +109,5 @@ export const ThreePeople: Story = {
   args: { family: 'Three people', whose: "The family's" },
 };
 
-/** No family: no lens and no band, the shell as before F-024. */
+/** No family: no lens, the shell as before F-024. */
 export const NoFamily: Story = { name: 'No family', args: { family: 'No family' } };

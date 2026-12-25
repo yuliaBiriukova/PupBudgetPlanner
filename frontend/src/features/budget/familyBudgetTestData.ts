@@ -15,7 +15,7 @@ const PEOPLE = [
  * 25 000 (Rent 18 000, all Andriy's; Bills 5 000), Daily living without its own budget (Food 14 000, the category also in
  * Olena's own plan, as `plannedMonth`'s `c-food`; Eating out 3 000). Ids are Olena's copies, as the API sends them.
  */
-export function familyMonth(month: string, { andriyKeeps = false } = {}): FamilyMonthBudget {
+export function familyMonth(month: string): FamilyMonthBudget {
   const data: MonthBudget = {
     ...plannedMonth(month),
     total: 60_000,
@@ -65,7 +65,7 @@ export function familyMonth(month: string, { andriyKeeps = false } = {}): Family
       { id: 'c-eating', spent: [1_260, 340] },
     ],
     totalSplit: [5_240, 27_860],
-    privateMoneyOf: andriyKeeps ? [ANDRIY_ID] : [],
+    privateMoneyOf: [],
   };
 }
 
