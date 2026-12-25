@@ -2,6 +2,63 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-24 (B-039)
+
+**Done**
+- [B-039](changes/bugfixes/B-039-changed-tax-payment-counted-twice/B-039-changed-tax-payment-counted-twice.md): when a
+  saved tax payment is opened to be changed, the text under *Paid from* counts the reserve as before that payment. Before,
+  it took the payment off twice. In a quarter closed since, it doesn't say that money stays. Only the text was wrong.
+  Approved by the owner today (Medium).
+- B-037, B-038 and B-039 are in one PR, as the owner asked, on B-038's branch.
+- Tests: lint, format, types, 604 unit tests, 895 server tests and the app and Storybook builds pass. The whole E2E run:
+  189 passed, 42 skipped, 1 failed: the family's month test ran out of its 30 seconds on the phone size. It passed 3 times
+  in a row on both sizes after that. The new tests failed before the fix and passed 3 times in a row after it. The
+  Storybook stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found
+  nothing to fix before the PR; two rare wrong texts are in B-039's notes.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR.
+
+## 2026-12-24 (B-038)
+
+**Done**
+- [B-038](changes/bugfixes/B-038-tax-payment-from-dollar-account/B-038-tax-payment-from-dollar-account.md): the
+  text under *Paid from* counts a tax payment from a dollar account in hryvnias at the NBU rate of its day, as the server
+  does. Before, it took the dollars as hryvnias. Without a rate it says only what the reserve has. Only the text was
+  wrong. Found while fixing B-037; approved by the owner today (Medium).
+- Tests: lint, format, types, 600 unit tests, 895 server tests, the app and Storybook builds and the whole E2E run (190
+  passed, 42 skipped) pass. The new tests passed 3 times in a row. The Storybook stories' own tests were not run.
+  Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix in the change.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The text when a saved tax payment is changed: B-039.
+
+## 2026-12-24 (B-037)
+
+**Done**
+- [B-037](changes/bugfixes/B-037-income-tax-in-hryvnias/B-037-income-tax-in-hryvnias.md): the tax under an income, and its
+  hint, are in the currency of the account it comes to: "Tax 6%: $80" for $1 330, not "80 ₴". Only the sign was wrong;
+  the month's taxes were right. Reported and approved by the owner today.
+- Tests: lint, format, types, 596 unit tests, 895 server tests, the app and Storybook builds and the whole E2E run (188
+  passed, 42 skipped) pass. The new test failed before the fix and passed 3 times in a row after it. The Storybook
+  stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer found nothing
+  to fix.
+
+**Test data**
+- The E2E run and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- *Paid from* for a tax payment from a dollar account: B-038.
+
 ## 2026-12-23 (plan: F-040)
 
 **Done**
