@@ -50,6 +50,9 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
   or the dialog, as tall as its rows up to 344 px; on the phone a sheet. It never opens inside the page and pushes
   what is below it down. (2026-10-31, owner, F-016) Its search is in focus as soon as the list opens, so the keys
   alone type in it; the first match is marked, Enter picks it, ↓ ↑ move the mark. (2026-11-06, owner, B-004)
+- A dropdown list or calendar made with the shared `Picker` (categories, accounts, the filters) opens under its button on
+  the desktop, and above it when it doesn't fit there; with too little room on both sides, on the one with more. A
+  searched list above its button keeps its height, so the search doesn't move while typing. (2026-12-26, owner, B-042)
 - Every pop-up closes with Back (Android's gesture or button, the browser's Back, Alt + ←) before Back leaves the
   page, and every phone sheet also closes with a swipe down from its handle or title, past a quarter of its height or
   on a flick. A swipe that starts on the content only scrolls it: closing would lose what was typed (B-041). Back and

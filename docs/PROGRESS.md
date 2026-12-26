@@ -2,6 +2,28 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-26 (B-042)
+
+**Done**
+- [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md): on a low desktop window
+  the category list opened under its button with almost no room for its rows (0 to 42 px at 720 px). Now the lists made
+  with `Picker` open above the button when they don't fit under it, and a searched one keeps its height there. The phone
+  is unchanged. Approved by the owner today (Medium, proposed); built on B-041's branch, as the owner asked.
+- It was why the family's month test failed in B-041's run: the family's budget line came after the list had opened and
+  took the last of its room.
+- Known: a list opened before its rows have loaded chooses its side by the few rows it has, and stays there.
+- Tests: lint, format, types, 631 unit tests, the app and Storybook builds and the whole E2E run (199 passed, 47 skipped)
+  pass. The new test failed before the fix; it and the family's month test passed 3 times in a row after it. The server
+  tests were not run again (no server change since B-041's run), nor the Storybook stories' own tests. Screenshots at 375
+  and 1440 px, light and dark, looked at. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and throwaway tests made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed
+  them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR with B-041 and B-042.
+
 ## 2026-12-26 (B-041)
 
 **Done**
@@ -14,8 +36,8 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   has no title row, so there it is mainly the 16 px row of the handle.
 - Tests: lint, format, types, 631 unit tests, 945 server tests and the app and Storybook builds pass. The whole E2E run:
   197 passed, 46 skipped, 1 failed: the family's month test on the desktop size. It fails on `develop` too (2 of 3 runs):
-  a bug of its own, [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md), added
-  to the backlog (Medium, proposed). The new and changed tests failed before the fix and passed 3 times in a row after it. The Storybook stories' own
+  a bug of its own, [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md), fixed
+  in the same PR (above). The new and changed tests failed before the fix and passed 3 times in a row after it. The Storybook stories' own
   tests were not run. Not tried on a real phone. Screenshots at 375 and 1440 px, light and dark, looked at: nothing looks
   different. The reviewer found nothing to fix first.
 
@@ -25,7 +47,6 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 
 **Next**
 - The owner reviews the PR and tries it on the phone.
-- B-042: its fix is proposed to the owner; nothing is built.
 
 ## 2026-12-26 (plan: B-041)
 
