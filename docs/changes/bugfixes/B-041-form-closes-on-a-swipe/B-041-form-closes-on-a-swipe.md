@@ -4,9 +4,9 @@
 |---|---|
 | Type | Bugfix |
 | Priority | High (proposed: it loses what was typed, on the main flow) |
-| Status | Todo |
+| Status | Done |
 | Branch | `bugfix/B-041-form-closes-on-a-swipe` |
-| Approved | — |
+| Approved | 2026-12-26, by the owner in chat ("Approved, build it"): the cause and the fix, for every phone sheet |
 
 ## Problem
 On the phone the owner fills in the transaction form, writes the note and swipes from the bottom to the top. The form
@@ -44,14 +44,17 @@ A swipe with the finger going up didn't close the form. Not tried on a real phon
   them (I-028); a swipe on the days changes the week (I-062).
 
 ## Tasks
-- [ ] The owner approves the cause and the fix.
-- [ ] `useSheetSwipe.ts`: the drag from the content removed, with what only it needs (the scroller in `BottomSheet.tsx`).
-- [ ] Without that drag the browser gets the swipe: check that pulling down in a sheet doesn't reload the page (the
-      browser's pull to refresh), and stop it if it does.
-- [ ] DESIGN_RULES: the rule on closing sheets and I-015's row.
+- [x] The owner approves the cause and the fix.
+- [x] `useSheetSwipe.ts`: the drag from the content removed, with what only it needs (the scroller in `BottomSheet.tsx`).
+- [x] Without that drag the browser gets the swipe: check that pulling down in a sheet doesn't reload the page (the
+      browser's pull to refresh), and stop it if it does. Result: the page's scroll lock stops most swipes, but one that
+      starts on the field being typed (the note) went to the browser, so pull to refresh is off (`overscroll-behavior`)
+      while a sheet is open.
+- [x] DESIGN_RULES: the rule on closing sheets and I-015's row.
 
 ## Tests
 - Unit: a swipe down on the content never closes the sheet; on the handle and the title it does. The I-062 test that
-  expects the content to close it is changed.
+  expects the content to close it is replaced.
 - E2E (Playwright, phone): with the note filled in, swipes down inside the transaction form leave it open with its note; a
   swipe from its handle closes it. The currency list test in `sheets.spec.ts` is changed: from its content it stays open.
+- Not tried on a real phone. A test browser can't show pull to refresh itself, so the test checks the setting that stops it.

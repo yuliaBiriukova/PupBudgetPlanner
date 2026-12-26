@@ -2,6 +2,31 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-26 (B-041)
+
+**Done**
+- [B-041](changes/bugfixes/B-041-form-closes-on-a-swipe/B-041-form-closes-on-a-swipe.md): on the phone a swipe inside a
+  form no longer closes it, so what was typed isn't lost. Every phone sheet closes with a swipe only from its handle or
+  title row; a swipe on the content only scrolls it. The X, Back, Escape and a tap on the dimmed page work as before.
+  Approved by the owner today (High).
+- Pull to refresh is off while a sheet is open: after a note is typed, a swipe that starts on it goes to the browser.
+- The places to swipe from are small in two sheets: the transaction form's title row is mostly its type switch, and More
+  has no title row, so there it is mainly the 16 px row of the handle.
+- Tests: lint, format, types, 631 unit tests, 945 server tests and the app and Storybook builds pass. The whole E2E run:
+  197 passed, 46 skipped, 1 failed: the family's month test on the desktop size. It fails on `develop` too (2 of 3 runs):
+  a bug of its own, [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md), added
+  to the backlog (Medium, proposed). The new and changed tests failed before the fix and passed 3 times in a row after it. The Storybook stories' own
+  tests were not run. Not tried on a real phone. Screenshots at 375 and 1440 px, light and dark, looked at: nothing looks
+  different. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR and tries it on the phone.
+- B-042: its fix is proposed to the owner; nothing is built.
+
 ## 2026-12-26 (plan: B-041)
 
 **Done**
