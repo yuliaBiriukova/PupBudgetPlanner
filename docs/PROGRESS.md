@@ -2,6 +2,26 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-26 (B-043)
+
+**Done**
+- [B-043](changes/bugfixes/B-043-currency-list-without-room/B-043-currency-list-without-room.md): on a low desktop window
+  the currency list opened under its field with little room (16 px for its rows in the account form at 720 px). Now it
+  follows B-042's rule: above the field when it doesn't fit under it, its height kept while searching. It replaces F-016's
+  "always under the field". The phone is unchanged. Approved by the owner today (Medium, proposed); built on the branch of
+  B-041 and B-042, whose rule it uses.
+- Tests: lint, format, types, 631 unit tests, the app and Storybook builds and the whole E2E run (200 passed, 48 skipped)
+  pass. The new test failed before the fix and passed 3 times in a row after it. The server tests were not run again (no
+  server change since B-041's run), nor the Storybook stories' own tests. Screenshots on the phone (375 px) and the
+  desktop (1280 and 1440 px), light and dark, looked at. The reviewer found nothing to fix.
+
+**Test data**
+- The E2E runs and throwaway tests made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed
+  them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR with B-041, B-042 and B-043.
+
 ## 2026-12-26 (B-042)
 
 **Done**

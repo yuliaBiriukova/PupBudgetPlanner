@@ -47,7 +47,8 @@ _Add project-specific rules here (one rule per bullet, with the date it was adde
   than the pop-up's outer padding (desktop dialog 20 px, phone sheet 16 px). (2026-10-30, owner, I-012)
 - Every currency field opens the same list (the shared `CurrencyPicker`): the person's own currencies first, then
   the other NBU currencies, with a search by code or name. On the desktop a dropdown under the field, over the page
-  or the dialog, as tall as its rows up to 344 px; on the phone a sheet. It never opens inside the page and pushes
+  or the dialog, as tall as its rows up to 344 px, and above the field when it does not fit there, as the lists below
+  (2026-12-26, owner, B-043); on the phone a sheet. It never opens inside the page and pushes
   what is below it down. (2026-10-31, owner, F-016) Its search is in focus as soon as the list opens, so the keys
   alone type in it; the first match is marked, Enter picks it, ↓ ↑ move the mark. (2026-11-06, owner, B-004)
 - A dropdown list or calendar made with the shared `Picker` (categories, accounts, the filters) opens under its button on
