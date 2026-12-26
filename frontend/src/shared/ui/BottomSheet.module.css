@@ -19,6 +19,12 @@
   background: var(--pup-color-surface);
 }
 
+/* While a sheet is open, pulling down in it never reloads the page (the browser's pull to refresh): a swipe that starts
+   on the field being typed goes to the browser (B-041) */
+:global(html):has(.content) {
+  overscroll-behavior-y: contain;
+}
+
 /* A sheet that keeps its height while its list is searched (F-016): as tall as a sheet gets (I-029) */
 .content[data-tall] {
   height: calc(100dvh - var(--sheet-top-gap));

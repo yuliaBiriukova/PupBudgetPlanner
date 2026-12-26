@@ -1132,3 +1132,47 @@ test('on phones from 320 to 412 px the month’s title fits its slip and spent a
     await expect(slip).toBeInViewport();
   }
 });
+
+test('on a low desktop window the category list opens above its button, and stays put while it is searched (B-042)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'On the phone the list is a sheet');
+  expect((await signUpThroughApi(page.request, newPerson('low-window'))).ok()).toBe(true);
+  await addAccount(page, 'Cash', 5000, 'Cash');
+  const form = en.transactions.form;
+  const list = page.getByRole('dialog', { name: form.category, exact: true });
+  const search = page.getByLabel(form.searchCategories);
+
+  /** Opens the list in a window `height` px high: where it and its button are. */
+  const openList = async (height: number) => {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto('/transactions');
+    const dialog = await openAddForm(page, isMobile);
+    const button = dialog.getByRole('button', { name: form.allCategories });
+    await button.click();
+    await expect(list.getByRole('button', { name: 'Rent', exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    const [listBox, buttonBox] = [await list.boundingBox(), await button.boundingBox()];
+    if (!listBox || !buttonBox) throw new Error('no list');
+    return { dialog, listBox, buttonBox };
+  };
+
+  // Room under the button: the list opens there, as tall as it gets
+  const high = await openList(1080);
+  expect(high.listBox.y).toBeGreaterThan(high.buttonBox.y + high.buttonBox.height);
+
+  // No room under it: above, just as tall
+  const { dialog, listBox, buttonBox } = await openList(720);
+  expect(listBox.y + listBox.height).toBeLessThan(buttonBox.y);
+  expect(Math.abs(listBox.height - high.listBox.height)).toBeLessThanOrEqual(1);
+
+  // Fewer rows don't move the search
+  const searchTop = (await search.boundingBox())?.y;
+  await search.fill('rent');
+  await expect(list.getByRole('button', { name: 'Bills', exact: true })).toBeHidden();
+  expect((await search.boundingBox())?.y).toBe(searchTop);
+  await list.getByRole('button', { name: 'Rent', exact: true }).click();
+  await expect(dialog.getByRole('radio', { name: 'Rent' })).toBeChecked();
+});

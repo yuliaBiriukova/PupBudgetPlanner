@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Input,
   Popover,
+  rem,
   TextInput,
   UnstyledButton,
   VisuallyHidden,
@@ -23,6 +24,9 @@ import { BottomSheet } from './BottomSheet';
 import { FadingScrollArea } from './FadingScrollArea';
 import classes from './CurrencyPicker.module.css';
 import pills from './Pills.module.css';
+
+/** The desktop list's rows get at most this tall, 344 px with the search; then they scroll (owner, 2026-10-31). */
+const LIST_HEIGHT = 272;
 
 interface CurrencyPickerProps {
   /** The picked currency: marked in the list, and on the button unless `placeholder` shows instead. */
@@ -59,8 +63,8 @@ interface CurrencyPickerProps {
 /**
  * A currency field (F-016): a button that opens the list of currencies, the person's own first, then every NBU
  * currency, with a search by code or name. On the desktop a dropdown floating under the button, over the page or
- * the dialog, as tall as its rows; on the phone a sheet. Every currency field uses it (Settings, the account form, the
- * Reports page's pill).
+ * the dialog, as tall as its rows, or above the button when it has no room under it (B-043); on the phone a sheet.
+ * Every currency field uses it (Settings, the account form, the Reports page's pill).
  */
 export function CurrencyPicker({
   value,
@@ -255,9 +259,13 @@ export function CurrencyPicker({
       }}
       position={pill || codeOnly ? 'bottom-end' : 'bottom-start'}
       offset={8}
-      // Always under the button, as approved: with little room below it gets shorter and scrolls instead of
-      // turning up over the field's label
-      middlewares={{ flip: false, shift: false, size: { padding: 16 } }}
+      // Under the button, or above it when it doesn't fit there (B-043, as the `Picker`'s lists, B-042). With room on
+      // neither side it opens on the one with more, gets shorter and scrolls
+      middlewares={{
+        flip: { padding: 16, fallbackStrategy: 'bestFit' },
+        shift: false,
+        size: { padding: 16 },
+      }}
       width={pill || codeOnly ? 300 : 'target'}
       withinPortal
       // Its roles would give the button another id and lose the label; the button says aria-expanded itself
@@ -269,9 +277,14 @@ export function CurrencyPicker({
       <Popover.Target>{target}</Popover.Target>
       <Popover.Dropdown aria-label={sheetTitle} role="dialog">
         <div className={classes.dropdownSearch}>{searchField}</div>
-        {/* As tall as its rows up to 344 px with the search; then it scrolls (owner, 2026-10-31), the bar in a gutter
-            of its own beside the rows (B-005) */}
-        <FadingScrollArea autosize mah={272} offsetScrollbars="present" className={classes.scroll}>
+        {/* As tall as its rows up to `LIST_HEIGHT`; the bar in a gutter of its own beside the rows (B-005) */}
+        <FadingScrollArea
+          autosize
+          mah={LIST_HEIGHT}
+          offsetScrollbars="present"
+          className={classes.scroll}
+          style={{ '--currency-list-height': rem(LIST_HEIGHT) }}
+        >
           {list}
         </FadingScrollArea>
       </Popover.Dropdown>

@@ -98,8 +98,8 @@ export const LongWithButtonsDark: Story = {
 };
 
 /**
- * Try it (I-015): drag the handle or the title down, or the list from its top; let go past a quarter of the height or
- * flick, and it closes; Back closes it too. "Open the sheet" brings it back.
+ * Try it (I-015): drag the handle or the title down; let go past a quarter of the height or flick, and it closes; a
+ * drag on the list only scrolls it (B-041). Back closes the sheet too. "Open the sheet" brings it back.
  */
 export const SwipeAndBack: Story = {
   args: {

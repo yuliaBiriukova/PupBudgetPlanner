@@ -250,3 +250,44 @@ test('a person deletes accounts for good, from the edit form and from Archived',
       .getByRole('radio', { name: 'Monobank' }),
   ).toBeVisible();
 });
+
+test('on a low desktop window the currency list opens above its field, and stays put while it is searched (B-043)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'On the phone the list is a sheet');
+  expect((await signUpThroughApi(page.request, newPerson('low-currency'))).ok()).toBe(true);
+  const list = page.getByRole('dialog', { name: en.accounts.form.currency, exact: true });
+  const search = page.getByLabel(en.currencyPicker.search);
+
+  /** Opens the list in a window `height` px high: where it and its field are. */
+  const openList = async (height: number) => {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto('/accounts');
+    await page.getByRole('button', { name: en.accounts.empty.button }).click();
+    const form = page.getByRole('dialog', { name: en.accounts.form.newTitle });
+    const field = form.getByRole('button', { name: en.accounts.form.currency });
+    await field.click();
+    await expect(list.getByRole('button', { name: /^AUD/ })).toBeInViewport({ ratio: 1 });
+    const [listBox, fieldBox] = [await list.boundingBox(), await field.boundingBox()];
+    if (!listBox || !fieldBox) throw new Error('no list');
+    return { field, listBox, fieldBox };
+  };
+
+  // Room under the field: the list opens there, as tall as it gets
+  const high = await openList(1080);
+  expect(high.listBox.y).toBeGreaterThan(high.fieldBox.y + high.fieldBox.height);
+
+  // No room under it: above, just as tall
+  const { field, listBox, fieldBox } = await openList(720);
+  expect(listBox.y + listBox.height).toBeLessThan(fieldBox.y);
+  expect(Math.abs(listBox.height - high.listBox.height)).toBeLessThanOrEqual(1);
+
+  // Fewer rows don't move the search
+  const searchTop = (await search.boundingBox())?.y;
+  await search.fill('zlo');
+  await expect(list.getByRole('button', { name: /^AUD/ })).toBeHidden();
+  expect((await search.boundingBox())?.y).toBe(searchTop);
+  await list.getByRole('button', { name: /^PLN/ }).click();
+  await expect(field).toContainText('Polish zloty');
+});

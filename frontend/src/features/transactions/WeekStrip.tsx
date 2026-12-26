@@ -81,7 +81,7 @@ export function WeekStrip({ value, onChange, week, onWeekChange }: WeekStripProp
             title={t('transactions.form.calendar')}
             position="bottom-end"
             width={336}
-            flip
+            whole
             target={
               <ActionIcon
                 variant="subtle"

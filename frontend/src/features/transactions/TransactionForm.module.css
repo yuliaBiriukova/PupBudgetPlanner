@@ -583,6 +583,11 @@
   padding: 0 6px 6px;
 }
 
+/* Above its button a searched list keeps its height: with fewer rows the search over it would move down (B-042) */
+.dropdown[data-position^='top'] .listScroll[data-searched] {
+  height: var(--picker-list-height);
+}
+
 .listScroll[data-first] {
   padding-top: 6px;
 }
