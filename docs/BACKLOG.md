@@ -111,6 +111,12 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
 
+### M11 — Insights
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-043](changes/features/F-043-account-history/F-043-account-history.md) | 🎨 Account history: what changed an account's balance, each transaction with the balance after it, and each month's start and end; designed when it is started (owner, added 2027-01-01) | Medium | Todo |
+
 ### M15 — Onboarding
 
 | ID | Feature | Priority | Status |
@@ -237,3 +243,4 @@ owner asks for one.
 | [B-047](changes/bugfixes/B-047-jar-error-flashes-on-save/B-047-jar-error-flashes-on-save.md) | Saving a jar's *Put in* or *Take out* shows an error for a moment, though the money is saved (owner, 2027-01-01) | Medium | Done |
 | [B-048](changes/bugfixes/B-048-slip-figures-overlap-on-phone/B-048-slip-figures-overlap-on-phone.md) | On a phone the Budget slip's two big figures overlap and the line under *Spent* is cut off with six-digit amounts (found in the owner's screenshot, 2027-01-01) | Medium | Todo |
 | [B-049](changes/bugfixes/B-049-enter-twice-moves-jar-money-twice/B-049-enter-twice-moves-jar-money-twice.md) | Enter pressed twice in a jar's *Put in* or *Take out* moves the money twice (found in B-047's review, 2027-01-01) | High | Todo |
+| [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md) | The Taxes jar is empty though the month set taxes aside, when the taxed account is in dollars; *Free to spend* is too big by the taxes (owner, 2027-01-01) | High | Todo |

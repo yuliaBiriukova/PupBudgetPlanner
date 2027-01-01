@@ -4,10 +4,10 @@
 |---|---|
 | Type | Bugfix |
 | Priority | High (proposed: wrong money data; a put in can't be deleted) |
-| Status | Todo |
-| Branch | `bugfix/B-049-enter-twice-moves-jar-money-twice` |
+| Status | In progress |
+| Branch | `bugfix/B-050-taxes-jar-empty-with-dollar-account`, in one PR with B-050 (owner, 2027-01-01) |
 | Found in | The review of B-047, 2027-01-01, `develop` |
-| Approved | — |
+| Approved | 2027-01-01, in chat ("do in one PR", to the question whether the fixes for B-050 and B-049 are approved) |
 
 ## Steps to reproduce
 1. On a computer open a jar's *Put in*, type 100.
