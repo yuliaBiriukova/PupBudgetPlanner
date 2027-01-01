@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
-import { LOADED, renderApp } from '../../test/render';
+import { gate, LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { monthName, shiftMonth, thisMonth } from './budget';
@@ -863,6 +863,45 @@ describe('the reminder banner', () => {
     const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
     expect(within(dialog).getByRole('radio', { name: /left of the budgets/ })).toBeChecked();
     expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
+  });
+
+  it('doesn’t say it is too much while the saved money is being put into jars (B-047)', async () => {
+    // After the save the budget comes at once, the jars only when let through
+    const jarsGate = gate();
+    let saved = false;
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { leftOfBudgets: 10_000, net: 0, intoJars: saved ? 8_000 : 0 },
+    }));
+    server.use(
+      http.get('/api/jars', async () => {
+        if (saved) await jarsGate.opened;
+        return HttpResponse.json(JARS);
+      }),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_WITH_JARS)),
+      http.post('/api/jars/saved-money', () => {
+        saved = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    await user.click(await within(jars).findByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Into Car' }), '8000');
+    await user.click(within(dialog).getByRole('button', { name: /^Put 8.000.₴ into jars$/ }));
+    // The page behind has the new figures
+    expect(await screen.findByTestId('month-into-jars')).toHaveTextContent('8 000 ₴ into jars');
+
+    expect(dialog).toHaveTextContent('2 000 ₴');
+    expect(dialog).not.toHaveTextContent('in jars already');
+    expect(dialog).not.toHaveTextContent('more than');
+    jarsGate.open();
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+    });
   });
 
   it('plans a dollar jar in dollars and warns when it goes over the total in hryvnias (I-039, I-050)', async () => {

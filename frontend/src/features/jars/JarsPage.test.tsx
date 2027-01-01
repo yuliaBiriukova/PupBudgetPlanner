@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { LOADED, renderApp } from '../../test/render';
+import { drawnAfter, gate, LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
+import { accountsQuery } from '../accounts/accountsApi';
 import { plannedMonth } from '../budget/budgetTestData';
 import { familyMonth } from '../budget/familyBudgetTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
@@ -16,6 +17,7 @@ import {
   TOTAL_IN_FAMILY,
   TOTAL_WITH_JARS,
 } from './jarsTestData';
+import { jarsKey } from './jarsApi';
 
 /** A jar on the shelf, by the start of its name. */
 async function tileOf(name: string) {
@@ -263,6 +265,150 @@ describe('the Jars page', () => {
           },
         },
       ]);
+    });
+  });
+
+  it('says nothing of money already spent while what was put in is being saved (B-047)', async () => {
+    jarsServer();
+    // After the save the accounts come at once, the jars only when let through
+    const jars = gate();
+    let saved = false;
+    server.use(
+      http.get('/api/accounts', () =>
+        HttpResponse.json({
+          ...OVERVIEW_WITH_JARS,
+          accounts: OVERVIEW_WITH_JARS.accounts.map((account) =>
+            saved && account.id === 'deposit'
+              ? { ...account, inJars: account.inJars + 20_000 }
+              : account,
+          ),
+        }),
+      ),
+      http.get('/api/jars', async () => {
+        if (saved) await jars.opened;
+        return HttpResponse.json(JARS);
+      }),
+      http.post('/api/jars/:id/moves', () => {
+        saved = true;
+        return HttpResponse.json(JARS.find((jar) => jar.id === 'car'));
+      }),
+    );
+    const { queryClient } = renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    const from = within(dialog).getByRole('button', { name: /^From:/ });
+    await waitFor(() => {
+      expect(from).toHaveTextContent('30 000 ₴ free');
+    });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '20000');
+    const before = queryClient.getQueryState(accountsQuery.queryKey)?.dataUpdatedAt ?? 0;
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 20.000/ }));
+    await drawnAfter(
+      () => (queryClient.getQueryState(accountsQuery.queryKey)?.dataUpdatedAt ?? 0) > before,
+    );
+
+    expect(from).toHaveTextContent('30 000 ₴ free');
+    expect(dialog).not.toHaveTextContent('already spent');
+    jars.open();
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+    });
+  });
+
+  it('checks against the fresh figures again when what was put in couldn’t be saved (B-047)', async () => {
+    jarsServer();
+    let asked = false;
+    server.use(
+      // Something else took 20 000 ₴ of the deposit meanwhile
+      http.get('/api/accounts', () =>
+        HttpResponse.json({
+          ...OVERVIEW_WITH_JARS,
+          accounts: OVERVIEW_WITH_JARS.accounts.map((account) =>
+            asked && account.id === 'deposit'
+              ? { ...account, inJars: account.inJars + 20_000 }
+              : account,
+          ),
+        }),
+      ),
+      http.post('/api/jars/:id/moves', () => {
+        asked = true;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    const from = within(dialog).getByRole('button', { name: /^From:/ });
+    await waitFor(() => {
+      expect(from).toHaveTextContent('30 000 ₴ free');
+    });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '20000');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 20.000/ }));
+
+    await waitFor(() => {
+      expect(from).toHaveTextContent('10 000 ₴ free');
+    });
+    expect(dialog).toHaveTextContent('The rest would be money already spent.');
+  });
+
+  it('says nothing is missing in the jar while what was taken out is being saved (B-047)', async () => {
+    jarsServer();
+    // After the save the jars come at once, the accounts only when let through
+    const accounts = gate();
+    let saved = false;
+    server.use(
+      http.get('/api/budget', ({ request }) => {
+        const planned = plannedMonth(new URL(request.url).searchParams.get('month') ?? '');
+        return HttpResponse.json(saved ? { ...planned, total: 150_000 } : planned);
+      }),
+      http.get('/api/accounts', async () => {
+        if (saved) await accounts.opened;
+        return HttpResponse.json(OVERVIEW_WITH_JARS);
+      }),
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS.map((jar) =>
+            saved && jar.id === 'car'
+              ? {
+                  ...jar,
+                  places: jar.places.map((place) =>
+                    place.accountId === 'deposit'
+                      ? { ...place, amount: 20_000, accountAmount: 20_000 }
+                      : place,
+                  ),
+                }
+              : jar,
+          ),
+        ),
+      ),
+      http.post('/api/jars/:id/moves', () => {
+        saved = true;
+        return HttpResponse.json(JARS.find((jar) => jar.id === 'car'));
+      }),
+    );
+    const { queryClient } = renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const jar = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Car' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '100000');
+    const raise = await within(dialog).findByTestId('take-out-to-budget');
+    expect(raise).toHaveTextContent('(50 000 ₴ → 150 000 ₴)');
+    const before = queryClient.getQueryState(jarsKey)?.dataUpdatedAt ?? 0;
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Take out 100.000/ }));
+    await drawnAfter(() => (queryClient.getQueryState(jarsKey)?.dataUpdatedAt ?? 0) > before);
+
+    expect(within(dialog).getByRole('button', { name: /^Back to:/ })).toHaveTextContent(
+      '120 000 ₴ in the jar',
+    );
+    expect(dialog).not.toHaveTextContent('Only');
+    expect(raise).toHaveTextContent('(50 000 ₴ → 150 000 ₴)');
+    accounts.open();
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
     });
   });
 

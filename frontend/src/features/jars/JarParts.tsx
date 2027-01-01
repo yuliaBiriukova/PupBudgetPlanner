@@ -29,6 +29,7 @@ import { FieldMistake } from '../../shared/ui/FieldMistake';
 import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
+import { useHeld } from '../../shared/ui/useHeld';
 import { yourCurrencies } from '../accounts/accountGroups';
 import { listOf } from '../family/privacy';
 import { useWhose } from '../family/whose';
@@ -473,17 +474,18 @@ export function MoveDialog({
     setTried(false);
     setToBudget(false);
   }
-  const accounts = useQuery(accountsQuery);
-  const jars = useQuery(jarsQuery);
   const rates = useQuery(ratesQuery(today()));
   const move = useMoveJarMoney();
-  const jar = (shown && jars.data?.find((item) => item.id === shown.jar.id)) ?? shown?.jar;
+  // B-047: as they were at Save, until the form closes
+  const accounts = useHeld(useQuery(accountsQuery).data, move.isPending);
+  const jars = useHeld(useQuery(jarsQuery).data, move.isPending);
+  const jar = (shown && jars?.find((item) => item.id === shown.jar.id)) ?? shown?.jar;
   if (!shown || !jar) return null;
   const money = (amount: number, currency = jar.currency) => formatMoney(amount, currency);
   const dayRates = rates.data?.rates ?? {};
 
   // Putting in: every account with money, the jar's currency first; taking out or moving: where the jar's money lies
-  const own = (accounts.data?.accounts ?? []).filter((account) => account.archivedAt === null);
+  const own = (accounts?.accounts ?? []).filter((account) => account.archivedAt === null);
   const options: (AccountOption & { amount: number })[] =
     kind === 'in'
       ? accountsFor(jar, own, dayRates).map(({ account, free }) => ({
@@ -508,7 +510,7 @@ export function MoveDialog({
             : [];
         });
   const picked = options.find((o) => o.account.id === accountId) ?? options[0];
-  const others = (jars.data ?? []).filter((j) => j.id !== jar.id && j.currency === jar.currency);
+  const others = (jars ?? []).filter((j) => j.id !== jar.id && j.currency === jar.currency);
   const to = others.find((j) => j.id === toId) ?? others[0];
   // The amount is typed in the account's currency when money comes in from another currency
   const typedIn = kind === 'in' && picked ? picked.account.currency : jar.currency;
@@ -672,6 +674,7 @@ export function MoveDialog({
             currency={jar.currency}
             date={today()}
             on={toBudget}
+            saving={move.isPending}
             onChange={setToBudget}
           />
         )}

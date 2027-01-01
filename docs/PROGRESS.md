@@ -2,6 +2,35 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-047)
+
+**Done**
+- [B-047](changes/bugfixes/B-047-jar-error-flashes-on-save/B-047-jar-error-flashes-on-save.md): while money put into a jar or
+  taken out was being saved, the form showed an error, because it checked the amount against what was left after the move.
+  Now it keeps its figures from Save until it closes. The Budget page's *Put into jars* did the same and is fixed too.
+  Approved by the owner today (Medium).
+- Tests: lint, format, types, 648 unit tests, 951 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (218 passed, 40 skipped) pass. The three tests of the bug failed before the fix; they and the one for a
+  save that fails passed 3 times in a row. The Storybook stories' own tests were not run. Screenshots of the form while it
+  saves at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix first.
+
+**Planned** (the owner's reports of today, and what was found on the way; not built)
+- [B-045](changes/bugfixes/B-045-earlier-money-in-jars-over-budget/B-045-earlier-money-in-jars-over-budget.md): money from
+  earlier months put into jars counts against the month. Canvas `b045-earlier-money-in-jars`, round 1: the owner picked
+  *Tick to leave it out*.
+- [B-046](changes/bugfixes/B-046-no-saved-money-into-jars/B-046-no-saved-money-into-jars.md): for the same reason the month's
+  saved money can't go into a jar; fixed with B-045.
+- [B-048](changes/bugfixes/B-048-slip-figures-overlap-on-phone/B-048-slip-figures-overlap-on-phone.md): the Budget slip's
+  figures overlap on a phone.
+- [B-049](changes/bugfixes/B-049-enter-twice-moves-jar-money-twice/B-049-enter-twice-moves-jar-money-twice.md): Enter pressed
+  twice moves jar money twice (found by the reviewer, seen in a throwaway test).
+
+**Test data**
+- The E2E runs and a throwaway script made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The final prototype for B-045 and B-046 on the canvas; the owner's approval of B-049's fix.
+
 ## 2027-01-01 (B-044)
 
 **Done**

@@ -10,6 +10,7 @@ import { cx } from '../../shared/ui/cx';
 import { FieldMistake } from '../../shared/ui/FieldMistake';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
+import { useHeld } from '../../shared/ui/useHeld';
 import { accountsQuery } from '../accounts/accountsApi';
 import {
   budgetText,
@@ -453,7 +454,7 @@ function SavedCard({
  * I-043). The family's (`family`) the same, into the family's jars (B-033).
  */
 function SplitDialog({
-  data,
+  data: fresh,
   jars,
   family,
   onClose,
@@ -465,8 +466,11 @@ function SplitDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const accounts = useQuery(accountsQuery);
   const put = usePutSavedMoney();
+  // B-047: as they were at Save, until the form closes
+  const data = useHeld(fresh, put.isPending);
+  const accountsNow = useQuery(accountsQuery);
+  const accounts = useHeld(accountsNow.data, put.isPending);
   // A way that saved nothing (spent more than came in) can't be picked: no negative money goes into jars (owner's
   // review of PR #116)
   const [way, setWay] = useState<SavedMoneyWay>(
@@ -493,7 +497,7 @@ function SplitDialog({
   );
   const given = Object.values(amounts).reduce((s, a) => s + Math.max(0, a), 0);
   const tooMuch = given > saved;
-  const own = (accounts.data?.accounts ?? []).filter((account) => account.archivedAt === null);
+  const own = (accounts?.accounts ?? []).filter((account) => account.archivedAt === null);
   // From an account in the jar's currency or the month's (I-039)
   const optionsOf = (jar: Jar): AccountOption[] =>
     accountsFor(jar, own)
@@ -582,7 +586,7 @@ function SplitDialog({
             <Button variant="quiet" onClick={onClose}>
               {t('jars.cancel')}
             </Button>
-            <Button onClick={submit} loading={put.isPending || accounts.isPending}>
+            <Button onClick={submit} loading={put.isPending || accountsNow.isPending}>
               {given > 0
                 ? t('jars.split.putAmount', { amount: money(given) })
                 : t('jars.saved.put')}

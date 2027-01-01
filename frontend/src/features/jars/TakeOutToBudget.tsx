@@ -1,5 +1,6 @@
 import { Checkbox } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
+import { useHeld } from '../../shared/ui/useHeld';
 import { RaisesLabel } from '../budget/BudgetRaises';
 import toBudget from '../budget/ToBudget.module.css';
 import { raiseOf, useBudgetsToAdd } from '../budget/toBudgetData';
@@ -13,6 +14,8 @@ interface TakeOutToBudgetProps {
   /** `YYYY-MM-DD`: today, the take-out's day, whose month's budgets it raises. */
   date: string;
   on: boolean;
+  /** The take-out is being saved: the budgets stay as they were (B-047). */
+  saving: boolean;
   onChange: (on: boolean) => void;
 }
 
@@ -23,8 +26,18 @@ interface TakeOutToBudgetProps {
  * money comes from (the owner's review, 2026-12-14): with both planned it says so, "Add to December's budgets", each
  * budget on a line of its own, *Yours* and *The family's*. Off every time; nothing while neither month is planned.
  */
-export function TakeOutToBudget({ amount, currency, date, on, onChange }: TakeOutToBudgetProps) {
-  const { month, mine, theirs } = useBudgetsToAdd(date);
+export function TakeOutToBudget({
+  amount,
+  currency,
+  date,
+  on,
+  saving,
+  onChange,
+}: TakeOutToBudgetProps) {
+  const budgets = useBudgetsToAdd(date);
+  const { month } = budgets;
+  const mine = useHeld(budgets.mine, saving);
+  const theirs = useHeld(budgets.theirs, saving);
   const rates = useQuery(ratesQuery(date));
   if (!mine && !theirs) return null;
   const raise = (data: NonNullable<typeof mine>) =>
