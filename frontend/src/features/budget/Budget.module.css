@@ -479,9 +479,24 @@
   letter-spacing: normal;
 }
 
+/* A narrow slip: the line under a figure wraps, so it never pushes the two figures into each other, and figures too long
+   to stand side by side go one under the other (B-048). Spent takes the rest of the row, so its line wraps only when it
+   must; `.slip` wins over the shared figures */
 @container slip (max-width: 560px) {
+  .slip .slipFigures {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .slipFigures > div:last-child {
+    flex-grow: 1;
+  }
+
   .slipAbout {
     display: block;
+    width: 0;
+    min-width: max(100%, 9em);
+    white-space: normal;
     margin-top: 2px;
     margin-left: 0;
     font-size: 13px;

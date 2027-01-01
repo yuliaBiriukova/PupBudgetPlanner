@@ -2,6 +2,23 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-048)
+
+**Done**
+- [B-048](changes/bugfixes/B-048-slip-figures-overlap-on-phone/B-048-slip-figures-overlap-on-phone.md): on a phone the Budget
+  slip's two figures no longer run into each other, and the line with the money into jars and to taxes wraps instead of being
+  cut off. The look stays; seven-digit figures go one under the other. Asked for by the owner today, in the same PR (Medium).
+- Tests: lint, format, types, 658 unit tests (2 skipped), the app and Storybook builds and the whole E2E run on the production
+  build (228 passed, 40 skipped) pass; no server code changed since its 961 tests passed. The new test failed before the fix and
+  passed 3 times in a row after it, also once it waited for the font (the reviewer's finding). Screenshots at 320, 375 and
+  1440 px, light and dark, looked at. The Storybook stories' own tests were not run.
+
+**Test data**
+- The E2E runs and a throwaway script made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
 ## 2027-01-01 (B-049, B-050)
 
 **Done**
@@ -16,13 +33,14 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   whole E2E run on the production build (226 passed, 40 skipped) pass. The new tests passed 3 times in a row. The Storybook
   stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer's two findings are fixed:
   typing during a save, *Take out* of a jar with no account.
-- One PR for everything of today after F-041 (owner): B-045, B-046, B-047, B-049, B-050 and the plans of B-048 and F-043.
+- One PR for everything of today after F-041 (owner): B-045, B-046, B-047, B-049, B-050 and the plan of F-043; B-048 was
+  added to it later the same day.
 
 **Test data**
 - The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
 
 **Next**
-- The owner approves F-043's plan and open points, and B-048.
+- B-048; the owner approves F-043's plan and open points.
 
 ## 2027-01-01 (plan: B-050, F-043)
 

@@ -234,7 +234,7 @@ function Figures({
         };
   return (
     <>
-      <dl className={tx.figures}>
+      <dl className={cx(tx.figures, classes.slipFigures)}>
         {amounts && left != null && (
           <div>
             <dt>
