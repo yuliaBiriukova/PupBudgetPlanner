@@ -13,7 +13,8 @@ public sealed record JarPlaceItem(
 /// One line of a jar's history, newest first: <paramref name="Amount"/> in the jar's currency (negative out), and
 /// what it was on the account in its own currency. <paramref name="OtherJarName"/> for a move between jars,
 /// <paramref name="Month"/> (<c>yyyy-MM</c>) for a month's saved money, and for a take-out the month whose budget it was
-/// added to (I-053). <paramref name="PersonId"/> is whose account it
+/// added to (I-053). <paramref name="NotCounted"/>: money put in that was earned before its month, left out of the month's
+/// budget (B-045). <paramref name="PersonId"/> is whose account it
 /// is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
 /// <paramref name="OtherJarName"/> is none for another member's jar of their own.
 /// </summary>
@@ -29,7 +30,8 @@ public sealed record JarMoveItem(
     Guid? OtherJarId,
     string? OtherJarName,
     string? Month,
-    Guid PersonId);
+    Guid PersonId,
+    bool NotCounted = false);
 
 /// <summary>
 /// One person's money in a family jar on one of their accounts (F-037); <paramref name="AccountName"/> is none for
@@ -55,7 +57,7 @@ public sealed record JarFamilyItem(
 /// <summary>
 /// A jar on the Jars page (F-034). <paramref name="By"/> is the target month, <c>yyyy-MM</c>. <paramref name="Saved"/>
 /// is what is in it, in its currency. <paramref name="PlannedThisMonth"/> is what this month's budget plans for it
-/// (none when it isn't in the plan) and <paramref name="SetAsideThisMonth"/> what went in this month, less what came out.
+/// (none when it isn't in the plan) and <paramref name="SetAsideThisMonth"/> what it set aside.
 /// A family jar (F-037) has <paramref name="Family"/>: its <paramref name="Saved"/> and <paramref name="History"/> are
 /// everyone's, its plan the family's month, and its <paramref name="Places"/> only yours (only you take out what is on
 /// your accounts).
@@ -111,10 +113,14 @@ public enum JarMoveAction
 /// Money into a jar, out of it, or to another jar (<paramref name="ToJarId"/>). Putting in from an account in another
 /// currency converts at today's NBU rate. <paramref name="ToBudget"/>: money taken out is added to this month's budget
 /// to spend (I-053), the person's for their own jar and the family's for a family jar; kept only while that month is
-/// planned.
+/// planned. <paramref name="NotCounted"/>: money put in was earned before this month, so it is left out of the month's
+/// budget (B-045).
 /// </summary>
 public sealed record JarMoveRequest(
-    JarMoveAction Action, Guid AccountId, decimal Amount, Guid? ToJarId, bool ToBudget = false);
+    JarMoveAction Action, Guid AccountId, decimal Amount, Guid? ToJarId, bool ToBudget = false, bool NotCounted = false);
+
+/// <summary>A <i>Put in</i> changed from the jar's history (B-045): whether its month's budget leaves it out.</summary>
+public sealed record JarMoveChange(bool NotCounted);
 
 /// <summary>Which of the month's two kinds of saved money is split (F-034).</summary>
 public enum SavedMoneyWay
@@ -218,6 +224,13 @@ public interface IJarService
     Task<JarResult> CloseAsync(Guid userId, Guid jarId, CancellationToken cancellationToken);
 
     Task<JarResult> MoveAsync(Guid userId, Guid jarId, JarMoveRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts one of the person's own <i>Put in</i>s in its month's budget, or leaves it out (B-045); anything else in the
+    /// history isn't found.
+    /// </summary>
+    Task<JarResult> ChangeMoveAsync(
+        Guid userId, Guid jarId, Guid moveId, JarMoveChange change, CancellationToken cancellationToken);
 
     /// <summary>A month's saved money into jars, from the Budget page.</summary>
     Task<JarResult> PutSavedMoneyAsync(Guid userId, SavedMoneyRequest request, CancellationToken cancellationToken);

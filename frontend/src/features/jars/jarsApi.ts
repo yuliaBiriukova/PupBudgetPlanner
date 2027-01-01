@@ -36,6 +36,8 @@ export interface JarHistoryLine {
   /** `2026-11`, for a month's saved money. */
   month: string | null;
   personId: string;
+  /** Money put in that was earned before its month, left out of the month's budget (B-045). */
+  notCounted: boolean;
 }
 
 /** Someone who saves in a family jar (F-037): their part, and where it lies (another's Hidden account unnamed). */
@@ -113,6 +115,7 @@ export const toJar = (item: Schemas['JarItem']): Jar => ({
     otherJarName: line.otherJarName,
     month: line.month,
     personId: line.personId,
+    notCounted: line.notCounted,
   })),
   plannedThisMonth: item.plannedThisMonth === null ? null : Number(item.plannedThisMonth),
   setAsideThisMonth: Number(item.setAsideThisMonth),
@@ -278,7 +281,8 @@ export type JarMoveAction = Schemas['JarMoveAction'];
 
 /**
  * Money into a jar from an account (typed in the account's currency), out of it back to one, or to another jar (both
- * in the jar's currency). `toBudget`: money taken out is added to this month's budget to spend (I-053).
+ * in the jar's currency). `toBudget`: money taken out is added to this month's budget to spend (I-053). `notCounted`:
+ * money put in was earned before this month, so its budget leaves it out (B-045).
  */
 export function useMoveJarMoney() {
   const refresh = useRefresh();
@@ -290,6 +294,7 @@ export function useMoveJarMoney() {
       amount,
       toJarId,
       toBudget = false,
+      notCounted = false,
     }: {
       jarId: string;
       action: JarMoveAction;
@@ -297,12 +302,38 @@ export function useMoveJarMoney() {
       amount: number;
       toJarId?: string;
       toBudget?: boolean;
+      notCounted?: boolean;
     }) => {
       const { data, response } = await apiClient.POST('/api/jars/{id}/moves', {
         params: { path: { id: jarId } },
-        body: { action, accountId, amount, toJarId: toJarId ?? null, toBudget },
+        body: { action, accountId, amount, toJarId: toJarId ?? null, toBudget, notCounted },
       });
       if (!response.ok || !data) throw await refusalOf(response, "Couldn't move the money");
+      return toJar(data);
+    },
+    onSettled: refresh,
+  });
+}
+
+/** Counts money you put into a jar in its month's budget, or leaves it out (B-045). */
+export function useChangeJarMove() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({
+      jarId,
+      moveId,
+      notCounted,
+    }: {
+      jarId: string;
+      moveId: string;
+      notCounted: boolean;
+    }) => {
+      const { data, response } = await apiClient.PUT('/api/jars/{id}/moves/{moveId}', {
+        params: { path: { id: jarId, moveId } },
+        body: { notCounted },
+      });
+      if (!response.ok || !data)
+        throw await refusalOf(response, 'Couldn’t change the jar’s history');
       return toJar(data);
     },
     onSettled: refresh,

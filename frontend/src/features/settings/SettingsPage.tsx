@@ -183,6 +183,8 @@ function NameSection({ settings }: { settings: UserSettings }) {
   const dirty = draft.trim() !== settings.displayName;
 
   const save = () => {
+    // Enter saves too: once (B-049)
+    if (changeName.isPending) return;
     const name = draft.trim();
     if (!name) {
       setError(t('settings.errors.nameRequired'));

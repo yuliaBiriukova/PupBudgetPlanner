@@ -639,6 +639,8 @@ export function StartMonthDialog({
   const missing = value == null;
   const name = monthName(data.month);
   const submit = () => {
+    // Enter saves too: once, also while the saved form is closing (B-049)
+    if (start.isPending || !opened) return;
     setTried(true);
     if (value == null || rate == null) return;
     start.mutate(

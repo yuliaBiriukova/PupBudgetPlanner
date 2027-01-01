@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AppProviders } from '../app/AppProviders';
 import { routes } from '../app/routes';
@@ -25,4 +25,22 @@ export function renderApp(url = '/') {
     </AppProviders>,
   );
   return { ...result, queryClient, router };
+}
+
+/** An answer of the fake API held back: it waits for `opened` until the test calls `open`. */
+export function gate() {
+  let pass: (() => void) | undefined;
+  const opened = new Promise<void>((resolve) => {
+    pass = resolve;
+  });
+  return { opened, open: () => pass?.() };
+}
+
+/** Waits until `loaded` (the new data is in the query cache) and the page has drawn it. */
+export async function drawnAfter(loaded: () => boolean) {
+  await waitFor(() => {
+    if (!loaded()) throw new Error('Not loaded yet');
+  });
+  // TanStack Query tells the page in a task of its own
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
 }

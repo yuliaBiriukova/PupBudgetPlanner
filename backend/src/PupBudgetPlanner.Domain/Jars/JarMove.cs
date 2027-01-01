@@ -69,10 +69,19 @@ public sealed class JarMove
     /// </summary>
     public bool ForOwnMonth { get; init; }
 
+    /// <summary>
+    /// For <see cref="JarMoveKind.PutIn"/>: money earned before its month, left out of the month's jar money and so of its
+    /// budget (B-045). The jar and what is free on the account count it as any other.
+    /// </summary>
+    public bool NotCounted { get; private set; }
+
     /// <summary>A take-out added to its month's budget (I-053).</summary>
     public bool AddedToBudget => Kind == JarMoveKind.TakeOut && Month is not null;
 
     public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Changed from the jar's history (B-045); only a <see cref="JarMoveKind.PutIn"/> has the choice.</summary>
+    public void LeaveOutOfMonth(bool notCounted) => NotCounted = Kind == JarMoveKind.PutIn && notCounted;
 
     public static JarMove Of(
         Guid jarId,
@@ -85,7 +94,8 @@ public sealed class JarMove
         Guid? otherJarId = null,
         DateOnly? month = null,
         bool forFamily = false,
-        bool forOwnMonth = false) =>
+        bool forOwnMonth = false,
+        bool notCounted = false) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -99,6 +109,7 @@ public sealed class JarMove
             Month = month,
             ForFamily = forFamily,
             ForOwnMonth = forOwnMonth,
+            NotCounted = kind == JarMoveKind.PutIn && notCounted,
             CreatedAt = now,
         };
 }

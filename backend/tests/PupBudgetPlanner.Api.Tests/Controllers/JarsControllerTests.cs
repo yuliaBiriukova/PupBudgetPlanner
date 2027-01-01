@@ -97,6 +97,22 @@ public sealed class JarsControllerTests
     }
 
     [Theory]
+    [InlineData(JarOutcome.Done, StatusCodes.Status200OK)]
+    [InlineData(JarOutcome.Closed, StatusCodes.Status409Conflict)]
+    [InlineData(JarOutcome.NotFound, StatusCodes.Status404NotFound)]
+    public async Task A_put_in_changed_answers_the_jar_or_why_not(JarOutcome outcome, int status)
+    {
+        var moveId = Guid.CreateVersion7();
+        var change = new JarMoveChange(NotCounted: true);
+        jars.ChangeMoveAsync(Person, JarId, moveId, change, Arg.Any<CancellationToken>())
+            .Returns(new JarResult(outcome, outcome == JarOutcome.Done ? Car : null));
+
+        var result = await controller.ChangeMove(JarId, moveId, change, CancellationToken.None);
+
+        result.Result.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(status);
+    }
+
+    [Theory]
     [InlineData(JarOutcome.Closed, StatusCodes.Status409Conflict)]
     [InlineData(JarOutcome.NoRate, StatusCodes.Status409Conflict)]
     [InlineData(JarOutcome.NotFound, StatusCodes.Status404NotFound)]

@@ -33,7 +33,7 @@ export interface BudgetGroup {
 }
 
 /**
- * A jar in the month's plan (F-034): what the month plans for it and what went in during the month, both in the jar's
+ * A jar in the month's plan (F-034): what the month plans for it and what of it is set aside, both in the jar's
  * `currency` (I-039: a dollar jar is planned in dollars; `MonthBudgetData.jarRates` converts it).
  */
 export interface BudgetJar {

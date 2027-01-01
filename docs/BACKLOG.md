@@ -111,6 +111,12 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
 
+### M11 — Insights
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-043](changes/features/F-043-account-history/F-043-account-history.md) | 🎨 Account history: what changed an account's balance, each transaction with the balance after it, and each month's start and end; designed when it is started (owner, added 2027-01-01) | Medium | Todo |
+
 ### M15 — Onboarding
 
 | ID | Feature | Priority | Status |
@@ -232,3 +238,12 @@ owner asks for one.
 | [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md) | On a low desktop window the category list opens with no room for its rows, so none can be clicked; it also fails the family's month E2E test (found in B-041's run, 2026-12-26) | Medium | Done |
 | [B-043](changes/bugfixes/B-043-currency-list-without-room/B-043-currency-list-without-room.md) | On a low desktop window the currency list opens under its field with little or no room for its rows, as the category list did in B-042 (found in B-042's review, 2026-12-26) | Medium | Done |
 | [B-044](changes/bugfixes/B-044-sign-in-refused-after-sign-out/B-044-sign-in-refused-after-sign-out.md) | Signing in right after signing out can be refused ("Couldn’t sign you in"), every time on a slow connection: the app sends the old antiforgery token before the new one has come (found in F-041’s run, 2026-12-31) | Medium | Done |
+| [B-045](changes/bugfixes/B-045-earlier-money-in-jars-over-budget/B-045-earlier-money-in-jars-over-budget.md) | 🎨 Money earned in earlier months and put into jars counts against this month, so the month looks far over its budget (owner, 2027-01-01) | High | Done |
+| [B-046](changes/bugfixes/B-046-no-saved-money-into-jars/B-046-no-saved-money-into-jars.md) | A month that ended can't put its saved money into a jar after earlier money went into jars in it (owner, 2027-01-01; same cause as B-045, fixed with it) | High | Done |
+| [B-047](changes/bugfixes/B-047-jar-error-flashes-on-save/B-047-jar-error-flashes-on-save.md) | Saving a jar's *Put in* or *Take out* shows an error for a moment, though the money is saved (owner, 2027-01-01) | Medium | Done |
+| [B-048](changes/bugfixes/B-048-slip-figures-overlap-on-phone/B-048-slip-figures-overlap-on-phone.md) | On a phone the Budget slip's two big figures overlap and the line under *Spent* is cut off with six-digit amounts (found in the owner's screenshot, 2027-01-01) | Medium | Done |
+| [B-049](changes/bugfixes/B-049-enter-twice-moves-jar-money-twice/B-049-enter-twice-moves-jar-money-twice.md) | Enter pressed twice in a jar's *Put in* or *Take out* moves the money twice; the transaction form saved twice too (found in B-047's review, 2027-01-01) | High | Done |
+| [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md) | The Taxes jar is empty though the month set taxes aside, when the taxed account is in dollars; *Free to spend* is too big by the taxes (owner, 2027-01-01) | High | Done |
+| [B-051](changes/bugfixes/B-051-taxes-jar-offered-for-saved-money/B-051-taxes-jar-offered-for-saved-money.md) | The Taxes jar is offered in *Put into jars*, *Plan a jar* and *To a jar*, though money can't go into it: an amount for it stops the whole save, and money moved into it is no longer set aside (found in the check of PR 177, 2027-01-01) | High | Done |
+| [B-052](changes/bugfixes/B-052-saved-money-form-too-wide-on-phone/B-052-saved-money-form-too-wide-on-phone.md) | The form "saved money into jars" is 8 px wider than a phone and moves sideways (found in the check of PR 177, 2027-01-01) | Low | Done |
+| [B-053](changes/bugfixes/B-053-saved-money-missing-in-its-months-plan/B-053-saved-money-missing-in-its-months-plan.md) | A finished month's plan doesn't count its saved money put into jars, so it is offered again, and the next month's plan counts it (found in the check of PR 177, 2027-01-01) | High | Done |

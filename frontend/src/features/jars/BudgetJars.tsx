@@ -10,6 +10,7 @@ import { cx } from '../../shared/ui/cx';
 import { FieldMistake } from '../../shared/ui/FieldMistake';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
+import { useHeld } from '../../shared/ui/useHeld';
 import { accountsQuery } from '../accounts/accountsApi';
 import {
   budgetText,
@@ -75,9 +76,10 @@ export function JarsPlan({
   const money = (value: number) => formatMoney(value, data.currency);
   const name = monthName(data.month);
   // A jar in any currency can be planned, in its own (I-039); one whose currency has no rate today can't be checked
-  // against the total
+  // against the total. Never the Taxes jar: the app fills it (B-051)
   const unplanned = (jars.data ?? []).filter(
     (jar) =>
+      !jar.isTaxReserve &&
       (scope === 'family') === (jar.family !== null) &&
       rateOf(data, jar.currency) !== null &&
       !data.jars.some((line) => line.id === jar.id),
@@ -226,6 +228,8 @@ function PlanJarDialog({
   const room = total - lines.planned - lines.jarsPlanned + inMonth(line?.planned ?? 0);
   const pace = picked ? perMonth(picked, picked.saved, data.month) : null;
   const setAside = line?.setAside ?? 0;
+  // A plan saved for the Taxes jar before B-051 can only be taken out: the app fills it
+  const onlyRemoved = jar?.isTaxReserve === true;
   const title = line
     ? t('jars.budget.planTitle', { jar: line.name, month: name })
     : t('jars.budget.planJar', { month: name });
@@ -280,16 +284,18 @@ function PlanJarDialog({
               {t('jars.cancel')}
             </Button>
           )}
-          <Button
-            loading={save.isPending && save.variables.amount !== null}
-            onClick={() => {
-              setTried(true);
-              if (amount === null || amount <= 0) return;
-              submit(amount);
-            }}
-          >
-            {t('jars.budget.save')}
-          </Button>
+          {!onlyRemoved && (
+            <Button
+              loading={save.isPending && save.variables.amount !== null}
+              onClick={() => {
+                setTried(true);
+                if (amount === null || amount <= 0) return;
+                submit(amount);
+              }}
+            >
+              {t('jars.budget.save')}
+            </Button>
+          )}
         </div>
       }
     >
@@ -316,27 +322,29 @@ function PlanJarDialog({
             </div>
           </div>
         )}
-        <TextInput
-          label={t('jars.budget.amountLabel', { month: name })}
-          value={text}
-          onChange={(event) => {
-            setText(budgetText(parseBudget(event.currentTarget.value)));
-          }}
-          inputMode="numeric"
-          rightSection={currencySign(currency)}
-          description={
-            currency !== data.currency && amount !== null && amount > 0
-              ? t('jars.budget.inMonth', { amount: money(inMonth(amount)) })
-              : undefined
-          }
-          inputWrapperOrder={['label', 'input', 'description', 'error']}
-          error={
-            tried && (amount === null || amount <= 0) ? (
-              <FieldMistake>{t('jars.budget.typeAmount')}</FieldMistake>
-            ) : undefined
-          }
-          data-autofocus
-        />
+        {!onlyRemoved && (
+          <TextInput
+            label={t('jars.budget.amountLabel', { month: name })}
+            value={text}
+            onChange={(event) => {
+              setText(budgetText(parseBudget(event.currentTarget.value)));
+            }}
+            inputMode="numeric"
+            rightSection={currencySign(currency)}
+            description={
+              currency !== data.currency && amount !== null && amount > 0
+                ? t('jars.budget.inMonth', { amount: money(inMonth(amount)) })
+                : undefined
+            }
+            inputWrapperOrder={['label', 'input', 'description', 'error']}
+            error={
+              tried && (amount === null || amount <= 0) ? (
+                <FieldMistake>{t('jars.budget.typeAmount')}</FieldMistake>
+              ) : undefined
+            }
+            data-autofocus
+          />
+        )}
         {/* Over the month's budget warns and still saves (I-050) */}
         {issues.length > 0 && amount !== null && (
           <WarningText>
@@ -389,9 +397,11 @@ function SavedCard({
   const money = (value: number) => formatMoney(value, data.currency);
   const name = monthName(data.month);
   const over = data.month < thisMonth();
-  // Jars in any currency with a rate today (I-039); the family's saved money only into the family's jars
+  // Jars in any currency with a rate today (I-039); the family's saved money only into the family's jars.
+  // Never the Taxes jar: the app fills it (B-051)
   const jarsIn = jars.filter(
-    (jar) => rateOf(data, jar.currency) !== null && (!family || jar.family !== null),
+    (jar) =>
+      !jar.isTaxReserve && rateOf(data, jar.currency) !== null && (!family || jar.family !== null),
   );
   const savedSomething = Math.max(data.saved.leftOfBudgets, data.saved.net) > data.saved.intoJars;
   return (
@@ -453,20 +463,23 @@ function SavedCard({
  * I-043). The family's (`family`) the same, into the family's jars (B-033).
  */
 function SplitDialog({
-  data,
+  data: fresh,
   jars,
   family,
   onClose,
 }: {
   data: MonthBudgetData;
-  /** The open jars, in any currency with a rate today. */
+  /** The open jars money can go into by hand, in any currency with a rate today. */
   jars: Jar[];
   family: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const accounts = useQuery(accountsQuery);
   const put = usePutSavedMoney();
+  // B-047: as they were at Save, until the form closes
+  const data = useHeld(fresh, put.isPending);
+  const accountsNow = useQuery(accountsQuery);
+  const accounts = useHeld(accountsNow.data, put.isPending);
   // A way that saved nothing (spent more than came in) can't be picked: no negative money goes into jars (owner's
   // review of PR #116)
   const [way, setWay] = useState<SavedMoneyWay>(
@@ -483,7 +496,7 @@ function SplitDialog({
   const wayAmount = way === 'Net' ? data.saved.net : data.saved.leftOfBudgets;
   const saved = Math.max(0, wayAmount - data.saved.intoJars);
   // The planned jars first, then the others, both in the person's order (I-056)
-  const planned = data.jars.filter((line) => !line.isClosed);
+  const planned = data.jars.filter((line) => jars.some((jar) => jar.id === line.id));
   const ordered = [
     ...planned.flatMap((line) => jars.filter((jar) => jar.id === line.id)),
     ...jars.filter((jar) => !planned.some((line) => line.id === jar.id)),
@@ -493,7 +506,7 @@ function SplitDialog({
   );
   const given = Object.values(amounts).reduce((s, a) => s + Math.max(0, a), 0);
   const tooMuch = given > saved;
-  const own = (accounts.data?.accounts ?? []).filter((account) => account.archivedAt === null);
+  const own = (accounts?.accounts ?? []).filter((account) => account.archivedAt === null);
   // From an account in the jar's currency or the month's (I-039)
   const optionsOf = (jar: Jar): AccountOption[] =>
     accountsFor(jar, own)
@@ -582,7 +595,7 @@ function SplitDialog({
             <Button variant="quiet" onClick={onClose}>
               {t('jars.cancel')}
             </Button>
-            <Button onClick={submit} loading={put.isPending || accounts.isPending}>
+            <Button onClick={submit} loading={put.isPending || accountsNow.isPending}>
               {given > 0
                 ? t('jars.split.putAmount', { amount: money(given) })
                 : t('jars.saved.put')}

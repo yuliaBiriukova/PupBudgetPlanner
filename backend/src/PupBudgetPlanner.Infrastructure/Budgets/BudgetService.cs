@@ -286,7 +286,7 @@ internal sealed class BudgetService(
             rates, clock, jars.Select(jar => (jar.Id, jar.Currency)).ToList(), currency, cancellationToken);
     }
 
-    /// <summary>The month's plan for jars, in the person's order (I-056), with what went in that month.</summary>
+    /// <summary>The month's plan for jars, in the person's order (I-056), with what of it is set aside.</summary>
     private Task<IReadOnlyList<BudgetJarLine>> JarLinesAsync(
         Guid userId, BudgetMonth? plan, DateOnly month, DateOnly last, CancellationToken cancellationToken) =>
         JarPlanLines.LinesAsync(
@@ -448,7 +448,7 @@ internal sealed class BudgetService(
 
     private Task<List<Jar>> OpenJarsAsync(Guid userId, string? currency, CancellationToken cancellationToken) =>
         dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jar.FamilyId == null && jar.ClosedAt == null &&
+            .Where(jar => jar.UserId == userId && jar.FamilyId == null && jar.ClosedAt == null && !jar.IsTaxReserve &&
                           (currency == null || jar.Currency == currency))
             .ToListAsync(cancellationToken);
 

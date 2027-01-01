@@ -238,6 +238,8 @@ erDiagram
   total like an income and leaves it out of the month's jar money. An expense left out of the budget has
   `transactions.not_counted` (expenses only), left out of spending but in the saved money's income − expenses; the API
   lists those expenses (`MonthBudget.notCounted`) ([ADR 0043](decisions/0043-jar-money-spent-in-the-budget.md)).
+  Money put into a jar that was earned before the month has `jar_moves.not_counted` (B-045) and isn't in the month's jar
+  money.
 - The reminder on the 1st (F-033): a banner in the app, and web push for the devices that turned it on
   (`push_subscriptions`). cron-job.org calls `POST /api/reminders/budget` with a secret at 09:00 Kyiv; the message is
   encrypted and signed with .NET's own crypto (RFC 8291, RFC 8292), only to the browsers' push services, once a month a

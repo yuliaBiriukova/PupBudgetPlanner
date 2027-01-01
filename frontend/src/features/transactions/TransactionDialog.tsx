@@ -509,7 +509,8 @@ function TransactionForm({
 
   const change = (next: Partial<FormState>) => {
     setForm({ ...form, ...next });
-    save.reset();
+    // Takes the failed save's words away. A save under way stays: let go of, it could be sent again (B-049)
+    if (save.isError) save.reset();
   };
 
   const setType = (next: TransactionType) => {
@@ -592,6 +593,8 @@ function TransactionForm({
   };
 
   const submit = () => {
+    // Enter saves too: once, also while the saved form is closing (B-049)
+    if (save.isPending || !opened) return;
     const amount = evaluate(form.amount);
     const paysFromReserve = paysTaxes && form.fromReserve;
     const typedTo = form.toByHand ? evaluate(form.toAmount) : suggested;

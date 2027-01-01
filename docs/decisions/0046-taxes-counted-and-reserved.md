@@ -31,7 +31,7 @@ less the payments; the payments are expenses in the tax category with `transacti
 day), which leaves them out of the month's spending up to what the quarter had left, the rest counting in the paying
 month. A quarter closes on its taxes' last due date, when used up, or by hand (`tax_quarters`: the quarter, the day it
 closed and what it had set aside); what it had left then is added to the closing month's budget, as a take-out added to the budget is
-(ADR 0043). The jar's money lies on the taxed account that took the most of the quarter's taxed income. Money taken
+(ADR 0043). The jar's money lies on the account the taxed income came to (the order is under Consequences). Money taken
 out by hand is an ordinary take-out move of the jar. The Jars page and the accounts' jar money see the quarters'
 money as the jar's moves, worked out on each read (none are stored), so the jar counts in *Set aside* and *Free to
 spend* like any other.
@@ -65,5 +65,10 @@ their own.
 - Due dates are rules, not dates: "the 19th of the month after next" works for every quarter and every month.
 - A quarter row is written the first time a quarter closes, or when its money is first read after its last due date,
   so closing happens on a read: no job runs on the due date.
-- The jar's worked-out money lies on a UAH taxed account; taxes are counted in UAH (the plan's currency converts at
-  the day's rate).
+- Taxes are counted in UAH (the plan's currency converts at the day's rate). The jar's worked-out money lies on the first
+  account there is of these (`TaxReserve.PlaceOf`, B-050): the UAH taxed account with the most taxed income; the account the
+  most taxed income came to, UAH before other currencies (only its category is taxed, or it is in dollars); the UAH account
+  of the last tax payment; a taxed account with no income yet. An account in another currency holds it at today's NBU rate,
+  so its free money moves a little with the rate while the jar stays the same. With none, or with no rate, the jar still
+  shows its money, on no account; *Set aside* and *Free to spend*, which add up the accounts, don't count it then.
+  Before B-050 only a UAH account could hold it, and the jar was empty for someone paid in dollars.

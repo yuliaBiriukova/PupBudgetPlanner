@@ -243,7 +243,8 @@ internal sealed class JarService(
                 }
             }
 
-            dbContext.JarMoves.Add(JarMove.Of(jar.Id, account.Id, today, JarMoveKind.PutIn, intoJar, amount, now));
+            dbContext.JarMoves.Add(JarMove.Of(
+                jar.Id, account.Id, today, JarMoveKind.PutIn, intoJar, amount, now, notCounted: request.NotCounted));
             await dbContext.SaveChangesAsync(cancellationToken);
             return await SavedAsync(userId, jar, cancellationToken);
         }
@@ -295,6 +296,12 @@ internal sealed class JarService(
                 return new JarResult(JarOutcome.NotFound);
             }
 
+            // B-051: what the Taxes jar holds is worked out from the taxes, so money moved into it would be lost from sight
+            if (other.IsTaxReserve)
+            {
+                return new JarResult(JarOutcome.FilledByApp);
+            }
+
             if (other.Id == jar.Id || other.IsClosed || other.Currency != jar.Currency)
             {
                 return new JarResult(JarOutcome.OtherJar);
@@ -306,6 +313,32 @@ internal sealed class JarService(
                 other.Id, account.Id, today, JarMoveKind.MovedIn, amount, share, now, jar.Id));
         }
 
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await SavedAsync(userId, jar, cancellationToken);
+    }
+
+    public async Task<JarResult> ChangeMoveAsync(
+        Guid userId, Guid jarId, Guid moveId, JarMoveChange change, CancellationToken cancellationToken)
+    {
+        var jar = await FindAsync(userId, jarId, cancellationToken);
+        // Only the person's own: in a family jar the others' money is theirs to change (Q-018)
+        var move = jar is null
+            ? null
+            : await dbContext.JarMoves.SingleOrDefaultAsync(
+                row => row.Id == moveId && row.JarId == jar.Id && row.Kind == JarMoveKind.PutIn &&
+                       dbContext.Accounts.Any(account => account.Id == row.AccountId && account.UserId == userId),
+                cancellationToken);
+        if (jar is null || move is null)
+        {
+            return new JarResult(JarOutcome.NotFound);
+        }
+
+        if (jar.IsClosed)
+        {
+            return new JarResult(JarOutcome.Closed);
+        }
+
+        move.LeaveOutOfMonth(change.NotCounted);
         await dbContext.SaveChangesAsync(cancellationToken);
         return await SavedAsync(userId, jar, cancellationToken);
     }
@@ -517,10 +550,7 @@ internal sealed class JarService(
                         .Select(move => HistoryLine(move, accounts[move.AccountId], userId, jar.Currency, otherNames))
                         .ToList(),
                     plan,
-                    // A take-out added to the month's budget (I-053) isn't jar money of the month
-                    jar.IsTaxReserve
-                        ? 0
-                        : own.Where(move => move.Date >= thisMonth && !move.AddedToBudget).Sum(move => move.Amount),
+                    jar.IsTaxReserve ? 0 : JarMoney.SetAsideIn(thisMonth, own),
                     jar.ClosedAt,
                     jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null)
                 {
@@ -619,6 +649,7 @@ internal sealed class JarService(
             move.OtherJarId,
             move.OtherJarId is { } other ? otherNames.GetValueOrDefault(other) : null,
             move.Month is { } month ? BudgetBuilder.MonthText(month) : null,
-            account.UserId);
+            account.UserId,
+            move.NotCounted);
     }
 }

@@ -4281,6 +4281,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jars/{id}/moves/{moveId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Counts one of your own <i>Put in</i>s in its month's budget, or leaves it out (B-045). Answers the jar as it is now. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    moveId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["JarMoveChange"];
+                    "text/json": components["schemas"]["JarMoveChange"];
+                    "application/*+json": components["schemas"]["JarMoveChange"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["JarItem"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jars/saved-money": {
         parameters: {
             query?: never;
@@ -6114,8 +6177,8 @@ export interface components {
             currency?: null | string;
         };
         /**
-         * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
-         *     what came out, both in the jar's Currency (I-039: a jar in another currency is planned in its own;
+         * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what of it is set aside (its own
+         *     saved money whenever it went in, the rest by its day, B-053), both in the jar's Currency (I-039: a jar in another currency is planned in its own;
          *     IReadOnlyDictionary&lt;string, decimal&gt; MonthBudget.JarRates converts it). A closed jar shows in the months it was planned in before it closed.
          *     The lines are in the person's own order of their jars (I-056); PlanOrder is the order they were
          *     planned in, in which the month's saved money fills them.
@@ -6524,7 +6587,7 @@ export interface components {
         /**
          * @description A jar on the Jars page (F-034). By is the target month, `yyyy-MM`. Saved
          *     is what is in it, in its currency. PlannedThisMonth is what this month's budget plans for it
-         *     (none when it isn't in the plan) and SetAsideThisMonth what went in this month, less what came out.
+         *     (none when it isn't in the plan) and SetAsideThisMonth what it set aside.
          *     A family jar (F-037) has Family: its Saved and History are
          *     everyone's, its plan the family's month, and its Places only yours (only you take out what is on
          *     your accounts).
@@ -6556,11 +6619,16 @@ export interface components {
         };
         /** @enum {unknown} */
         JarMoveAction: "In" | "Out" | "Move";
+        /** @description A <i>Put in</i> changed from the jar's history (B-045): whether its month's budget leaves it out. */
+        JarMoveChange: {
+            notCounted: boolean;
+        };
         /**
          * @description One line of a jar's history, newest first: Amount in the jar's currency (negative out), and
          *     what it was on the account in its own currency. OtherJarName for a move between jars,
          *     Month (`yyyy-MM`) for a month's saved money, and for a take-out the month whose budget it was
-         *     added to (I-053). PersonId is whose account it
+         *     added to (I-053). NotCounted: money put in that was earned before its month, left out of the month's
+         *     budget (B-045). PersonId is whose account it
          *     is on (F-037); another member's Hidden account (F-030) has no id or name, and its line is in the jar's currency.
          *     OtherJarName is none for another member's jar of their own.
          */
@@ -6584,6 +6652,8 @@ export interface components {
             month: null | string;
             /** Format: uuid */
             personId: string;
+            /** @default false */
+            notCounted: boolean;
         };
         /**
          * @description Why money went into a jar or out of it (F-034): the jar's history names each.
@@ -6594,7 +6664,8 @@ export interface components {
          * @description Money into a jar, out of it, or to another jar (ToJarId). Putting in from an account in another
          *     currency converts at today's NBU rate. ToBudget: money taken out is added to this month's budget
          *     to spend (I-053), the person's for their own jar and the family's for a family jar; kept only while that month is
-         *     planned.
+         *     planned. NotCounted: money put in was earned before this month, so it is left out of the month's
+         *     budget (B-045).
          */
         JarMoveRequest: {
             action: components["schemas"]["JarMoveAction"];
@@ -6606,6 +6677,8 @@ export interface components {
             toJarId: null | string;
             /** @default false */
             toBudget: boolean;
+            /** @default false */
+            notCounted: boolean;
         };
         /** @description All of the person's open jars, the family's too, in the order they want them (I-056). */
         JarOrderRequest: {

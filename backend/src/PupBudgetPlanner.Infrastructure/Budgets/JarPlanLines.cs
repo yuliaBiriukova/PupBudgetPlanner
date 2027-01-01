@@ -58,8 +58,8 @@ internal static class JarPlanLines
 
     /// <summary>
     /// The month's plan for jars, in the person's own order of them (I-056; closed ones last, in the order they were
-    /// planned), with what went in that month less what came out: on any account, so a family jar's is everyone's. A
-    /// take-out added to the month's budget (I-053) isn't counted.
+    /// planned), with what of it is set aside (<see cref="JarMoney.SetAsideIn"/>): on any account, so a family jar's is
+    /// everyone's.
     /// </summary>
     public static async Task<IReadOnlyList<BudgetJarLine>> LinesAsync(
         AppDbContext dbContext,
@@ -77,12 +77,12 @@ internal static class JarPlanLines
         var ids = lines.Select(line => line.JarId).ToList();
         var jars = await dbContext.Jars.AsNoTracking().Where(jar => ids.Contains(jar.Id))
             .ToDictionaryAsync(jar => jar.Id, cancellationToken);
-        var setAside = await dbContext.JarMoves.AsNoTracking()
-            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last &&
-                           !(move.Kind == JarMoveKind.TakeOut && move.Month != null))
-            .GroupBy(move => move.JarId)
-            .Select(moves => new { JarId = moves.Key, Amount = moves.Sum(move => move.Amount) })
-            .ToDictionaryAsync(row => row.JarId, row => row.Amount, cancellationToken);
+        // The month's saved money may have gone in after it was over (B-053)
+        var moves = (await dbContext.JarMoves.AsNoTracking()
+                .Where(move => ids.Contains(move.JarId) &&
+                               ((move.Date >= month && move.Date <= last) || move.Month == month))
+                .ToListAsync(cancellationToken))
+            .ToLookup(move => move.JarId);
         var inOrder = JarOrder.Sort(
                 jars.Values.Where(jar => !jar.IsClosed),
                 await JarPositions.OfAsync(dbContext, userId, cancellationToken))
@@ -102,7 +102,7 @@ internal static class JarPlanLines
                     jar.Color,
                     jar.Currency,
                     line.Amount,
-                    setAside.GetValueOrDefault(jar.Id),
+                    JarMoney.SetAsideIn(month, moves[jar.Id]),
                     jar.IsClosed,
                     line.Order);
             })

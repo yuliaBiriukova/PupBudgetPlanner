@@ -29,6 +29,7 @@ import { FieldMistake } from '../../shared/ui/FieldMistake';
 import { IssueText } from '../../shared/ui/IssueText';
 import pills from '../../shared/ui/Pills.module.css';
 import { ResponsiveDialog } from '../../shared/ui/ResponsiveDialog';
+import { useHeld } from '../../shared/ui/useHeld';
 import { yourCurrencies } from '../accounts/accountGroups';
 import { listOf } from '../family/privacy';
 import { useWhose } from '../family/whose';
@@ -66,8 +67,10 @@ import classes from './Jars.module.css';
 import { monthLong, monthYear, useGoalText } from './jarTexts';
 import { JarAccountField, JarField, type AccountOption } from './MoveFields';
 import { FamilySplit, FamilyWhere, FamilyWhoPut, Initials } from './FamilyJarParts';
+import { JarHistoryRow } from './JarHistoryRow';
 import { TakeOutToBudget } from './TakeOutToBudget';
 import { monthName } from '../budget/budget';
+import { NotCountedBox } from '../budget/NotCountedBox';
 import {
   useFamilyHistoryText,
   useFamilyStartText,
@@ -334,16 +337,12 @@ export function JarDialog({
               </h3>
               <ul id={listId} className={classes.rows} hidden={!historyOpen}>
                 {jar.history.map((line) => (
-                  <li key={line.id} className={classes.row}>
-                    <span className={classes.rowMain}>
-                      {historyText(line, jar)}
-                      <span className={classes.rowDate}>{formatDate(line.date)}</span>
-                    </span>
-                    <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
-                      {line.amount > 0 ? '+' : '−'}
-                      {money(Math.abs(line.amount))}
-                    </span>
-                  </li>
+                  <JarHistoryRow
+                    key={line.id}
+                    jar={jar}
+                    line={line}
+                    text={historyText(line, jar)}
+                  />
                 ))}
               </ul>
             </section>
@@ -373,7 +372,6 @@ function FamilyHistory({
   const startText = useFamilyStartText(family);
   const initialOf = useInitialOf(family);
   const listId = useId();
-  const money = (amount: number) => formatMoney(amount, jar.currency);
   const initial = (personId: string) => {
     const name = initialOf(personId);
     return name ? <Initials names={[name]} /> : null;
@@ -395,19 +393,13 @@ function FamilyHistory({
       </h3>
       <ul id={listId} className={classes.rows} hidden={!open}>
         {jar.history.map((line) => (
-          <li key={line.id} className={classes.row}>
-            <span className={cx(classes.rowMain, classes.rowWho)}>
-              {initial(line.personId)}
-              <span>
-                {text(line, jar)}
-                <span className={classes.rowDate}>{formatDate(line.date)}</span>
-              </span>
-            </span>
-            <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
-              {line.amount > 0 ? '+' : '−'}
-              {money(Math.abs(line.amount))}
-            </span>
-          </li>
+          <JarHistoryRow
+            key={line.id}
+            jar={jar}
+            line={line}
+            text={text(line, jar)}
+            who={initial(line.personId)}
+          />
         ))}
         <li className={classes.row}>
           <span className={cx(classes.rowMain, classes.rowWho)}>
@@ -464,6 +456,8 @@ export function MoveDialog({
   const [tried, setTried] = useState(false);
   // I-053: money taken out added to this month's budget, off every time
   const [toBudget, setToBudget] = useState(false);
+  // B-045: money put in that was earned before this month, off every time
+  const [notCounted, setNotCounted] = useState(false);
   if (target && target !== shown) {
     setShown(target);
     setKind(target.kind);
@@ -472,18 +466,20 @@ export function MoveDialog({
     setToId(undefined);
     setTried(false);
     setToBudget(false);
+    setNotCounted(false);
   }
-  const accounts = useQuery(accountsQuery);
-  const jars = useQuery(jarsQuery);
   const rates = useQuery(ratesQuery(today()));
   const move = useMoveJarMoney();
-  const jar = (shown && jars.data?.find((item) => item.id === shown.jar.id)) ?? shown?.jar;
+  // B-047: as they were at Save, until the form closes
+  const accounts = useHeld(useQuery(accountsQuery).data, move.isPending);
+  const jars = useHeld(useQuery(jarsQuery).data, move.isPending);
+  const jar = (shown && jars?.find((item) => item.id === shown.jar.id)) ?? shown?.jar;
   if (!shown || !jar) return null;
   const money = (amount: number, currency = jar.currency) => formatMoney(amount, currency);
   const dayRates = rates.data?.rates ?? {};
 
   // Putting in: every account with money, the jar's currency first; taking out or moving: where the jar's money lies
-  const own = (accounts.data?.accounts ?? []).filter((account) => account.archivedAt === null);
+  const own = (accounts?.accounts ?? []).filter((account) => account.archivedAt === null);
   const options: (AccountOption & { amount: number })[] =
     kind === 'in'
       ? accountsFor(jar, own, dayRates).map(({ account, free }) => ({
@@ -508,7 +504,10 @@ export function MoveDialog({
             : [];
         });
   const picked = options.find((o) => o.account.id === accountId) ?? options[0];
-  const others = (jars.data ?? []).filter((j) => j.id !== jar.id && j.currency === jar.currency);
+  // Never the Taxes jar: the app fills it (B-051)
+  const others = (jars ?? []).filter(
+    (j) => j.id !== jar.id && j.currency === jar.currency && !j.isTaxReserve,
+  );
   const to = others.find((j) => j.id === toId) ?? others[0];
   // The amount is typed in the account's currency when money comes in from another currency
   const typedIn = kind === 'in' && picked ? picked.account.currency : jar.currency;
@@ -545,6 +544,8 @@ export function MoveDialog({
       : null;
 
   const save = () => {
+    // Enter saves too: once, also while the saved form is closing (B-049)
+    if (move.isPending || !target) return;
     setTried(true);
     if (problem || !picked || amount === null || intoJar === null) return;
     if (kind === 'move' && !to) return;
@@ -556,6 +557,7 @@ export function MoveDialog({
         amount,
         toJarId: kind === 'move' ? to?.id : undefined,
         toBudget: kind === 'out' && toBudget,
+        notCounted: kind === 'in' && notCounted,
       },
       {
         onSuccess: () => {
@@ -613,24 +615,27 @@ export function MoveDialog({
       }
     >
       <div className={classes.form}>
-        <SegmentedControl
-          aria-label={t('jars.move.kinds')}
-          fullWidth
-          value={kind}
-          onChange={(value) => {
-            setKind(value === 'out' ? 'out' : value === 'move' ? 'move' : 'in');
-            setAccountId(undefined);
-          }}
-          data={[
-            { value: 'in', label: t('jars.move.kindIn') },
-            { value: 'out', label: t('jars.move.kindOut'), disabled: yourPart(jar) <= 0 },
-            {
-              value: 'move',
-              label: t('jars.move.kindMove'),
-              disabled: yourPart(jar) <= 0 || others.length === 0,
-            },
-          ]}
-        />
+        {/* The Taxes jar's money only comes out by hand (B-051) */}
+        {!jar.isTaxReserve && (
+          <SegmentedControl
+            aria-label={t('jars.move.kinds')}
+            fullWidth
+            value={kind}
+            onChange={(value) => {
+              setKind(value === 'out' ? 'out' : value === 'move' ? 'move' : 'in');
+              setAccountId(undefined);
+            }}
+            data={[
+              { value: 'in', label: t('jars.move.kindIn') },
+              { value: 'out', label: t('jars.move.kindOut'), disabled: yourPart(jar) <= 0 },
+              {
+                value: 'move',
+                label: t('jars.move.kindMove'),
+                disabled: yourPart(jar) <= 0 || others.length === 0,
+              },
+            ]}
+          />
+        )}
         <AmountDisplay
           value={text}
           onChange={setText}
@@ -666,12 +671,16 @@ export function MoveDialog({
             onChange={setAccountId}
           />
         )}
+        {kind === 'in' && (
+          <NotCountedBox tall month={thisMonth()} on={notCounted} onChange={setNotCounted} />
+        )}
         {kind === 'out' && (
           <TakeOutToBudget
             amount={amount ?? 0}
             currency={jar.currency}
             date={today()}
             on={toBudget}
+            saving={move.isPending}
             onChange={setToBudget}
           />
         )}
