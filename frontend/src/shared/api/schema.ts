@@ -6177,8 +6177,8 @@ export interface components {
             currency?: null | string;
         };
         /**
-         * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
-         *     what came out, both in the jar's Currency (I-039: a jar in another currency is planned in its own;
+         * @description A jar in the month's plan (F-034): what the month plans to set aside into it and what of it is set aside (its own
+         *     saved money whenever it went in, the rest by its day, B-053), both in the jar's Currency (I-039: a jar in another currency is planned in its own;
          *     IReadOnlyDictionary&lt;string, decimal&gt; MonthBudget.JarRates converts it). A closed jar shows in the months it was planned in before it closed.
          *     The lines are in the person's own order of their jars (I-056); PlanOrder is the order they were
          *     planned in, in which the month's saved money fills them.
@@ -6587,7 +6587,7 @@ export interface components {
         /**
          * @description A jar on the Jars page (F-034). By is the target month, `yyyy-MM`. Saved
          *     is what is in it, in its currency. PlannedThisMonth is what this month's budget plans for it
-         *     (none when it isn't in the plan) and SetAsideThisMonth what went in this month, less what came out.
+         *     (none when it isn't in the plan) and SetAsideThisMonth what it set aside.
          *     A family jar (F-037) has Family: its Saved and History are
          *     everyone's, its plan the family's month, and its Places only yours (only you take out what is on
          *     your accounts).

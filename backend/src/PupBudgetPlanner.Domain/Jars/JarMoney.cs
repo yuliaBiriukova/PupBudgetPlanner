@@ -55,6 +55,23 @@ public static class JarMoney
     }
 
     /// <summary>
+    /// What a jar's plan in <paramref name="month"/> has set aside, in the jar's currency: the month's own saved money,
+    /// whenever it went in (B-053), and everything else by its day, moves between jars too. Not a take-out added to the
+    /// month's budget (I-053), nor money earned before the month (<see cref="JarMove.NotCounted"/>, B-045). Never below
+    /// zero, as the month's jar money: money put in before the month and taken out in it.
+    /// </summary>
+    public static decimal SetAsideIn(DateOnly month, IEnumerable<JarMove> moves)
+    {
+        var last = month.AddMonths(1).AddDays(-1);
+        var sum = moves
+            .Where(move => move.Kind == JarMoveKind.SavedMoney
+                ? move.Month == month
+                : !move.AddedToBudget && !move.NotCounted && move.Date >= month && move.Date <= last)
+            .Sum(move => move.Amount);
+        return Math.Max(0, sum);
+    }
+
+    /// <summary>
     /// What leaves the account's jar money when <paramref name="amount"/> of the jar's currency is taken out of
     /// <paramref name="place"/>: its share of the account amount, so taking out everything leaves nothing behind even
     /// when the money went in at another rate.

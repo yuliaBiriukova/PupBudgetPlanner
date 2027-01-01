@@ -57,7 +57,7 @@ public sealed record JarFamilyItem(
 /// <summary>
 /// A jar on the Jars page (F-034). <paramref name="By"/> is the target month, <c>yyyy-MM</c>. <paramref name="Saved"/>
 /// is what is in it, in its currency. <paramref name="PlannedThisMonth"/> is what this month's budget plans for it
-/// (none when it isn't in the plan) and <paramref name="SetAsideThisMonth"/> what went in this month, less what came out.
+/// (none when it isn't in the plan) and <paramref name="SetAsideThisMonth"/> what it set aside.
 /// A family jar (F-037) has <paramref name="Family"/>: its <paramref name="Saved"/> and <paramref name="History"/> are
 /// everyone's, its plan the family's month, and its <paramref name="Places"/> only yours (only you take out what is on
 /// your accounts).

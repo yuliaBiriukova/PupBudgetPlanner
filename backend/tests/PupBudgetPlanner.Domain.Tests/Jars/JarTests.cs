@@ -103,6 +103,28 @@ public sealed class JarTests
     }
 
     [Fact]
+    public void A_months_plan_for_a_jar_counts_its_saved_money_whenever_it_went_in_and_the_rest_by_its_day()
+    {
+        // B-053: December's saved 3 000 ₴ went in on the 1st of January, when 500 ₴ more came from another jar
+        var december = new DateOnly(2026, 12, 1);
+        var january = new DateOnly(2027, 1, 1);
+        JarMove[] moves =
+        [
+            Of(JarMoveKind.PutIn, new DateOnly(2026, 12, 31), 1_000).Move,
+            Of(JarMoveKind.TakeOut, new DateOnly(2026, 12, 31), -200).Move,
+            Of(JarMoveKind.SavedMoney, january, 3_000, december).Move,
+            Of(JarMoveKind.MovedIn, january, 500).Move,
+            // Left out of the plans: added to the month's budget (I-053), and earned earlier (B-045)
+            Of(JarMoveKind.TakeOut, january, -400, january).Move,
+            JarMove.Of(Guid.Empty, Deposit, january, JarMoveKind.PutIn, 9_000, 9_000, Now, notCounted: true),
+        ];
+
+        JarMoney.SetAsideIn(december, moves).Should().Be(1_000 - 200 + 3_000);
+        JarMoney.SetAsideIn(january, moves).Should().Be(500);
+        JarMoney.SetAsideIn(january, [Of(JarMoveKind.TakeOut, january, -5_000).Move]).Should().Be(0);
+    }
+
+    [Fact]
     public void Taking_out_old_savings_doesnt_make_the_months_jar_money_less_than_nothing()
     {
         var november = new DateOnly(2026, 11, 1);

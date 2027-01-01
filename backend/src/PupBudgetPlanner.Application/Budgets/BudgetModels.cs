@@ -86,8 +86,8 @@ public sealed record MonthTaxLine(
 }
 
 /// <summary>
-/// A jar in the month's plan (F-034): what the month plans to set aside into it and what went in during the month, less
-/// what came out, both in the jar's <paramref name="Currency"/> (I-039: a jar in another currency is planned in its own;
+/// A jar in the month's plan (F-034): what the month plans to set aside into it and what of it is set aside (its own
+/// saved money whenever it went in, the rest by its day, B-053), both in the jar's <paramref name="Currency"/> (I-039: a jar in another currency is planned in its own;
 /// <see cref="MonthBudget.JarRates"/> converts it). A closed jar shows in the months it was planned in before it closed.
 /// The lines are in the person's own order of their jars (I-056); <paramref name="PlanOrder"/> is the order they were
 /// planned in, in which the month's saved money fills them.

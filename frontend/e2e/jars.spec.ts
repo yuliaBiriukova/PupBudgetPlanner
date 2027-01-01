@@ -684,3 +684,43 @@ test('the Taxes jar is left out of the month’s jars, and the saved money’s f
     expect(tooWide, `${String(width)} px`).toEqual([0]);
   }
 });
+
+test('a finished month’s saved money fills its own plan for a jar, not this month’s (B-053)', async ({
+  page,
+}) => {
+  const before = dayjs(`${month}-01`).subtract(1, 'month');
+  const last = before.format('YYYY-MM');
+  const lastName = before.format('MMMM');
+  await personWithWallet(page.request, 'jars-last-saved');
+  const car = await newJar(page.request, 'Car', 400_000);
+  for (const planned of [last, month]) {
+    await send(page.request, 'put', '/api/budget/total', { month: planned, amount: 20_000 });
+    await send(page.request, 'put', `/api/budget/jars/${car}`, { month: planned, amount: 3_000 });
+  }
+
+  await page.goto(`/budget?month=${last}`);
+  const jars = page.getByRole('region', { name: 'Jars' });
+  await jars.getByRole('button', { name: 'Put into jars' }).click();
+  const dialog = page.getByRole('dialog', { name: `${lastName}’s saved money into jars` });
+  await dialog.getByRole('button', { name: `Fill by ${lastName}’s plan` }).click();
+  await expect(dialog.getByLabel('Into Car')).toHaveValue('3000');
+  await dialog.getByRole('button', { name: `Put ${money(3_000)} into jars` }).click();
+  await expect(dialog).toBeHidden();
+
+  // Done in its own month, and not offered a second time
+  const row = page.getByTestId('budget-jar-row').filter({ hasText: 'Car' });
+  await expect(row).toContainText(`${money(3_000)} of ${money(3_000)} set aside`);
+  await jars.getByRole('button', { name: 'Put into jars' }).click();
+  await dialog.getByRole('button', { name: `Fill by ${lastName}’s plan` }).click();
+  await expect(dialog).toContainText('Plan done');
+  await expect(dialog.getByLabel('Into Car')).toHaveValue('');
+
+  // This month's plan is still to be set aside, on its page and in the jar's window
+  await page.goto('/budget');
+  await expect(row).toContainText(`${money(0)} of ${money(3_000)} set aside`);
+  await page.goto('/jars');
+  await page.getByTestId('jar-tile').filter({ hasText: 'Car' }).click();
+  await expect(page.getByRole('dialog', { name: 'Car' })).toContainText(
+    `${monthName}’s plan: ${money(0)} of ${money(3_000)} set aside`,
+  );
+});

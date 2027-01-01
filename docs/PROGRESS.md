@@ -2,6 +2,22 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-053)
+
+**Done**
+- B-051 and B-052 clicked through in the app with a test person: they work. That showed
+  [B-053](changes/bugfixes/B-053-saved-money-missing-in-its-months-plan/B-053-saved-money-missing-in-its-months-plan.md) (High), fixed in the same PR (owner): a finished month's saved money put into a jar
+  counts in that month's plan for the jar, not in the plan of the month it went in, and isn't offered a second time.
+- Tests: lint, format, types, 663 unit tests (2 skipped), 962 server tests, the app and Storybook builds and the whole E2E run on
+  the production build (232 passed, 40 skipped) pass. The new tests passed 3 times in a row; the E2E one failed before the fix. Clicked
+  through in the app. The Storybook stories' own tests were not run.
+
+**Test data**
+- The checks by hand and the E2E runs made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
 ## 2027-01-01 (B-051, B-052)
 
 **Done**

@@ -550,13 +550,7 @@ internal sealed class JarService(
                         .Select(move => HistoryLine(move, accounts[move.AccountId], userId, jar.Currency, otherNames))
                         .ToList(),
                     plan,
-                    // A take-out added to the month's budget (I-053) isn't jar money of the month, nor money earned
-                    // before it (B-045); never below zero, as the month's jar money
-                    jar.IsTaxReserve
-                        ? 0
-                        : Math.Max(0, own
-                            .Where(move => move.Date >= thisMonth && !move.AddedToBudget && !move.NotCounted)
-                            .Sum(move => move.Amount)),
+                    jar.IsTaxReserve ? 0 : JarMoney.SetAsideIn(thisMonth, own),
                     jar.ClosedAt,
                     jar.IsFamily ? FamilyOf(jar, userId, own, ownerOf, accounts, people) : null)
                 {
