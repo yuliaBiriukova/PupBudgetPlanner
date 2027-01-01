@@ -488,4 +488,34 @@ test('the Taxes jar holds what a dollar incomeâ€™s month sets aside, and it isnâ
   expect(byCategory?.places.map((place) => [place.accountName, place.accountAmount])).toEqual([
     ['FOP dollars', inDollars],
   ]);
+
+  // A hryvnia account with a small taxed income, marked as taxed too, doesn't take the money over (B-056)
+  const card = await send(page.request, 'post', '/api/accounts', {
+    name: 'Card',
+    currency: 'UAH',
+    source: 'Cash',
+    sourceName: null,
+    bankName: null,
+    openingBalance: 100,
+    openingDate: `${month}-01`,
+    cardStyle: 'Solid',
+  });
+  await send(page.request, 'put', '/api/taxes/taxed', {
+    accounts: [dollars?.id, card?.id],
+    categories: [],
+  });
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: card?.id,
+    categoryId: salary,
+    amount: 200,
+  });
+  const withCard = (await jars()).find((item) => item.isTaxReserve);
+  expect(withCard?.places.map((place) => place.accountName)).toEqual(['FOP dollars']);
+  await page.goto('/jars');
+  const where = page.getByRole('region', { name: 'Where the jar money is' });
+  await expect(where).toContainText('FOP dollars');
+  await expect(where).not.toContainText('of jar money spent');
 });

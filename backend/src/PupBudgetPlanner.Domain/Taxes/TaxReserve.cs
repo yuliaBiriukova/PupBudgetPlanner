@@ -136,19 +136,19 @@ public static class TaxReserve
     }
 
     /// <summary>
-    /// The account the reserve's money lies on, the first there is (ADR 0046, B-050): the hryvnia taxed account that took
-    /// the most taxed income; the account that took the most of it when only its category is taxed or it is in another
-    /// currency, a hryvnia one first; the hryvnia account of the last tax payment; a taxed account with no income yet.
-    /// None when the person has none of them. <paramref name="accounts"/> are those in use.
+    /// The account the reserve's money lies on, the first there is (ADR 0046): the account that took the most taxed
+    /// income, whatever its currency (B-056), a hryvnia one when two took the same; before any came, a hryvnia taxed
+    /// account, the hryvnia account of the last tax payment, a taxed account in another currency. None when the person
+    /// has none of them. <paramref name="accounts"/> are those in use.
     /// </summary>
     public static ReserveAccount? PlaceOf(IReadOnlyCollection<ReserveAccount> accounts, Guid? lastPaidFrom)
     {
         var byIncome = accounts
-            .OrderByDescending(account => account.Currency == Currencies.Hryvnia)
-            .ThenByDescending(account => account.TaxedIncome)
+            .OrderByDescending(account => account.TaxedIncome)
+            .ThenByDescending(account => account.Currency == Currencies.Hryvnia)
             .ToList();
-        return byIncome.FirstOrDefault(account => account.IsTaxed && account.Currency == Currencies.Hryvnia)
-               ?? byIncome.FirstOrDefault(account => account.TaxedIncome > 0)
+        return byIncome.FirstOrDefault(account => account.TaxedIncome > 0)
+               ?? byIncome.FirstOrDefault(account => account.IsTaxed && account.Currency == Currencies.Hryvnia)
                ?? byIncome.FirstOrDefault(account =>
                    account.Id == lastPaidFrom && account.Currency == Currencies.Hryvnia)
                ?? byIncome.FirstOrDefault(account => account.IsTaxed);

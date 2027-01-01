@@ -66,9 +66,10 @@ their own.
 - A quarter row is written the first time a quarter closes, or when its money is first read after its last due date,
   so closing happens on a read: no job runs on the due date.
 - Taxes are counted in UAH (the plan's currency converts at the day's rate). The jar's worked-out money lies on the first
-  account there is of these (`TaxReserve.PlaceOf`, B-050): the UAH taxed account with the most taxed income; the account the
-  most taxed income came to, UAH before other currencies (only its category is taxed, or it is in dollars); the UAH account
-  of the last tax payment; a taxed account with no income yet. An account in another currency holds it at today's NBU rate,
+  account there is of these (`TaxReserve.PlaceOf`, B-050, B-056): the account the most taxed income came to, whatever its
+  currency (UAH when two got the same); before any came, a UAH taxed account, the UAH account of the last tax payment, a taxed
+  account in another currency. An account in another currency holds it at today's NBU rate,
   so its free money moves a little with the rate while the jar stays the same. With none, or with no rate, the jar still
   shows its money, on no account; *Set aside* and *Free to spend*, which add up the accounts, don't count it then.
-  Before B-050 only a UAH account could hold it, and the jar was empty for someone paid in dollars.
+  Before B-050 only a UAH account could hold it, and the jar was empty for someone paid in dollars;
+  before B-056 a UAH account came first however little taxed income it got.
