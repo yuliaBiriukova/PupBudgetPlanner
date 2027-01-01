@@ -2,6 +2,21 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-02 (I-063)
+
+**Done**
+- [I-063](changes/improvements/I-063-shorter-jar-history-line/I-063-shorter-jar-history-line.md) (Low): a jar's history line no longer
+  says "not counted in December's budget"; the box under the opened line does. Asked for by the owner today.
+- Tests: lint, format, types, 663 unit tests (2 skipped), 962 server tests, the app and Storybook builds and the whole E2E run on
+  the production build (232 passed, 40 skipped) pass. The changed tests passed 3 times in a row. Screenshots at 375 and
+  1440 px, light and dark, looked at. The Storybook stories' own tests were not run. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and a throwaway script made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
 ## 2027-01-01 (B-053)
 
 **Done**

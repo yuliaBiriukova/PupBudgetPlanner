@@ -439,8 +439,10 @@ test('earlier money put into a jar leaves the month’s budget and its saved mon
   dialog = page.getByRole('dialog', { name: 'Car' });
   await dialog.getByRole('button', { name: /^History/ }).click();
   const line = dialog.getByRole('button', { name: /^Put in from Wallet/ });
-  await expect(line).toContainText(`not counted in ${monthName}’s budget`);
   await line.click();
+  await expect(
+    dialog.getByRole('checkbox', { name: `Don’t count in ${monthName}’s budget` }),
+  ).toBeChecked();
   const change = page.waitForResponse(
     (response) => response.request().method() === 'PUT' && response.url().includes('/moves/'),
   );
