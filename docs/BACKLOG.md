@@ -111,6 +111,12 @@ owner asks for one.
 |----|---------|----------|--------|
 | [F-040](changes/features/F-040-spreadsheet-import/F-040-spreadsheet-import.md) | 🎨 Spreadsheet import, January 2025 – October 2026: each person fills in or brings a simple template, one entry per category and month in reports only, with matching categories, a preview and undo (Q-021, Q-022 answered; owner, added 2026-12-23) | Medium | Done |
 
+### M11 — Insights
+
+| ID | Feature | Priority | Status |
+|----|---------|----------|--------|
+| [F-043](changes/features/F-043-account-history/F-043-account-history.md) | 🎨 Account history: what changed an account's balance, each transaction with the balance after it, and each month's start and end; designed when it is started (owner, added 2027-01-01) | Medium | Todo |
+
 ### M15 — Onboarding
 
 | ID | Feature | Priority | Status |
@@ -232,3 +238,4 @@ owner asks for one.
 | [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md) | On a low desktop window the category list opens with no room for its rows, so none can be clicked; it also fails the family's month E2E test (found in B-041's run, 2026-12-26) | Medium | Done |
 | [B-043](changes/bugfixes/B-043-currency-list-without-room/B-043-currency-list-without-room.md) | On a low desktop window the currency list opens under its field with little or no room for its rows, as the category list did in B-042 (found in B-042's review, 2026-12-26) | Medium | Done |
 | [B-044](changes/bugfixes/B-044-sign-in-refused-after-sign-out/B-044-sign-in-refused-after-sign-out.md) | Signing in right after signing out can be refused ("Couldn’t sign you in"), every time on a slow connection: the app sends the old antiforgery token before the new one has come (found in F-041’s run, 2026-12-31) | Medium | Done |
+| [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md) | The Taxes jar is empty though the month set taxes aside, when the taxed account is in dollars; *Free to spend* is too big by the taxes (owner, 2027-01-01) | High | Todo |

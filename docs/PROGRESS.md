@@ -2,6 +2,20 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (plan: B-050, F-043)
+
+**Planned** (the owner's list of today; not built)
+- [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md) (High): the
+  Taxes jar is empty when the only taxed account is in dollars. The cause was seen with a test person; the fix is proposed.
+- [F-043](changes/features/F-043-account-history/F-043-account-history.md) (Medium, M11): an account's history, each
+  transaction with the balance after it. Planned without a design, as the owner asked.
+
+**Test data**
+- Throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves B-050's fix, and F-043's plan and open points.
+
 ## 2027-01-01 (B-044)
 
 **Done**

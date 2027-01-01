@@ -24,7 +24,7 @@ Feature details are in [BACKLOG.md](BACKLOG.md) and [changes/](changes/).
 | M8 | Email | Resend: email confirmation, password reset, invitations by email |
 | M9 | Privacy & categories | Delete my account (F-027, done); a privacy policy page (F-031, done); a generic default set for new people (F-032, done; names updated in I-040, done) |
 | M10 | Data import | Spreadsheet history 2025–2026 (F-040, done) |
-| M11 | Insights | Dashboard with charts, Excel export |
+| M11 | Insights | An account's history with the balance after each transaction (F-043), dashboard with charts, Excel export |
 | M12 | Localization | Ukrainian UI |
 | M13 | Automation | Monobank API auto-import of card transactions |
 | M14 | Family planning | Family categories every member shares (F-035, done), a family budget for the month (F-036, done), family jars for shared goals (F-037, done); the family's spending outside the plan on its Budget page (I-046, done); deleting the family's month plan (I-045, done) |
