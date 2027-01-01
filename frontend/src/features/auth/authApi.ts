@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type { components } from '../../shared/api/schema';
 
@@ -131,6 +131,15 @@ export const currentUserQuery = queryOptions({
   retryDelay: 3000,
 });
 
+/**
+ * Waits until the browser has the antiforgery token for whoever is signed in now. Right after signing out the app knows
+ * that nobody is, but the token that comes with the server's answer is still on its way: the old one is refused (B-044).
+ */
+async function antiforgeryToken(queryClient: QueryClient): Promise<void> {
+  const asking = queryClient.isFetching({ queryKey: currentUserQuery.queryKey }) > 0;
+  await queryClient.query({ ...currentUserQuery, staleTime: asking ? 0 : 'static' });
+}
+
 /** Sends a sign-in or sign-up request; the token from `currentUserQuery` must be there first. */
 async function send<T>(
   action: 'signIn' | 'register',
@@ -162,7 +171,7 @@ export function useSignIn() {
 
   return useMutation({
     mutationFn: async (body: SignInRequest) => {
-      await queryClient.query({ ...currentUserQuery, staleTime: 'static' });
+      await antiforgeryToken(queryClient);
       return send('signIn', () => apiClient.POST('/api/auth/login', { body }));
     },
     onSuccess: signedIn,
@@ -175,7 +184,7 @@ export function useRegister() {
 
   return useMutation({
     mutationFn: async (body: RegisterRequest) => {
-      await queryClient.query({ ...currentUserQuery, staleTime: 'static' });
+      await antiforgeryToken(queryClient);
       return send('register', () => apiClient.POST('/api/auth/register', { body }));
     },
     onSuccess: signedIn,

@@ -2,6 +2,23 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-044)
+
+**Done**
+- [B-044](changes/bugfixes/B-044-sign-in-refused-after-sign-out/B-044-sign-in-refused-after-sign-out.md): signing in right
+  after signing out was refused when the server's answer with the new antiforgery token was late. Sign-in and sign-up wait
+  for it now. Approved by the owner today (Medium).
+- Added to it the same day, approved by the owner: signing in after deleting an account was refused until the page was
+  reloaded (`DeleteAccountSection.tsx` never asked for a new token), and two calendar tests in `transactions.spec.ts` were
+  red since New Year (they expected last month's receipt without its year; the app rightly shows it).
+- Tests: lint, format, types, 632 unit tests, 945 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (212 passed, 40 skipped) pass. The new tests failed before the fixes and passed 3 times in a row after
+  them. No screen changed. The reviewer's one lint finding is fixed.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them, and one script
+  deleted its own.
+
 ## 2026-12-26 (B-043)
 
 **Done**

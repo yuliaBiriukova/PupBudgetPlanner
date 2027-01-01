@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
-import { server } from '../../test/server';
+import { server, testUser } from '../../test/server';
 import { OVERVIEW } from '../accounts/accountsTestData';
 import { ANDRIY_ID, ownersFamily } from '../family/familyTestData';
 import type { DeletionSummary } from './deleteAccountApi';
@@ -122,6 +122,46 @@ describe('Delete account on Settings', () => {
     expect(sent).toEqual([{ word: 'delete', password: 'correct horse', newOwnerId: null }]);
     expect(router.state.location.pathname).toBe('/account-deleted');
     expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/sign-in');
+  });
+
+  it('signs someone in in the same tab after it, with a new token (B-044)', async () => {
+    deleteServer();
+    let who = { ...testUser };
+    let deleted = false;
+    const tokens: (string | null)[] = [];
+    server.use(
+      http.get('/api/auth/me', () => {
+        if (!deleted) return HttpResponse.json(who);
+        document.cookie = 'XSRF-TOKEN=token-after-deleting; path=/';
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('/api/me/delete', () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('/api/auth/login', ({ request }) => {
+        tokens.push(request.headers.get('X-XSRF-TOKEN'));
+        deleted = false;
+        who = { ...testUser, displayName: 'Andriy' };
+        return HttpResponse.json(who);
+      }),
+    );
+    renderApp('/settings');
+    const opened = await openDialog();
+    await within(opened).findByText(/9 accounts/);
+    await userEvent.type(within(opened).getByLabelText('Your password'), 'correct horse');
+    await userEvent.type(within(opened).getByLabelText('Type DELETE to confirm'), 'delete');
+    await userEvent.click(within(opened).getByRole('button', { name: 'Delete for good' }));
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Go to sign in' }));
+    await userEvent.type(await screen.findByLabelText('Email'), 'andriy@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'kyiv-budget-26');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Transactions' }),
+    ).toBeInTheDocument();
+    expect(tokens).toEqual(['token-after-deleting']);
   });
 
   it('says so under the password when the API finds it wrong, and keeps the dialog open', async () => {
