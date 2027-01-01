@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { E2E_ADMIN, newPerson, signedInAdmin, signUpThroughApi, type Person } from './auth.ts';
-import { openSection } from './nav.ts';
+import { openSection, skipGuide } from './nav.ts';
 
 // These tests sign in themselves: the admin, then the person they invite
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -50,6 +50,7 @@ test('the admin invites a person, then blocks and unblocks them', async ({
   await theirPage.getByLabel(en.auth.fields.password, { exact: true }).fill(person.password);
   await theirPage.getByLabel(en.auth.fields.confirmPassword).fill(person.password);
   await theirPage.getByRole('button', { name: en.auth.createAccount, exact: true }).click();
+  await skipGuide(theirPage);
   await expect(
     theirPage.getByRole('heading', { level: 1, name: en.nav.transactions }),
   ).toBeVisible();

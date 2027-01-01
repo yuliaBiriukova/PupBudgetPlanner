@@ -1079,6 +1079,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("month");
 
+                    b.Property<bool>("NotCounted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("not_counted");
+
                     b.Property<Guid?>("OtherJarId")
                         .HasColumnType("uuid")
                         .HasColumnName("other_jar_id");
@@ -1552,6 +1556,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("family_sees_transactions");
+
+                    b.Property<DateTimeOffset?>("GuideEndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("guide_ended_at");
 
                     b.Property<string>("InvitationNote")
                         .HasMaxLength(60)

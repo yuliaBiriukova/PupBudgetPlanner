@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { newInviteToken, newPerson, signUpThroughApi, type Person } from './auth.ts';
-import { signOut } from './nav.ts';
+import { openMenu, signOut, skipGuide } from './nav.ts';
 
 // These tests start signed out
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -32,6 +32,7 @@ test('creates an account with an invite link, signs out and signs in again', asy
   await page.getByRole('button', { name: en.auth.createAccount, exact: true }).click();
 
   await expect(page).toHaveURL(/\/transactions$/);
+  await skipGuide(page);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.transactions })).toBeVisible();
   if (!isMobile) {
     await expect(page.getByRole('complementary', { name: en.shell.sidebar })).toContainText(
@@ -47,6 +48,33 @@ test('creates an account with an invite link, signs out and signs in again', asy
 
   // The cookie keeps the person signed in across a reload
   await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: en.nav.transactions })).toBeVisible();
+});
+
+test('signs in right after signing out on a slow connection (B-044)', async ({
+  page,
+  request,
+  isMobile,
+}) => {
+  const person = newPerson('sign-in-again');
+  expect((await signUpThroughApi(request, person)).ok()).toBe(true);
+  await page.goto('/sign-in');
+  await signIn(page, person);
+  await expect(page.getByRole('heading', { level: 1, name: en.nav.transactions })).toBeVisible();
+
+  // The answer with the next sign-in's token is a second late; the person doesn't wait for it
+  await page.route('**/api/auth/me', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    // The page may have given up on this one and asked again
+    await route.continue().catch(() => undefined);
+  });
+  // Not through signOut(): this must not wait for the token, whatever the helper does
+  const menu = await openMenu(page, isMobile);
+  await menu.getByRole(isMobile ? 'button' : 'menuitem', { name: en.shell.signOut }).click();
+  const answer = page.waitForResponse('**/api/auth/login');
+  await signIn(page, person);
+
+  expect((await answer).status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.transactions })).toBeVisible();
 });
 

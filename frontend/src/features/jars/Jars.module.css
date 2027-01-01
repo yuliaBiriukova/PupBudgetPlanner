@@ -158,6 +158,59 @@
   border-bottom: 0;
 }
 
+/* B-045: a line of the history that opens with a tap, its choice under it */
+.rowOpens {
+  border-bottom: 1px solid var(--pup-color-rule);
+}
+
+.rowOpens:last-child {
+  border-bottom: 0;
+}
+
+.rowButton {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+}
+
+.rowOption {
+  padding: 4px 0 12px;
+}
+
+.rowChevron {
+  flex: none;
+  align-self: flex-start;
+}
+
+/* A family jar's amount stands at the middle of its line, beside the initial */
+.rowWho ~ .rowChevron {
+  align-self: center;
+}
+
+/* Beside lines that open, one that doesn't keeps the arrow's place, so the amounts stay under each other */
+.rowSlot {
+  display: none;
+  flex: none;
+  width: 20px;
+}
+
+/* The words take the line, so the amounts end beside the arrows */
+.rows:has(.rowOpens) .rowMain {
+  flex: 1;
+}
+
+.rows:has(.rowOpens) .rowSlot {
+  display: block;
+}
+
+.rowButton[aria-expanded='true'] .rowChevron {
+  rotate: 180deg;
+}
+
 .rowMain {
   min-width: 0;
 }
@@ -513,16 +566,15 @@
   font-size: 14px;
 }
 
+/* Two equal halves; amounts too long for that go one under the other (B-052) */
 .savedWays {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 /* On the Budget page the two amounts stand together, as the Jars page's totals do, not at the card's two halves */
 .saved .savedWays {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px 40px;
 }
 
@@ -544,12 +596,20 @@
 }
 
 .wayPill {
+  flex: 1 1 0;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-start;
+  min-width: min-content;
   height: auto;
   min-height: 64px;
   padding: 10px 16px;
   border-radius: 16px;
+  white-space: normal;
+}
+
+/* On a phone the label may take two lines, so the form is never wider than the screen (B-052) */
+.wayPill .pillCaption {
   white-space: normal;
 }
 

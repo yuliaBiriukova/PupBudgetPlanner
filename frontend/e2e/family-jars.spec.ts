@@ -222,6 +222,55 @@ test('the family’s month counts the money put into its jars, and its saved mon
   }
 });
 
+test('earlier money put into a family jar is left out of the family’s month, by whoever put it in (B-045)', async ({
+  page,
+}) => {
+  const { andriyApi, andriysWallet } = await kovalenko(page);
+  try {
+    await send(page.request, 'post', '/api/budget/family/start', {
+      month,
+      copyLast: false,
+      total: 20_000,
+    });
+    const sofa = await send<{ id: string }>(page.request, 'post', '/api/jars', {
+      name: 'Sofa',
+      icon: 'Home',
+      color: 'Blue',
+      currency: 'UAH',
+      goal: 40_000,
+      by: null,
+      note: null,
+      forFamily: true,
+    });
+    const jar = await send<{ history: { id: string }[] }>(
+      andriyApi,
+      'post',
+      `/api/jars/${sofa?.id ?? ''}/moves`,
+      { action: 'In', accountId: andriysWallet, amount: 30_000, toJarId: null },
+    );
+    const intoJars = async () =>
+      (
+        (await (await page.request.get(`/api/budget/family?month=${month}`)).json()) as {
+          month: { saved: { intoJars: number } };
+        }
+      ).month.saved.intoJars;
+    expect(await intoJars()).toBe(30_000);
+
+    // Olena can't change Andriy's money; he can
+    const line = `/api/jars/${sofa?.id ?? ''}/moves/${jar?.history[0]?.id ?? ''}`;
+    const refused = await page.request.put(line, {
+      headers: await antiforgery(page.request),
+      data: { notCounted: true },
+    });
+    expect(refused.status()).toBe(404);
+    expect(await intoJars()).toBe(30_000);
+    await send(andriyApi, 'put', line, { notCounted: true });
+    expect(await intoJars()).toBe(0);
+  } finally {
+    await andriyApi.dispose();
+  }
+});
+
 test('each person in the family has their own order of the jars, the family’s among them', async ({
   page,
 }) => {

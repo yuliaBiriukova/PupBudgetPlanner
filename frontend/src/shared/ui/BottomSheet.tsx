@@ -32,8 +32,9 @@ interface BottomSheetProps {
 
 /**
  * A sheet that slides up from the bottom of the phone screen. It closes on the overlay, Escape or the button, with a
- * swipe down and with Back (I-015). It is as tall as its content, up to 16 px under the top of the screen; while the
- * phone's keyboard is up it sits on it, the field being typed and the buttons in sight (I-029).
+ * swipe down from its handle or title (B-041) and with Back (I-015). It is as tall as its content, up to 16 px under
+ * the top of the screen; while the phone's keyboard is up it sits on it, the field being typed and the buttons in sight
+ * (I-029).
  */
 export function BottomSheet({
   opened,
@@ -49,7 +50,7 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const { t } = useTranslation();
   usePopupHistory(opened, onClose);
-  const { setContent, setOverlay, setScroller } = useSheetSwipe(onClose);
+  const { setContent, setOverlay } = useSheetSwipe(onClose);
   const [sheet, setSheet] = useState<HTMLElement | null>(null);
   const contentRef = useCallback(
     (node: HTMLElement | null) => {
@@ -84,7 +85,7 @@ export function BottomSheet({
             : undefined
         }
       >
-        {/* The handle and the title are where a swipe starts (data-sheet-drag) */}
+        {/* A swipe that closes the sheet starts only on the handle or the title (data-sheet-drag, B-041) */}
         <div className={classes.grabZone} data-sheet-drag aria-hidden="true">
           <div className={classes.grab} />
         </div>
@@ -113,7 +114,7 @@ export function BottomSheet({
           </Drawer.Header>
         )}
         {top && <div className={classes.top}>{top}</div>}
-        <FadingScrollArea autosize className={classes.scroll} viewportRef={setScroller}>
+        <FadingScrollArea autosize className={classes.scroll}>
           <Drawer.Body
             className={classes.body}
             data-with-footer={footer ? true : undefined}

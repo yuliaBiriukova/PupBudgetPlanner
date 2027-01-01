@@ -105,11 +105,16 @@
   display: none;
 }
 
-/* Shrinks with the dropdown when there is little room below the button */
+/* Shrinks with the dropdown when there is little room for it */
 .scroll {
   flex: 0 1 auto;
   min-height: 0;
   padding: 0 6px 6px;
+}
+
+/* Above the button the list keeps its height: with fewer rows the search over it would move down (B-043) */
+.dropdown[data-position^='top'] .scroll {
+  height: var(--currency-list-height);
 }
 
 .heading {

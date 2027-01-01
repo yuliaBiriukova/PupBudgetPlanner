@@ -2,6 +2,278 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-053)
+
+**Done**
+- B-051 and B-052 clicked through in the app with a test person: they work. That showed
+  [B-053](changes/bugfixes/B-053-saved-money-missing-in-its-months-plan/B-053-saved-money-missing-in-its-months-plan.md) (High), fixed in the same PR (owner): a finished month's saved money put into a jar
+  counts in that month's plan for the jar, not in the plan of the month it went in, and isn't offered a second time.
+- Tests: lint, format, types, 663 unit tests (2 skipped), 962 server tests, the app and Storybook builds and the whole E2E run on
+  the production build (232 passed, 40 skipped) pass. The new tests passed 3 times in a row; the E2E one failed before the fix. Clicked
+  through in the app. The Storybook stories' own tests were not run.
+
+**Test data**
+- The checks by hand and the E2E runs made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
+## 2027-01-01 (B-051, B-052)
+
+**Done**
+- PR 177 checked by hand in the app with a test person; its fixes work. Two older bugs found, both fixed in the same PR (owner):
+- [B-051](changes/bugfixes/B-051-taxes-jar-offered-for-saved-money/B-051-taxes-jar-offered-for-saved-money.md) (High): the Taxes jar, which the app fills, is no longer offered in *Put into jars*,
+  *Plan a jar* and *To a jar*, and the server refuses a plan for it and money moved into it. Money moved into it stopped being
+  set aside without a word; what was moved before is free on its account.
+- [B-052](changes/bugfixes/B-052-saved-money-form-too-wide-on-phone/B-052-saved-money-form-too-wide-on-phone.md) (Low): the form "saved money into jars" fits a phone's width.
+- The reviewer found two more places of B-051 (the tabs in the Taxes jar's *Take out*, an old plan's window), fixed with tests.
+- Tests: lint, format, types, 663 unit tests (2 skipped), 961 server tests, the app and Storybook builds and the whole E2E run on
+  the production build (230 passed, 40 skipped) pass. The new tests failed before the fixes and passed 3 times in a row after them.
+  Screenshots at 320, 375 and 1440 px, light and dark, looked at. The Storybook stories' own tests were not run.
+
+**Test data**
+- The check by hand, the E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
+## 2027-01-01 (B-048)
+
+**Done**
+- [B-048](changes/bugfixes/B-048-slip-figures-overlap-on-phone/B-048-slip-figures-overlap-on-phone.md): on a phone the Budget
+  slip's two figures no longer run into each other, and the line with the money into jars and to taxes wraps instead of being
+  cut off. The look stays; seven-digit figures go one under the other. Asked for by the owner today, in the same PR (Medium).
+- Tests: lint, format, types, 658 unit tests (2 skipped), the app and Storybook builds and the whole E2E run on the production
+  build (228 passed, 40 skipped) pass; no server code changed since its 961 tests passed. The new test failed before the fix and
+  passed 3 times in a row after it, also once it waited for the font (the reviewer's finding). Screenshots at 320, 375 and
+  1440 px, light and dark, looked at. The Storybook stories' own tests were not run.
+
+**Test data**
+- The E2E runs and a throwaway script made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
+## 2027-01-01 (B-049, B-050)
+
+**Done**
+- [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md): the Taxes
+  jar holds what its quarters set aside also when the taxed account is in dollars, or only a category is taxed. Its money
+  then lies on the account the taxed income came to, so *Free to spend* is smaller by the taxes. ADR 0046 has the order.
+- [B-049](changes/bugfixes/B-049-enter-twice-moves-jar-money-twice/B-049-enter-twice-moves-jar-money-twice.md): Enter pressed
+  again while a form saves no longer saves it twice, in the jars' form and, found on the way, the transaction form, the name
+  in Settings and a month's *Start empty*.
+- Approved by the owner today, in one PR (both High).
+- Tests: lint, format, types, 658 unit tests (2 skipped), 961 server tests, the app and Storybook builds and the
+  whole E2E run on the production build (226 passed, 40 skipped) pass. The new tests passed 3 times in a row. The Storybook
+  stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer's two findings are fixed:
+  typing during a save, *Take out* of a jar with no account.
+- One PR for everything of today after F-041 (owner): B-045, B-046, B-047, B-049, B-050 and the plan of F-043; B-048 was
+  added to it later the same day.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- B-048; the owner approves F-043's plan and open points.
+
+## 2027-01-01 (plan: B-050, F-043)
+
+**Planned** (the owner's list of today; not built)
+- [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md) (High): the
+  Taxes jar is empty when the only taxed account is in dollars. The cause was seen with a test person; the fix is proposed.
+- [F-043](changes/features/F-043-account-history/F-043-account-history.md) (Medium, M11): an account's history, each
+  transaction with the balance after it. Planned without a design, as the owner asked.
+
+**Test data**
+- Throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves B-050's fix, and F-043's plan and open points.
+
+## 2027-01-01 (B-045, B-046)
+
+**Done**
+- [B-045](changes/bugfixes/B-045-earlier-money-in-jars-over-budget/B-045-earlier-money-in-jars-over-budget.md): money earned
+  in earlier months and put into a jar no longer has to count against the month. *Put in* has a box *Don't count in January's
+  budget*, and a *Put in* already made has the same box in the jar's history. Approved by the owner today on the canvas
+  `b045-earlier-money-in-jars`, round 2 (High).
+- [B-046](changes/bugfixes/B-046-no-saved-money-into-jars/B-046-no-saved-money-into-jars.md): fixed by it, a month's saved
+  money can go into a jar again once its earlier money is marked.
+- Server: `jar_moves.not_counted` (migration `JarMoneyNotCounted`, already on the `dev` database),
+  `PUT /api/jars/{id}/moves/{moveId}`. What is set aside for a planned jar is never below zero now.
+- Tests: lint, format, types, 652 unit tests, 957 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (222 passed, 40 skipped) pass. The new tests passed 3 times in a row. The Storybook stories' own tests were not run.
+  Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer's findings are fixed: a story for the history's
+  line, an error that names what failed, one check box for the form and the history.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner marks December's earlier money in the jars' history after the release; the owner's approval of B-049's fix.
+
+## 2027-01-01 (B-047)
+
+**Done**
+- [B-047](changes/bugfixes/B-047-jar-error-flashes-on-save/B-047-jar-error-flashes-on-save.md): while money put into a jar or
+  taken out was being saved, the form showed an error, because it checked the amount against what was left after the move.
+  Now it keeps its figures from Save until it closes. The Budget page's *Put into jars* did the same and is fixed too.
+  Approved by the owner today (Medium).
+- Tests: lint, format, types, 648 unit tests, 951 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (218 passed, 40 skipped) pass. The three tests of the bug failed before the fix; they and the one for a
+  save that fails passed 3 times in a row. The Storybook stories' own tests were not run. Screenshots of the form while it
+  saves at 375 and 1440 px, light and dark, looked at. The reviewer found nothing to fix first.
+
+**Planned** (the owner's reports of today, and what was found on the way; not built)
+- [B-045](changes/bugfixes/B-045-earlier-money-in-jars-over-budget/B-045-earlier-money-in-jars-over-budget.md): money from
+  earlier months put into jars counts against the month. Canvas `b045-earlier-money-in-jars`, round 1: the owner picked
+  *Tick to leave it out*.
+- [B-046](changes/bugfixes/B-046-no-saved-money-into-jars/B-046-no-saved-money-into-jars.md): for the same reason the month's
+  saved money can't go into a jar; fixed with B-045.
+- [B-048](changes/bugfixes/B-048-slip-figures-overlap-on-phone/B-048-slip-figures-overlap-on-phone.md): the Budget slip's
+  figures overlap on a phone.
+- [B-049](changes/bugfixes/B-049-enter-twice-moves-jar-money-twice/B-049-enter-twice-moves-jar-money-twice.md): Enter pressed
+  twice moves jar money twice (found by the reviewer, seen in a throwaway test).
+
+**Test data**
+- The E2E runs and a throwaway script made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The final prototype for B-045 and B-046 on the canvas; the owner's approval of B-049's fix.
+
+## 2027-01-01 (B-044)
+
+**Done**
+- [B-044](changes/bugfixes/B-044-sign-in-refused-after-sign-out/B-044-sign-in-refused-after-sign-out.md): signing in right
+  after signing out was refused when the server's answer with the new antiforgery token was late. Sign-in and sign-up wait
+  for it now. Approved by the owner today (Medium).
+- Added to it the same day, approved by the owner: signing in after deleting an account was refused until the page was
+  reloaded (`DeleteAccountSection.tsx` never asked for a new token), and two calendar tests in `transactions.spec.ts` were
+  red since New Year (they expected last month's receipt without its year; the app rightly shows it).
+- Tests: lint, format, types, 632 unit tests, 945 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (212 passed, 40 skipped) pass. The new tests failed before the fixes and passed 3 times in a row after
+  them. No screen changed. The reviewer's one lint finding is fixed.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them, and one script
+  deleted its own.
+
+## 2026-12-31 (F-041)
+
+**Done**
+- [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md), the onboarding guide, designed again on the
+  canvas (rounds 5–18) and approved today (round 18). A new person sees it once, over the app: four pages with an example
+  each and their place in the menu lit (accounts, transactions, the budget, reports), one more in a family, then the first
+  account's form. *Skip*, Esc or the phone's Back ends it on every device. People from before it don't get it.
+- Server: `users.guide_ended_at` (migration `OnboardingGuide`, already on the `dev` database), `POST /api/me/guide/end`.
+- Found on the way and fixed: after a reload with a pop-up open, its Back step stayed in the browser's history.
+- F-042, the user manual, is planned (it replaces the guide's row in Settings).
+- Tests, run again on 2027-01-01 with B-044 merged in: lint, format, types, 644 unit tests, 951 server tests, the app and
+  Storybook builds and the guide's 14 stories pass. The whole E2E run on the production build: 217 passed, 40 skipped, 1
+  failed: "a jar is made, money goes in and out" (`jars.spec.ts`, desktop) didn't see the new jar's tile within 5 s. It
+  passed 30 times of 30 after that; the cause wasn't found, and the guide touches nothing of the jars. Screenshots at 375, 760, 1024, 1280 and 1440 px, light and dark, looked at. The reviewer's four findings are fixed.
+
+**Found**
+- Signing in within a moment of signing out could be refused, which failed the sign-in test now and then: fixed
+  in B-044, merged first.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people, a family and invite links with an `E2E…` note; the
+  `cleanup` teardown removed them.
+
+## 2026-12-26 (B-043)
+
+**Done**
+- [B-043](changes/bugfixes/B-043-currency-list-without-room/B-043-currency-list-without-room.md): on a low desktop window
+  the currency list opened under its field with little room (16 px for its rows in the account form at 720 px). Now it
+  follows B-042's rule: above the field when it doesn't fit under it, its height kept while searching. It replaces F-016's
+  "always under the field". The phone is unchanged. Approved by the owner today (Medium, proposed); built on the branch of
+  B-041 and B-042, whose rule it uses.
+- Tests: lint, format, types, 631 unit tests, the app and Storybook builds and the whole E2E run (200 passed, 48 skipped)
+  pass. The new test failed before the fix and passed 3 times in a row after it. The server tests were not run again (no
+  server change since B-041's run), nor the Storybook stories' own tests. Screenshots on the phone (375 px) and the
+  desktop (1280 and 1440 px), light and dark, looked at. The reviewer found nothing to fix.
+
+**Test data**
+- The E2E runs and throwaway tests made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed
+  them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR with B-041, B-042 and B-043.
+
+## 2026-12-26 (B-042)
+
+**Done**
+- [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md): on a low desktop window
+  the category list opened under its button with almost no room for its rows (0 to 42 px at 720 px). Now the lists made
+  with `Picker` open above the button when they don't fit under it, and a searched one keeps its height there. The phone
+  is unchanged. Approved by the owner today (Medium, proposed); built on B-041's branch, as the owner asked.
+- It was why the family's month test failed in B-041's run: the family's budget line came after the list had opened and
+  took the last of its room.
+- Known: a list opened before its rows have loaded chooses its side by the few rows it has, and stays there.
+- Tests: lint, format, types, 631 unit tests, the app and Storybook builds and the whole E2E run (199 passed, 47 skipped)
+  pass. The new test failed before the fix; it and the family's month test passed 3 times in a row after it. The server
+  tests were not run again (no server change since B-041's run), nor the Storybook stories' own tests. Screenshots at 375
+  and 1440 px, light and dark, looked at. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and throwaway tests made `e2e-…@example.com` people (with `newPerson`); the `cleanup` teardown removed
+  them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR with B-041 and B-042.
+
+## 2026-12-26 (B-041)
+
+**Done**
+- [B-041](changes/bugfixes/B-041-form-closes-on-a-swipe/B-041-form-closes-on-a-swipe.md): on the phone a swipe inside a
+  form no longer closes it, so what was typed isn't lost. Every phone sheet closes with a swipe only from its handle or
+  title row; a swipe on the content only scrolls it. The X, Back, Escape and a tap on the dimmed page work as before.
+  Approved by the owner today (High).
+- Pull to refresh is off while a sheet is open: after a note is typed, a swipe that starts on it goes to the browser.
+- The places to swipe from are small in two sheets: the transaction form's title row is mostly its type switch, and More
+  has no title row, so there it is mainly the 16 px row of the handle.
+- Tests: lint, format, types, 631 unit tests, 945 server tests and the app and Storybook builds pass. The whole E2E run:
+  197 passed, 46 skipped, 1 failed: the family's month test on the desktop size. It fails on `develop` too (2 of 3 runs):
+  a bug of its own, [B-042](changes/bugfixes/B-042-category-list-without-room/B-042-category-list-without-room.md), fixed
+  in the same PR (above). The new and changed tests failed before the fix and passed 3 times in a row after it. The Storybook stories' own
+  tests were not run. Not tried on a real phone. Screenshots at 375 and 1440 px, light and dark, looked at: nothing looks
+  different. The reviewer found nothing to fix first.
+
+**Test data**
+- The E2E runs and a throwaway screenshot test made `e2e-…@example.com` people (with `newPerson`); the `cleanup`
+  teardown removed them. Nothing was made by hand.
+
+**Next**
+- The owner reviews the PR and tries it on the phone.
+
+## 2026-12-26 (plan: B-041)
+
+**Done**
+- [B-041](changes/bugfixes/B-041-form-closes-on-a-swipe/B-041-form-closes-on-a-swipe.md) added (owner; High, proposed): on
+  the phone a swipe down inside the transaction form closes it and what was typed is lost. The cause is found: I-015 lets a
+  swipe on a sheet's content close it when the content is at its top. The fix is planned, nothing is built.
+- Tried in Storybook only: no test accounts or data were made.
+
+**Next**
+- The owner approves B-041's cause and fix (for every phone sheet); then it is built on its own branch.
+
+## 2026-12-25 (plan: F-041)
+
+**Done**
+- The Monefy CSV import is out of the plan (owner). It had no ID or folder, only its place in M10. M10 is the
+  spreadsheet import (F-040) alone, so it is done.
+- A new milestone, M15 Onboarding, with [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md):
+  a guide that helps a new person understand how the app works (Medium, proposed). Docs only, nothing is built.
+
+- Q-023 is answered on the canvas (rounds 1 to 3): a tour through the pages, not the checklist Claude proposed; only for
+  new people; one more stop for those who join a family; opened again from Settings; before the Ukrainian UI.
+
+**Next**
+- F-041 is planned and drawn (final prototype: round 4); the owner wants it built later. It isn't approved yet: ask
+  again before building.
+
 ## 2026-12-25 (B-040)
 
 **Done**

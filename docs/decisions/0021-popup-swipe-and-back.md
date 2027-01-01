@@ -16,9 +16,9 @@ approved the demo on 2026-11-01, with Vaul's numbers and the three points it rai
   to Mantine's and the I-004 / I-012 styling would have to be built again. The hook moves Mantine's own content and
   overlay while the finger drags, with Mantine's transition paused, and then lets Mantine's exit or a slide back run
   from there, so reduced motion (`respectReducedMotion` in the theme) needs nothing of its own. The handle and the
-  title take pointer events with `touch-action: none`; the content takes touch events and only starts a drag at its
-  top, moving down, 100 ms after its last scroll. It closes past 25 % of the height or on a flick faster than
-  0.4 px/ms (Vaul's numbers).
+  title take pointer events with `touch-action: none`. Since 2026-12-26 (B-041) only they start a drag: until then the
+  content did too, at its top, and an accidental swipe there closed a form and lost what was typed. It closes past
+  25 % of the height or on a flick faster than 0.4 px/ms (Vaul's numbers).
 - **One history step per open pop-up** (`usePopupHistory`, in `BottomSheet` and in `ResponsiveDialog`'s desktop
   dialog): opening pushes a step on the same address that keeps the router's own state and adds `pupPopups` (how many
   are open). Back pops it and the pop-ups above that number close. Closing any other way calls `history.back()` itself

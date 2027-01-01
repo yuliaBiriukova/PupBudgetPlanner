@@ -149,6 +149,8 @@ function DeleteAccountDialog({
           void navigate(DELETED_PATH, { replace: true });
           queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'health' });
           queryClient.setQueryData(currentUserQuery.queryKey, null);
+          // The next sign-in needs a token of its own, which comes with asking who is signed in again (B-044)
+          void queryClient.invalidateQueries({ queryKey: currentUserQuery.queryKey });
         },
         onError: (error) => {
           setErrors(errorsFrom(error, t));

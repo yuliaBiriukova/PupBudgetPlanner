@@ -12,6 +12,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
 import { formatDate } from '../../shared/format/date';
 import { formatMoney } from '../../shared/format/money';
 import { useCurrencyTitle } from '../../shared/i18n/currencyNames';
@@ -53,6 +54,11 @@ interface FreshAccount {
   id: string;
   currency: string;
   amount: number;
+}
+
+/** Opens the page with the form for a new account (router state): the onboarding guide's last button (F-041). */
+export interface AccountsLocationState {
+  addAccount?: boolean;
 }
 
 /** The accounts that just changed: one, or both sides of a transfer (F-019). */
@@ -108,6 +114,19 @@ export function AccountsPage() {
   const openForm = (mode: AccountDialogMode) => {
     setDialog({ mode, opened: true, key: (dialog?.key ?? 0) + 1 });
   };
+  // Asked for from another page: once the ask is taken off the address, so a reload doesn't open the form again
+  const location = useLocation();
+  const navigate = useNavigate();
+  const asked = Boolean((location.state as AccountsLocationState | null)?.addAccount);
+  const [answered, setAnswered] = useState<string>();
+  if (asked && answered !== location.key) {
+    setAnswered(location.key);
+    openForm({ kind: 'new', preset: {} });
+  }
+  useEffect(() => {
+    if (asked) void navigate({ search: location.search }, { replace: true, state: null });
+  }, [asked, location.search, navigate]);
+
   const closeForm = () => {
     if (dialog) setDialog({ ...dialog, opened: false });
   };
@@ -277,7 +296,7 @@ export function AccountsPage() {
         }}
       />
 
-      {dialog && mine.data && (
+      {dialog && mine.data && !asked && (
         <AccountDialog
           key={dialog.key}
           mode={dialog.mode}

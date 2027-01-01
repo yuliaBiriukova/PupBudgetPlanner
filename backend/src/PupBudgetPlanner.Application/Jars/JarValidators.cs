@@ -65,6 +65,8 @@ public sealed class JarMoveRequestValidator : AbstractValidator<JarMoveRequest>
             .When(r => r.Action == JarMoveAction.Move);
         RuleFor(r => r.ToBudget).Equal(false).WithMessage("Only money taken out is added to the month's budget.")
             .When(r => r.Action != JarMoveAction.Out);
+        RuleFor(r => r.NotCounted).Equal(false).WithMessage("Only money put in is left out of the month's budget.")
+            .When(r => r.Action != JarMoveAction.In);
     }
 }
 

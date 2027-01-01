@@ -21,6 +21,8 @@ const NOT_PARTS = {};
 // count as storied while that screen has a story; a screen that doesn't import its piece fails. A piece another screen also uses is a part, and gets its own story.
 // Example: 'screens/Portal/NotesTab.tsx': 'screens/Portal/Portal.tsx'
 const SCREEN_PIECES = {
+  'features/guide/GuideMenu.tsx': 'features/guide/Guide.tsx',
+  'features/guide/GuidePicture.tsx': 'features/guide/Guide.tsx',
   'features/imports/ImportCategoryField.tsx': 'features/imports/ImportPage.tsx',
   'features/imports/ImportMonths.tsx': 'features/imports/ImportPage.tsx',
 };
@@ -67,7 +69,6 @@ const KNOWN_WITHOUT = [
   'features/family/PrivacySection.tsx',
   'features/family/WhoseLens.tsx',
   'features/jars/BudgetJars.tsx',
-  'features/jars/FamilyJarParts.tsx',
   'features/jars/JarMoney.tsx',
   'features/jars/JarParts.tsx',
   'features/jars/MoveFields.tsx',

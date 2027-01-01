@@ -7,7 +7,10 @@ using PupBudgetPlanner.Application.Auth;
 
 namespace PupBudgetPlanner.Api.Controllers;
 
-/// <summary>Deleting one's own account (F-027): what goes, "Confirm with Google" and the deletion itself.</summary>
+/// <summary>
+/// One's own account: ending the onboarding guide (F-041), and deleting the account (F-027): what goes, "Confirm with
+/// Google" and the deletion itself.
+/// </summary>
 [ApiController]
 [Route("api/me")]
 public sealed partial class MeController(
@@ -23,6 +26,15 @@ public sealed partial class MeController(
     public const string GoogleTitle = "Confirm with Google first.";
 
     private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    /// <summary>The person ended the onboarding guide: it doesn't come back on any device.</summary>
+    [HttpPost("guide/end")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> EndGuide(CancellationToken cancellationToken) =>
+        await auth.EndGuideAsync(UserId, cancellationToken)
+            ? NoContent()
+            : Problem(statusCode: StatusCodes.Status404NotFound, title: NoAccount);
 
     /// <summary>The counts the confirmation shows, how it is confirmed, and whether the account can be deleted.</summary>
     [HttpGet("deletion")]

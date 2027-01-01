@@ -57,12 +57,14 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 - Email via Resend: email confirmation, password reset, invitations by email.
 - Ukrainian localization.
 - Import history from the Google Sheets spreadsheet (2025–2026; M10, F-040, done 2026-12-23).
-- Import from Monefy CSV export.
 - Dashboard with charts.
 - A monthly budget (a total, groups and categories): what's left this month, a reminder on the 1st (M7, F-033, done
   2026-11-16).
 - Saving jars: symbolic jars for goals that set money aside inside real accounts (M7, F-034, done 2026-11-27).
 - Family planning (M14): categories the family shares (F-035), a family budget (F-036), family jars (F-037).
+- An onboarding guide: a new person sees it once, over the app: four pages with an example each (accounts, transactions,
+  the budget, reports), one more in a family (what the family sees), then the first account's form (M15, F-041, done
+  2026-12-31). People from before it don't get it.
 - Export of reports to Excel.
 - Automatic import of card transactions from the Monobank personal API.
 - Transfer fees as part of a transfer.
@@ -113,11 +115,13 @@ people the owner invites can sign up (F-028); later it can open to everyone.
    reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
    aside for jars within its total, but money put into jars doesn't count as spent. It does come out of what's left
    of the month (I-043): the month's left is its budget − spent − the money put into jars by hand during it (*Put in*
-   less *Take out*, never below zero; a take-out added to the budget isn't in it, rule 15) and its saved money put into
+   less *Take out*, never below zero; a take-out added to the budget isn't in it, rule 15, nor a *Put in* marked *Don't
+   count in December's budget*: money earned before the month, B-045) and its saved money put into
    jars; spending past that shows the month over.
    A planned jar line not filled yet doesn't count, nor do moves between jars. A person's month counts their own jars,
    the family's month the family's jars; the family's month has saved money too, both ways (its members' income, B-033),
-   which goes into the family's jars.
+   which goes into the family's jars. The mark is on the *Put in* form, off every time, and on each of your own *Put in*
+   lines in the jar's history, where it can be changed later.
    Each person has their own order of the jars they see, the family's among their own (I-056): they drag them on the
    Jars page, and every list of jars follows it. A new jar is at the end.
 9. **A plan keeps its currencies** (I-041, I-042). The month's total, a group's and a category's budget are each kept

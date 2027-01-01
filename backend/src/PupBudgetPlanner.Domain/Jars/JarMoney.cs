@@ -34,7 +34,8 @@ public static class JarMoney
     /// The month's jar money (I-043), what comes out of what's left of it: what was put in by hand during the month
     /// (<see cref="JarMoveKind.PutIn"/> less <see cref="JarMoveKind.TakeOut"/>, by their day) and the month's own saved
     /// money put into jars (<see cref="JarMoveKind.SavedMoney"/> of <paramref name="month"/>, whenever it went in).
-    /// Moves between jars don't count, nor a take-out added to the month's budget (I-053): it raises the budget instead.
+    /// Moves between jars don't count, nor a take-out added to the month's budget (I-053): it raises the budget instead;
+    /// nor money earned before the month (<see cref="JarMove.NotCounted"/>, B-045).
     /// Never below zero: taking out old savings doesn't make the month bigger.
     /// <paramref name="moves"/> come with their amount in the month's currency; whose they are is picked by the caller.
     /// </summary>
@@ -44,12 +45,29 @@ public static class JarMoney
         var sum = moves
             .Where(row => row.Move.Kind switch
             {
-                JarMoveKind.PutIn or JarMoveKind.TakeOut => !row.Move.AddedToBudget &&
+                JarMoveKind.PutIn or JarMoveKind.TakeOut => !row.Move.AddedToBudget && !row.Move.NotCounted &&
                                                              row.Move.Date >= month && row.Move.Date <= last,
                 JarMoveKind.SavedMoney => row.Move.Month == month,
                 _ => false,
             })
             .Sum(row => row.InMonth);
+        return Math.Max(0, sum);
+    }
+
+    /// <summary>
+    /// What a jar's plan in <paramref name="month"/> has set aside, in the jar's currency: the month's own saved money,
+    /// whenever it went in (B-053), and everything else by its day, moves between jars too. Not a take-out added to the
+    /// month's budget (I-053), nor money earned before the month (<see cref="JarMove.NotCounted"/>, B-045). Never below
+    /// zero, as the month's jar money: money put in before the month and taken out in it.
+    /// </summary>
+    public static decimal SetAsideIn(DateOnly month, IEnumerable<JarMove> moves)
+    {
+        var last = month.AddMonths(1).AddDays(-1);
+        var sum = moves
+            .Where(move => move.Kind == JarMoveKind.SavedMoney
+                ? move.Month == month
+                : !move.AddedToBudget && !move.NotCounted && move.Date >= month && move.Date <= last)
+            .Sum(move => move.Amount);
         return Math.Max(0, sum);
     }
 

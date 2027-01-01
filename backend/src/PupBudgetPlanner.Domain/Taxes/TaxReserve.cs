@@ -1,4 +1,13 @@
+using PupBudgetPlanner.Domain.Accounts;
+using PupBudgetPlanner.Domain.Jars;
+
 namespace PupBudgetPlanner.Domain.Taxes;
+
+/// <summary>
+/// An account the reserve's money could lie on (B-050). <paramref name="TaxedIncome"/> is the taxed income it took, in
+/// hryvnias, so that accounts in different currencies compare.
+/// </summary>
+public sealed record ReserveAccount(Guid Id, string Currency, bool IsTaxed, decimal TaxedIncome);
 
 /// <summary>
 /// A payment of taxes from the reserve: an expense in the tax category, in hryvnias; or, <paramref name="TakenOut"/>,
@@ -125,6 +134,49 @@ public static class TaxReserve
 
         return new QuarterMoney(first, months, sum, drawn, DueOf(first, taxes), closed);
     }
+
+    /// <summary>
+    /// The account the reserve's money lies on, the first there is (ADR 0046, B-050): the hryvnia taxed account that took
+    /// the most taxed income; the account that took the most of it when only its category is taxed or it is in another
+    /// currency, a hryvnia one first; the hryvnia account of the last tax payment; a taxed account with no income yet.
+    /// None when the person has none of them. <paramref name="accounts"/> are those in use.
+    /// </summary>
+    public static ReserveAccount? PlaceOf(IReadOnlyCollection<ReserveAccount> accounts, Guid? lastPaidFrom)
+    {
+        var byIncome = accounts
+            .OrderByDescending(account => account.Currency == Currencies.Hryvnia)
+            .ThenByDescending(account => account.TaxedIncome)
+            .ToList();
+        return byIncome.FirstOrDefault(account => account.IsTaxed && account.Currency == Currencies.Hryvnia)
+               ?? byIncome.FirstOrDefault(account => account.TaxedIncome > 0)
+               ?? byIncome.FirstOrDefault(account =>
+                   account.Id == lastPaidFrom && account.Currency == Currencies.Hryvnia)
+               ?? byIncome.FirstOrDefault(account => account.IsTaxed);
+    }
+
+    /// <summary>
+    /// The account of the reserve's money when there is none for it to lie on, or no rate to count it in the account's
+    /// currency (B-050): no account has this id, so the jar holds the money and no account shows it.
+    /// </summary>
+    public static readonly Guid NoAccount = Guid.Empty;
+
+    /// <summary>
+    /// The reserve as a jar's moves: one per quarter with money left, on <paramref name="account"/>, where it is counted in
+    /// its currency with <paramref name="rate"/>, what one hryvnia is in it.
+    /// </summary>
+    public static List<JarMove> MovesOf(
+        Guid jarId, IEnumerable<QuarterMoney> quarters, ReserveAccount? account, decimal? rate, DateTimeOffset now) =>
+        quarters
+            .Where(quarter => quarter.Left > 0)
+            .Select(quarter => JarMove.Of(
+                jarId,
+                account is null || rate is null ? NoAccount : account.Id,
+                quarter.Quarter,
+                JarMoveKind.SavedMoney,
+                quarter.Left,
+                quarter.Left * (rate ?? 1),
+                now))
+            .ToList();
 
     /// <summary>
     /// Whether an open quarter closes by itself on <paramref name="today"/>, and on which day: the day after its last

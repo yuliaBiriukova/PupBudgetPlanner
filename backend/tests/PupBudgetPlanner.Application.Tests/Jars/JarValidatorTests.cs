@@ -85,6 +85,18 @@ public sealed class JarValidatorTests
     }
 
     [Fact]
+    public void Only_money_put_in_is_left_out_of_the_months_budget()
+    {
+        // B-045
+        moveValidator.Validate(new JarMoveRequest(JarMoveAction.In, Account, 5_000, null, NotCounted: true))
+            .IsValid.Should().BeTrue();
+        moveValidator.Validate(new JarMoveRequest(JarMoveAction.Out, Account, 5_000, null, NotCounted: true))
+            .IsValid.Should().BeFalse();
+        moveValidator.Validate(new JarMoveRequest(JarMoveAction.Move, Account, 5_000, Car, NotCounted: true))
+            .IsValid.Should().BeFalse();
+    }
+
+    [Fact]
     public void Only_money_taken_out_is_added_to_the_months_budget()
     {
         // I-053

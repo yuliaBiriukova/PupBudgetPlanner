@@ -100,20 +100,27 @@ describe('BottomSheet swipe', () => {
     fireEvent.touchEnd(target, { touches: [] });
   }
 
-  it('leaves a sideways swipe of its content to the content (I-062)', () => {
-    const { onClose } = sheet();
+  it('stays open whatever way its content is swiped (B-041)', () => {
+    const { onClose, content } = sheet();
     const form = screen.getByText('Form');
+    // Down, slowly and far; a flick down; sideways, then down (the form's days, I-062)
+    touch(form, [
+      [0, 12],
+      [0, 150],
+      [0, 390],
+    ]);
+    touch(form, [[0, 200]]);
     touch(form, [
       [12, 6],
       [60, 60],
       [90, 300],
     ]);
+    drag(form, [100, 200, 300], 100);
+    expect(content).not.toHaveAttribute('data-dragging');
     expect(onClose).not.toHaveBeenCalled();
-    touch(form, [
-      [6, 12],
-      [60, 60],
-      [90, 300],
-    ]);
+
+    // The same drag on the title closes it
+    drag(screen.getByText('Edit account'), [100, 200, 300], 100);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

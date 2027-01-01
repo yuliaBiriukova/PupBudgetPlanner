@@ -38,7 +38,7 @@ public sealed class ExternalSignInTests
         {
             RequestServices = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider(),
         };
-        service = new AuthService(userManager, signInManager, Substitute.For<IPasswordHasher<AppUser>>(), accountCreator, Options.Create(access));
+        service = new AuthService(userManager, signInManager, Substitute.For<IPasswordHasher<AppUser>>(), accountCreator, Options.Create(access), TimeProvider.System);
     }
 
     private static AppUser Olena(bool emailConfirmed) => new()

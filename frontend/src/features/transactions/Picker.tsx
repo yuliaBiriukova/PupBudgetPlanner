@@ -1,4 +1,4 @@
-import { Popover, type PopoverProps } from '@mantine/core';
+import { Popover, rem, type PopoverProps } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import type { ReactElement, ReactNode } from 'react';
 import { DESKTOP_QUERY } from '../../app/shell/sections';
@@ -11,7 +11,7 @@ interface PickerProps {
   onClose: () => void;
   /** The sheet's title on the phone, the dropdown's name on the desktop. */
   title: string;
-  /** The button that opens it; the dropdown hangs under it. */
+  /** The button that opens it; the dropdown opens under it, or above it when it has no room. */
   target: ReactElement;
   children: ReactNode;
   /** Pinned over the list: a search. */
@@ -19,8 +19,8 @@ interface PickerProps {
   /** The dropdown's width: the target's, or at least this many pixels. */
   width?: number | 'target';
   position?: PopoverProps['position'];
-  /** Turns up above the target when there is no room under it (the calendar is never cut off). */
-  flip?: boolean;
+  /** Never less tall than its content (the calendar); a list gets less tall with its room and scrolls. */
+  whole?: boolean;
   /** A sheet that keeps its height while its list is searched. */
   tall?: boolean;
   /**
@@ -32,8 +32,9 @@ interface PickerProps {
 
 /**
  * A list or the calendar the form opens (F-018): a dropdown under its button on the desktop, over the dialog, as the
- * app's other dropdowns (the currency list, F-016); a sheet over the form on the phone. Its first control marked
- * `data-autofocus` (and `KEEP_FORM_OPEN`) takes the focus, so Escape closes the picker only.
+ * app's other dropdowns (the currency list, F-016), above it when there is no room under it (B-042); a sheet over the
+ * form on the phone. Its first control marked `data-autofocus` (and `KEEP_FORM_OPEN`) takes the focus, so Escape closes
+ * the picker only.
  */
 export function Picker({
   opened,
@@ -44,7 +45,7 @@ export function Picker({
   top,
   width = 'target',
   position = 'bottom-start',
-  flip = false,
+  whole = false,
   tall,
   listHeight,
 }: PickerProps) {
@@ -79,7 +80,12 @@ export function Picker({
       }}
       position={position}
       offset={8}
-      middlewares={{ flip, shift: true, size: flip ? false : { padding: 16 } }}
+      // With room on neither side a list opens on the one with more
+      middlewares={{
+        flip: whole || { padding: 16, fallbackStrategy: 'bestFit' },
+        shift: true,
+        size: whole ? false : { padding: 16 },
+      }}
       width={width}
       withinPortal
       // Its roles would give the button another id; the button says aria-expanded itself
@@ -105,6 +111,8 @@ export function Picker({
             offsetScrollbars="present"
             className={classes.listScroll}
             data-first={top ? undefined : true}
+            data-searched={top ? true : undefined}
+            style={{ '--picker-list-height': rem(listHeight) }}
           >
             {content}
           </FadingScrollArea>

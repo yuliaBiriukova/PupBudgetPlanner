@@ -397,3 +397,77 @@ test('a tax payment from a dollar account is compared with the tax reserve in hr
     page.getByRole('dialog', { name: 'Edit expense' }).getByTestId('tax-pay'),
   ).toContainText(says);
 });
+
+test('the Taxes jar holds what a dollar income’s month sets aside, and it isn’t free to spend (B-050)', async ({
+  page,
+}) => {
+  expect((await signUpThroughApi(page.request, newPerson('taxes-in-dollars'))).ok()).toBe(true);
+  const dollars = await send(page.request, 'post', '/api/accounts', {
+    name: 'FOP dollars',
+    currency: 'USD',
+    source: 'Cash',
+    sourceName: null,
+    bankName: null,
+    openingBalance: 5_000,
+    openingDate: `${month}-01`,
+    cardStyle: 'Solid',
+  });
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/taxes/taxed', { accounts: [dollars?.id], categories: [] });
+  const categories = (await (await page.request.get('/api/categories')).json()) as {
+    groups: { categories: { id: string; name: string }[] }[];
+  };
+  const salary =
+    categories.groups.flatMap((group) => group.categories).find((c) => c.name === 'Salary')?.id ??
+    '';
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: dollars?.id,
+    categoryId: salary,
+    amount: 1_000,
+  });
+  // The NBU's dollar today, as the API has it (the real NBU locally, the stub in CI)
+  const rates = (await (await page.request.get(`/api/rates?date=${today}`)).json()) as {
+    rates: { currency: string; rate: number }[];
+  };
+  const dollar = rates.rates.find((rate) => rate.currency === 'USD')?.rate ?? NaN;
+  const jars = async () =>
+    (await (await page.request.get('/api/jars')).json()) as {
+      isTaxReserve: boolean;
+      saved: number;
+      places: { accountName: string; amount: number; accountAmount: number }[];
+    }[];
+  const reserve = (await jars()).find((jar) => jar.isTaxReserve)?.saved ?? 0;
+  // 6% of the income in hryvnias and the month's ЄСВ, give or take the rounding of each tax
+  expect(Math.abs(reserve - (1_000 * dollar * 0.06 + esv))).toBeLessThanOrEqual(2);
+
+  await page.goto('/jars');
+  await expect(page.getByTestId('jars-set-aside')).not.toHaveText(money(0));
+  await page
+    .getByRole('button', { name: /^Taxes/ })
+    .first()
+    .click();
+  const jar = page.getByRole('dialog', { name: 'Taxes' });
+  await expect(jar.getByText('Tax reserve').locator('..')).toContainText(money(reserve));
+  await expect(jar.getByRole('region', { name: quarterName })).toContainText(money(reserve));
+  await expect(jar.getByRole('listitem').filter({ hasText: 'FOP dollars' })).toContainText(
+    money(reserve),
+  );
+
+  // On the account it is counted in dollars, so less of it is free
+  const inDollars = Math.round(reserve / dollar);
+  await page.goto('/accounts');
+  await expect(
+    page.getByText(`${money(6_000 - inDollars).replace(/^(.*)\u00a0₴$/, '$$$1')} free`),
+  ).toBeVisible();
+
+  // The same when only the category is taxed, not the account
+  await send(page.request, 'put', '/api/taxes/taxed', { accounts: [], categories: [salary] });
+  const byCategory = (await jars()).find((item) => item.isTaxReserve);
+  expect(byCategory?.saved).toBe(reserve);
+  expect(byCategory?.places.map((place) => [place.accountName, place.accountAmount])).toEqual([
+    ['FOP dollars', inDollars],
+  ]);
+});

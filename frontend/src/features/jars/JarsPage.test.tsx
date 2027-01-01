@@ -2,9 +2,11 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { LOADED, renderApp } from '../../test/render';
+import { drawnAfter, gate, LOADED, renderApp } from '../../test/render';
+import { TAX_SETTINGS, TAXES_JAR } from '../taxes/taxesTestData';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
+import { accountsQuery } from '../accounts/accountsApi';
 import { plannedMonth } from '../budget/budgetTestData';
 import { familyMonth } from '../budget/familyBudgetTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
@@ -16,6 +18,7 @@ import {
   TOTAL_IN_FAMILY,
   TOTAL_WITH_JARS,
 } from './jarsTestData';
+import { jarsKey } from './jarsApi';
 
 /** A jar on the shelf, by the start of its name. */
 async function tileOf(name: string) {
@@ -259,10 +262,233 @@ describe('the Jars page', () => {
             accountId: 'deposit',
             amount: 35_000,
             toJarId: null,
+            notCounted: false,
             toBudget: false,
           },
         },
       ]);
+    });
+  });
+
+  it('shows a Taxes jar whose money has no account, and takes nothing out of it (B-050)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json([{ ...TAXES_JAR, places: [] }])),
+      http.get('/api/taxes', () => HttpResponse.json(TAX_SETTINGS)),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Taxes'));
+    const dialog = await screen.findByRole('dialog', { name: 'Taxes' });
+    expect(dialog).toHaveTextContent('14 382 ₴');
+    expect(dialog).not.toHaveTextContent('Where it is');
+    expect(within(dialog).getByRole('button', { name: 'Take out' })).toBeDisabled();
+  });
+
+  it('doesn’t offer the Taxes jar to move money into, as the app fills it (B-051)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json([TAXES_JAR, ...JARS.filter((jar) => ['car', 'laptop'].includes(jar.id))]),
+      ),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'To a jar' }));
+    // The other jar is the one it starts with
+    expect(await within(dialog).findByRole('button', { name: /New laptop/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Taxes/ })).toBeNull();
+  });
+
+  it('only takes money out of the Taxes jar by hand (B-051)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json([TAXES_JAR, ...JARS])),
+      http.get('/api/taxes', () => HttpResponse.json(TAX_SETTINGS)),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Taxes/ }, LOADED));
+    const jar = await screen.findByRole('dialog', { name: 'Taxes' });
+    await userEvent.click(await within(jar).findByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Taxes' });
+    expect(await within(dialog).findByLabelText('Amount')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio', { name: 'Put in' })).toBeNull();
+    expect(within(dialog).queryByRole('radio', { name: 'To a jar' })).toBeNull();
+  });
+
+  it('puts the money in once when Enter is pressed again while it is being saved (B-049)', async () => {
+    jarsServer();
+    const answer = gate();
+    let asked = 0;
+    server.use(
+      http.post('/api/jars/:id/moves', async () => {
+        asked += 1;
+        await answer.opened;
+        return HttpResponse.json(JARS.find((jar) => jar.id === 'car'));
+      }),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    await within(dialog).findByRole('button', { name: /^From:/ });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '100{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '{Enter}');
+    answer.open();
+
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+    });
+    expect(asked).toBe(1);
+  });
+
+  it('says nothing of money already spent while what was put in is being saved (B-047)', async () => {
+    jarsServer();
+    // After the save the accounts come at once, the jars only when let through
+    const jars = gate();
+    let saved = false;
+    server.use(
+      http.get('/api/accounts', () =>
+        HttpResponse.json({
+          ...OVERVIEW_WITH_JARS,
+          accounts: OVERVIEW_WITH_JARS.accounts.map((account) =>
+            saved && account.id === 'deposit'
+              ? { ...account, inJars: account.inJars + 20_000 }
+              : account,
+          ),
+        }),
+      ),
+      http.get('/api/jars', async () => {
+        if (saved) await jars.opened;
+        return HttpResponse.json(JARS);
+      }),
+      http.post('/api/jars/:id/moves', () => {
+        saved = true;
+        return HttpResponse.json(JARS.find((jar) => jar.id === 'car'));
+      }),
+    );
+    const { queryClient } = renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    const from = within(dialog).getByRole('button', { name: /^From:/ });
+    await waitFor(() => {
+      expect(from).toHaveTextContent('30 000 ₴ free');
+    });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '20000');
+    const before = queryClient.getQueryState(accountsQuery.queryKey)?.dataUpdatedAt ?? 0;
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 20.000/ }));
+    await drawnAfter(
+      () => (queryClient.getQueryState(accountsQuery.queryKey)?.dataUpdatedAt ?? 0) > before,
+    );
+
+    expect(from).toHaveTextContent('30 000 ₴ free');
+    expect(dialog).not.toHaveTextContent('already spent');
+    jars.open();
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+    });
+  });
+
+  it('checks against the fresh figures again when what was put in couldn’t be saved (B-047)', async () => {
+    jarsServer();
+    let asked = false;
+    server.use(
+      // Something else took 20 000 ₴ of the deposit meanwhile
+      http.get('/api/accounts', () =>
+        HttpResponse.json({
+          ...OVERVIEW_WITH_JARS,
+          accounts: OVERVIEW_WITH_JARS.accounts.map((account) =>
+            asked && account.id === 'deposit'
+              ? { ...account, inJars: account.inJars + 20_000 }
+              : account,
+          ),
+        }),
+      ),
+      http.post('/api/jars/:id/moves', () => {
+        asked = true;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    const from = within(dialog).getByRole('button', { name: /^From:/ });
+    await waitFor(() => {
+      expect(from).toHaveTextContent('30 000 ₴ free');
+    });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '20000');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 20.000/ }));
+
+    await waitFor(() => {
+      expect(from).toHaveTextContent('10 000 ₴ free');
+    });
+    expect(dialog).toHaveTextContent('The rest would be money already spent.');
+  });
+
+  it('says nothing is missing in the jar while what was taken out is being saved (B-047)', async () => {
+    jarsServer();
+    // After the save the jars come at once, the accounts only when let through
+    const accounts = gate();
+    let saved = false;
+    server.use(
+      http.get('/api/budget', ({ request }) => {
+        const planned = plannedMonth(new URL(request.url).searchParams.get('month') ?? '');
+        return HttpResponse.json(saved ? { ...planned, total: 150_000 } : planned);
+      }),
+      http.get('/api/accounts', async () => {
+        if (saved) await accounts.opened;
+        return HttpResponse.json(OVERVIEW_WITH_JARS);
+      }),
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS.map((jar) =>
+            saved && jar.id === 'car'
+              ? {
+                  ...jar,
+                  places: jar.places.map((place) =>
+                    place.accountId === 'deposit'
+                      ? { ...place, amount: 20_000, accountAmount: 20_000 }
+                      : place,
+                  ),
+                }
+              : jar,
+          ),
+        ),
+      ),
+      http.post('/api/jars/:id/moves', () => {
+        saved = true;
+        return HttpResponse.json(JARS.find((jar) => jar.id === 'car'));
+      }),
+    );
+    const { queryClient } = renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const jar = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(jar).getByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Car' });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '100000');
+    const raise = await within(dialog).findByTestId('take-out-to-budget');
+    expect(raise).toHaveTextContent('(50 000 ₴ → 150 000 ₴)');
+    const before = queryClient.getQueryState(jarsKey)?.dataUpdatedAt ?? 0;
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Take out 100.000/ }));
+    await drawnAfter(() => (queryClient.getQueryState(jarsKey)?.dataUpdatedAt ?? 0) > before);
+
+    expect(within(dialog).getByRole('button', { name: /^Back to:/ })).toHaveTextContent(
+      '120 000 ₴ in the jar',
+    );
+    expect(dialog).not.toHaveTextContent('Only');
+    expect(raise).toHaveTextContent('(50 000 ₴ → 150 000 ₴)');
+    accounts.open();
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
     });
   });
 
@@ -342,6 +568,96 @@ describe('the Jars page', () => {
     expect(
       within(dialog).getByText('Taken out to Mono black, added to October’s budget'),
     ).toBeVisible();
+  });
+
+  it('puts money in that the month’s budget leaves out only when asked to (B-045)', async () => {
+    const sent = jarsServer();
+    renderApp('/jars');
+
+    await tileOf('Car');
+    await userEvent.click(screen.getByRole('button', { name: 'Put in Car' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    const box = await within(dialog).findByRole('checkbox', {
+      name: /^Don’t count in \w+’s budget$/,
+    });
+    expect(box).not.toBeChecked();
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
+    await userEvent.click(box);
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 5.000/ }));
+
+    await waitFor(() => {
+      expect(sent).toMatchObject([
+        { url: '/api/jars/car/moves', body: { action: 'In', amount: 5_000, notCounted: true } },
+      ]);
+    });
+  });
+
+  it('leaves money already in a jar out of its month’s budget, from the history (B-045)', async () => {
+    jarsServer();
+    let left: string[] = [];
+    const asked: unknown[] = [];
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS.map((jar) => ({
+            ...jar,
+            history: jar.history.map((line) => ({ ...line, notCounted: left.includes(line.id) })),
+          })),
+        ),
+      ),
+      http.put('/api/jars/:id/moves/:moveId', async ({ request, params }) => {
+        const body = (await request.json()) as { notCounted: boolean };
+        asked.push({ ...params, ...body });
+        left = body.notCounted ? [String(params.moveId)] : [];
+        return HttpResponse.json(JARS[0]);
+      }),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const dialog = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^History/ }));
+    // Only money put in has the choice
+    expect(
+      within(dialog)
+        .getByText(/^Taken out to Mono black/)
+        .closest('button'),
+    ).toBeNull();
+    const line = within(dialog).getByRole('button', { name: /^Put in from Mono black.*12.000/ });
+    await userEvent.click(line);
+    const box = within(dialog).getByRole('checkbox', { name: 'Don’t count in October’s budget' });
+    expect(box).not.toBeChecked();
+
+    await userEvent.click(box);
+    await waitFor(() => {
+      expect(line).toHaveTextContent('Put in from Mono black, not counted in October’s budget');
+    });
+    await waitFor(() => {
+      expect(asked).toEqual([{ id: 'car', moveId: 'm5', notCounted: true }]);
+    });
+    expect(box).toBeChecked();
+  });
+
+  it('says so when the choice in the history couldn’t be saved, and puts the box back (B-045)', async () => {
+    jarsServer();
+    server.use(
+      http.put('/api/jars/:id/moves/:moveId', () => new HttpResponse(null, { status: 500 })),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const dialog = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^History/ }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^Put in from Mono black.*12.000/ }),
+    );
+    const box = within(dialog).getByRole('checkbox', { name: 'Don’t count in October’s budget' });
+    await userEvent.click(box);
+
+    expect(await screen.findByText(/^Couldn’t change the jar’s history/)).toBeVisible();
+    await waitFor(() => {
+      expect(box).not.toBeChecked();
+    });
   });
 
   it('closes a reached jar after asking, saying its money becomes free', async () => {
@@ -494,6 +810,36 @@ describe('the family’s jars on the Jars page (F-037)', () => {
         expect.stringMatching(/^OYou shared Apartment with the family/),
       ]),
     );
+  });
+
+  it('opens only your own lines of a family jar’s history; the others’ say they aren’t counted (B-045)', async () => {
+    familyJarsServer();
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS_IN_FAMILY.map((jar) => ({
+            ...jar,
+            history: jar.history.map((line) => ({ ...line, notCounted: line.id === 'a5' })),
+          })),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    await user.click(await tileOf('Apartment'));
+    const dialog = await screen.findByRole('dialog', { name: 'Apartment' });
+    await user.click(within(dialog).getByRole('button', { name: /History/ }));
+    const andriys = within(dialog).getByText(
+      'Andriy put in from Salary card, not counted in December’s budget',
+    );
+    expect(andriys.closest('button')).toBeNull();
+    await user.click(
+      within(dialog).getByRole('button', { name: /You put in from Deposit for the new apartment/ }),
+    );
+    expect(
+      within(dialog).getByRole('checkbox', { name: 'Don’t count in January’s budget' }),
+    ).toBeVisible();
   });
 
   it('adds a jar for the family', async () => {

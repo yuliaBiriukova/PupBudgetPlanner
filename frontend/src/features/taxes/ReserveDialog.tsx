@@ -53,7 +53,8 @@ export function ReserveDialog({
           <Button
             variant="quiet"
             leftSection={<IconMinus size={20} stroke={1.7} />}
-            disabled={jar.saved <= 0}
+            // With no account for its money (B-050) there is nowhere to take it out to
+            disabled={jar.places.length === 0}
             onClick={() => {
               onTakeOut(jar);
             }}

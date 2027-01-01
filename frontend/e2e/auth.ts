@@ -56,6 +56,15 @@ export async function antiforgery(request: APIRequestContext): Promise<Record<st
   return { 'X-XSRF-TOKEN': token ?? '' };
 }
 
+/**
+ * Ends the onboarding guide (F-041) for whoever the context is signed in as, so it doesn't cover what the test clicks.
+ * The guide's own test (guide.spec.ts) and the ones that sign up on the page meet it.
+ */
+async function endGuide(request: APIRequestContext) {
+  const response = await request.post('/api/me/guide/end', { headers: await antiforgery(request) });
+  if (!response.ok()) throw new Error(`The guide didn't end: ${String(response.status())}`);
+}
+
 /** A request context signed in as the tests' admin; their account is made on the first run. */
 export async function signedInAdmin(): Promise<APIRequestContext> {
   const admin = await playwrightRequest.newContext({ baseURL: BASE_URL });
@@ -69,6 +78,7 @@ export async function signedInAdmin(): Promise<APIRequestContext> {
       headers: await antiforgery(admin),
       data: E2E_ADMIN,
     });
+    if (response.ok()) await endGuide(admin);
   }
   if (!response.ok()) throw new Error(`The E2E admin can't sign in: ${String(response.status())}`);
   return admin;
@@ -89,11 +99,13 @@ export async function newInviteToken(note = 'E2E'): Promise<string> {
   }
 }
 
-/** Creates the account like the invite page does: with a new invite link and the antiforgery token. */
+/** Creates the account like the invite page does, with a new invite link and the antiforgery token; its guide is ended. */
 export async function signUpThroughApi(request: APIRequestContext, person: Person) {
   const inviteToken = await newInviteToken(`For ${person.email}`);
-  return request.post('/api/auth/register', {
+  const response = await request.post('/api/auth/register', {
     headers: await antiforgery(request),
     data: { ...person, inviteToken },
   });
+  if (response.ok()) await endGuide(request);
+  return response;
 }

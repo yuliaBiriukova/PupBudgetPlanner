@@ -41,7 +41,8 @@ within its total (Q-015) but not as spending (owner, 2026-11-27).
   lines. Planning a jar whose currency has no rate today is refused (409); one already planned then counts as nothing.
   `MonthBudget.jarRates` gives the page today's rates for the person's jar currencies, so it shows "$100 ≈ 4 135 ₴" and
   checks the same rule; `BudgetJarLine` names the jar's currency, and *set aside of planned* compares in it.
-- `MonthBudget` adds the month's **income**, its **jars** (planned, set aside this month) and its **saved money** two
+- `MonthBudget` adds the month's **income**, its **jars** (planned, set aside this month; the month's saved money counts in its own month's
+  plan whenever it goes in, B-053) and its **saved money** two
   ways: what's left of the groups' budgets (nothing over counted; a group without its own budget with its categories'
   sum) and income minus expenses, with what went into jars from that month's saved money already. Money put into
   jars is **not spending**: Spent and Left don't change; *Not in any group* is what's left after the groups and jars.

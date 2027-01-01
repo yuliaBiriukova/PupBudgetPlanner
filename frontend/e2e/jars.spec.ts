@@ -85,6 +85,33 @@ test('a jar’s mistakes are red in the border and the words, not in what the fi
   await expect(goal).toHaveCSS('border-top-color', red);
 });
 
+test('Enter pressed again and again puts the money into the jar once (B-049)', async ({ page }) => {
+  await personWithWallet(page.request, 'jar-enter-twice');
+  await newJar(page.request, 'Car', 400_000);
+  let sent = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/moves')) sent += 1;
+  });
+  await page.goto('/jars');
+  await page.getByRole('button', { name: 'Put in Car' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Put into Car' });
+  await expect(dialog.getByRole('button', { name: /Wallet/ })).toContainText(
+    `${money(50_000)} free`,
+  );
+  await dialog.getByLabel('Amount', { exact: true }).fill('100');
+
+  // While it is being saved, and while the saved form closes
+  await expect(async () => {
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden({ timeout: 10 });
+  }).toPass({ intervals: [30] });
+
+  const tile = page.getByTestId('jar-tile').filter({ hasText: 'Car' });
+  await expect(tile).toContainText(money(100));
+  await expect(page.getByTestId('jars-set-aside')).toHaveText(money(100));
+  expect(sent).toBe(1);
+});
+
 test('a jar is made, money goes in and out, the account says what is free, and the jar closes', async ({
   page,
 }) => {
@@ -376,6 +403,54 @@ test('money put into a jar comes out of the month’s left, and spending past it
   await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(7_000)} into jars`);
 });
 
+test('earlier money put into a jar leaves the month’s budget and its saved money alone, and can be counted again (B-045, B-046)', async ({
+  page,
+}) => {
+  await personWithWallet(page.request, 'jars-earlier');
+  await newJar(page.request, 'Car', 400_000);
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 });
+
+  // 30 000 of earlier money, more than the month's budget
+  await page.goto('/jars');
+  await page.getByRole('button', { name: 'Put in Car' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Put into Car' });
+  await dialog.getByLabel('Amount', { exact: true }).fill('30000');
+  await dialog.getByRole('checkbox', { name: `Don’t count in ${monthName}’s budget` }).check();
+  await dialog.getByRole('button', { name: `Put in ${money(30_000)}` }).click();
+  await expect(page.getByText(`${money(30_000)} put into Car`)).toBeVisible();
+
+  // The month isn't over, and what it saved can still go into the jar
+  await page.goto('/budget');
+  const slip = page.getByRole('region', { name: 'The month' });
+  const left = page.getByTestId('month-left');
+  await expect(left).toHaveText(money(20_000));
+  await expect(slip).toContainText(`Left of ${money(20_000)}`);
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await saved.getByRole('button', { name: 'Put into jars' }).click();
+  dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
+  await dialog.getByLabel('Into Car').fill('5000');
+  await dialog.getByRole('button', { name: `Put ${money(5_000)} into jars` }).click();
+  await expect(left).toHaveText(money(15_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(5_000)} into jars`);
+
+  // Counted after all, from the jar's history: the month is over by what it has less
+  await page.goto('/jars');
+  await page.getByTestId('jar-tile').filter({ hasText: 'Car' }).click();
+  dialog = page.getByRole('dialog', { name: 'Car' });
+  await dialog.getByRole('button', { name: /^History/ }).click();
+  const line = dialog.getByRole('button', { name: /^Put in from Wallet/ });
+  await expect(line).toContainText(`not counted in ${monthName}’s budget`);
+  await line.click();
+  const change = page.waitForResponse(
+    (response) => response.request().method() === 'PUT' && response.url().includes('/moves/'),
+  );
+  await dialog.getByRole('checkbox', { name: `Don’t count in ${monthName}’s budget` }).uncheck();
+  expect((await change).ok()).toBe(true);
+  await page.goto('/budget');
+  await expect(slip).toContainText(`Over the ${money(20_000)}`);
+  await expect(left).toHaveText(money(15_000));
+});
+
 test('a jar in dollars is planned in dollars and gets the month’s saved money (I-039)', async ({
   page,
 }) => {
@@ -551,4 +626,101 @@ test('on the phone a finger held on a jar drags it, and a swipe over it doesn’
   await expect(page.getByTestId('jar-tile')).toHaveCount(6);
   expect(await shelf(page)).toEqual(['Sofa', 'Car', 'Trip', 'Bike', 'Lamp', 'Desk']);
   expect(saves).toBe(1);
+});
+
+test('the Taxes jar is left out of the month’s jars, and the saved money’s form fits a phone (B-051, B-052)', async ({
+  page,
+}) => {
+  const wallet = await personWithWallet(page.request, 'jars-no-taxes');
+  const car = await newJar(page.request, 'Car', 400_000);
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 200_000 });
+  await send(page.request, 'post', `/api/jars/${car}/moves`, {
+    action: 'In',
+    accountId: wallet,
+    amount: 5_000,
+    toJarId: null,
+  });
+  const jars = (await (await page.request.get('/api/jars')).json()) as {
+    id: string;
+    isTaxReserve: boolean;
+  }[];
+  const taxes = jars.find((jar) => jar.isTaxReserve)?.id ?? '';
+  expect(taxes).not.toBe('');
+
+  // The server takes neither money moved into it nor a plan for it
+  const headers = await antiforgery(page.request);
+  const moved = await page.request.post(`/api/jars/${car}/moves`, {
+    headers,
+    data: { action: 'Move', accountId: wallet, amount: 1_000, toJarId: taxes },
+  });
+  expect(moved.status()).toBe(409);
+  const planned = await page.request.put(`/api/budget/jars/${taxes}`, {
+    headers,
+    data: { month, amount: 1_000 },
+  });
+  expect(planned.status()).toBe(404);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/budget');
+  await page.getByRole('button', { name: `Plan a jar for ${monthName}` }).click();
+  let dialog = page.getByRole('dialog', { name: `Plan a jar for ${monthName}` });
+  await expect(dialog.getByRole('radio', { name: 'Car' })).toBeAttached();
+  await expect(dialog.getByRole('radio', { name: 'Taxes' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.getByRole('button', { name: 'Put into jars' }).click();
+  dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
+  await expect(dialog.getByLabel('Into Car')).toBeVisible();
+  await expect(dialog.getByLabel('Into Taxes')).toHaveCount(0);
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    const tooWide = await dialog.evaluate(async (form) => {
+      await document.fonts.ready;
+      return Array.from(form.querySelectorAll('[class*="viewport"]')).map(
+        (area) => area.scrollWidth - area.clientWidth,
+      );
+    });
+    expect(tooWide, `${String(width)} px`).toEqual([0]);
+  }
+});
+
+test('a finished month’s saved money fills its own plan for a jar, not this month’s (B-053)', async ({
+  page,
+}) => {
+  const before = dayjs(`${month}-01`).subtract(1, 'month');
+  const last = before.format('YYYY-MM');
+  const lastName = before.format('MMMM');
+  await personWithWallet(page.request, 'jars-last-saved');
+  const car = await newJar(page.request, 'Car', 400_000);
+  for (const planned of [last, month]) {
+    await send(page.request, 'put', '/api/budget/total', { month: planned, amount: 20_000 });
+    await send(page.request, 'put', `/api/budget/jars/${car}`, { month: planned, amount: 3_000 });
+  }
+
+  await page.goto(`/budget?month=${last}`);
+  const jars = page.getByRole('region', { name: 'Jars' });
+  await jars.getByRole('button', { name: 'Put into jars' }).click();
+  const dialog = page.getByRole('dialog', { name: `${lastName}’s saved money into jars` });
+  await dialog.getByRole('button', { name: `Fill by ${lastName}’s plan` }).click();
+  await expect(dialog.getByLabel('Into Car')).toHaveValue('3000');
+  await dialog.getByRole('button', { name: `Put ${money(3_000)} into jars` }).click();
+  await expect(dialog).toBeHidden();
+
+  // Done in its own month, and not offered a second time
+  const row = page.getByTestId('budget-jar-row').filter({ hasText: 'Car' });
+  await expect(row).toContainText(`${money(3_000)} of ${money(3_000)} set aside`);
+  await jars.getByRole('button', { name: 'Put into jars' }).click();
+  await dialog.getByRole('button', { name: `Fill by ${lastName}’s plan` }).click();
+  await expect(dialog).toContainText('Plan done');
+  await expect(dialog.getByLabel('Into Car')).toHaveValue('');
+
+  // This month's plan is still to be set aside, on its page and in the jar's window
+  await page.goto('/budget');
+  await expect(row).toContainText(`${money(0)} of ${money(3_000)} set aside`);
+  await page.goto('/jars');
+  await page.getByTestId('jar-tile').filter({ hasText: 'Car' }).click();
+  await expect(page.getByRole('dialog', { name: 'Car' })).toContainText(
+    `${monthName}’s plan: ${money(0)} of ${money(3_000)} set aside`,
+  );
 });

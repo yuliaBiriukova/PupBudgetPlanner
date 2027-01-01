@@ -162,5 +162,5 @@ Chosen variant: All on one page (round 5) · Final prototype approved: 2026-12-2
 
 ## Notes
 - Test workbooks are made up from the template. The real file is never committed.
-- The Monefy CSV import is the other half of M10 and a change of its own. It has single expenses with dates, so it
-  must not be imported for the same months as the spreadsheet.
+- The Monefy CSV import was planned as the other half of M10. The owner took it out of the plan on 2026-12-25, so M10 is
+  this change only.

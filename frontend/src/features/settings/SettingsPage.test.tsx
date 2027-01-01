@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LOADED, renderApp } from '../../test/render';
+import { gate, LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import type { AccountsTotal } from '../accounts/accountsApi';
@@ -117,6 +117,33 @@ describe('the Settings page', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Save name' })).not.toBeInTheDocument();
     });
+  });
+
+  it('saves the name once when Enter is pressed again while it is being saved (B-049)', async () => {
+    settingsServer();
+    const answer = gate();
+    let asked = 0;
+    server.use(
+      http.put('/api/settings/name', async () => {
+        asked += 1;
+        await answer.opened;
+        return new HttpResponse(null, { status: 503 });
+      }),
+    );
+    renderApp('/settings');
+
+    const name = await screen.findByLabelText('Name', {}, LOADED);
+    await userEvent.type(name, ' K.{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+    await userEvent.type(name, '{Enter}');
+    answer.open();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save name' })).toBeEnabled();
+    });
+    expect(asked).toBe(1);
   });
 
   it('asks for a name instead of saving an empty one, and Cancel puts the saved one back', async () => {

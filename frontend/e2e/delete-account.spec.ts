@@ -106,6 +106,29 @@ test('a person deletes their account with everything in it; signing in is gone a
   }
 });
 
+test('after deleting an account, someone else signs in in the same tab (B-044)', async ({
+  page,
+  request,
+}) => {
+  const andriy = newPerson('signs-in-after');
+  expect((await signUpThroughApi(request, andriy)).ok()).toBe(true);
+  const olena = newPerson('delete-first');
+  expect((await signUpThroughApi(page.request, olena)).ok()).toBe(true);
+  await addWallet(page.request);
+  await openDeleteDialog(page);
+  await confirmAndDelete(page, olena);
+
+  // No reload on the way: the app's own link
+  await page.getByRole('link', { name: en.settings.deleted.signIn }).click();
+  await page.getByLabel(en.auth.fields.email).fill(andriy.email);
+  await page.getByLabel(en.auth.fields.password, { exact: true }).fill(andriy.password);
+  const answer = page.waitForResponse('**/api/auth/login');
+  await page.getByRole('button', { name: en.auth.signIn, exact: true }).click();
+
+  expect((await answer).status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: en.nav.transactions })).toBeVisible();
+});
+
 test('the family’s owner picks who looks after the family, and the family goes on without them', async ({
   page,
   isMobile,

@@ -21,7 +21,7 @@ hand tries first.
 - [x] The days follow the finger a little; at this week a swipe left only gives a little and nothing changes.
 - [x] The picked day stays picked, and a swipe never picks a day.
 - [x] It works from any day in the row, also one that can't be picked yet.
-- [x] A swipe down from the days still closes the sheet; a sideways one doesn't move the sheet.
+- [x] A swipe down from the days still closes the sheet (until B-041); a sideways one doesn't move the sheet.
 - [x] The arrows, the calendar and the mouse work as before.
 
 ## Tasks

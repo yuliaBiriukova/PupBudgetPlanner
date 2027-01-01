@@ -968,3 +968,87 @@ test('jar money spent doesn’t make the month look overspent: taken out to its 
   await aside.focus();
   await expect(page.getByRole('tooltip')).toContainText(`Still in reports${money(3_000)}`);
 });
+
+test('the slip’s two figures never run into each other, whatever the amounts and the phone (B-048)', async ({
+  page,
+}) => {
+  const ids = await plannedLastMonth(page.request, 'slip-figures');
+  const ok = async (method: 'post' | 'put', url: string, data: object) => {
+    const response = await send(page.request, method, url, data);
+    expect(response.ok(), `${method} ${url}`).toBe(true);
+    return response;
+  };
+  const spend = (amount: number) =>
+    ok('post', '/api/transactions', {
+      type: 'Expense',
+      date: today,
+      note: null,
+      accountId: ids.wallet,
+      categoryId: ids.food,
+      amount,
+    });
+  // Over the budget, with money put into a jar and to taxes: the longest line under Spent
+  await ok('post', '/api/budget/start', { month, copyLast: false, total: 350_000 });
+  await spend(412_600);
+  await ok('post', '/api/taxes/preset', {});
+  const jar = (await (
+    await ok('post', '/api/jars', {
+      name: 'Trip',
+      icon: 'Car',
+      color: 'Blue',
+      currency: 'UAH',
+      goal: null,
+      by: null,
+      note: null,
+    })
+  ).json()) as { id: string };
+  await ok('post', `/api/jars/${jar.id}/moves`, {
+    action: 'In',
+    accountId: ids.wallet,
+    amount: 150_000,
+    toJarId: null,
+  });
+
+  /** Where the two figures' own words are, and whether anything in the figures leaves the slip. */
+  const drawn = () =>
+    page.getByRole('region', { name: 'The month' }).evaluate(async (slip) => {
+      // The figures' own font, wider than the one shown until it has come
+      await document.fonts.ready;
+      const box = slip.getBoundingClientRect();
+      const words = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect();
+      };
+      const figures = Array.from(slip.querySelectorAll('dl dd')).map((figure) => {
+        const range = document.createRange();
+        if (figure.firstChild) range.selectNodeContents(figure.firstChild);
+        return range.getBoundingClientRect();
+      });
+      const [left, spent] = figures;
+      return {
+        sideBySide: Math.abs(left.top - spent.top) < 4,
+        apart: spent.left - left.right >= 8 || spent.top >= left.bottom,
+        inside: Array.from(slip.querySelectorAll('dl dt, dl dd, dl dd span')).every(
+          (element) => words(element).right <= box.right,
+        ),
+      };
+    });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-into-jars')).toContainText('into jars');
+  await expect(page.getByTestId('month-into-jars')).toContainText('to taxes');
+  expect(await drawn()).toEqual({ sideBySide: true, apart: true, inside: true });
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await drawn()).toMatchObject({ apart: true, inside: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(await drawn()).toEqual({ sideBySide: true, apart: true, inside: true });
+
+  // Seven digits don't fit side by side on a phone: one under the other
+  await spend(2_000_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.reload();
+  await expect(page.getByTestId('month-into-jars')).toContainText('to taxes');
+  expect(await drawn()).toEqual({ sideBySide: false, apart: true, inside: true });
+});

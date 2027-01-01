@@ -32,6 +32,7 @@ const line = (
   otherJarName: null,
   month: null,
   personId: OLENA_ID,
+  notCounted: false,
   ...extra,
 });
 

@@ -5,7 +5,7 @@ const SWIPE_PX = 56;
 const FOLLOW = 0.5;
 /** With nothing on that side the content only gives a little. */
 const FOLLOW_AT_END = 0.15;
-/** The finger moves this far before the swipe is sideways or not: the sheet's own (useSheetSwipe). */
+/** The finger moves this far before the swipe is sideways or not. */
 const SLOP = 8;
 
 /** Back in time (a swipe right) or forward (a swipe left). */

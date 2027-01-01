@@ -1462,7 +1462,9 @@
       "takeOutToBudget": "Taken out to {{account}}, added to {{month}}’s budget",
       "movedOut": "Moved to {{jar}}",
       "movedIn": "Moved from {{jar}}",
-      "saved": "{{month}}’s saved money"
+      "saved": "{{month}}’s saved money",
+      "notCounted": "{{line}}, not counted in {{month}}’s budget",
+      "error": "Couldn’t change the jar’s history. Check the connection and try again."
     },
     "move": {
       "titleIn": "Put into {{jar}}",
@@ -2271,6 +2273,61 @@
       "payNote": "Taxes for {{quarter}}",
       "takeOut": "Take out",
       "where": "Where it is"
+    }
+  },
+  "guide": {
+    "step": "{{step}} of {{steps}}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "addAccount": "Add your first account",
+    "accounts": {
+      "title": "First, add an account",
+      "text": "Add every card you use, and your cash. Enter the balance of each one."
+    },
+    "transactions": {
+      "title": "Add your transactions",
+      "text": "Select Add transaction to add an expense, an income or a transfer between your accounts."
+    },
+    "budget": {
+      "title": "Plan your budget",
+      "text": "Enter your income for the month and divide it between categories. Budget shows how much is left in each one."
+    },
+    "reports": {
+      "title": "Check your reports",
+      "text": "Reports show how much you spent on each category in a month or a year."
+    },
+    "family": {
+      "title": "You choose what your family sees",
+      "text": "Your family can see all your accounts and transactions. To hide some, select your name, then Family."
+    },
+    "phone": {
+      "transactions": "Tap the plus to add an expense, an income or a transfer between your accounts.",
+      "plus": "The plus is on every page",
+      "reports": "Reports show how much you spent on each category in a month or a year. Tap More, then Reports.",
+      "family": "Your family can see all your accounts and transactions. To hide some, tap More, then Family."
+    },
+    "example": {
+      "card": "Mono black",
+      "bank": "Monobank",
+      "wallet": "Wallet",
+      "cash": "Cash",
+      "today": "Today",
+      "groceries": "Groceries",
+      "salary": "Salary",
+      "transfer": "Transfer",
+      "income": "You expect to earn",
+      "rent": "Rent",
+      "cafes": "Cafés",
+      "free": "Free",
+      "spent": "Spent this month",
+      "familySees": "What your family sees",
+      "yourTransactions": "Your transactions",
+      "everyTransaction": "Every transaction",
+      "yourAccounts": "Your accounts",
+      "allShared": "All shared",
+      "privateCategories": "Private categories",
+      "none": "None"
     }
   }
 }

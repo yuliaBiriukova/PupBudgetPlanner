@@ -21,6 +21,8 @@ interface AppLayoutProps {
   /** The signed-in person. */
   user?: ShellUser;
   onSignOut?: () => void;
+  /** Under the onboarding guide (F-041): in sight beside it, but nothing in it can be used. */
+  inert?: boolean;
 }
 
 /**
@@ -40,7 +42,7 @@ export function AppLayout(props: AppLayoutProps) {
   );
 }
 
-function Shell({ user, onSignOut }: AppLayoutProps) {
+function Shell({ user, onSignOut, inert }: AppLayoutProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY, false, { getInitialValueInEffect: false });
   const sidebar = useSidebar();
   const wake = useServerWake();
@@ -62,6 +64,7 @@ function Shell({ user, onSignOut }: AppLayoutProps) {
   return (
     <div
       className={classes.root}
+      inert={inert}
       data-resizing={sidebar.resizing || undefined}
       style={{ '--sidebar-width': `${String(sidebar.columnWidth)}px` } as CSSProperties}
     >

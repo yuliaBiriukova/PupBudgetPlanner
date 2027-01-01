@@ -14,6 +14,24 @@ async function openNewAccount(page: Page) {
   return form;
 }
 
+/** An account for the signed-in person: the transaction form needs one. */
+async function addAccount(page: Page) {
+  const added = await page.request.post('/api/accounts', {
+    headers: await antiforgery(page.request),
+    data: {
+      name: 'Mono black',
+      currency: 'UAH',
+      source: 'Bank',
+      sourceName: null,
+      bankName: 'Monobank',
+      openingBalance: 5000,
+      openingDate: '2026-10-01',
+      cardStyle: 'Solid',
+    },
+  });
+  expect(added.ok()).toBe(true);
+}
+
 /** Drags `handle` down with the mouse, `pause` ms after each step (a slow drag has no speed left when let go). */
 async function mouseDrag(page: Page, handle: Locator, steps: number[], pause = 0) {
   const box = await handle.boundingBox();
@@ -85,7 +103,7 @@ test('a sheet follows a swipe down and closes, or slides back; Back closes it; B
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test('the currency list over the form closes alone: by a swipe from its content at the top, and by Back', async ({
+test('the currency list over the form closes alone: by a swipe from its title, not from its content, and by Back', async ({
   page,
   isMobile,
 }) => {
@@ -109,12 +127,17 @@ test('the currency list over the form closes alone: by a swipe from its content 
   await page.waitForTimeout(400);
   await expect(list).toBeVisible();
 
-  // At the top, the same drag closes the list; the form stays
+  // At the top, a longer drag down on its rows doesn't close it either (B-041)
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
   await page.waitForTimeout(200);
   await touchDrag(page, row, 300);
+  await page.waitForTimeout(400);
+  await expect(list).toBeVisible();
+
+  // The same drag on its title closes the list; the form stays
+  await touchDrag(page, list.getByRole('heading', { name: en.accounts.form.currency }), 300);
   await expect(list).toBeHidden();
   await expect(form).toBeVisible();
 
@@ -127,6 +150,38 @@ test('the currency list over the form closes alone: by a swipe from its content 
   await page.goBack();
   await expect(form).toBeHidden();
   await expect(page).toHaveURL(/\/accounts$/);
+});
+
+test('swipes down inside the transaction form leave it open with its note; one from its handle closes it (B-041)', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Sheets are the phone’s pop-ups');
+  expect((await signUpThroughApi(page.request, newPerson('sheet-note'))).ok()).toBe(true);
+  await addAccount(page);
+  await page.goto('/transactions');
+
+  const form = await openAddForm(page, isMobile);
+  const note = form.getByLabel(en.transactions.form.note, { exact: true });
+  await note.fill('Silpo, wine for Friday');
+
+  // Pulling down in the form doesn't reload the page: the browser's pull to refresh is off while a sheet is open
+  const root = page.locator('html');
+  await expect(root).toHaveCSS('overscroll-behavior-y', 'contain');
+
+  // From the note, twice, then from the form's upper part
+  for (const from of [note, note, form.getByLabel(en.transactions.form.amount, { exact: true })]) {
+    await touchDrag(page, from, 300);
+    // As long as a closing sheet takes to go
+    await page.waitForTimeout(400);
+    await expect(form).toBeVisible();
+    await expect(note).toHaveValue('Silpo, wine for Friday');
+  }
+
+  await touchDrag(page, form.locator('[data-sheet-drag]').first(), 300);
+  await expect(form).toBeHidden();
+  await expect(page).toHaveURL(/\/transactions$/);
+  await expect(root).toHaveCSS('overscroll-behavior-y', 'auto');
 });
 
 test('Back from a section opened from More goes to the page under the sheet', async ({
@@ -237,20 +292,7 @@ test('on the phone the quick-add form is as tall as its fields, and grows to the
 }) => {
   test.skip(!isMobile, 'Sheets are the phone’s pop-ups; the desktop dialog is unchanged');
   expect((await signUpThroughApi(page.request, newPerson('sheet-form'))).ok()).toBe(true);
-  const added = await page.request.post('/api/accounts', {
-    headers: await antiforgery(page.request),
-    data: {
-      name: 'Mono black',
-      currency: 'UAH',
-      source: 'Bank',
-      sourceName: null,
-      bankName: 'Monobank',
-      openingBalance: 5000,
-      openingDate: '2026-10-01',
-      cardStyle: 'Solid',
-    },
-  });
-  expect(added.ok()).toBe(true);
+  await addAccount(page);
   await page.goto('/transactions');
   const screen = page.viewportSize()?.height ?? 0;
 
