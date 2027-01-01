@@ -114,7 +114,7 @@ people the owner invites can sign up (F-028); later it can open to everyone.
 8. **Jars are not accounts and not spending** (F-034). Money put into a jar stays on its account: the balance,
    reports and the balance at month end don't change, only what of the account is free. A month's plan may set money
    aside for jars within its total, but money put into jars doesn't count as spent. It does come out of what's left
-   of the month (I-043): the month's left is its budget − spent − the money put into jars by hand during it (*Put in*
+   of the month (I-043): the month's left is its budget − spent − its taxes set aside − the money put into jars by hand during it (*Put in*
    less *Take out*, never below zero; a take-out added to the budget isn't in it, rule 15, nor a *Put in* marked *Don't
    count in December's budget*: money earned before the month, B-045) and its saved money put into
    jars; spending past that shows the month over.
@@ -137,7 +137,8 @@ people the owner invites can sign up (F-028); later it can open to everyone.
     income is its members' income while in the family, less what is on a Hidden account or in a private category (B-033).
 11. **Saved money is never money already spent** (B-032). The month's saved money "left of the budgets" is its budget
     less everything it spent, over a group's budget or outside the plan included, never below zero. The other way,
-    income minus expenses, is as in the report. Only what one of them saved can go into jars.
+    income minus expenses, is as in the report. Both are less the taxes the month set aside (B-054): that money can't go
+    into another jar. Only what one of them saved can go into jars.
 12. **A plan may be bigger than its budget** (I-050, changes Q-013's rule). A category's budget may make its group's
     categories more than the group's own budget, and the groups and jars may add up to more than the month's budget; a
     month's or group's budget may be lowered under what is planned in it. The dialog warns in orange ("This makes

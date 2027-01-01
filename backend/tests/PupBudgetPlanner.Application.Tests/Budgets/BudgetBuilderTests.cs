@@ -154,7 +154,7 @@ public sealed class BudgetBuilderTests
         budget.Income.Should().Be(52_000 + 4_150);
         budget.Jars.Should().Equal(car);
         // B-032: the month's 30 000 less all it spent, Subscriptions' 415 ₴ outside the plan too
-        budget.Saved.Should().Be(new SavedMoney(30_000 - 1_815, 52_000 + 4_150 - 1_815, 2_000));
+        budget.Saved.Should().Be(new SavedMoney(30_000 - 1_815, 52_000 + 4_150 - 1_815, 2_000, 0));
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class BudgetBuilderTests
         var budget = BudgetBuilder.Build(
             November, "UAH", Groups, null, null, [], [new(November2, "UAH", Guid.Empty, 1_000)], Rates, [], 0);
 
-        budget.Saved.Should().Be(new SavedMoney(0, 1_000, 0));
+        budget.Saved.Should().Be(new SavedMoney(0, 1_000, 0, 0));
     }
 
     /// <summary>I-037: only one category planned, and spending in the others (a hidden one too).</summary>
@@ -270,6 +270,23 @@ public sealed class BudgetBuilderTests
         daily.Spent.Should().Be(1_000);
         daily.Unbudgeted.Should().Be(0);
         budget.Saved.LeftOfBudgets.Should().Be(1_000);
+    }
+
+    [Theory]
+    [InlineData(300, 700, 900)]
+    [InlineData(1_100, 0, 100)]
+    public void Money_set_aside_for_taxes_is_no_saved_money(int taxes, int left, int net)
+    {
+        var plan = BudgetMonth.Start(Person, November, DateTimeOffset.UnixEpoch);
+        plan.SetTotal(2_000, "UAH");
+        var spending = new BudgetSpending[] { new(November2, "UAH", Food.Id, 1_000) };
+        var income = new BudgetSpending[] { new(November2, "UAH", Guid.Empty, 2_200) };
+
+        var budget = BudgetBuilder.Build(
+            November, "UAH", Groups, plan, null, spending, income, Rates, [], 50, toTaxes: taxes);
+
+        // B-054: 2 000 − 1 000 and 2 200 − 1 000, both less the taxes, which aren't money put into jars
+        budget.Saved.Should().Be(new SavedMoney(left, net, 50, taxes));
     }
 
     [Fact]

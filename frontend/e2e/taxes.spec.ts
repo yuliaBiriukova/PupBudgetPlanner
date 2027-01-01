@@ -170,6 +170,17 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   });
   expect(total.status()).toBe(204);
 
+  // A jar besides Taxes, so the Budget page shows the saved money
+  await send(page.request, 'post', '/api/jars', {
+    name: 'Car',
+    icon: 'Car',
+    color: 'Blue',
+    currency: 'UAH',
+    goal: null,
+    by: null,
+    note: null,
+  });
+
   // An income into the taxed account: the form says what tax it brings
   await page.goto('/transactions');
   const dialog = await openAddForm(page, isMobile, 'Income');
@@ -188,6 +199,13 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   );
   // The slip names them on their own, and they aren't still to spend
   await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(600 + esv)} to taxes`);
+
+  // The taxes are no saved money, left of the budget or not (B-054)
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await expect(saved).toContainText(`${money(100_000 - 600 - esv)}left of the budgets`);
+  await expect(saved).toContainText(`${money(10_000 - 600 - esv)}income minus expenses and taxes`);
+  await expect(page.getByTestId('month-left')).toHaveText(money(100_000 - 600 - esv));
+  await expect(saved).not.toContainText('in jars already');
 
   // The Taxes jar holds it, filled only by the app
   await page.goto('/jars');

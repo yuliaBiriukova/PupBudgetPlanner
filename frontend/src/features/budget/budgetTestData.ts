@@ -20,7 +20,7 @@ export function plannedMonth(month: string): MonthBudget {
     // F-034: the month’s income, no jars planned; B-032: left of the budget is the total less all spending
     income: 52_000,
     jars: [],
-    saved: { leftOfBudgets: 50_000 - 31_482, net: 52_000 - 31_482, intoJars: 0 },
+    saved: { leftOfBudgets: 50_000 - 31_482, net: 52_000 - 31_482, intoJars: 0, toTaxes: 0 },
     // I-039: the person's dollar jar at today's rate
     jarRates: { USD: 41.35 },
     lineRates: {},

@@ -7188,10 +7188,11 @@ export interface components {
         /**
          * @description The month's saved money two ways (F-034), whole: LeftOfBudgets is what's left of the month's
          *     budget, the total less all the month's spending and never below zero (B-032), Net the month's
-         *     income minus its expenses (as in the report; 0 for the family's month, which has no income). IntoJars
+         *     income minus its expenses; both are less ToTaxes, what the month set aside in the Taxes jar
+         *     (F-039), which can't go into another jar (B-054). IntoJars
          *     is the month's jar money (I-043), in the month's currency (I-039): what was put into jars by hand during the month
          *     (less what was taken out, never below zero) and the month's saved money put into jars already. It comes out of what's
-         *     left of the month, so the month's left is its total − spent − IntoJars, and only
+         *     left of the month, so the month's left is its total − spent − taxes − IntoJars, and only
          *     LeftOfBudgets − IntoJars can still go into jars.
          */
         SavedMoney: {
@@ -7201,6 +7202,8 @@ export interface components {
             net: number | string;
             /** Format: double */
             intoJars: number | string;
+            /** Format: double */
+            toTaxes: number | string;
         };
         /**
          * @description One jar's part of the split: from which account, how much, in the month's currency (I-039: a jar or account in

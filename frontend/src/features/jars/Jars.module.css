@@ -423,18 +423,17 @@
     var(--pup-color-surface);
 }
 
-/* A family jar's glass in layers (F-037): your part at the bottom in the jar's colour, the others' over it in its tint,
-   the jar's colour its top line */
+/* A family jar's glass in layers (F-037): your part at the bottom in the jar's colour, the others' over it in its tint.
+   No line at the top: it ran through the icon (B-055) */
 .glass[data-family] .body {
+  position: relative;
   background:
     linear-gradient(
       to top,
       var(--jar) var(--you),
       var(--jar-soft) var(--you),
       var(--jar-soft) var(--fill),
-      var(--jar) var(--fill),
-      var(--jar) calc(var(--fill) + 2px),
-      transparent calc(var(--fill) + 2px)
+      transparent var(--fill)
     ),
     var(--pup-color-surface);
 }
@@ -442,6 +441,17 @@
 .glassIcon {
   display: inline-flex;
   color: var(--jar-text);
+}
+
+/* The same icon in the surface's colour, seen only where your part covers it (B-055) */
+.glassIconYou {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding-top: 20px;
+  color: var(--pup-color-surface);
+  clip-path: inset(calc(100% - var(--you)) 0 0 0);
 }
 
 /* The whole name, on two lines when it needs them (a third is cut) */

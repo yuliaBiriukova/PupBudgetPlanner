@@ -227,7 +227,8 @@ export function linesOf(data: MonthBudgetData): MonthLines {
   );
   const total = totalInMonth(data);
   // I-043: the month's jar money comes out of what's left of it; in a kept total's currency at today's rate
-  const intoJars = data.saved.intoJars;
+  // F-039: and so does the money set aside for taxes
+  const intoJars = data.saved.intoJars + data.saved.toTaxes;
   const keptRate = data.totalCurrency ? rateOf(data, data.totalCurrency) : null;
   const kept =
     data.total != null && data.totalCurrency && data.totalCurrency !== data.currency

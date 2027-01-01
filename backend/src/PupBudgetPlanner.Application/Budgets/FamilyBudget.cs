@@ -137,6 +137,8 @@ public static class FamilyBudgetBuilder
     /// owner.</param>
     /// <param name="notCounted">Everyone's expenses in the Family categories left out of the budget (I-053), while in the
     /// family: listed apart, and counted only in the saved money's income − expenses.</param>
+    /// <param name="toTaxes">What the members' taxes set aside in the month (F-039), in its currency: no saved money
+    /// (B-054).</param>
     public static FamilyMonthBudget Build(
         DateOnly month,
         string currency,
@@ -152,7 +154,8 @@ public static class FamilyBudgetBuilder
         decimal intoJars = 0,
         IReadOnlyList<FamilyIncome>? income = null,
         IReadOnlyList<IncomeToBudget>? added = null,
-        IReadOnlyList<ExpenseLeftOut>? notCounted = null)
+        IReadOnlyList<ExpenseLeftOut>? notCounted = null,
+        decimal toTaxes = 0)
     {
         // The viewer's copy of each Family category and group, by link
         var categoryOf = familyGroups.SelectMany(group => group.Categories)
@@ -231,7 +234,8 @@ public static class FamilyBudgetBuilder
                     ? row with { Category = null, Note = null }
                     : row)
                 .ToList(),
-            notCounted: notCounted);
+            notCounted: notCounted,
+            toTaxes: toTaxes);
         // I-043, B-033: the family's saved money two ways, as a person's: what's left of its budget (its total − all its
         // spending, B-032), and its members' income − all its spending
         built = built with { RatesMissing = missing || built.RatesMissing };

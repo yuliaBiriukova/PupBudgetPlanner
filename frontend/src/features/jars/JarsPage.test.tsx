@@ -812,6 +812,17 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     );
   });
 
+  it('draws a family jar’s icon a second time, light where your part covers it (B-055)', async () => {
+    familyJarsServer();
+    renderApp('/jars');
+
+    // The glass's icon and its light copy; a jar of your own has the one
+    expect(
+      (await tileOf('Apartment')).querySelectorAll('[aria-hidden] svg.tabler-icon'),
+    ).toHaveLength(2);
+    expect((await tileOf('Car')).querySelectorAll('[aria-hidden] svg.tabler-icon')).toHaveLength(1);
+  });
+
   it('opens only your own lines of a family jar’s history; the others’ say they aren’t counted (B-045)', async () => {
     familyJarsServer();
     server.use(

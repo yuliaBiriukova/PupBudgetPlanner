@@ -330,7 +330,7 @@ public sealed class FamilyBudgetBuilderTests
 
         month.Month.Jars.Should().Equal(apartment, italy);
         month.Month.JarRates.Should().ContainKey("EUR").WhoseValue.Should().Be(48.1m);
-        month.Month.Saved.Should().Be(new SavedMoney(0, 0, 0));
+        month.Month.Saved.Should().Be(new SavedMoney(0, 0, 0, 0));
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public sealed class FamilyBudgetBuilderTests
             income: [new FamilyIncome(Olena.Id, December2, "UAH", 40_000)]);
 
         // B-033: and its income − expenses, the members' income less all its spending
-        month.Month.Saved.Should().Be(new SavedMoney(60_000 - 27_860, 40_000 - 27_860, 10_000));
+        month.Month.Saved.Should().Be(new SavedMoney(60_000 - 27_860, 40_000 - 27_860, 10_000, 0));
     }
 
     [Fact]

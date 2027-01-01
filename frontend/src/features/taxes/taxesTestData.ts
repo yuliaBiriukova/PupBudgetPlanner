@@ -151,7 +151,13 @@ export function monthWithTaxes(month: string): Schemas['MonthBudget'] {
   const planned = plannedMonth(month);
   return {
     ...planned,
-    saved: { ...planned.saved, intoJars: 5_022 },
+    // Both less the taxes (B-054)
+    saved: {
+      ...planned.saved,
+      leftOfBudgets: Number(planned.saved.leftOfBudgets) - 5_022,
+      net: Number(planned.saved.net) - 5_022,
+      toTaxes: 5_022,
+    },
     groups: planned.groups.map((group) =>
       group.id === 'g-home'
         ? {
@@ -207,7 +213,12 @@ export function familyMonthWithTaxes(month: string): Schemas['FamilyMonthBudget'
     ...family,
     month: {
       ...family.month,
-      saved: { ...family.month.saved, intoJars: 8_022 },
+      saved: {
+        ...family.month.saved,
+        leftOfBudgets: Number(family.month.saved.leftOfBudgets) - 8_022,
+        net: Number(family.month.saved.net) - 8_022,
+        toTaxes: 8_022,
+      },
       groups: family.month.groups.map((group) =>
         group.id === 'g-home'
           ? {

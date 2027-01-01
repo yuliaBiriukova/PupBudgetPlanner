@@ -80,11 +80,10 @@ internal sealed class BudgetService(
         var jars = await JarLinesAsync(userId, plan, month, last, cancellationToken);
         // The month's jar money (I-043): it comes out of what's left of the month
         var intoJars = await MonthJarMoney.OfPersonAsync(dbContext, rates, userId, month, currency, cancellationToken);
-        if (tax is { IntoReserve: > 0 } reserved)
-        {
-            // The quarterly taxes are set aside like jar money (ADR 0046)
-            intoJars += await InCurrencyAsync(reserved.IntoReserve, currency, cancellationToken);
-        }
+        // The quarterly taxes are set aside like jar money (ADR 0046), but are no saved money (B-054)
+        var toTaxes = tax is { IntoReserve: > 0 } reserved
+            ? await InCurrencyAsync(reserved.IntoReserve, currency, cancellationToken)
+            : 0;
 
         var jarRates = await JarRatesAsync(userId, currency, cancellationToken);
         var lineRates = await LineRates.TodayAsync(rates, clock, foreign, currency, cancellationToken);
@@ -102,7 +101,8 @@ internal sealed class BudgetService(
             jarRates.ByCurrency,
             lineRates,
             added,
-            notCounted);
+            notCounted,
+            toTaxes);
 
         built = built with { Tax = tax };
 

@@ -136,7 +136,8 @@ public static class BudgetBuilder
         IReadOnlyDictionary<string, decimal>? jarRates = null,
         IReadOnlyDictionary<string, decimal>? lineRates = null,
         IReadOnlyList<IncomeToBudget>? added = null,
-        IReadOnlyList<ExpenseLeftOut>? notCounted = null)
+        IReadOnlyList<ExpenseLeftOut>? notCounted = null,
+        decimal toTaxes = 0)
         => Build(
             month,
             currency,
@@ -151,7 +152,8 @@ public static class BudgetBuilder
             jarRates,
             lineRates,
             added: added,
-            notCounted: notCounted);
+            notCounted: notCounted,
+            toTaxes: toTaxes);
 
     /// <summary>
     /// The same from the month's <paramref name="budgets"/> as the rules see them (none: the month isn't planned), by
@@ -163,6 +165,7 @@ public static class BudgetBuilder
     /// the month's budget (I-049) raise its total, each at the NBU rate of its day in the total's currency, and so does
     /// money taken out of a jar to spend (I-053). The expenses <paramref name="notCounted"/> (I-053) aren't in
     /// <paramref name="spending"/>: they are listed apart, and count only in the saved money's income − expenses.
+    /// What the month sets aside for taxes, <paramref name="toTaxes"/>, is no saved money (B-054).
     /// </summary>
     public static MonthBudget Build(
         DateOnly month,
@@ -179,7 +182,8 @@ public static class BudgetBuilder
         IReadOnlyDictionary<string, decimal>? lineRates = null,
         IReadOnlyDictionary<Guid, decimal>? spentInLines = null,
         IReadOnlyList<IncomeToBudget>? added = null,
-        IReadOnlyList<ExpenseLeftOut>? notCounted = null)
+        IReadOnlyList<ExpenseLeftOut>? notCounted = null,
+        decimal toTaxes = 0)
     {
         var missing = false;
         // I-049: the incomes added raise the month's budget, in the currency it is kept in. I-060: one kept in another
@@ -282,8 +286,10 @@ public static class BudgetBuilder
         // I-042: a total in another currency shows in it, with all the month's spending in it
         var foreignTotal = budgets?.ForeignTotal is { } total && total.Currency != currency ? total : null;
         // B-032: what's left of the month is its budget (at today's rate when kept in another currency, I-042) less all
-        // it spent, over a group's budget or outside the plan too; never below zero
-        var leftOfMonth = budgets?.Total is { } monthTotal ? Math.Max(0, monthTotal - spent.Values.Sum()) : 0;
+        // it spent, over a group's budget or outside the plan too, and the taxes it set aside (B-054); never below zero
+        var leftOfMonth = budgets?.Total is { } monthTotal
+            ? Math.Max(0, monthTotal - spent.Values.Sum() - toTaxes)
+            : 0;
         return new MonthBudget(
             MonthText(month),
             currency,
@@ -297,8 +303,9 @@ public static class BudgetBuilder
             jars,
             new SavedMoney(
                 Money.Whole(leftOfMonth),
-                Money.Whole(earned - spent.Values.Sum() - leftOut.Sum(expense => expense.Amount)),
-                savedIntoJars),
+                Money.Whole(earned - spent.Values.Sum() - leftOut.Sum(expense => expense.Amount) - toTaxes),
+                savedIntoJars,
+                toTaxes),
             jarRates ?? new Dictionary<string, decimal>(),
             LineRatesOf(budgets, currency, lineRates, mixed ? kept!.Currency : null),
             foreignTotal?.Currency,

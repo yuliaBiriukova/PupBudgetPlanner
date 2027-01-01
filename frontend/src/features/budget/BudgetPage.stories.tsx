@@ -15,6 +15,7 @@ import {
 } from './budgetTestData';
 import { PushPreview, ReminderBanner } from './Reminder';
 import { JARS, JARS_IN_FAMILY, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+import { monthWithTaxes } from '../taxes/taxesTestData';
 import { familyOf } from '../family/familyViewsFakeApi';
 import { OLENA_ID } from '../family/familyTestData';
 import { FAMILY, NOBODY_ELSE, whoseOf, WhoseMoneyContext } from '../family/whose';
@@ -88,6 +89,8 @@ interface BudgetProps {
    * laptop and a 500 ₴ cable left out of it.
    */
   jarSpent?: boolean;
+  /** B-054: with saving jars, and 5 022 ₴ of the month set aside for taxes. */
+  taxes?: boolean;
 }
 
 /** The Budget page (F-033) with a fake API. */
@@ -104,6 +107,7 @@ function BudgetScreen({
   family,
   incomeAdded = false,
   jarSpent = false,
+  taxes = false,
 }: BudgetProps) {
   const month = thisMonth();
   const routes: MockRoutes = {
@@ -138,27 +142,29 @@ function BudgetScreen({
               return {
                 json:
                   data === 'planned' && asked <= month
-                    ? jars
-                      ? withJars(plannedMonth(asked))
-                      : nothingInGroups
-                        ? monthWithNothingInGroups(asked)
-                        : outside
-                          ? monthWithSpendingOutsideThePlan(asked)
-                          : dollars
-                            ? monthWithRentInDollars(asked)
-                            : salaryInDollars
-                              ? monthInDollars(asked)
-                              : overPlanned
-                                ? { ...plannedMonth(asked), total: 46_000 }
-                                : longLists
-                                  ? monthWithLongLists(asked)
-                                  : beyondPlan
-                                    ? { ...monthWithLongLists(asked), total: 62_000 }
-                                    : incomeAdded
-                                      ? withIncomeAdded(plannedMonth(asked))
-                                      : jarSpent
-                                        ? withJarSpent(plannedMonth(asked))
-                                        : plannedMonth(asked)
+                    ? taxes
+                      ? monthWithTaxes(asked)
+                      : jars
+                        ? withJars(plannedMonth(asked))
+                        : nothingInGroups
+                          ? monthWithNothingInGroups(asked)
+                          : outside
+                            ? monthWithSpendingOutsideThePlan(asked)
+                            : dollars
+                              ? monthWithRentInDollars(asked)
+                              : salaryInDollars
+                                ? monthInDollars(asked)
+                                : overPlanned
+                                  ? { ...plannedMonth(asked), total: 46_000 }
+                                  : longLists
+                                    ? monthWithLongLists(asked)
+                                    : beyondPlan
+                                      ? { ...monthWithLongLists(asked), total: 62_000 }
+                                      : incomeAdded
+                                        ? withIncomeAdded(plannedMonth(asked))
+                                        : jarSpent
+                                          ? withJarSpent(plannedMonth(asked))
+                                          : plannedMonth(asked)
                     : notPlannedMonth(asked, data === 'new' ? null : month),
               };
             },
@@ -166,7 +172,7 @@ function BudgetScreen({
     'PUT /api/budget/{part}/{id}': { status: 204 },
     'POST /api/budget/start': { status: 204 },
     'DELETE /api/budget': { status: 204 },
-    '/api/jars': { json: jars ? (family ? JARS_IN_FAMILY : JARS) : [] },
+    '/api/jars': { json: jars || taxes ? (family ? JARS_IN_FAMILY : JARS) : [] },
     '/api/accounts': { json: OVERVIEW_WITH_JARS },
     // Today's rates, for a budget in another currency (I-041)
     '/api/rates': {
@@ -270,6 +276,16 @@ export const Phone: Story = {
     await expect(canvas.getByRole('region', { name: 'Daily living' })).toHaveTextContent(
       '607 ₴ over',
     );
+  },
+};
+
+/** The saved money is less the month's taxes, both ways, and says so (B-054). */
+export const SavedMoneyAfterTaxes: Story = {
+  args: { taxes: true },
+  play: async ({ canvasElement }) => {
+    const saved = await within(canvasElement).findByRole('region', { name: 'Saved money' });
+    await expect(saved).toHaveTextContent('13 496 ₴left of the budgets');
+    await expect(saved).toHaveTextContent('15 496 ₴income minus expenses and taxes');
   },
 };
 

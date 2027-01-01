@@ -2,6 +2,30 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-02 (B-054, B-055)
+
+**Done**
+- [B-054](changes/bugfixes/B-054-taxes-counted-as-left/B-054-taxes-counted-as-left.md) (High): money set aside for taxes is no longer
+  left of the budget. The saved money is less the month's taxes, both ways, and "in jars already" doesn't count them. The second way
+  then reads "income minus expenses and taxes". The slip and what can go into jars stay as they were.
+- [B-055](changes/bugfixes/B-055-family-jar-icon-lost-in-fill/B-055-family-jar-icon-lost-in-fill.md) (Medium): a family jar's icon is light
+  where your part covers it, and the line that ran through it is gone. Picked by the owner on the canvas, round 1 (**Build**).
+- Tests: lint, format, types, 964 server tests, 666 unit tests (2 skipped), the app and Storybook builds and the whole E2E run on the
+  production build (232 passed, 40 skipped) pass. After it the reviewer's findings were fixed (a sentence that blamed spending when
+  the taxes took the rest, a story, a stricter test); then the tests of the budget, taxes and jars, both builds and the E2E tests of
+  taxes and jars ran again and passed. The changed tests passed 3 times in a row. Screenshots at 375 and 1440 px, light and dark, looked at.
+  The Storybook stories' own tests were not run.
+
+**Planned** (the owner's question of today; not built)
+- [B-056](changes/bugfixes/B-056-tax-money-on-hryvnia-account/B-056-tax-money-on-hryvnia-account.md) (High): the tax money lies on a hryvnia
+  account though most of the taxed income comes to a dollar one.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves B-056's fix.
+
 ## 2027-01-01 (B-053)
 
 **Done**
