@@ -85,6 +85,33 @@ test('a jar’s mistakes are red in the border and the words, not in what the fi
   await expect(goal).toHaveCSS('border-top-color', red);
 });
 
+test('Enter pressed again and again puts the money into the jar once (B-049)', async ({ page }) => {
+  await personWithWallet(page.request, 'jar-enter-twice');
+  await newJar(page.request, 'Car', 400_000);
+  let sent = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith('/moves')) sent += 1;
+  });
+  await page.goto('/jars');
+  await page.getByRole('button', { name: 'Put in Car' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Put into Car' });
+  await expect(dialog.getByRole('button', { name: /Wallet/ })).toContainText(
+    `${money(50_000)} free`,
+  );
+  await dialog.getByLabel('Amount', { exact: true }).fill('100');
+
+  // While it is being saved, and while the saved form closes
+  await expect(async () => {
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden({ timeout: 10 });
+  }).toPass({ intervals: [30] });
+
+  const tile = page.getByTestId('jar-tile').filter({ hasText: 'Car' });
+  await expect(tile).toContainText(money(100));
+  await expect(page.getByTestId('jars-set-aside')).toHaveText(money(100));
+  expect(sent).toBe(1);
+});
+
 test('a jar is made, money goes in and out, the account says what is free, and the jar closes', async ({
   page,
 }) => {

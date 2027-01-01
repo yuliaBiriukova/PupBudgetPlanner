@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { drawnAfter, gate, LOADED, renderApp } from '../../test/render';
+import { TAX_SETTINGS, TAXES_JAR } from '../taxes/taxesTestData';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import { accountsQuery } from '../accounts/accountsApi';
@@ -267,6 +268,50 @@ describe('the Jars page', () => {
         },
       ]);
     });
+  });
+
+  it('shows a Taxes jar whose money has no account, and takes nothing out of it (B-050)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json([{ ...TAXES_JAR, places: [] }])),
+      http.get('/api/taxes', () => HttpResponse.json(TAX_SETTINGS)),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Taxes'));
+    const dialog = await screen.findByRole('dialog', { name: 'Taxes' });
+    expect(dialog).toHaveTextContent('14 382 ₴');
+    expect(dialog).not.toHaveTextContent('Where it is');
+    expect(within(dialog).getByRole('button', { name: 'Take out' })).toBeDisabled();
+  });
+
+  it('puts the money in once when Enter is pressed again while it is being saved (B-049)', async () => {
+    jarsServer();
+    const answer = gate();
+    let asked = 0;
+    server.use(
+      http.post('/api/jars/:id/moves', async () => {
+        asked += 1;
+        await answer.opened;
+        return HttpResponse.json(JARS.find((jar) => jar.id === 'car'));
+      }),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    await within(dialog).findByRole('button', { name: /^From:/ });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '100{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '{Enter}');
+    answer.open();
+
+    await waitFor(() => {
+      expect(dialog).not.toBeInTheDocument();
+    });
+    expect(asked).toBe(1);
   });
 
   it('says nothing of money already spent while what was put in is being saved (B-047)', async () => {

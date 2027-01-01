@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { DESKTOP_QUERY } from '../../app/shell/sections';
 import { formatMoney } from '../../shared/format/money';
 import { queryAnswered } from '../../test/queries';
-import { LOADED, renderApp } from '../../test/render';
+import { gate, LOADED, renderApp } from '../../test/render';
 import { setScreenWidth } from '../../test/screen';
 import { server } from '../../test/server';
 import type { AccountsOverview } from '../accounts/accountsApi';
@@ -770,6 +770,72 @@ describe('adding a transaction', () => {
     );
     expect(within(form).queryByText('Select a category.')).not.toBeInTheDocument();
     expect(sent).toEqual([]);
+  });
+
+  it('saves it once when Enter is pressed again while it is being saved (B-049)', async () => {
+    transactionsServer();
+    const answer = gate();
+    let asked = 0;
+    server.use(
+      http.post('/api/transactions', async () => {
+        asked += 1;
+        await answer.opened;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.click(only(within(pills(form)).getAllByRole('radio')));
+    await userEvent.type(within(form).getByLabelText('Amount'), '250{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+    await userEvent.type(within(form).getByLabelText('Amount'), '{Enter}');
+    await userEvent.type(within(form).getByLabelText('Note'), '{Enter}');
+    answer.open();
+
+    // The form stays after the save that failed, and can be saved again
+    await waitFor(() => {
+      expect(within(form).getByRole('button', { name: 'Save expense' })).toBeEnabled();
+    });
+    expect(asked).toBe(1);
+    await userEvent.type(within(form).getByLabelText('Amount'), '{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(2);
+    });
+  });
+
+  it('saves it once, and closes, when something is typed while it is being saved (B-049)', async () => {
+    transactionsServer();
+    const answer = gate();
+    let asked = 0;
+    server.use(
+      http.post('/api/transactions', async () => {
+        asked += 1;
+        await answer.opened;
+        return HttpResponse.json({
+          transaction: { ...MONTH[0], id: 'new' },
+          balances: [{ accountId: 'mono', before: 48_211, after: 47_961 }],
+        });
+      }),
+    );
+    renderApp('/transactions');
+
+    const form = await openForm();
+    await userEvent.click(only(within(pills(form)).getAllByRole('radio')));
+    await userEvent.type(within(form).getByLabelText('Amount'), '250{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+    await userEvent.type(within(form).getByLabelText('Note'), 'Bread');
+    await userEvent.type(within(form).getByLabelText('Amount'), '{Enter}');
+    answer.open();
+
+    await waitFor(() => {
+      expect(form).not.toBeInTheDocument();
+    });
+    expect(asked).toBe(1);
   });
 
   it('keeps everything typed when the save fails', async () => {

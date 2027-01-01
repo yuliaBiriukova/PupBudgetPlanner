@@ -2,6 +2,28 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-049, B-050)
+
+**Done**
+- [B-050](changes/bugfixes/B-050-taxes-jar-empty-with-dollar-account/B-050-taxes-jar-empty-with-dollar-account.md): the Taxes
+  jar holds what its quarters set aside also when the taxed account is in dollars, or only a category is taxed. Its money
+  then lies on the account the taxed income came to, so *Free to spend* is smaller by the taxes. ADR 0046 has the order.
+- [B-049](changes/bugfixes/B-049-enter-twice-moves-jar-money-twice/B-049-enter-twice-moves-jar-money-twice.md): Enter pressed
+  again while a form saves no longer saves it twice, in the jars' form and, found on the way, the transaction form, the name
+  in Settings and a month's *Start empty*.
+- Approved by the owner today, in one PR (both High).
+- Tests: lint, format, types, 658 unit tests (2 skipped), 961 server tests, the app and Storybook builds and the
+  whole E2E run on the production build (226 passed, 40 skipped) pass. The new tests passed 3 times in a row. The Storybook
+  stories' own tests were not run. Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer's two findings are fixed:
+  typing during a save, *Take out* of a jar with no account.
+- One PR for everything of today after F-041 (owner): B-045, B-046, B-047, B-049, B-050 and the plans of B-048 and F-043.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points, and B-048.
+
 ## 2027-01-01 (plan: B-050, F-043)
 
 **Planned** (the owner's list of today; not built)
@@ -31,7 +53,6 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
   production build (222 passed, 40 skipped) pass. The new tests passed 3 times in a row. The Storybook stories' own tests were not run.
   Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer's findings are fixed: a story for the history's
   line, an error that names what failed, one check box for the form and the history.
-- The branch stands on B-047's, so its PR is merged after B-047's.
 
 **Test data**
 - The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.

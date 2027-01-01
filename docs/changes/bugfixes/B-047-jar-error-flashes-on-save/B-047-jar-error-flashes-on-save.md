@@ -5,7 +5,7 @@
 | Type | Bugfix |
 | Priority | Medium (the money is saved right, but it looks like a failure) |
 | Status | Done |
-| Branch | `bugfix/B-047-jar-error-flashes-on-save` |
+| Branch | `bugfix/B-047-jar-error-flashes-on-save`; merged from `bugfix/B-050-taxes-jar-empty-with-dollar-account`, one PR for all of 2027-01-01 (owner) |
 | Found in | Owner, 2027-01-01, production, phone |
 | Approved | 2027-01-01, by the owner in chat ("Approve, build it") |
 

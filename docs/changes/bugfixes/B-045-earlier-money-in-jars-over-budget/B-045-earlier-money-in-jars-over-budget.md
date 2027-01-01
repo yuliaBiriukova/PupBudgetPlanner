@@ -5,7 +5,7 @@
 | Type | Bugfix |
 | Priority | High (proposed: wrong money data on a main screen) |
 | Status | Done |
-| Branch | `bugfix/B-045-earlier-money-in-jars-over-budget` |
+| Branch | `bugfix/B-045-earlier-money-in-jars-over-budget`; merged from `bugfix/B-050-taxes-jar-empty-with-dollar-account`, one PR for all of 2027-01-01 (owner) |
 | Found in | Owner, 2027-01-01, production, phone, the family's December 2026 |
 | Approved | 2027-01-01, by the owner: **Approve** on the canvas `b045-earlier-money-in-jars`, round 2 |
 

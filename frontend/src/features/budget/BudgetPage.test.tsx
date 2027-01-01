@@ -529,6 +529,35 @@ describe('the Budget page', () => {
     });
   });
 
+  it('starts a month once when Enter is pressed again while it is being saved (B-049)', async () => {
+    useBudget((asked) => notPlannedMonth(asked, last));
+    const answer = gate();
+    let asked = 0;
+    server.use(
+      http.post('/api/budget/start', async () => {
+        asked += 1;
+        await answer.opened;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    renderApp('/budget');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Start empty' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan / });
+    const field = within(dialog).getByRole('textbox', { name: 'Month’s budget' });
+    await userEvent.type(field, '45000{Enter}');
+    await waitFor(() => {
+      expect(asked).toBe(1);
+    });
+    await userEvent.type(field, '{Enter}');
+    answer.open();
+
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: /^Start / })).toBeEnabled();
+    });
+    expect(asked).toBe(1);
+  });
+
   it('changes the month’s budget but never removes it, and says how much came in so far (I-044)', async () => {
     const sent = useBudget((asked) => ({ ...plannedMonth(asked), income: 32_000 }));
     const user = userEvent.setup();

@@ -541,6 +541,8 @@ export function MoveDialog({
       : null;
 
   const save = () => {
+    // Enter saves too: once, also while the saved form is closing (B-049)
+    if (move.isPending || !target) return;
     setTried(true);
     if (problem || !picked || amount === null || intoJar === null) return;
     if (kind === 'move' && !to) return;

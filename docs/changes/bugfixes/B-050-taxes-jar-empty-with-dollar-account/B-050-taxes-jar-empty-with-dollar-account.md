@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Type | Bugfix |
-| Priority | High (proposed: wrong money data; *Free to spend* is too big by the taxes) |
-| Status | In progress |
+| Priority | High (wrong money data; *Free to spend* is too big by the taxes) |
+| Status | Done |
 | Branch | `bugfix/B-050-taxes-jar-empty-with-dollar-account`, in one PR with B-049 (owner, 2027-01-01) |
 | Found in | Owner, 2027-01-01, production, phone: December's Budget page and the Jars page |
 | Approved | 2027-01-01, in chat ("do in one PR", to the question whether the fixes for B-050 and B-049 are approved) |
@@ -35,7 +35,7 @@ Seen with a test person on the `dev` database. That the owner's own taxed accoun
 screenshot, not checked in production. To check: in the Taxes jar's window the quarter Oct–Dec has its amount while the top
 says 0 ₴.
 
-## Fix (proposed)
+## Fix
 1. The jar always shows what its open quarters hold, also when no account can be found for it.
 2. Where the money lies, the first that is there: the hryvnia taxed account with the most taxed income (as now); any
    hryvnia taxed account (as now); **new:** the account in another currency that took the most taxed income, marked itself
@@ -47,13 +47,22 @@ says 0 ₴.
 
 No new data, no migration, no change of any screen's look. Past months stay as they are.
 
+Two cases the plan didn't name, added while building, as they left the jar empty in the same way:
+- only a category is taxed and its income comes to a **hryvnia** account: that account holds the money, before one in
+  another currency;
+- a taxed account in another currency with **no income yet** (ЄСВ is set aside anyway): it holds the money, when there is no
+  payment's account.
+
+With no account for the money (nothing is taxed yet, or the taxed account is archived) the jar shows it, and *Take out* is
+disabled. *Set aside* and *Free to spend* at the top of the Jars page don't count it then, as they add up the accounts.
+
 ## Tests
-- Unit: which account is chosen, and the dollar part at the day's rate.
-- E2E, failing before the fix: an income on a taxed dollar account with no hryvnia one; the jar, *Where it is* and *Free
-  to spend* count the tax; the same with only *Salary* taxed.
-- The existing tax tests with a hryvnia account stay as they are.
+- [x] Unit: which account is chosen, the dollar part at the rate, no account or no rate; *Take out* of a jar with no account.
+- [x] E2E: an income on a taxed dollar account with no hryvnia one; the jar, *Where it is* and the account's free money
+      count the tax; the same with only *Salary* taxed. Before the fix the jar had 0 in the same steps.
+- [x] The existing tax tests with a hryvnia account stay as they are.
 
 ## Notes
-- Until it is fixed: mark a hryvnia account as taxed too, and the jar fills at once (seen in the test). Income that comes
+- Until it is released: mark a hryvnia account as taxed too, and the jar fills at once (seen in the test). Income that comes
   to that account is then taxed as well.
-- Update ADR 0046 with the new order.
+- ADR 0046 has the new order.

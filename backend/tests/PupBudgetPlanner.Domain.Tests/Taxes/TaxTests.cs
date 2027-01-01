@@ -1,3 +1,4 @@
+using PupBudgetPlanner.Domain.Jars;
 using PupBudgetPlanner.Domain.Taxes;
 
 namespace PupBudgetPlanner.Domain.Tests.Taxes;
@@ -22,6 +23,63 @@ public sealed class TaxTests
             ("Single tax", 5m, TaxPaid.Quarter), ("Military levy", 1m, TaxPaid.Quarter), ("ЄСВ", 1_902m, TaxPaid.Quarter));
         taxes[2].FixedIn(new DateOnly(2027, 1, 1)).Should().Be(2_100);
         taxes[2].FixedIn(new DateOnly(2030, 1, 1)).Should().Be(2_100, "until a new year's law, the last known amount");
+    }
+
+    [Fact]
+    public void The_reserve_lies_on_the_hryvnia_taxed_account_with_the_most_taxed_income()
+    {
+        var less = new ReserveAccount(Guid.CreateVersion7(), "UAH", true, 10_000);
+        var most = new ReserveAccount(Guid.CreateVersion7(), "UAH", true, 20_000);
+        var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 90_000);
+        var salary = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 50_000);
+
+        TaxReserve.PlaceOf([less, dollars, salary, most], salary.Id).Should().Be(most);
+        TaxReserve.PlaceOf([dollars, less with { TaxedIncome = 0 }], null)!.Id
+            .Should().Be(less.Id, "also before its first income");
+    }
+
+    [Fact]
+    public void Without_a_hryvnia_taxed_account_the_reserve_lies_where_the_taxed_income_came()
+    {
+        var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 40_000);
+        var euros = new ReserveAccount(Guid.CreateVersion7(), "EUR", false, 60_000);
+        var card = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 0);
+
+        TaxReserve.PlaceOf([card, dollars], null).Should().Be(dollars);
+        TaxReserve.PlaceOf([card, dollars], card.Id).Should().Be(dollars, "the last payment's account comes after");
+        TaxReserve.PlaceOf([dollars, euros], null).Should().Be(euros, "only its category is taxed, and it took more");
+        TaxReserve.PlaceOf([dollars, card with { TaxedIncome = 1_000 }], null)!.Id
+            .Should().Be(card.Id, "a hryvnia one first");
+    }
+
+    [Fact]
+    public void Before_any_taxed_income_the_reserve_lies_on_the_last_payments_account_else_a_taxed_one()
+    {
+        var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 0);
+        var card = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 0);
+
+        TaxReserve.PlaceOf([dollars, card], card.Id).Should().Be(card);
+        TaxReserve.PlaceOf([dollars, card], null).Should().Be(dollars);
+        TaxReserve.PlaceOf([card], null).Should().BeNull();
+    }
+
+    [Fact]
+    public void The_reserves_money_is_in_hryvnias_and_in_the_accounts_currency_at_the_rate()
+    {
+        var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 40_000);
+        QuarterMoney[] quarters =
+        [
+            new(October, [], 4_822, [], [], null),
+            new(new DateOnly(2027, 1, 1), [], 0, [], [], null),
+        ];
+
+        var move = TaxReserve.MovesOf(Olena, quarters, dollars, 1 / 45m, Now).Should().ContainSingle().Subject;
+        (move.AccountId, move.Amount, move.AccountAmount).Should().Be((dollars.Id, 4_822m, 107m));
+
+        TaxReserve.MovesOf(Olena, quarters, dollars, null, Now).Should().ContainSingle("the jar still holds it")
+            .Which.Should().Match<JarMove>(held => held.AccountId == TaxReserve.NoAccount && held.Amount == 4_822);
+        TaxReserve.MovesOf(Olena, quarters, null, null, Now).Should().ContainSingle()
+            .Which.AccountId.Should().Be(TaxReserve.NoAccount);
     }
 
     [Fact]

@@ -145,52 +145,68 @@ internal sealed class TaxBook(AppDbContext dbContext, IExchangeRateService rates
 
     /// <summary>
     /// The Taxes jar's money as moves (ADR 0046), so the Jars page and the accounts' free money read it like any jar's:
-    /// one per open quarter, what it holds, on the account it lies on. Not kept, and no month's jar money.
+    /// one per open quarter, what it holds, on the account it lies on. An account in another currency holds it at today's
+    /// NBU rate (B-050). Not kept, and no month's jar money.
     /// </summary>
     public async Task<List<JarMove>> ReserveMovesAsync(Guid userId, Guid jarId, CancellationToken cancellationToken)
     {
         var quarters = await ReserveAsync(userId, cancellationToken);
-        if (quarters.All(quarter => quarter.Left == 0) || await PlaceAsync(userId, cancellationToken) is not { } account)
+        if (quarters.All(quarter => quarter.Left == 0))
         {
             return [];
         }
 
-        return quarters.Where(quarter => quarter.Left > 0)
-            .Select(quarter => JarMove.Of(
-                jarId, account, quarter.Quarter, JarMoveKind.SavedMoney, quarter.Left, quarter.Left, clock.GetUtcNow()))
-            .ToList();
+        var account = await PlaceAsync(userId, cancellationToken);
+        var rate = account is null ? null : await RateOfUahAsync(account.Currency, cancellationToken);
+        return TaxReserve.MovesOf(jarId, quarters, account, rate, clock.GetUtcNow());
     }
 
-    /// <summary>
-    /// Where the Taxes jar's money lies: the hryvnia taxed account that took the most taxed income, else any hryvnia taxed
-    /// account, else the hryvnia account the last tax payment came from, else none. The reserve is in hryvnias, so its
-    /// money lies only on a hryvnia account.
-    /// </summary>
-    private async Task<Guid?> PlaceAsync(Guid userId, CancellationToken cancellationToken)
+    /// <summary>What one hryvnia is in <paramref name="currency"/> today; none without a rate.</summary>
+    private async Task<decimal?> RateOfUahAsync(string currency, CancellationToken cancellationToken) =>
+        currency == Currencies.Hryvnia
+            ? 1
+            : Conversion.Rate(
+                Currencies.Hryvnia, currency, (await rates.RatesOnAsync(Today, cancellationToken)).ToUah);
+
+    /// <summary>The account the Taxes jar's money lies on (<see cref="TaxReserve.PlaceOf"/>).</summary>
+    private async Task<ReserveAccount?> PlaceAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var taxed = await (
+        var accounts = await dbContext.Accounts.AsNoTracking()
+            .Where(account => account.UserId == userId && account.ArchivedAt == null)
+            .Select(account => new { account.Id, account.Currency, account.IsTaxed })
+            .ToListAsync(cancellationToken);
+        var incomes = await (
                 from transaction in dbContext.Transactions.AsNoTracking()
                 join account in dbContext.Accounts on transaction.AccountId equals account.Id
-                where transaction.UserId == userId && transaction.Type == TransactionType.Income && account.IsTaxed &&
-                      account.ArchivedAt == null && account.Currency == Currencies.Hryvnia
+                join category in dbContext.Categories on transaction.CategoryId equals category.Id
+                where transaction.UserId == userId && transaction.Type == TransactionType.Income &&
+                      (account.IsTaxed || category.IsTaxed)
                 group transaction by account.Id
                 into same
-                orderby same.Sum(transaction => transaction.Amount) descending
-                select (Guid?)same.Key)
+                select new { same.Key, Sum = same.Sum(transaction => transaction.Amount) })
+            .ToDictionaryAsync(row => row.Key, row => row.Sum, cancellationToken);
+        var lastPaidFrom = await (
+                from transaction in dbContext.Transactions.AsNoTracking()
+                join account in dbContext.Accounts on transaction.AccountId equals account.Id
+                where transaction.UserId == userId && transaction.TaxQuarter != null &&
+                      account.Currency == Currencies.Hryvnia && account.ArchivedAt == null
+                orderby transaction.Date descending
+                select (Guid?)account.Id)
             .FirstOrDefaultAsync(cancellationToken);
-        return taxed ?? await dbContext.Accounts.AsNoTracking()
-                   .Where(account => account.UserId == userId && account.IsTaxed && account.ArchivedAt == null &&
-                                     account.Currency == Currencies.Hryvnia)
-                   .Select(account => (Guid?)account.Id)
-                   .FirstOrDefaultAsync(cancellationToken)
-               ?? await (
-                       from transaction in dbContext.Transactions.AsNoTracking()
-                       join account in dbContext.Accounts on transaction.AccountId equals account.Id
-                       where transaction.UserId == userId && transaction.TaxQuarter != null &&
-                             account.Currency == Currencies.Hryvnia && account.ArchivedAt == null
-                       orderby transaction.Date descending
-                       select (Guid?)account.Id)
-                   .FirstOrDefaultAsync(cancellationToken);
+
+        var candidates = new List<ReserveAccount>();
+        foreach (var account in accounts)
+        {
+            candidates.Add(new ReserveAccount(
+                account.Id,
+                account.Currency,
+                account.IsTaxed,
+                incomes.TryGetValue(account.Id, out var income)
+                    ? await InUahAsync(income, account.Currency, Today, cancellationToken)
+                    : 0));
+        }
+
+        return TaxReserve.PlaceOf(candidates, lastPaidFrom);
     }
 
     /// <summary>
