@@ -475,6 +475,10 @@ test('on the phone Save comes right after the Note’s list, short or long, with
   await rightAboveSave(3);
 });
 
+/** A receipt's date as the app says it: with the year when it isn't this year's, as last month's is in January (B-044). */
+const receiptDate = (day: dayjs.Dayjs) =>
+  day.format(day.year() === dayjs().year() ? 'D MMM' : 'D MMM YYYY');
+
 test('a day picked in the calendar: Add transaction starts on it, and the saved one is on its receipt', async ({
   page,
   isMobile,
@@ -511,7 +515,7 @@ test('a day picked in the calendar: Add transaction starts on it, and the saved 
   await expect(page.getByText('Expense saved. Mono black:')).toBeVisible();
   await expect(
     page
-      .getByRole('region', { name: new RegExp(`, ${day.format('D MMM')}$`) })
+      .getByRole('region', { name: new RegExp(`, ${receiptDate(day)}$`) })
       .getByRole('button', { name: /Food/ }),
   ).toContainText('−120 ₴');
 });
@@ -591,7 +595,7 @@ test('the calendar’s weeks are whole: a tap on the month before’s day opens 
   ).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page
-      .getByRole('region', { name: new RegExp(`, ${before.format('D MMM')}$`) })
+      .getByRole('region', { name: new RegExp(`, ${receiptDate(before)}$`) })
       .getByRole('button', { name: /Food/ }),
   ).toContainText('−275 ₴');
 });
