@@ -95,6 +95,12 @@ export function usePopupHistory(opened: boolean, onClose: () => void) {
   useEffect(() => {
     if (!opened) return;
     if (!listening) {
+      // A reload with a pop-up open leaves its step under the page, with no pop-up to take it away: it is a page now
+      if (openPopups.length === 0 && depthOf(window.history.state) > 0)
+        window.history.replaceState(
+          { ...(window.history.state as Record<string, unknown>), [POPUPS_KEY]: undefined },
+          '',
+        );
       window.addEventListener('popstate', onPopState);
       listening = true;
     }

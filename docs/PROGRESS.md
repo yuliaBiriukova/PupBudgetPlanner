@@ -2,6 +2,30 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2026-12-31 (F-041)
+
+**Done**
+- [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md), the onboarding guide, designed again on the
+  canvas (rounds 5–18) and approved today (round 18). A new person sees it once, over the app: four pages with an example
+  each and their place in the menu lit (accounts, transactions, the budget, reports), one more in a family, then the first
+  account's form. *Skip*, Esc or the phone's Back ends it on every device. People from before it don't get it.
+- Server: `users.guide_ended_at` (migration `OnboardingGuide`, already on the `dev` database), `POST /api/me/guide/end`.
+- Found on the way and fixed: after a reload with a pop-up open, its Back step stayed in the browser's history.
+- F-042, the user manual, is planned (it replaces the guide's row in Settings).
+- Tests: lint, format, types, 643 unit tests, 951 server tests, the app and Storybook builds and the guide's 14 stories
+  pass. The whole E2E run: 205 passed, 48 skipped, 1 failed (next line); that test passes since, 50 times of 50.
+  Screenshots at 375, 760, 1024, 1280 and 1440 px, light and dark, looked at. The reviewer's four findings are fixed.
+
+**Found, not fixed**
+- Signing in within a moment of signing out can be refused ("Couldn't sign you in"): the app sends the old antiforgery
+  token when the new one hasn't come yet (`useSignOut`, `useSignIn` in `authApi.ts`). Older than F-041, and sure to happen
+  on a slow connection. The E2E `signOut` waits for the token now; the app's fix is B-044, on its own
+  branch.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people, a family and invite links with an `E2E…` note; the
+  `cleanup` teardown removed them.
+
 ## 2026-12-26 (B-043)
 
 **Done**

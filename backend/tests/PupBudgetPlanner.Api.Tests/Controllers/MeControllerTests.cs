@@ -15,7 +15,7 @@ using PupBudgetPlanner.Application.Auth;
 
 namespace PupBudgetPlanner.Api.Tests.Controllers;
 
-/// <summary>Deleting one's own account (F-027).</summary>
+/// <summary>Deleting one's own account (F-027) and ending the onboarding guide (F-041).</summary>
 public sealed class MeControllerTests
 {
     private static readonly Guid OlenaId = Guid.CreateVersion7();
@@ -189,5 +189,17 @@ public sealed class MeControllerTests
         }
 
         GoogleSignIn.PathFrom(properties, GoogleSignIn.CancelledPathItem, GoogleSignIn.CancelledPath).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(true, StatusCodes.Status204NoContent)]
+    [InlineData(false, StatusCodes.Status404NotFound)]
+    public async Task The_guide_ends_for_the_signed_in_person(bool found, int status)
+    {
+        auth.EndGuideAsync(OlenaId, Arg.Any<CancellationToken>()).Returns(found);
+
+        var result = await controller.EndGuide(CancellationToken.None);
+
+        ((IStatusCodeActionResult)result).StatusCode.Should().Be(status);
     }
 }

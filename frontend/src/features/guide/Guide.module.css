@@ -1,0 +1,275 @@
+/* Over the app and its pop-ups, under its notifications */
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: var(--mantine-z-index-popover);
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  outline: none;
+  background: var(--mantine-color-body);
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+.page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.picture {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  padding-bottom: 12px;
+}
+
+.words h2 {
+  margin: 0;
+  font-family: var(--pup-font-display);
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 32px;
+}
+
+.words p {
+  margin: 8px 0 0;
+  color: var(--mantine-color-dimmed);
+  text-wrap: pretty;
+}
+
+.foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.foot > :last-child {
+  flex: 1;
+}
+
+/* The examples of the budget, the reports and the family */
+.example {
+  padding: 16px;
+  border: 1px solid var(--pup-color-rule);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--pup-color-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.exampleLabel {
+  margin: 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.exampleTotal {
+  margin: 0;
+  font-family: var(--pup-font-display);
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 32px;
+}
+
+.exampleLine,
+.exampleFree {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.exampleFree {
+  padding-top: 12px;
+  border-top: 1px dashed var(--pup-color-field-border);
+}
+
+.bar {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pup-color-choice);
+}
+
+.bar > div {
+  height: 100%;
+  border-radius: 6px;
+  background: var(--pup-color-accent);
+}
+
+.bar[data-spent] > div {
+  background: var(--pup-color-expense);
+}
+
+/* The app's menu over Next: the lit place's own shadow is the shade over the others, cut at the menu's edge */
+.menu {
+  --guide-shade: color-mix(in srgb, var(--pup-color-hero) 56%, transparent);
+
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--pup-color-rule);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--pup-color-surface);
+}
+
+.menu [data-active],
+.nameMenu [data-lit] {
+  position: relative;
+  z-index: 1;
+  background: var(--pup-color-surface);
+  /* As wide as the menu gets below the desktop's width */
+  box-shadow: 0 0 0 800px var(--guide-shade);
+}
+
+/* The app's + as it floats over every page */
+.plus {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 16px 16px 0 0;
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+}
+
+/* A low phone: Next stays in reach */
+@media (max-height: 640px) {
+  .guide {
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .picture h3,
+  .picture h3 + div {
+    display: none;
+  }
+
+  .example {
+    padding: 12px 16px;
+  }
+
+  .exampleLine,
+  .exampleFree {
+    margin-top: 8px;
+  }
+
+  .exampleFree {
+    padding-top: 8px;
+  }
+
+  .foot,
+  .menu {
+    margin-top: 12px;
+  }
+
+  .plus {
+    margin-top: 8px;
+  }
+}
+
+/* The desktop: the app's sidebar stays in sight under its shade */
+.shade {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  fill: color-mix(in srgb, var(--pup-color-hero) 56%, transparent);
+}
+
+/* The menu under your name in the shade, without the app's border and shadow (the owner, round 16) */
+.nameMenu {
+  --guide-shade: color-mix(in srgb, var(--pup-color-hero) 56%, transparent);
+
+  overflow: hidden;
+  border-color: transparent;
+  background: var(--pup-color-surface);
+  background-clip: padding-box;
+  box-shadow: none;
+}
+
+@media (min-width: $mantine-breakpoint-sm) {
+  .guide {
+    left: var(--guide-sidebar);
+    padding: 24px 48px 48px;
+  }
+
+  /* The rail's menu opens over the page: the example makes room for it */
+  .guide[data-beside-menu] {
+    padding-left: 272px;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  .foot {
+    justify-content: flex-end;
+    margin-top: 32px;
+  }
+
+  .foot > :last-child {
+    flex: none;
+  }
+}
+
+/* Room for two columns: the words on the left, the picture on the right */
+@media (min-width: 64em) {
+  .top {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .page {
+    display: grid;
+    flex: 1;
+    grid-template-areas: 'words picture' 'foot picture';
+    grid-template-rows: 1fr 1fr;
+    /* No narrower than the family's longest line */
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+    gap: 0 64px;
+    max-width: 1200px;
+  }
+
+  .picture {
+    grid-area: picture;
+    padding-bottom: 0;
+  }
+
+  .words {
+    grid-area: words;
+    align-self: end;
+  }
+
+  .words h2 {
+    font-size: 32px;
+    line-height: 40px;
+    text-wrap: balance;
+  }
+
+  .words p {
+    margin-top: 16px;
+  }
+
+  .foot {
+    grid-area: foot;
+    align-self: start;
+    justify-content: flex-start;
+  }
+}

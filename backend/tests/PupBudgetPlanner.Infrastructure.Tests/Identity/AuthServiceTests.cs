@@ -19,6 +19,7 @@ public sealed class AuthServiceTests
     private readonly IPasswordHasher<AppUser> passwordHasher = Substitute.For<IPasswordHasher<AppUser>>();
     private readonly IAccountCreator accountCreator = Substitute.For<IAccountCreator>();
     private readonly AccessOptions access = new() { SignUp = SignUpMode.Open };
+    private readonly TimeProvider clock = Substitute.For<TimeProvider>();
     private readonly AuthService service;
 
     public AuthServiceTests()
@@ -31,7 +32,7 @@ public sealed class AuthServiceTests
             null,
             null,
             null);
-        service = new AuthService(userManager, signInManager, passwordHasher, accountCreator, Options.Create(access));
+        service = new AuthService(userManager, signInManager, passwordHasher, accountCreator, Options.Create(access), clock);
     }
 
     private static AppUser Olena() => new()
@@ -160,7 +161,7 @@ public sealed class AuthServiceTests
 
         var result = await service.SignInAsync(new SignInRequest("olena@example.com", "kyiv-budget-26"), CancellationToken.None);
 
-        result.Should().Be(new SignInAttempt(SignInOutcome.SignedIn, new CurrentUser(olena.Id, "Olena", "olena@example.com")));
+        result.Should().Be(new SignInAttempt(SignInOutcome.SignedIn, new CurrentUser(olena.Id, "Olena", "olena@example.com", ShowGuide: true)));
         await signInManager.Received(1).SignInAsync(olena, true, null);
     }
 
@@ -276,6 +277,52 @@ public sealed class AuthServiceTests
 
         var result = await service.GetCurrentUserAsync(principal, CancellationToken.None);
 
-        result.Should().Be(new CurrentUser(olena.Id, "Olena", "olena@example.com", admin));
+        result.Should().Be(new CurrentUser(olena.Id, "Olena", "olena@example.com", admin, ShowGuide: true));
+    }
+
+    [Fact]
+    public async Task Ending_the_guide_keeps_it_away()
+    {
+        var olena = Olena();
+        var now = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero);
+        clock.GetUtcNow().Returns(now);
+        userManager.FindByIdAsync(olena.Id.ToString()).Returns(olena);
+        userManager.UpdateAsync(olena).Returns(IdentityResult.Success);
+        var principal = new ClaimsPrincipal(new ClaimsIdentity("cookie"));
+        userManager.GetUserAsync(principal).Returns(olena);
+        (await service.GetCurrentUserAsync(principal, CancellationToken.None))!.ShowGuide.Should().BeTrue();
+
+        (await service.EndGuideAsync(olena.Id, CancellationToken.None)).Should().BeTrue();
+
+        olena.GuideEndedAt.Should().Be(now);
+        (await service.GetCurrentUserAsync(principal, CancellationToken.None))!.ShowGuide.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Ending_the_guide_again_saves_nothing()
+    {
+        var olena = Olena();
+        olena.GuideEndedAt = new DateTimeOffset(2026, 12, 30, 9, 0, 0, TimeSpan.Zero);
+        userManager.FindByIdAsync(olena.Id.ToString()).Returns(olena);
+
+        (await service.EndGuideAsync(olena.Id, CancellationToken.None)).Should().BeTrue();
+
+        await userManager.DidNotReceive().UpdateAsync(Arg.Any<AppUser>());
+    }
+
+    [Fact]
+    public async Task There_is_no_guide_to_end_for_an_account_that_is_gone() =>
+        (await service.EndGuideAsync(Guid.CreateVersion7(), CancellationToken.None)).Should().BeFalse();
+
+    [Fact]
+    public async Task A_guide_that_could_not_be_ended_is_not_reported_as_ended()
+    {
+        var olena = Olena();
+        userManager.FindByIdAsync(olena.Id.ToString()).Returns(olena);
+        userManager.UpdateAsync(olena).Returns(IdentityResult.Failed(new IdentityError { Code = "ConcurrencyFailure" }));
+
+        var act = () => service.EndGuideAsync(olena.Id, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*ConcurrencyFailure*");
     }
 }

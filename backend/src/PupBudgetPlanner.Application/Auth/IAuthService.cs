@@ -23,4 +23,10 @@ public interface IAuthService
 
     /// <summary>The person behind the request's cookie, or null when nobody is signed in.</summary>
     Task<CurrentUser?> GetCurrentUserAsync(ClaimsPrincipal principal, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The person ended the onboarding guide, so it doesn't come back on any device (F-041). Ending it again changes
+    /// nothing. False when the person has no account (any more).
+    /// </summary>
+    Task<bool> EndGuideAsync(Guid userId, CancellationToken cancellationToken);
 }

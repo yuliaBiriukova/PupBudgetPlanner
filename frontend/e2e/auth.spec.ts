@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { newInviteToken, newPerson, signUpThroughApi, type Person } from './auth.ts';
-import { signOut } from './nav.ts';
+import { signOut, skipGuide } from './nav.ts';
 
 // These tests start signed out
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -32,6 +32,7 @@ test('creates an account with an invite link, signs out and signs in again', asy
   await page.getByRole('button', { name: en.auth.createAccount, exact: true }).click();
 
   await expect(page).toHaveURL(/\/transactions$/);
+  await skipGuide(page);
   await expect(page.getByRole('heading', { level: 1, name: en.nav.transactions })).toBeVisible();
   if (!isMobile) {
     await expect(page.getByRole('complementary', { name: en.shell.sidebar })).toContainText(

@@ -4351,6 +4351,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/guide/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person ended the onboarding guide: it doesn't come back on any device. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/deletion": {
         parameters: {
             query?: never;
@@ -6218,7 +6261,10 @@ export interface components {
             /** Format: double */
             total: number | string;
         };
-        /** @description The signed-in person, as the app shows them. The admin also sees the People page (F-028). */
+        /**
+         * @description The signed-in person, as the app shows them. The admin also sees the People page (F-028); a new person gets the
+         *     onboarding guide until they end it (F-041).
+         */
         CurrentUser: {
             /** Format: uuid */
             id: string;
@@ -6226,6 +6272,8 @@ export interface components {
             email: string;
             /** @default false */
             isAdmin: boolean;
+            /** @default false */
+            showGuide: boolean;
         };
         /**
          * @description A day's totals: what the calendar colours it by and what its receipt's foot says. Count is all its
@@ -7035,7 +7083,8 @@ export interface components {
          *     Balance is what was really on the accounts at each month's end, the balance now for this month;
          *     StartBalance the one at the end of the month before the period. OtherChanges
          *     is each month's change in balance less its NET: the rates, exchanges and new accounts, so start + NET + other
-         *     changes = end in every month.
+         *     changes = end in every month. Before the month of the first account's opening there is no balance, so all three are null
+         *     there and the total of the other changes leaves those months out.
          */
         ReportSummary: {
             income: components["schemas"]["ReportLine"];

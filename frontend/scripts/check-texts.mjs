@@ -31,7 +31,8 @@ const RULES = [
   [/\bTaxes jar\b|(?<!tax )\breserve\b/i, 'the money kept for taxes is the "tax reserve"'],
   [/\b(dark|light) mode\b/i, '"mode": say dark theme, light theme'],
   [/\blies\b/i, 'money "lies": say it is on an account'],
-  [/\btap\b/i, '"tap": say Select, the desktop has no tap', /^pwa\.install\./],
+  // kept: the guide's phone words, shown on the phone only (F-041, the owner's approved words, round 18)
+  [/\btap\b/i, '"tap": say Select, the desktop has no tap', /^(pwa\.install|guide\.phone)\./],
   [/\be\.g\./i, '"e.g.": say "for example"'],
   [
     /^Couldn’t [^.]*\.?$/,

@@ -1,7 +1,7 @@
 import { expect, request as playwrightRequest, test, type Page } from '@playwright/test';
 import en from '../src/shared/i18n/locales/en.json' with { type: 'json' };
 import { antiforgery, BASE_URL, newPerson, signUpThroughApi, type Person } from './auth.ts';
-import { openSection } from './nav.ts';
+import { openSection, skipGuide } from './nav.ts';
 
 // These tests sign up their own people: the family's owner and the person they invite
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -60,6 +60,7 @@ test('the owner invites someone new, who joins with the link, then removes them'
       theirPage.getByText(`${owner.displayName} invites you to the E2E Kovalenko family`),
     ).toBeVisible();
     await signUp(theirPage, andriy);
+    await skipGuide(theirPage);
     await expect(theirPage.getByRole('heading', { level: 1, name: en.nav.family })).toBeVisible();
     await expect(memberRow(theirPage, owner.displayName)).toContainText(en.family.members.owner);
     await expect(memberRow(theirPage, 'Andriy')).toContainText(en.family.members.you);
