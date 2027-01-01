@@ -504,7 +504,10 @@ export function MoveDialog({
             : [];
         });
   const picked = options.find((o) => o.account.id === accountId) ?? options[0];
-  const others = (jars ?? []).filter((j) => j.id !== jar.id && j.currency === jar.currency);
+  // Never the Taxes jar: the app fills it (B-051)
+  const others = (jars ?? []).filter(
+    (j) => j.id !== jar.id && j.currency === jar.currency && !j.isTaxReserve,
+  );
   const to = others.find((j) => j.id === toId) ?? others[0];
   // The amount is typed in the account's currency when money comes in from another currency
   const typedIn = kind === 'in' && picked ? picked.account.currency : jar.currency;
@@ -612,24 +615,27 @@ export function MoveDialog({
       }
     >
       <div className={classes.form}>
-        <SegmentedControl
-          aria-label={t('jars.move.kinds')}
-          fullWidth
-          value={kind}
-          onChange={(value) => {
-            setKind(value === 'out' ? 'out' : value === 'move' ? 'move' : 'in');
-            setAccountId(undefined);
-          }}
-          data={[
-            { value: 'in', label: t('jars.move.kindIn') },
-            { value: 'out', label: t('jars.move.kindOut'), disabled: yourPart(jar) <= 0 },
-            {
-              value: 'move',
-              label: t('jars.move.kindMove'),
-              disabled: yourPart(jar) <= 0 || others.length === 0,
-            },
-          ]}
-        />
+        {/* The Taxes jar's money only comes out by hand (B-051) */}
+        {!jar.isTaxReserve && (
+          <SegmentedControl
+            aria-label={t('jars.move.kinds')}
+            fullWidth
+            value={kind}
+            onChange={(value) => {
+              setKind(value === 'out' ? 'out' : value === 'move' ? 'move' : 'in');
+              setAccountId(undefined);
+            }}
+            data={[
+              { value: 'in', label: t('jars.move.kindIn') },
+              { value: 'out', label: t('jars.move.kindOut'), disabled: yourPart(jar) <= 0 },
+              {
+                value: 'move',
+                label: t('jars.move.kindMove'),
+                disabled: yourPart(jar) <= 0 || others.length === 0,
+              },
+            ]}
+          />
+        )}
         <AmountDisplay
           value={text}
           onChange={setText}

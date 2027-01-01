@@ -566,16 +566,15 @@
   font-size: 14px;
 }
 
+/* Two equal halves; amounts too long for that go one under the other (B-052) */
 .savedWays {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 /* On the Budget page the two amounts stand together, as the Jars page's totals do, not at the card's two halves */
 .saved .savedWays {
-  display: flex;
-  flex-wrap: wrap;
   gap: 8px 40px;
 }
 
@@ -597,12 +596,20 @@
 }
 
 .wayPill {
+  flex: 1 1 0;
   flex-direction: column;
   align-items: flex-start;
+  justify-content: flex-start;
+  min-width: min-content;
   height: auto;
   min-height: 64px;
   padding: 10px 16px;
   border-radius: 16px;
+  white-space: normal;
+}
+
+/* On a phone the label may take two lines, so the form is never wider than the screen (B-052) */
+.wayPill .pillCaption {
   white-space: normal;
 }
 

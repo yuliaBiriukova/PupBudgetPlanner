@@ -2,6 +2,25 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-051, B-052)
+
+**Done**
+- PR 177 checked by hand in the app with a test person; its fixes work. Two older bugs found, both fixed in the same PR (owner):
+- [B-051](changes/bugfixes/B-051-taxes-jar-offered-for-saved-money/B-051-taxes-jar-offered-for-saved-money.md) (High): the Taxes jar, which the app fills, is no longer offered in *Put into jars*,
+  *Plan a jar* and *To a jar*, and the server refuses a plan for it and money moved into it. Money moved into it stopped being
+  set aside without a word; what was moved before is free on its account.
+- [B-052](changes/bugfixes/B-052-saved-money-form-too-wide-on-phone/B-052-saved-money-form-too-wide-on-phone.md) (Low): the form "saved money into jars" fits a phone's width.
+- The reviewer found two more places of B-051 (the tabs in the Taxes jar's *Take out*, an old plan's window), fixed with tests.
+- Tests: lint, format, types, 663 unit tests (2 skipped), 961 server tests, the app and Storybook builds and the whole E2E run on
+  the production build (230 passed, 40 skipped) pass. The new tests failed before the fixes and passed 3 times in a row after them.
+  Screenshots at 320, 375 and 1440 px, light and dark, looked at. The Storybook stories' own tests were not run.
+
+**Test data**
+- The check by hand, the E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
 ## 2027-01-01 (B-048)
 
 **Done**

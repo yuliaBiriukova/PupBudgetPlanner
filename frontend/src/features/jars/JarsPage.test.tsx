@@ -285,6 +285,40 @@ describe('the Jars page', () => {
     expect(within(dialog).getByRole('button', { name: 'Take out' })).toBeDisabled();
   });
 
+  it('doesn’t offer the Taxes jar to move money into, as the app fills it (B-051)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json([TAXES_JAR, ...JARS.filter((jar) => ['car', 'laptop'].includes(jar.id))]),
+      ),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Put in Car' }, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'To a jar' }));
+    // The other jar is the one it starts with
+    expect(await within(dialog).findByRole('button', { name: /New laptop/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Taxes/ })).toBeNull();
+  });
+
+  it('only takes money out of the Taxes jar by hand (B-051)', async () => {
+    jarsServer();
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json([TAXES_JAR, ...JARS])),
+      http.get('/api/taxes', () => HttpResponse.json(TAX_SETTINGS)),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Taxes/ }, LOADED));
+    const jar = await screen.findByRole('dialog', { name: 'Taxes' });
+    await userEvent.click(await within(jar).findByRole('button', { name: 'Take out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Take out of Taxes' });
+    expect(await within(dialog).findByLabelText('Amount')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('radio', { name: 'Put in' })).toBeNull();
+    expect(within(dialog).queryByRole('radio', { name: 'To a jar' })).toBeNull();
+  });
+
   it('puts the money in once when Enter is pressed again while it is being saved (B-049)', async () => {
     jarsServer();
     const answer = gate();

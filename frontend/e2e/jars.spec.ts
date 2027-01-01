@@ -627,3 +627,60 @@ test('on the phone a finger held on a jar drags it, and a swipe over it doesn’
   expect(await shelf(page)).toEqual(['Sofa', 'Car', 'Trip', 'Bike', 'Lamp', 'Desk']);
   expect(saves).toBe(1);
 });
+
+test('the Taxes jar is left out of the month’s jars, and the saved money’s form fits a phone (B-051, B-052)', async ({
+  page,
+}) => {
+  const wallet = await personWithWallet(page.request, 'jars-no-taxes');
+  const car = await newJar(page.request, 'Car', 400_000);
+  await send(page.request, 'post', '/api/taxes/preset', {});
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 200_000 });
+  await send(page.request, 'post', `/api/jars/${car}/moves`, {
+    action: 'In',
+    accountId: wallet,
+    amount: 5_000,
+    toJarId: null,
+  });
+  const jars = (await (await page.request.get('/api/jars')).json()) as {
+    id: string;
+    isTaxReserve: boolean;
+  }[];
+  const taxes = jars.find((jar) => jar.isTaxReserve)?.id ?? '';
+  expect(taxes).not.toBe('');
+
+  // The server takes neither money moved into it nor a plan for it
+  const headers = await antiforgery(page.request);
+  const moved = await page.request.post(`/api/jars/${car}/moves`, {
+    headers,
+    data: { action: 'Move', accountId: wallet, amount: 1_000, toJarId: taxes },
+  });
+  expect(moved.status()).toBe(409);
+  const planned = await page.request.put(`/api/budget/jars/${taxes}`, {
+    headers,
+    data: { month, amount: 1_000 },
+  });
+  expect(planned.status()).toBe(404);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/budget');
+  await page.getByRole('button', { name: `Plan a jar for ${monthName}` }).click();
+  let dialog = page.getByRole('dialog', { name: `Plan a jar for ${monthName}` });
+  await expect(dialog.getByRole('radio', { name: 'Car' })).toBeAttached();
+  await expect(dialog.getByRole('radio', { name: 'Taxes' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.getByRole('button', { name: 'Put into jars' }).click();
+  dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
+  await expect(dialog.getByLabel('Into Car')).toBeVisible();
+  await expect(dialog.getByLabel('Into Taxes')).toHaveCount(0);
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    const tooWide = await dialog.evaluate(async (form) => {
+      await document.fonts.ready;
+      return Array.from(form.querySelectorAll('[class*="viewport"]')).map(
+        (area) => area.scrollWidth - area.clientWidth,
+      );
+    });
+    expect(tooWide, `${String(width)} px`).toEqual([0]);
+  }
+});

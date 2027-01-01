@@ -18,6 +18,7 @@ import {
 import { formatMoney } from '../../shared/format/money';
 import { OVERVIEW } from '../accounts/accountsTestData';
 import { JARS, OVERVIEW_WITH_JARS } from '../jars/jarsTestData';
+import { TAXES_JAR } from '../taxes/taxesTestData';
 
 /** An amount as the page reads to a test: the no-break spaces as plain ones. */
 const shown = (value: number, currency: string) =>
@@ -892,6 +893,86 @@ describe('the reminder banner', () => {
     const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
     expect(within(dialog).getByRole('radio', { name: /left of the budgets/ })).toBeChecked();
     expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
+  });
+
+  it('doesn’t offer the Taxes jar for the saved money, as the app fills it (B-051)', async () => {
+    const line = {
+      icon: 'Coins',
+      color: 'Gray',
+      currency: 'UAH',
+      setAside: 0,
+      isClosed: false,
+      planOrder: 0,
+    } as const;
+    // A plan saved for it before stays, but takes nothing when the split is filled by the plan
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { leftOfBudgets: 5_000, net: 0, intoJars: 0 },
+      jars: [
+        { ...line, id: 'jar-taxes', name: 'Taxes', planned: 4_000 },
+        { ...line, id: 'car', name: 'Car', planned: 5_000, planOrder: 1 },
+      ],
+    }));
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json([TAXES_JAR, ...JARS])),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_WITH_JARS)),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    await user.click(await within(jars).findByRole('button', { name: 'Put into jars' }));
+    const dialog = await screen.findByRole('dialog', { name: /saved money into jars$/ });
+    await user.click(within(dialog).getByRole('button', { name: /^Fill by/ }));
+    expect(within(dialog).getByRole('textbox', { name: 'Into Car' })).toHaveValue('5000');
+    expect(within(dialog).queryByRole('textbox', { name: 'Into Taxes' })).toBeNull();
+  });
+
+  it('only takes a plan saved for the Taxes jar before out of the month (B-051)', async () => {
+    const sent = useBudget((asked) => ({
+      ...plannedMonth(asked),
+      jars: [
+        {
+          id: 'jar-taxes',
+          name: 'Taxes',
+          icon: 'Coins',
+          color: 'Gray',
+          currency: 'UAH',
+          planned: 1_000,
+          setAside: 0,
+          isClosed: false,
+          planOrder: 0,
+        },
+      ],
+    }));
+    server.use(http.get('/api/jars', () => HttpResponse.json([TAXES_JAR])));
+    renderApp('/budget');
+
+    await userEvent.click(await screen.findByTestId('budget-jar-row', {}, LOADED));
+    const dialog = await screen.findByRole('dialog', { name: /^Taxes/ });
+    const remove = within(dialog).getByRole('button', { name: /^Remove/ });
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Save' })).toBeNull();
+    await userEvent.click(remove);
+    await waitFor(() => {
+      expect(sent).toEqual([{ url: '/api/budget/jars/jar-taxes', body: { month, amount: null } }]);
+    });
+  });
+
+  it('doesn’t offer the Taxes jar to plan, as the app fills it (B-051)', async () => {
+    useBudget(plannedMonth);
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json([TAXES_JAR, ...JARS.filter((jar) => jar.currency === 'USD')]),
+      ),
+    );
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    await userEvent.click(await within(jars).findByRole('button', { name: /^Plan a jar for/ }));
+    const dialog = await screen.findByRole('dialog', { name: /^Plan a jar for/ });
+    expect(within(dialog).getByRole('radio', { name: 'Dollar cushion' })).toBeChecked();
+    expect(within(dialog).queryByRole('radio', { name: 'Taxes' })).toBeNull();
   });
 
   it('doesn’t say it is too much while the saved money is being put into jars (B-047)', async () => {

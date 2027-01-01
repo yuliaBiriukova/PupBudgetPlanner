@@ -448,7 +448,7 @@ internal sealed class BudgetService(
 
     private Task<List<Jar>> OpenJarsAsync(Guid userId, string? currency, CancellationToken cancellationToken) =>
         dbContext.Jars.AsNoTracking()
-            .Where(jar => jar.UserId == userId && jar.FamilyId == null && jar.ClosedAt == null &&
+            .Where(jar => jar.UserId == userId && jar.FamilyId == null && jar.ClosedAt == null && !jar.IsTaxReserve &&
                           (currency == null || jar.Currency == currency))
             .ToListAsync(cancellationToken);
 

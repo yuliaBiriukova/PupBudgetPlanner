@@ -296,6 +296,12 @@ internal sealed class JarService(
                 return new JarResult(JarOutcome.NotFound);
             }
 
+            // B-051: what the Taxes jar holds is worked out from the taxes, so money moved into it would be lost from sight
+            if (other.IsTaxReserve)
+            {
+                return new JarResult(JarOutcome.FilledByApp);
+            }
+
             if (other.Id == jar.Id || other.IsClosed || other.Currency != jar.Currency)
             {
                 return new JarResult(JarOutcome.OtherJar);
