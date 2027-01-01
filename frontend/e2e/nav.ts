@@ -11,6 +11,13 @@ const IN_TABS: readonly string[] = DAILY.slice(0, 3);
  */
 export type PageId = (typeof DAILY)[number] | 'categories' | 'family' | 'people' | 'settings';
 
+/** Skips the onboarding guide (F-041), which someone who signed up on the page meets; the server knows once it's done. */
+export async function skipGuide(page: Page) {
+  const ended = page.waitForResponse('**/api/me/guide/end');
+  await page.getByRole('button', { name: en.guide.skip, exact: true }).click();
+  expect((await ended).ok()).toBe(true);
+}
+
 /** The sidebar's row with your name: it opens the theme switch, the setup pages and Sign out (I-058). */
 export const nameRow = (page: Page) =>
   page

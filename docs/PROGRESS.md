@@ -19,6 +19,29 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them, and one script
   deleted its own.
 
+## 2026-12-31 (F-041)
+
+**Done**
+- [F-041](changes/features/F-041-onboarding-guide/F-041-onboarding-guide.md), the onboarding guide, designed again on the
+  canvas (rounds 5–18) and approved today (round 18). A new person sees it once, over the app: four pages with an example
+  each and their place in the menu lit (accounts, transactions, the budget, reports), one more in a family, then the first
+  account's form. *Skip*, Esc or the phone's Back ends it on every device. People from before it don't get it.
+- Server: `users.guide_ended_at` (migration `OnboardingGuide`, already on the `dev` database), `POST /api/me/guide/end`.
+- Found on the way and fixed: after a reload with a pop-up open, its Back step stayed in the browser's history.
+- F-042, the user manual, is planned (it replaces the guide's row in Settings).
+- Tests, run again on 2027-01-01 with B-044 merged in: lint, format, types, 644 unit tests, 951 server tests, the app and
+  Storybook builds and the guide's 14 stories pass. The whole E2E run on the production build: 217 passed, 40 skipped, 1
+  failed: "a jar is made, money goes in and out" (`jars.spec.ts`, desktop) didn't see the new jar's tile within 5 s. It
+  passed 30 times of 30 after that; the cause wasn't found, and the guide touches nothing of the jars. Screenshots at 375, 760, 1024, 1280 and 1440 px, light and dark, looked at. The reviewer's four findings are fixed.
+
+**Found**
+- Signing in within a moment of signing out could be refused, which failed the sign-in test now and then: fixed
+  in B-044, merged first.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people, a family and invite links with an `E2E…` note; the
+  `cleanup` teardown removed them.
+
 ## 2026-12-26 (B-043)
 
 **Done**

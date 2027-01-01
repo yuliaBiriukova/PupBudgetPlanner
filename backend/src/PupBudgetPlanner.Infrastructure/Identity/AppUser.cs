@@ -29,4 +29,10 @@ public sealed class AppUser : IdentityUser<Guid>
 
     /// <summary>What the other members of the family see of the person's transactions (F-030); every one at first.</summary>
     public TransactionShare FamilySeesTransactions { get; set; }
+
+    /// <summary>
+    /// When the person ended the onboarding guide (F-041); empty while the app still shows it. Everyone who had an
+    /// account before the guide counts as having ended it (the migration).
+    /// </summary>
+    public DateTimeOffset? GuideEndedAt { get; set; }
 }

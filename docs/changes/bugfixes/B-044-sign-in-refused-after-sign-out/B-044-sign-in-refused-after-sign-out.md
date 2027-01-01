@@ -41,8 +41,7 @@ token, which the server refuses. `useRegister` waits the same way.
 
 ## Tasks
 - [x] `authApi.ts`: one helper that waits for the token (`antiforgeryToken`), used by sign-in and sign-up.
-- [x] The new E2E test signs out by itself: F-041 makes the E2E helper `signOut` wait for the token, which would hide
-  this bug. Once both are merged, that wait is not needed any more; it does no harm.
+- [x] The new E2E test signs out by itself, not through the helper `signOut`, so the helper can't hide this bug.
 - [x] `DeleteAccountSection.tsx`: the token asked for again after deleting.
 - [x] `transactions.spec.ts`: the year in another year's receipt.
 

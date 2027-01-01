@@ -8,8 +8,12 @@ public sealed record RegisterRequest(string DisplayName, string Email, string Pa
 
 public sealed record SignInRequest(string Email, string Password);
 
-/// <summary>The signed-in person, as the app shows them. The admin also sees the People page (F-028).</summary>
-public sealed record CurrentUser(Guid Id, string DisplayName, string Email, bool IsAdmin = false);
+/// <summary>
+/// The signed-in person, as the app shows them. The admin also sees the People page (F-028); a new person gets the
+/// onboarding guide until they end it (F-041).
+/// </summary>
+public sealed record CurrentUser(
+    Guid Id, string DisplayName, string Email, bool IsAdmin = false, bool ShowGuide = false);
 
 public enum RegisterOutcome
 {

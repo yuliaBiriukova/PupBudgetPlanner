@@ -1553,6 +1553,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("family_sees_transactions");
 
+                    b.Property<DateTimeOffset?>("GuideEndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("guide_ended_at");
+
                     b.Property<string>("InvitationNote")
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)")

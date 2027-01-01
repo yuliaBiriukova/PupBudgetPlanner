@@ -180,6 +180,19 @@
   background: var(--pup-color-accent);
 }
 
+/* Under the onboarding guide (F-041) the page behind it isn't "the open one": the guide lights its own place */
+[inert] .link[aria-current='page'] {
+  font-weight: 400;
+}
+
+[inert] .link[aria-current='page'] > svg {
+  color: inherit;
+}
+
+[inert] .link[aria-current='page']::before {
+  display: none;
+}
+
 /* The lines between the groups of your name's panel (I-058); no border, so not Mantine's own line over it */
 .navRule {
   height: 1px;

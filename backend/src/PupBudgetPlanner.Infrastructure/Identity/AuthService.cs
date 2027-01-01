@@ -13,7 +13,8 @@ internal sealed class AuthService(
     SignInManager<AppUser> signInManager,
     IPasswordHasher<AppUser> passwordHasher,
     IAccountCreator accountCreator,
-    IOptions<AccessOptions> access) : IAuthService
+    IOptions<AccessOptions> access,
+    TimeProvider clock) : IAuthService
 {
     /// <summary>
     /// A real hash of a throwaway password, checked when the email is unknown, so that answer takes as long
@@ -161,8 +162,38 @@ internal sealed class AuthService(
         return user is null || user.BlockedAt is not null ? null : ToCurrentUser(user);
     }
 
+    public async Task<bool> EndGuideAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return false;
+        }
+
+        if (user.GuideEndedAt is not null)
+        {
+            return true;
+        }
+
+        user.GuideEndedAt = clock.GetUtcNow();
+        var result = await userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Couldn't end the guide: {string.Join(", ", result.Errors.Select(error => error.Code))}.");
+        }
+
+        return true;
+    }
+
     private CurrentUser ToCurrentUser(AppUser user) =>
-        new(user.Id, user.DisplayName, user.Email ?? string.Empty, access.Value.IsAdmin(user.Email));
+        new(
+            user.Id,
+            user.DisplayName,
+            user.Email ?? string.Empty,
+            access.Value.IsAdmin(user.Email),
+            ShowGuide: user.GuideEndedAt is null);
 
     private static InvitationUse? InvitationFor(string? token, bool required) =>
         string.IsNullOrWhiteSpace(token) ? null : new InvitationUse(InvitationToken.Hash(token), required);

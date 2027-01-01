@@ -8,6 +8,7 @@ export const testUser: CurrentUser = {
   displayName: 'Olena',
   email: 'olena@example.com',
   isAdmin: false,
+  showGuide: false,
 };
 
 /** Requests every rendered app makes: the API's health at start-up and who is signed in. */
