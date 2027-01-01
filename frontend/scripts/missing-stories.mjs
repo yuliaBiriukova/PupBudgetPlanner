@@ -69,7 +69,6 @@ const KNOWN_WITHOUT = [
   'features/family/PrivacySection.tsx',
   'features/family/WhoseLens.tsx',
   'features/jars/BudgetJars.tsx',
-  'features/jars/FamilyJarParts.tsx',
   'features/jars/JarMoney.tsx',
   'features/jars/JarParts.tsx',
   'features/jars/MoveFields.tsx',

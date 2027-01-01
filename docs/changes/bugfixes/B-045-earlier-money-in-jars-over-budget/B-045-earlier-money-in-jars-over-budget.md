@@ -4,10 +4,10 @@
 |---|---|
 | Type | Bugfix |
 | Priority | High (proposed: wrong money data on a main screen) |
-| Status | Todo |
+| Status | Done |
 | Branch | `bugfix/B-045-earlier-money-in-jars-over-budget` |
 | Found in | Owner, 2027-01-01, production, phone, the family's December 2026 |
-| Approved | — |
+| Approved | 2027-01-01, by the owner: **Approve** on the canvas `b045-earlier-money-in-jars`, round 2 |
 
 ## Steps to reproduce
 1. Have money on an account from earlier months.
@@ -32,7 +32,7 @@ family's month counts every member's *Put in* into the family's jars, so it grow
 
 It can't be worked out from the day or the account: earlier money and this month's lie on the same account.
 
-## Fix (proposed, needs a design round)
+## Fix
 1. A *Put in* says whether it comes out of the month's budget. One from earlier money changes the jar and what is free on
    the account, as now, but not the month's left and not its saved money.
 2. The same can be changed later on a *Put in* already made, from the jar's history. Without it December stays wrong: a
@@ -46,7 +46,9 @@ Design canvas: `fafytib://canvas/pup-budget-planner/b045-earlier-money-in-jars`.
   January's budget / Earlier savings", proposed; it starts on *Earlier savings* when the month has less left than the
   amount), *Tick to leave it out*, *Tick to count it*, or as today. The owner's pick: *Tick to leave it out*, a box "Don't count in
   January's budget" under the account, off on every *Put in*. Sent with Send: a pick, not an approval to build.
-- Next: the final prototype with it, and the same choice on a past *Put in* in the jar's history.
+- Round 2 (2027-01-01, **Approve**), the final prototype: the box as in round 1 ("yes"); in the jar's history a tap on a
+  *Put in* opens it, with the same box under it, and a line left out says "Put in from Mono black, not counted in
+  December's budget".
 
 References:
 - [Wealthsimple, transaction](https://mobbin.com/screens/28d073dd-a4e4-46c8-86a7-6127742f23b6): "Included in spend total" as
@@ -55,6 +57,14 @@ References:
   leaves the money out.
 - The app's own *Paid from: Tax reserve / December's budget* (F-039) and *Don't count in December's budget* (I-053): the
   controls and the words.
+
+## How it works
+- `jar_moves.not_counted` (migration `JarMoneyNotCounted`), only for a *Put in*, off for all there are. Left out of the
+  month's jar money (`JarMoney.PutInDuring`), so of its left and its saved money, and of what is set aside for a planned jar
+  (never below zero now, when more came out than went in).
+- `PUT /api/jars/{id}/moves/{moveId}` changes it. Only on your own accounts: in a family jar each one changes their own
+  lines; the others' say they aren't counted, but don't open.
+- A plain *Take out* still comes off the month's other *Put in* money, whichever money it was (I-043's rule).
 
 ## Tests
 - Unit: earlier money isn't in the month's jar money, a person's month and the family's; changing a past *Put in* changes

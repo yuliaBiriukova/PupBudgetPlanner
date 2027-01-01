@@ -67,8 +67,10 @@ import classes from './Jars.module.css';
 import { monthLong, monthYear, useGoalText } from './jarTexts';
 import { JarAccountField, JarField, type AccountOption } from './MoveFields';
 import { FamilySplit, FamilyWhere, FamilyWhoPut, Initials } from './FamilyJarParts';
+import { JarHistoryRow } from './JarHistoryRow';
 import { TakeOutToBudget } from './TakeOutToBudget';
 import { monthName } from '../budget/budget';
+import { NotCountedBox } from '../budget/NotCountedBox';
 import {
   useFamilyHistoryText,
   useFamilyStartText,
@@ -335,16 +337,12 @@ export function JarDialog({
               </h3>
               <ul id={listId} className={classes.rows} hidden={!historyOpen}>
                 {jar.history.map((line) => (
-                  <li key={line.id} className={classes.row}>
-                    <span className={classes.rowMain}>
-                      {historyText(line, jar)}
-                      <span className={classes.rowDate}>{formatDate(line.date)}</span>
-                    </span>
-                    <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
-                      {line.amount > 0 ? '+' : '−'}
-                      {money(Math.abs(line.amount))}
-                    </span>
-                  </li>
+                  <JarHistoryRow
+                    key={line.id}
+                    jar={jar}
+                    line={line}
+                    text={historyText(line, jar)}
+                  />
                 ))}
               </ul>
             </section>
@@ -374,7 +372,6 @@ function FamilyHistory({
   const startText = useFamilyStartText(family);
   const initialOf = useInitialOf(family);
   const listId = useId();
-  const money = (amount: number) => formatMoney(amount, jar.currency);
   const initial = (personId: string) => {
     const name = initialOf(personId);
     return name ? <Initials names={[name]} /> : null;
@@ -396,19 +393,13 @@ function FamilyHistory({
       </h3>
       <ul id={listId} className={classes.rows} hidden={!open}>
         {jar.history.map((line) => (
-          <li key={line.id} className={classes.row}>
-            <span className={cx(classes.rowMain, classes.rowWho)}>
-              {initial(line.personId)}
-              <span>
-                {text(line, jar)}
-                <span className={classes.rowDate}>{formatDate(line.date)}</span>
-              </span>
-            </span>
-            <span className={cx(classes.num, line.amount > 0 ? classes.in : undefined)}>
-              {line.amount > 0 ? '+' : '−'}
-              {money(Math.abs(line.amount))}
-            </span>
-          </li>
+          <JarHistoryRow
+            key={line.id}
+            jar={jar}
+            line={line}
+            text={text(line, jar)}
+            who={initial(line.personId)}
+          />
         ))}
         <li className={classes.row}>
           <span className={cx(classes.rowMain, classes.rowWho)}>
@@ -465,6 +456,8 @@ export function MoveDialog({
   const [tried, setTried] = useState(false);
   // I-053: money taken out added to this month's budget, off every time
   const [toBudget, setToBudget] = useState(false);
+  // B-045: money put in that was earned before this month, off every time
+  const [notCounted, setNotCounted] = useState(false);
   if (target && target !== shown) {
     setShown(target);
     setKind(target.kind);
@@ -473,6 +466,7 @@ export function MoveDialog({
     setToId(undefined);
     setTried(false);
     setToBudget(false);
+    setNotCounted(false);
   }
   const rates = useQuery(ratesQuery(today()));
   const move = useMoveJarMoney();
@@ -558,6 +552,7 @@ export function MoveDialog({
         amount,
         toJarId: kind === 'move' ? to?.id : undefined,
         toBudget: kind === 'out' && toBudget,
+        notCounted: kind === 'in' && notCounted,
       },
       {
         onSuccess: () => {
@@ -667,6 +662,9 @@ export function MoveDialog({
             options={options}
             onChange={setAccountId}
           />
+        )}
+        {kind === 'in' && (
+          <NotCountedBox tall month={thisMonth()} on={notCounted} onChange={setNotCounted} />
         )}
         {kind === 'out' && (
           <TakeOutToBudget

@@ -1079,6 +1079,10 @@ namespace PupBudgetPlanner.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("month");
 
+                    b.Property<bool>("NotCounted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("not_counted");
+
                     b.Property<Guid?>("OtherJarId")
                         .HasColumnType("uuid")
                         .HasColumnName("other_jar_id");

@@ -93,6 +93,17 @@ public sealed class JarsController(IJarService jars) : ControllerBase
         ItemOf(await jars.MoveAsync(UserId, id, request, cancellationToken));
 
     /// <summary>
+    /// Counts one of your own <i>Put in</i>s in its month's budget, or leaves it out (B-045). Answers the jar as it is now.
+    /// </summary>
+    [HttpPut("{id:guid}/moves/{moveId:guid}")]
+    [ProducesResponseType<JarItem>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<JarItem>> ChangeMove(
+        Guid id, Guid moveId, JarMoveChange change, CancellationToken cancellationToken) =>
+        ItemOf(await jars.ChangeMoveAsync(UserId, id, moveId, change, cancellationToken));
+
+    /// <summary>
     /// A month's saved money (left of its budgets, or income minus expenses) split across jars in the month's currency,
     /// each part from an account; what isn't given out stays free.
     /// </summary>

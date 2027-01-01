@@ -4,10 +4,10 @@
 |---|---|
 | Type | Bugfix |
 | Priority | High (proposed: a broken flow) |
-| Status | Todo |
-| Branch | `bugfix/B-046-no-saved-money-into-jars` |
+| Status | Done |
+| Branch | `bugfix/B-045-earlier-money-in-jars-over-budget` (with B-045) |
 | Found in | Owner, 2027-01-01, production, phone, the family's December 2026 |
-| Approved | — |
+| Approved | 2027-01-01, by the owner: **Approve** on the canvas `b045-earlier-money-in-jars`, round 2 |
 
 ## Steps to reproduce
 1. As in B-045: put money from earlier months into jars in December.
@@ -26,8 +26,8 @@ what the month saved less what is in jars already, and "in jars already" is all 
 (`SavedCard` in `BudgetJars.tsx`; the server checks the same in `JarService.PutSavedMoneyAsync`). Here 304 000 ₴, mostly
 earned earlier, is far more than the 10 000 ₴ saved, so nothing seems to be left.
 
-## Fix (proposed)
-None of its own: once earlier money doesn't count against the month (B-045), the button comes back. 4 000 ₴ went
+## Fix
+None of its own: once earlier money doesn't count against the month (B-045), the button comes back; for a month already over, once its earlier *Put in* lines are marked in the history. 4 000 ₴ went
 to taxes, so it would offer up to 6 000 ₴ (left of the budgets) or 5 000 ₴ (income minus expenses).
 
 ## Tests

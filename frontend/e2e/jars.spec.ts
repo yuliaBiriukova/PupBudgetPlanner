@@ -376,6 +376,54 @@ test('money put into a jar comes out of the month’s left, and spending past it
   await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(7_000)} into jars`);
 });
 
+test('earlier money put into a jar leaves the month’s budget and its saved money alone, and can be counted again (B-045, B-046)', async ({
+  page,
+}) => {
+  await personWithWallet(page.request, 'jars-earlier');
+  await newJar(page.request, 'Car', 400_000);
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 });
+
+  // 30 000 of earlier money, more than the month's budget
+  await page.goto('/jars');
+  await page.getByRole('button', { name: 'Put in Car' }).click();
+  let dialog = page.getByRole('dialog', { name: 'Put into Car' });
+  await dialog.getByLabel('Amount', { exact: true }).fill('30000');
+  await dialog.getByRole('checkbox', { name: `Don’t count in ${monthName}’s budget` }).check();
+  await dialog.getByRole('button', { name: `Put in ${money(30_000)}` }).click();
+  await expect(page.getByText(`${money(30_000)} put into Car`)).toBeVisible();
+
+  // The month isn't over, and what it saved can still go into the jar
+  await page.goto('/budget');
+  const slip = page.getByRole('region', { name: 'The month' });
+  const left = page.getByTestId('month-left');
+  await expect(left).toHaveText(money(20_000));
+  await expect(slip).toContainText(`Left of ${money(20_000)}`);
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await saved.getByRole('button', { name: 'Put into jars' }).click();
+  dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
+  await dialog.getByLabel('Into Car').fill('5000');
+  await dialog.getByRole('button', { name: `Put ${money(5_000)} into jars` }).click();
+  await expect(left).toHaveText(money(15_000));
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(5_000)} into jars`);
+
+  // Counted after all, from the jar's history: the month is over by what it has less
+  await page.goto('/jars');
+  await page.getByTestId('jar-tile').filter({ hasText: 'Car' }).click();
+  dialog = page.getByRole('dialog', { name: 'Car' });
+  await dialog.getByRole('button', { name: /^History/ }).click();
+  const line = dialog.getByRole('button', { name: /^Put in from Wallet/ });
+  await expect(line).toContainText(`not counted in ${monthName}’s budget`);
+  await line.click();
+  const change = page.waitForResponse(
+    (response) => response.request().method() === 'PUT' && response.url().includes('/moves/'),
+  );
+  await dialog.getByRole('checkbox', { name: `Don’t count in ${monthName}’s budget` }).uncheck();
+  expect((await change).ok()).toBe(true);
+  await page.goto('/budget');
+  await expect(slip).toContainText(`Over the ${money(20_000)}`);
+  await expect(left).toHaveText(money(15_000));
+});
+
 test('a jar in dollars is planned in dollars and gets the month’s saved money (I-039)', async ({
   page,
 }) => {

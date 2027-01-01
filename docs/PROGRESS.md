@@ -2,6 +2,29 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-045, B-046)
+
+**Done**
+- [B-045](changes/bugfixes/B-045-earlier-money-in-jars-over-budget/B-045-earlier-money-in-jars-over-budget.md): money earned
+  in earlier months and put into a jar no longer has to count against the month. *Put in* has a box *Don't count in January's
+  budget*, and a *Put in* already made has the same box in the jar's history. Approved by the owner today on the canvas
+  `b045-earlier-money-in-jars`, round 2 (High).
+- [B-046](changes/bugfixes/B-046-no-saved-money-into-jars/B-046-no-saved-money-into-jars.md): fixed by it, a month's saved
+  money can go into a jar again once its earlier money is marked.
+- Server: `jar_moves.not_counted` (migration `JarMoneyNotCounted`, already on the `dev` database),
+  `PUT /api/jars/{id}/moves/{moveId}`. What is set aside for a planned jar is never below zero now.
+- Tests: lint, format, types, 652 unit tests, 957 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (222 passed, 40 skipped) pass. The new tests passed 3 times in a row. The Storybook stories' own tests were not run.
+  Screenshots at 375 and 1440 px, light and dark, looked at. The reviewer's findings are fixed: a story for the history's
+  line, an error that names what failed, one check box for the form and the history.
+- The branch stands on B-047's, so its PR is merged after B-047's.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner marks December's earlier money in the jars' history after the release; the owner's approval of B-049's fix.
+
 ## 2027-01-01 (B-047)
 
 **Done**

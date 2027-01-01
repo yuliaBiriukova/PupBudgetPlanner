@@ -55,6 +55,7 @@ function JarsScreen({ data = 'jars' }: JarsProps) {
     'POST /api/jars': { json: JARS[0] },
     'PUT /api/jars/{id}': { json: JARS[0] },
     'POST /api/jars/{id}/moves': { json: JARS[0] },
+    'PUT /api/jars/{id}/moves/{moveId}': { json: JARS[0] },
     'POST /api/jars/{id}/close': { status: 204 },
     'POST /api/jars/{id}/share': { json: JARS[0] },
     'POST /api/jars/{id}/make-mine': { json: JARS[0] },
@@ -130,6 +131,24 @@ export const JarWindow: Story = {
     if (car) await userEvent.click(car);
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Car' }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** A line of the history opened (B-045): whether its month's budget counts the money put in. */
+export const HistoryLineOpen: Story = {
+  play: async ({ canvasElement }) => {
+    const [car] = await within(canvasElement).findAllByTestId('jar-tile');
+    if (car) await userEvent.click(car);
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'Car',
+    });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^History/ }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^Put in from Mono black.*12.000/ }),
+    );
+    await expect(
+      within(dialog).getByRole('checkbox', { name: 'Don’t count in October’s budget' }),
     ).toBeInTheDocument();
   },
 };

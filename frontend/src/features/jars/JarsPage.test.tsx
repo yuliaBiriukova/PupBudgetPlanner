@@ -261,6 +261,7 @@ describe('the Jars page', () => {
             accountId: 'deposit',
             amount: 35_000,
             toJarId: null,
+            notCounted: false,
             toBudget: false,
           },
         },
@@ -490,6 +491,96 @@ describe('the Jars page', () => {
     ).toBeVisible();
   });
 
+  it('puts money in that the month’s budget leaves out only when asked to (B-045)', async () => {
+    const sent = jarsServer();
+    renderApp('/jars');
+
+    await tileOf('Car');
+    await userEvent.click(screen.getByRole('button', { name: 'Put in Car' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Put into Car' });
+    const box = await within(dialog).findByRole('checkbox', {
+      name: /^Don’t count in \w+’s budget$/,
+    });
+    expect(box).not.toBeChecked();
+    await userEvent.type(within(dialog).getByLabelText('Amount'), '5000');
+    await userEvent.click(box);
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Put in 5.000/ }));
+
+    await waitFor(() => {
+      expect(sent).toMatchObject([
+        { url: '/api/jars/car/moves', body: { action: 'In', amount: 5_000, notCounted: true } },
+      ]);
+    });
+  });
+
+  it('leaves money already in a jar out of its month’s budget, from the history (B-045)', async () => {
+    jarsServer();
+    let left: string[] = [];
+    const asked: unknown[] = [];
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS.map((jar) => ({
+            ...jar,
+            history: jar.history.map((line) => ({ ...line, notCounted: left.includes(line.id) })),
+          })),
+        ),
+      ),
+      http.put('/api/jars/:id/moves/:moveId', async ({ request, params }) => {
+        const body = (await request.json()) as { notCounted: boolean };
+        asked.push({ ...params, ...body });
+        left = body.notCounted ? [String(params.moveId)] : [];
+        return HttpResponse.json(JARS[0]);
+      }),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const dialog = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^History/ }));
+    // Only money put in has the choice
+    expect(
+      within(dialog)
+        .getByText(/^Taken out to Mono black/)
+        .closest('button'),
+    ).toBeNull();
+    const line = within(dialog).getByRole('button', { name: /^Put in from Mono black.*12.000/ });
+    await userEvent.click(line);
+    const box = within(dialog).getByRole('checkbox', { name: 'Don’t count in October’s budget' });
+    expect(box).not.toBeChecked();
+
+    await userEvent.click(box);
+    await waitFor(() => {
+      expect(line).toHaveTextContent('Put in from Mono black, not counted in October’s budget');
+    });
+    await waitFor(() => {
+      expect(asked).toEqual([{ id: 'car', moveId: 'm5', notCounted: true }]);
+    });
+    expect(box).toBeChecked();
+  });
+
+  it('says so when the choice in the history couldn’t be saved, and puts the box back (B-045)', async () => {
+    jarsServer();
+    server.use(
+      http.put('/api/jars/:id/moves/:moveId', () => new HttpResponse(null, { status: 500 })),
+    );
+    renderApp('/jars');
+
+    await userEvent.click(await tileOf('Car'));
+    const dialog = await screen.findByRole('dialog', { name: 'Car' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^History/ }));
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /^Put in from Mono black.*12.000/ }),
+    );
+    const box = within(dialog).getByRole('checkbox', { name: 'Don’t count in October’s budget' });
+    await userEvent.click(box);
+
+    expect(await screen.findByText(/^Couldn’t change the jar’s history/)).toBeVisible();
+    await waitFor(() => {
+      expect(box).not.toBeChecked();
+    });
+  });
+
   it('closes a reached jar after asking, saying its money becomes free', async () => {
     const sent = jarsServer();
     renderApp('/jars');
@@ -640,6 +731,36 @@ describe('the family’s jars on the Jars page (F-037)', () => {
         expect.stringMatching(/^OYou shared Apartment with the family/),
       ]),
     );
+  });
+
+  it('opens only your own lines of a family jar’s history; the others’ say they aren’t counted (B-045)', async () => {
+    familyJarsServer();
+    server.use(
+      http.get('/api/jars', () =>
+        HttpResponse.json(
+          JARS_IN_FAMILY.map((jar) => ({
+            ...jar,
+            history: jar.history.map((line) => ({ ...line, notCounted: line.id === 'a5' })),
+          })),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/jars');
+
+    await user.click(await tileOf('Apartment'));
+    const dialog = await screen.findByRole('dialog', { name: 'Apartment' });
+    await user.click(within(dialog).getByRole('button', { name: /History/ }));
+    const andriys = within(dialog).getByText(
+      'Andriy put in from Salary card, not counted in December’s budget',
+    );
+    expect(andriys.closest('button')).toBeNull();
+    await user.click(
+      within(dialog).getByRole('button', { name: /You put in from Deposit for the new apartment/ }),
+    );
+    expect(
+      within(dialog).getByRole('checkbox', { name: 'Don’t count in January’s budget' }),
+    ).toBeVisible();
   });
 
   it('adds a jar for the family', async () => {

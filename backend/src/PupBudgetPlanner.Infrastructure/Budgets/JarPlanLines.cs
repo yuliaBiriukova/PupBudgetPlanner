@@ -78,7 +78,7 @@ internal static class JarPlanLines
         var jars = await dbContext.Jars.AsNoTracking().Where(jar => ids.Contains(jar.Id))
             .ToDictionaryAsync(jar => jar.Id, cancellationToken);
         var setAside = await dbContext.JarMoves.AsNoTracking()
-            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last &&
+            .Where(move => ids.Contains(move.JarId) && move.Date >= month && move.Date <= last && !move.NotCounted &&
                            !(move.Kind == JarMoveKind.TakeOut && move.Month != null))
             .GroupBy(move => move.JarId)
             .Select(moves => new { JarId = moves.Key, Amount = moves.Sum(move => move.Amount) })
@@ -102,7 +102,9 @@ internal static class JarPlanLines
                     jar.Color,
                     jar.Currency,
                     line.Amount,
-                    setAside.GetValueOrDefault(jar.Id),
+                    // Never below zero, as the month's jar money (B-045): money put in before the month, or left out of
+                    // it, and taken out in it
+                    Math.Max(0, setAside.GetValueOrDefault(jar.Id)),
                     jar.IsClosed,
                     line.Order);
             })

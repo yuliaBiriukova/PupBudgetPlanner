@@ -133,6 +133,33 @@ public sealed class JarTests
     }
 
     [Fact]
+    public void Money_earned_before_the_month_isnt_its_jar_money_until_it_is_counted_again()
+    {
+        // B-045: 300 000 ₴ of earlier money and 15 000 ₴ of December's own put into a jar in December
+        var december = new DateOnly(2026, 12, 1);
+        var earlier = JarMove.Of(
+            Guid.Empty, Deposit, december, JarMoveKind.PutIn, 300_000, 300_000, Now, notCounted: true);
+        var moves = new[] { (earlier, 300_000m), Of(JarMoveKind.PutIn, december, 15_000) };
+
+        JarMoney.PutInDuring(december, moves).Should().Be(15_000);
+        JarMoney.SavedIn(moves.Select(row => row.Item1)).Should().Be(315_000);
+
+        earlier.LeaveOutOfMonth(false);
+        JarMoney.PutInDuring(december, moves).Should().Be(315_000);
+    }
+
+    [Fact]
+    public void Only_money_put_in_is_left_out_of_the_month()
+    {
+        var takenOut = JarMove.Of(
+            Guid.Empty, Deposit, new DateOnly(2026, 12, 1), JarMoveKind.TakeOut, -5_000, -5_000, Now, notCounted: true);
+        takenOut.NotCounted.Should().BeFalse();
+
+        takenOut.LeaveOutOfMonth(true);
+        takenOut.NotCounted.Should().BeFalse();
+    }
+
+    [Fact]
     public void A_plain_take_out_still_counts_against_the_months_jar_money()
     {
         var december = new DateOnly(2026, 12, 1);
