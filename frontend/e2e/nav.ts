@@ -56,10 +56,5 @@ export async function openSection(page: Page, id: PageId, isMobile: boolean) {
 /** Signs out from More on the phone or the menu under your name on the desktop. */
 export async function signOut(page: Page, isMobile: boolean) {
   const menu = await openMenu(page, isMobile);
-  // Nobody is signed in (204), and the next sign-in's antiforgery token has come: one sent before it is refused
-  const signedOut = page.waitForResponse(
-    (response) => response.url().endsWith('/api/auth/me') && response.status() === 204,
-  );
   await menu.getByRole(isMobile ? 'button' : 'menuitem', { name: en.shell.signOut }).click();
-  await signedOut;
 }

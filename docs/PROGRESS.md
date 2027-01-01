@@ -2,6 +2,23 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-01 (B-044)
+
+**Done**
+- [B-044](changes/bugfixes/B-044-sign-in-refused-after-sign-out/B-044-sign-in-refused-after-sign-out.md): signing in right
+  after signing out was refused when the server's answer with the new antiforgery token was late. Sign-in and sign-up wait
+  for it now. Approved by the owner today (Medium).
+- Added to it the same day, approved by the owner: signing in after deleting an account was refused until the page was
+  reloaded (`DeleteAccountSection.tsx` never asked for a new token), and two calendar tests in `transactions.spec.ts` were
+  red since New Year (they expected last month's receipt without its year; the app rightly shows it).
+- Tests: lint, format, types, 632 unit tests, 945 server tests, the app and Storybook builds and the whole E2E run on the
+  production build (212 passed, 40 skipped) pass. The new tests failed before the fixes and passed 3 times in a row after
+  them. No screen changed. The reviewer's one lint finding is fixed.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them, and one script
+  deleted its own.
+
 ## 2026-12-31 (F-041)
 
 **Done**
@@ -12,15 +29,14 @@ Newest entries on top. Each entry: what was done, decisions, what's next.
 - Server: `users.guide_ended_at` (migration `OnboardingGuide`, already on the `dev` database), `POST /api/me/guide/end`.
 - Found on the way and fixed: after a reload with a pop-up open, its Back step stayed in the browser's history.
 - F-042, the user manual, is planned (it replaces the guide's row in Settings).
-- Tests: lint, format, types, 643 unit tests, 951 server tests, the app and Storybook builds and the guide's 14 stories
-  pass. The whole E2E run: 205 passed, 48 skipped, 1 failed (next line); that test passes since, 50 times of 50.
-  Screenshots at 375, 760, 1024, 1280 and 1440 px, light and dark, looked at. The reviewer's four findings are fixed.
+- Tests, run again on 2027-01-01 with B-044 merged in: lint, format, types, 644 unit tests, 951 server tests, the app and
+  Storybook builds and the guide's 14 stories pass. The whole E2E run on the production build: 217 passed, 40 skipped, 1
+  failed: "a jar is made, money goes in and out" (`jars.spec.ts`, desktop) didn't see the new jar's tile within 5 s. It
+  passed 30 times of 30 after that; the cause wasn't found, and the guide touches nothing of the jars. Screenshots at 375, 760, 1024, 1280 and 1440 px, light and dark, looked at. The reviewer's four findings are fixed.
 
-**Found, not fixed**
-- Signing in within a moment of signing out can be refused ("Couldn't sign you in"): the app sends the old antiforgery
-  token when the new one hasn't come yet (`useSignOut`, `useSignIn` in `authApi.ts`). Older than F-041, and sure to happen
-  on a slow connection. The E2E `signOut` waits for the token now; the app's fix is B-044, on its own
-  branch.
+**Found**
+- Signing in within a moment of signing out could be refused, which failed the sign-in test now and then: fixed
+  in B-044, merged first.
 
 **Test data**
 - The E2E runs and throwaway scripts made `e2e-…@example.com` people, a family and invite links with an `E2E…` note; the

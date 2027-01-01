@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw/http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -329,6 +329,88 @@ describe('signing out', () => {
     expect(
       await screen.findByRole('heading', { name: 'Sign in to Pup Budget' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('signing in right after signing out (B-044)', () => {
+  afterEach(() => {
+    document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  });
+
+  /** Signs out on the phone; the answer with the next token, asked for after that, waits for `answer`. */
+  async function signOutOnSlowConnection() {
+    document.cookie = 'XSRF-TOKEN=token-of-the-last-person; path=/';
+    const sent = signedOutServer();
+    let state: 'signedIn' | 'signedOut' | 'answered' = 'signedIn';
+    const asked = { count: 0 };
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = () => {
+        state = 'answered';
+        document.cookie = 'XSRF-TOKEN=token-after-signing-out; path=/';
+        resolve();
+      };
+    });
+    server.use(
+      http.get('/api/auth/me', async () => {
+        if (state === 'signedIn') return HttpResponse.json(testUser);
+        if (state === 'signedOut') {
+          asked.count += 1;
+          await held;
+          return new HttpResponse(null, { status: 204 });
+        }
+        return HttpResponse.json(testUser);
+      }),
+      http.post('/api/auth/logout', () => {
+        state = 'signedOut';
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/transactions');
+    await user.click(await screen.findByRole('button', { name: 'More' }));
+    const more = await screen.findByRole('dialog', { name: 'More' });
+    await user.click(within(more).getByRole('button', { name: 'Sign out' }));
+    await screen.findByRole('heading', { name: 'Sign in to Pup Budget' });
+    await waitFor(() => {
+      expect(asked.count).toBeGreaterThan(0);
+    });
+    return { user, sent, answer };
+  }
+
+  it('waits for the new token before signing in', async () => {
+    const { sent, answer } = await signOutOnSlowConnection();
+
+    await fillSignIn('olena@example.com', 'kyiv-budget-26');
+    expect(await screen.findByRole('button', { name: 'Signing in…' })).toHaveAttribute('aria-busy');
+    expect(sent).toEqual([]);
+    answer();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Transactions' }),
+    ).toBeInTheDocument();
+    expect(sent.map(({ token }) => token)).toEqual(['token-after-signing-out']);
+  });
+
+  it('waits for the new token before creating an account', async () => {
+    const { user, sent, answer } = await signOutOnSlowConnection();
+
+    await user.click(screen.getByRole('link', { name: 'Create account' }));
+    await user.type(await screen.findByLabelText('Your name'), 'Olena');
+    await user.type(screen.getByLabelText('Email'), 'olena@example.com');
+    await user.type(screen.getByLabelText('Password'), 'kyiv-budget-26');
+    await user.type(screen.getByLabelText('Confirm password'), 'kyiv-budget-26');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByRole('button', { name: 'Creating your account…' })).toHaveAttribute(
+      'aria-busy',
+    );
+    expect(sent).toEqual([]);
+    answer();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Transactions' }),
+    ).toBeInTheDocument();
+    expect(sent.map(({ token }) => token)).toEqual(['token-after-signing-out']);
   });
 });
 
