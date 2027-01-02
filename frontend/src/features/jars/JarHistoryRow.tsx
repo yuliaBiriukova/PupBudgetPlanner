@@ -6,15 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { formatDate } from '../../shared/format/date';
 import { formatMoney } from '../../shared/format/money';
 import { cx } from '../../shared/ui/cx';
-import { monthName } from '../budget/budget';
 import { NotCountedBox } from '../budget/NotCountedBox';
 import classes from './Jars.module.css';
 import { useChangeJarMove, type Jar, type JarHistoryLine } from './jarsApi';
 
 /**
  * One line of a jar's history: what happened, its day and the money. Money you put in opens with a tap (B-045, the final
- * prototype) to say whether it counts in its month's budget; left out, the line says so. In a family jar the others'
- * money is theirs to change, so their lines only say it.
+ * prototype) to say whether it counts in its month's budget; only the box under the line says it (I-063). In a family
+ * jar the others' money is theirs to change, so their lines don't open.
  */
 export function JarHistoryRow({
   jar,
@@ -24,7 +23,7 @@ export function JarHistoryRow({
 }: {
   jar: Jar;
   line: JarHistoryLine;
-  /** The line in words, without whether it is counted. */
+  /** The line in words. */
   text: string;
   /** Whose it is, before the words (a family jar). */
   who?: ReactNode;
@@ -46,9 +45,7 @@ export function JarHistoryRow({
       <span className={cx(classes.rowMain, who !== undefined && classes.rowWho)}>
         {who}
         <span>
-          {notCounted
-            ? t('jars.history.notCounted', { line: text, month: monthName(month) })
-            : text}
+          {text}
           <span className={classes.rowDate}>{formatDate(line.date)}</span>
         </span>
       </span>

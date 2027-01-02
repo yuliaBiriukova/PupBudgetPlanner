@@ -1463,7 +1463,6 @@
       "movedOut": "Moved to {{jar}}",
       "movedIn": "Moved from {{jar}}",
       "saved": "{{month}}’s saved money",
-      "notCounted": "{{line}}, not counted in {{month}}’s budget",
       "error": "Couldn’t change the jar’s history. Check the connection and try again."
     },
     "move": {

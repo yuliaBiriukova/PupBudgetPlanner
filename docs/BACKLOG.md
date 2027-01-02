@@ -189,6 +189,7 @@ owner asks for one.
 | [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) | An income added to a budget in another currency is summed in the report currency: the form's brackets in it, the slip's hint lists each part in its own currency and the sum in the report currency (owner, asked 2026-12-14, added 2026-12-19; after I-049) | Medium | Done |
 | [I-061](changes/improvements/I-061-remove-whose-money-band/I-061-remove-whose-money-band.md) | No message over the page about whose money it is, on any page; the *Whose money* choice says it (owner, 2026-12-25) | Medium | Done |
 | [I-062](changes/improvements/I-062-swipe-the-days-row/I-062-swipe-the-days-row.md) | On the phone a swipe on the days of the transaction form changes the week (owner, 2026-12-25) | Medium | Done |
+| [I-063](changes/improvements/I-063-shorter-jar-history-line/I-063-shorter-jar-history-line.md) | A jar's history line doesn't say that its money isn't counted in the month's budget; the box under the opened line says it (owner, 2027-01-02) | Low | Done |
 
 ## Bugfixes
 

@@ -63,7 +63,7 @@ References:
   month's jar money (`JarMoney.PutInDuring`), so of its left and its saved money, and of what is set aside for a planned jar
   (never below zero now, when more came out than went in).
 - `PUT /api/jars/{id}/moves/{moveId}` changes it. Only on your own accounts: in a family jar each one changes their own
-  lines; the others' say they aren't counted, but don't open.
+  lines; the others' don't open (until I-063 they said they aren't counted).
 - A plain *Take out* still comes off the month's other *Put in* money, whichever money it was (I-043's rule).
 
 ## Tests
