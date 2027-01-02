@@ -2,6 +2,16 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-02 (plan: I-064)
+
+**Done**
+- [I-064](changes/improvements/I-064-finished-month-keeps-its-rate/I-064-finished-month-keeps-its-rate.md) (Medium, proposed) added to
+  the backlog, nothing built: a finished month's budget in another currency still counts at today's rate, so its left changes by
+  itself. The description has two options for the rate.
+
+**Next**
+- The owner picks the option, answers the questions and confirms the priority.
+
 ## 2027-01-02 (I-063, B-054, B-055, B-056)
 
 **Done**
