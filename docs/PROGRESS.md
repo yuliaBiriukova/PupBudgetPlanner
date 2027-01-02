@@ -2,6 +2,31 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-02 (I-063, B-054, B-055, B-056)
+
+**Done**
+- [I-063](changes/improvements/I-063-shorter-jar-history-line/I-063-shorter-jar-history-line.md) (Low): a jar's history line no longer
+  says "not counted in December's budget"; the box under the opened line does. Asked for by the owner today.
+- [B-054](changes/bugfixes/B-054-taxes-counted-as-left/B-054-taxes-counted-as-left.md) (High): money set aside for taxes is no longer
+  left of the budget. The saved money is less the month's taxes, both ways, and "in jars already" doesn't count them. The second way
+  then reads "income minus expenses and taxes". The slip and what can go into jars stay as they were.
+- [B-055](changes/bugfixes/B-055-family-jar-icon-lost-in-fill/B-055-family-jar-icon-lost-in-fill.md) (Medium): a family jar's icon is light
+  where your part covers it, and the line that ran through it is gone. Picked by the owner on the canvas, round 1 (**Build**).
+- [B-056](changes/bugfixes/B-056-tax-money-on-hryvnia-account/B-056-tax-money-on-hryvnia-account.md) (High): the tax money lies on the
+  account that got the most taxed income, whatever its currency, not on a hryvnia one first. Approved by the owner today; added to
+  the same PR, which already had its plan. ADR 0046 has the new order.
+- One pull request for all four (owner): I-063, first a pull request of its own, was moved in.
+- Tests: lint, format, types, 964 server tests, 667 unit tests (2 skipped), the app and Storybook builds and the whole E2E run on the
+  production build (232 passed, 40 skipped) pass, run again with all four changes in. The reviewer's findings are fixed: a sentence that blamed
+  spending when the taxes took the rest, a story, a stricter test. The changed tests passed 3 times in a row. Screenshots at 375 and 1440 px, light and dark, looked at.
+  The Storybook stories' own tests were not run.
+
+**Test data**
+- The E2E runs and throwaway scripts made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner approves F-043's plan and open points.
+
 ## 2027-01-01 (B-053)
 
 **Done**

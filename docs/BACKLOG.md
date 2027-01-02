@@ -189,6 +189,7 @@ owner asks for one.
 | [I-060](changes/improvements/I-060-added-income-in-report-currency/I-060-added-income-in-report-currency.md) | An income added to a budget in another currency is summed in the report currency: the form's brackets in it, the slip's hint lists each part in its own currency and the sum in the report currency (owner, asked 2026-12-14, added 2026-12-19; after I-049) | Medium | Done |
 | [I-061](changes/improvements/I-061-remove-whose-money-band/I-061-remove-whose-money-band.md) | No message over the page about whose money it is, on any page; the *Whose money* choice says it (owner, 2026-12-25) | Medium | Done |
 | [I-062](changes/improvements/I-062-swipe-the-days-row/I-062-swipe-the-days-row.md) | On the phone a swipe on the days of the transaction form changes the week (owner, 2026-12-25) | Medium | Done |
+| [I-063](changes/improvements/I-063-shorter-jar-history-line/I-063-shorter-jar-history-line.md) | A jar's history line doesn't say that its money isn't counted in the month's budget; the box under the opened line says it (owner, 2027-01-02) | Low | Done |
 
 ## Bugfixes
 
@@ -247,3 +248,6 @@ owner asks for one.
 | [B-051](changes/bugfixes/B-051-taxes-jar-offered-for-saved-money/B-051-taxes-jar-offered-for-saved-money.md) | The Taxes jar is offered in *Put into jars*, *Plan a jar* and *To a jar*, though money can't go into it: an amount for it stops the whole save, and money moved into it is no longer set aside (found in the check of PR 177, 2027-01-01) | High | Done |
 | [B-052](changes/bugfixes/B-052-saved-money-form-too-wide-on-phone/B-052-saved-money-form-too-wide-on-phone.md) | The form "saved money into jars" is 8 px wider than a phone and moves sideways (found in the check of PR 177, 2027-01-01) | Low | Done |
 | [B-053](changes/bugfixes/B-053-saved-money-missing-in-its-months-plan/B-053-saved-money-missing-in-its-months-plan.md) | A finished month's plan doesn't count its saved money put into jars, so it is offered again, and the next month's plan counts it (found in the check of PR 177, 2027-01-01) | High | Done |
+| [B-054](changes/bugfixes/B-054-taxes-counted-as-left/B-054-taxes-counted-as-left.md) | Money set aside for taxes counts as left of the month's budget and as money in jars in its saved money (owner, 2027-01-02) | High | Done |
+| [B-055](changes/bugfixes/B-055-family-jar-icon-lost-in-fill/B-055-family-jar-icon-lost-in-fill.md) | 🎨 A family jar's icon is lost in your part of the jar when it is filled high (owner, 2027-01-02) | Medium | Done |
+| [B-056](changes/bugfixes/B-056-tax-money-on-hryvnia-account/B-056-tax-money-on-hryvnia-account.md) | The tax money lies on a hryvnia account though most of the taxed income comes to a dollar one; the hryvnia account warns of jar money spent (owner, 2027-01-02) | High | Done |

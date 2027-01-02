@@ -378,6 +378,10 @@ function PlanJarDialog({
   );
 }
 
+/** The second way's words: both ways are less the taxes the month set aside (B-054), and this one says so. */
+const netText = (data: MonthBudgetData) =>
+  data.saved.toTaxes > 0 ? 'jars.saved.netTaxes' : 'jars.saved.net';
+
 /**
  * The month's saved money at the end of the Jars card (owner, 2026-11-17): its two ways side by side and Put into jars.
  * A month that is over says what was saved (also what the reminder on the 1st offers); this month what is saved so far.
@@ -417,7 +421,7 @@ function SavedCard({
         </div>
         <div className={classes.savedWay}>
           <strong className={classes.num}>{money(data.saved.net)}</strong>
-          <span>{t('jars.saved.net')}</span>
+          <span>{t(netText(data))}</span>
         </div>
       </div>
       {data.saved.intoJars > 0 && (
@@ -428,7 +432,13 @@ function SavedCard({
       {jarsIn.length > 0 && !savedSomething && (
         <p className={classes.savedText}>
           {/* What was saved went into jars already (I-043), or nothing was */}
-          {t(data.saved.intoJars > 0 ? 'jars.saved.nothingMore' : 'jars.saved.nothing')}
+          {t(
+            data.saved.intoJars > 0
+              ? 'jars.saved.nothingMore'
+              : data.saved.toTaxes > 0
+                ? 'jars.saved.nothingTaxes'
+                : 'jars.saved.nothing',
+          )}
         </p>
       )}
       {jarsIn.length > 0 && savedSomething && (
@@ -613,7 +623,7 @@ function SplitDialog({
             {(
               [
                 ['LeftOfBudgets', data.saved.leftOfBudgets, t('jars.saved.leftOfBudgets')],
-                ['Net', data.saved.net, t('jars.saved.net')],
+                ['Net', data.saved.net, t(netText(data))],
               ] as const
             ).map(([value, amount, label]) => (
               <UnstyledButton

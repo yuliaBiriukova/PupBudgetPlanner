@@ -239,6 +239,23 @@ describe('the family’s plan on the Budget page (F-036)', () => {
     expect(screen.queryByTestId('member-taxes')).not.toBeInTheDocument();
   });
 
+  it('counts no money set aside for taxes as saved (B-054)', async () => {
+    useFamilyBudget((asked) => familyMonthWithTaxes(asked));
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS_IN_FAMILY)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_IN_FAMILY)),
+    );
+    renderApp('/budget');
+
+    const saved = await screen.findByRole('region', { name: 'Saved money' }, LOADED);
+    // 26 900 left and 7 900 of income minus expenses, both less the 8 022 to taxes, which aren't in jars to choose
+    expect(saved).toHaveTextContent('18 878 ₴left of the budgets');
+    expect(saved).toHaveTextContent('−122 ₴income minus expenses and taxes');
+    expect(saved).not.toHaveTextContent('in jars already');
+    // The slip says the same
+    expect(screen.getByTestId('month-left')).toHaveTextContent('18 878 ₴');
+  });
+
   it('has no Change my taxes before your own month is planned: they are saved with it (B-035)', async () => {
     useFamilyBudget((asked) => familyMonthWithTaxes(asked));
     server.use(

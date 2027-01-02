@@ -875,7 +875,7 @@ describe('the reminder banner', () => {
     // More was spent than came in: income minus expenses is below zero, what's left of the budgets isn't
     useBudget((asked) => ({
       ...plannedMonth(asked),
-      saved: { leftOfBudgets: 2_381, net: -68_992, intoJars: 0 },
+      saved: { leftOfBudgets: 2_381, net: -68_992, intoJars: 0, toTaxes: 0 },
     }));
     server.use(
       http.get('/api/jars', () => HttpResponse.json(JARS)),
@@ -907,7 +907,7 @@ describe('the reminder banner', () => {
     // A plan saved for it before stays, but takes nothing when the split is filled by the plan
     useBudget((asked) => ({
       ...plannedMonth(asked),
-      saved: { leftOfBudgets: 5_000, net: 0, intoJars: 0 },
+      saved: { leftOfBudgets: 5_000, net: 0, intoJars: 0, toTaxes: 0 },
       jars: [
         { ...line, id: 'jar-taxes', name: 'Taxes', planned: 4_000 },
         { ...line, id: 'car', name: 'Car', planned: 5_000, planOrder: 1 },
@@ -981,7 +981,7 @@ describe('the reminder banner', () => {
     let saved = false;
     useBudget((asked) => ({
       ...plannedMonth(asked),
-      saved: { leftOfBudgets: 10_000, net: 0, intoJars: saved ? 8_000 : 0 },
+      saved: { leftOfBudgets: 10_000, net: 0, intoJars: saved ? 8_000 : 0, toTaxes: 0 },
     }));
     server.use(
       http.get('/api/jars', async () => {
@@ -1098,7 +1098,7 @@ describe('the reminder banner', () => {
   it('offers nothing to put into jars when no way saved anything (F-034)', async () => {
     useBudget((asked) => ({
       ...plannedMonth(asked),
-      saved: { leftOfBudgets: 0, net: -500, intoJars: 0 },
+      saved: { leftOfBudgets: 0, net: -500, intoJars: 0, toTaxes: 0 },
     }));
     server.use(http.get('/api/jars', () => HttpResponse.json(JARS)));
     renderApp('/budget');
@@ -1106,5 +1106,17 @@ describe('the reminder banner', () => {
     const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
     expect(jars).toHaveTextContent('Nothing to put into jars');
     expect(within(jars).queryByRole('button', { name: 'Put into jars' })).toBeNull();
+  });
+
+  it('says when the taxes took what was left, not only the spending (B-054)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { leftOfBudgets: 0, net: -1_000, intoJars: 0, toTaxes: 5_000 },
+    }));
+    server.use(http.get('/api/jars', () => HttpResponse.json(JARS)));
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    expect(jars).toHaveTextContent('Nothing to put into jars. Spending and taxes took all of it.');
   });
 });

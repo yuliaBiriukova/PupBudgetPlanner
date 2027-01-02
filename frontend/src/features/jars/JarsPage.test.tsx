@@ -630,12 +630,13 @@ describe('the Jars page', () => {
 
     await userEvent.click(box);
     await waitFor(() => {
-      expect(line).toHaveTextContent('Put in from Mono black, not counted in October’s budget');
-    });
-    await waitFor(() => {
       expect(asked).toEqual([{ id: 'car', moveId: 'm5', notCounted: true }]);
     });
-    expect(box).toBeChecked();
+    await waitFor(() => {
+      expect(box).toBeChecked();
+    });
+    // The line itself stays as it was (I-063)
+    expect(line).toHaveTextContent(/^Put in from Mono black\d/);
   });
 
   it('says so when the choice in the history couldn’t be saved, and puts the box back (B-045)', async () => {
@@ -812,7 +813,18 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     );
   });
 
-  it('opens only your own lines of a family jar’s history; the others’ say they aren’t counted (B-045)', async () => {
+  it('draws a family jar’s icon a second time, light where your part covers it (B-055)', async () => {
+    familyJarsServer();
+    renderApp('/jars');
+
+    // The glass's icon and its light copy; a jar of your own has the one
+    expect(
+      (await tileOf('Apartment')).querySelectorAll('[aria-hidden] svg.tabler-icon'),
+    ).toHaveLength(2);
+    expect((await tileOf('Car')).querySelectorAll('[aria-hidden] svg.tabler-icon')).toHaveLength(1);
+  });
+
+  it('opens only your own lines of a family jar’s history (B-045)', async () => {
     familyJarsServer();
     server.use(
       http.get('/api/jars', () =>
@@ -830,10 +842,10 @@ describe('the family’s jars on the Jars page (F-037)', () => {
     await user.click(await tileOf('Apartment'));
     const dialog = await screen.findByRole('dialog', { name: 'Apartment' });
     await user.click(within(dialog).getByRole('button', { name: /History/ }));
-    const andriys = within(dialog).getByText(
-      'Andriy put in from Salary card, not counted in December’s budget',
-    );
-    expect(andriys.closest('button')).toBeNull();
+    // The newest is left out of its month's budget, and reads the same as the one that isn't (I-063)
+    const andriys = within(dialog).getAllByText('Andriy put in from Salary card');
+    expect(andriys).toHaveLength(2);
+    for (const line of andriys) expect(line.closest('button')).toBeNull();
     await user.click(
       within(dialog).getByRole('button', { name: /You put in from Deposit for the new apartment/ }),
     );

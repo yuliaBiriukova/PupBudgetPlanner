@@ -179,7 +179,7 @@ export function JarsPage() {
 
 /**
  * One jar on the shelf: the glass filled to the progress (a quarter without a goal), its name and amounts. A family jar
- * (F-037) is filled in layers, your part at the bottom, and says under its goal who else saves in it. `handle`: what drags
+ * (F-037) is filled in layers, your part at the bottom, its icon light where your part covers it (B-055), and says under its goal who else saves in it. `handle`: what drags
  * it (I-056).
  */
 function JarTile({
@@ -227,6 +227,11 @@ function JarTile({
           <span className={classes.glassIcon}>
             <Glyph size={32} stroke={1.5} />
           </span>
+          {jar.family && (
+            <span className={classes.glassIconYou}>
+              <Glyph size={32} stroke={1.5} />
+            </span>
+          )}
         </span>
       </span>
       <span className={classes.tileName}>

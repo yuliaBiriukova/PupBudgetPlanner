@@ -170,6 +170,17 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   });
   expect(total.status()).toBe(204);
 
+  // A jar besides Taxes, so the Budget page shows the saved money
+  await send(page.request, 'post', '/api/jars', {
+    name: 'Car',
+    icon: 'Car',
+    color: 'Blue',
+    currency: 'UAH',
+    goal: null,
+    by: null,
+    note: null,
+  });
+
   // An income into the taxed account: the form says what tax it brings
   await page.goto('/transactions');
   const dialog = await openAddForm(page, isMobile, 'Income');
@@ -188,6 +199,13 @@ test('an income shows its tax, the month sets the quarter part aside in the Taxe
   );
   // The slip names them on their own, and they aren't still to spend
   await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(600 + esv)} to taxes`);
+
+  // The taxes are no saved money, left of the budget or not (B-054)
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await expect(saved).toContainText(`${money(100_000 - 600 - esv)}left of the budgets`);
+  await expect(saved).toContainText(`${money(10_000 - 600 - esv)}income minus expenses and taxes`);
+  await expect(page.getByTestId('month-left')).toHaveText(money(100_000 - 600 - esv));
+  await expect(saved).not.toContainText('in jars already');
 
   // The Taxes jar holds it, filled only by the app
   await page.goto('/jars');
@@ -470,4 +488,34 @@ test('the Taxes jar holds what a dollar incomeâ€™s month sets aside, and it isnâ
   expect(byCategory?.places.map((place) => [place.accountName, place.accountAmount])).toEqual([
     ['FOP dollars', inDollars],
   ]);
+
+  // A hryvnia account with a small taxed income, marked as taxed too, doesn't take the money over (B-056)
+  const card = await send(page.request, 'post', '/api/accounts', {
+    name: 'Card',
+    currency: 'UAH',
+    source: 'Cash',
+    sourceName: null,
+    bankName: null,
+    openingBalance: 100,
+    openingDate: `${month}-01`,
+    cardStyle: 'Solid',
+  });
+  await send(page.request, 'put', '/api/taxes/taxed', {
+    accounts: [dollars?.id, card?.id],
+    categories: [],
+  });
+  await send(page.request, 'post', '/api/transactions', {
+    type: 'Income',
+    date: today,
+    note: null,
+    accountId: card?.id,
+    categoryId: salary,
+    amount: 200,
+  });
+  const withCard = (await jars()).find((item) => item.isTaxReserve);
+  expect(withCard?.places.map((place) => place.accountName)).toEqual(['FOP dollars']);
+  await page.goto('/jars');
+  const where = page.getByRole('region', { name: 'Where the jar money is' });
+  await expect(where).toContainText('FOP dollars');
+  await expect(where).not.toContainText('of jar money spent');
 });
