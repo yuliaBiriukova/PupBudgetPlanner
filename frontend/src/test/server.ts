@@ -31,7 +31,7 @@ const defaultHandlers = [
       ratesMissing: false,
       income: 0,
       jars: [],
-      saved: { leftOfBudgets: 0, net: 0, intoJars: 0 },
+      saved: { leftOfBudgets: 0, net: 0, intoJars: 0, toTaxes: 0 },
       jarRates: {},
       lineRates: {},
       added: [],

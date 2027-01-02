@@ -21,20 +21,27 @@ import {
 interface JarsProps {
   /**
    * `jars`: the final prototype's five jars; `none`: someone without jars yet; `family`: F-037, Olena in a family with
-   * Andriy, the family's two jars first.
+   * Andriy, the family's two jars first; `familyFull`: the same, filled up to the icon and over it (B-055).
    */
-  data?: 'jars' | 'none' | 'family' | 'loading' | 'error';
+  data?: 'jars' | 'none' | 'family' | 'familyFull' | 'loading' | 'error';
 }
 
 /** The Jars page (F-034) with a fake API: Olena's accounts and jars. */
-function JarsScreen({ data = 'jars' }: JarsProps) {
+function JarsScreen({ data: asked = 'jars' }: JarsProps) {
+  const data = asked === 'familyFull' ? 'family' : asked;
+  const familyJars =
+    asked === 'familyFull'
+      ? JARS_IN_FAMILY.map((jar) =>
+          jar.family ? { ...jar, goal: Math.round(Number(jar.saved) * 1.1) } : jar,
+        )
+      : JARS_IN_FAMILY;
   const routes: MockRoutes = {
     '/api/jars':
       data === 'loading'
         ? 'pending'
         : data === 'error'
           ? { status: 500 }
-          : { json: data === 'none' ? [] : data === 'family' ? JARS_IN_FAMILY : JARS },
+          : { json: data === 'none' ? [] : data === 'family' ? familyJars : JARS },
     '/api/accounts': { json: data === 'family' ? OVERVIEW_IN_FAMILY : OVERVIEW_WITH_JARS },
     '/api/accounts/total': {
       json:
@@ -87,6 +94,9 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+/** Family jars filled up to the icon and over it: it is light where your part covers it (B-055). */
+export const FamilyFull: Story = { args: { data: 'familyFull' } };
 
 /** The phone: what is set aside and free, the jars on a shelf, where the jar money lies. */
 export const Phone: Story = {

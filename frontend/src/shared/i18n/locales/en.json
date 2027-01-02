@@ -1463,7 +1463,6 @@
       "movedOut": "Moved to {{jar}}",
       "movedIn": "Moved from {{jar}}",
       "saved": "{{month}}’s saved money",
-      "notCounted": "{{line}}, not counted in {{month}}’s budget",
       "error": "Couldn’t change the jar’s history. Check the connection and try again."
     },
     "move": {
@@ -1600,9 +1599,11 @@
       "overText": "Put what was saved into jars, or keep it free to spend.",
       "leftOfBudgets": "left of the budgets",
       "net": "income minus expenses",
+      "netTaxes": "income minus expenses and taxes",
       "already": "{{amount}} of it is in jars already.",
       "put": "Put into jars",
       "nothing": "Nothing to put into jars. More was spent than is left or came in.",
+      "nothingTaxes": "Nothing to put into jars. Spending and taxes took all of it.",
       "nothingMore": "Nothing more to put into jars. What was saved is in jars already."
     },
     "split": {

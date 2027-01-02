@@ -50,13 +50,14 @@ export interface BudgetJar {
 }
 
 /**
- * The month's saved money two ways (F-034): what's left of the groups' budgets, and income minus expenses; and what went
- * into jars from it already.
+ * The month's saved money two ways (F-034): what's left of its budget, and income minus expenses, both less `toTaxes`,
+ * the taxes it set aside (B-054); and what went into jars from it already.
  */
 export interface SavedMoneyData {
   leftOfBudgets: number;
   net: number;
   intoJars: number;
+  toTaxes: number;
 }
 
 /**
@@ -252,6 +253,7 @@ export const toMonthBudget = (data: Schemas['MonthBudget']): MonthBudgetData => 
     leftOfBudgets: amount(data.saved.leftOfBudgets),
     net: amount(data.saved.net),
     intoJars: amount(data.saved.intoJars),
+    toTaxes: amount(data.saved.toTaxes),
   },
   jarRates: rates(data.jarRates),
   lineRates: rates(data.lineRates),

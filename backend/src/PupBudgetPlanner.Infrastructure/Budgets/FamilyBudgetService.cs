@@ -132,13 +132,12 @@ internal sealed class FamilyBudgetService(
         // The family's month's jar money (I-043): it comes out of what's left of the month
         var intoJars = await MonthJarMoney.OfFamilyAsync(
             dbContext, rates, family.Id, month, context.Currency, cancellationToken);
-        // F-039: the members' taxes (Agreed 9), their quarterly part set aside like jar money
+        // F-039: the members' taxes (Agreed 9), their quarterly part set aside like jar money, but no saved money (B-054)
         var tax = await TaxOfAsync(userId, family.Members.Select(member => member.UserId).ToList(), month, context.Groups,
             cancellationToken);
-        if (tax is { IntoReserve: > 0 } reserved)
-        {
-            intoJars += await InCurrencyAsync(reserved.IntoReserve, context.Currency, cancellationToken);
-        }
+        var toTaxes = tax is { IntoReserve: > 0 } reserved
+            ? await InCurrencyAsync(reserved.IntoReserve, context.Currency, cancellationToken)
+            : 0;
 
         var built = FamilyBudgetBuilder.Build(
             month,
@@ -155,7 +154,8 @@ internal sealed class FamilyBudgetService(
             intoJars,
             income,
             added,
-            notCounted);
+            notCounted,
+            toTaxes);
 
         built = built with { Month = built.Month with { Tax = tax } };
 

@@ -69,17 +69,17 @@ export const Open: Story = {
   },
 };
 
-/** Left out of its month's budget: the line says so, opened or not. */
+/** Left out of its month's budget: only the box under the opened line says it (I-063). */
 export const LeftOut: Story = {
   args: { leftOut: ['m3', 'm5'] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: /not counted in October’s budget/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /^Put in from Mono black.*12.000/ }));
     await expect(
       canvas.getByRole('checkbox', { name: 'Don’t count in October’s budget' }),
     ).toBeChecked();
   },
 };
 
-/** A family jar: only your own lines open; the others' say they aren't counted. */
-export const Family: Story = { args: { whose: 'family', leftOut: ['a5'] } };
+/** A family jar: only your own lines open. */
+export const Family: Story = { args: { whose: 'family' } };

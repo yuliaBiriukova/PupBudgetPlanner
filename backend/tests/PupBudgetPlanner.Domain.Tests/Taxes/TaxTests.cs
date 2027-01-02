@@ -26,38 +26,37 @@ public sealed class TaxTests
     }
 
     [Fact]
-    public void The_reserve_lies_on_the_hryvnia_taxed_account_with_the_most_taxed_income()
+    public void The_reserve_lies_on_the_account_with_the_most_taxed_income_whatever_its_currency()
     {
-        var less = new ReserveAccount(Guid.CreateVersion7(), "UAH", true, 10_000);
-        var most = new ReserveAccount(Guid.CreateVersion7(), "UAH", true, 20_000);
         var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 90_000);
+        var card = new ReserveAccount(Guid.CreateVersion7(), "UAH", true, 1_000);
         var salary = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 50_000);
+        var euros = new ReserveAccount(Guid.CreateVersion7(), "EUR", false, 95_000);
 
-        TaxReserve.PlaceOf([less, dollars, salary, most], salary.Id).Should().Be(most);
-        TaxReserve.PlaceOf([dollars, less with { TaxedIncome = 0 }], null)!.Id
-            .Should().Be(less.Id, "also before its first income");
+        // B-056: a hryvnia account isn't taken before one that took more
+        TaxReserve.PlaceOf([card, salary, dollars], card.Id).Should().Be(dollars, "the last payment's account comes after");
+        TaxReserve.PlaceOf([card, salary], null).Should().Be(salary, "only its category is taxed, and it took more");
+        TaxReserve.PlaceOf([dollars, euros], null).Should().Be(euros);
+        TaxReserve.PlaceOf([card with { TaxedIncome = 0 }, dollars], null).Should().Be(dollars);
     }
 
     [Fact]
-    public void Without_a_hryvnia_taxed_account_the_reserve_lies_where_the_taxed_income_came()
+    public void Of_two_accounts_with_the_same_taxed_income_the_hryvnia_one_holds_the_reserve()
     {
         var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 40_000);
-        var euros = new ReserveAccount(Guid.CreateVersion7(), "EUR", false, 60_000);
-        var card = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 0);
+        var card = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 40_000);
 
-        TaxReserve.PlaceOf([card, dollars], null).Should().Be(dollars);
-        TaxReserve.PlaceOf([card, dollars], card.Id).Should().Be(dollars, "the last payment's account comes after");
-        TaxReserve.PlaceOf([dollars, euros], null).Should().Be(euros, "only its category is taxed, and it took more");
-        TaxReserve.PlaceOf([dollars, card with { TaxedIncome = 1_000 }], null)!.Id
-            .Should().Be(card.Id, "a hryvnia one first");
+        TaxReserve.PlaceOf([dollars, card], null).Should().Be(card);
     }
 
     [Fact]
-    public void Before_any_taxed_income_the_reserve_lies_on_the_last_payments_account_else_a_taxed_one()
+    public void Before_any_taxed_income_a_hryvnia_taxed_account_comes_first_then_the_last_payments_then_a_taxed_one()
     {
         var dollars = new ReserveAccount(Guid.CreateVersion7(), "USD", true, 0);
+        var taxed = new ReserveAccount(Guid.CreateVersion7(), "UAH", true, 0);
         var card = new ReserveAccount(Guid.CreateVersion7(), "UAH", false, 0);
 
+        TaxReserve.PlaceOf([dollars, card, taxed], card.Id).Should().Be(taxed);
         TaxReserve.PlaceOf([dollars, card], card.Id).Should().Be(card);
         TaxReserve.PlaceOf([dollars, card], null).Should().Be(dollars);
         TaxReserve.PlaceOf([card], null).Should().BeNull();

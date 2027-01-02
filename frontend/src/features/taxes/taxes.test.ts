@@ -94,6 +94,11 @@ describe('the month’s taxes on the Budget page (F-039)', () => {
     expect(lines.taxReserve).toBe(5_022);
   });
 
+  it('comes out of what’s left of the month, as the saved money says (B-054)', () => {
+    expect(lines.total.intoJars).toBe(5_022);
+    expect(lines.total.left).toBe(data.saved.leftOfBudgets);
+  });
+
   it('leaves nothing of it still to spend, and that much less free', () => {
     // Home expenses without its own budget: its categories' budgets make it
     const month = monthWithTaxes('2026-12');
