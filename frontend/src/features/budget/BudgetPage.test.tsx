@@ -895,6 +895,54 @@ describe('the reminder banner', () => {
     expect(within(dialog).getByRole('radio', { name: /income minus expenses/ })).toBeDisabled();
   });
 
+  it('puts all the saved money, or the rest of it, into one jar with one tap (I-065)', async () => {
+    useBudget((asked) => ({
+      ...plannedMonth(asked),
+      saved: { leftOfBudgets: 10_000, net: 7_000, intoJars: 1_000, toTaxes: 0 },
+    }));
+    server.use(
+      http.get('/api/jars', () => HttpResponse.json(JARS)),
+      http.get('/api/accounts', () => HttpResponse.json(OVERVIEW_WITH_JARS)),
+    );
+    const user = userEvent.setup();
+    renderApp('/budget');
+
+    const jars = await screen.findByRole('region', { name: 'Jars' }, LOADED);
+    await user.click(await within(jars).findByRole('button', { name: 'Put into jars' }));
+    const dialog = within(await screen.findByRole('dialog', { name: /saved money into jars$/ }));
+    const car = dialog.getByRole('textbox', { name: 'Into Car' });
+    const cushion = dialog.getByRole('textbox', { name: 'Into Dollar cushion' });
+
+    // All of what isn't in jars already; then nothing is left for the others
+    await user.click(dialog.getByRole('button', { name: 'All into Car' }));
+    expect(car).toHaveValue('9000');
+    expect(car).not.toHaveFocus();
+    expect(dialog.getByRole('button', { name: /^Put 9.000.₴ into jars$/ })).toBeEnabled();
+    expect(dialog.queryByRole('button', { name: /^(All|Rest) into/ })).toBeNull();
+
+    // The rest beside an amount typed by hand, from the keyboard too
+    await user.clear(car);
+    await user.type(car, '2500');
+    dialog.getByRole('button', { name: 'Rest into Dollar cushion' }).focus();
+    await user.keyboard('{Enter}');
+    expect(cushion).toHaveValue('6500');
+    expect(cushion).toHaveFocus();
+    expect(car).toHaveValue('2500');
+
+    // The other way's amount once it is selected
+    await user.clear(car);
+    await user.clear(cushion);
+    await user.click(dialog.getByRole('radio', { name: /income minus expenses/ }));
+    await user.click(dialog.getByRole('button', { name: 'All into Car' }));
+    expect(car).toHaveValue('6000');
+
+    // More given than saved: nothing to take
+    await user.clear(car);
+    await user.type(car, '6001');
+    expect(car).toHaveValue('6001');
+    expect(dialog.queryByRole('button', { name: /^(All|Rest) into/ })).toBeNull();
+  });
+
   it('doesn’t offer the Taxes jar for the saved money, as the app fills it (B-051)', async () => {
     const line = {
       icon: 'Coins',

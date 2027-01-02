@@ -516,6 +516,7 @@ function SplitDialog({
   );
   const given = Object.values(amounts).reduce((s, a) => s + Math.max(0, a), 0);
   const tooMuch = given > saved;
+  const stays = Math.max(0, saved - given);
   const own = (accounts?.accounts ?? []).filter((account) => account.archivedAt === null);
   // From an account in the jar's currency or the month's (I-039)
   const optionsOf = (jar: Jar): AccountOption[] =>
@@ -597,8 +598,7 @@ function SplitDialog({
               <strong className={cx(classes.num, tooMuch && classes.over)}>{money(given)}</strong>
             </span>
             <span>
-              {t('jars.split.free')}{' '}
-              <strong className={classes.num}>{money(Math.max(0, saved - given))}</strong>
+              {t('jars.split.free')} <strong className={classes.num}>{money(stays)}</strong>
             </span>
           </div>
           <div className={classes.footer}>
@@ -663,6 +663,8 @@ function SplitDialog({
             const line = planned.find((l) => l.id === jar.id);
             const toGo = line ? Math.max(0, line.planned - line.setAside) : null;
             const fields = optionsOf(jar);
+            // I-065: an empty amount takes all of the saved money, or what the other jars leave of it, with one tap
+            const canTakeAll = stays > 0 && !texts[jar.id];
             return (
               <li key={jar.id} className={classes.splitRow}>
                 <JarIcon jar={jar} />
@@ -684,11 +686,35 @@ function SplitDialog({
                   )}
                 </span>
                 <TextInput
+                  id={`${waysId}-${jar.id}`}
                   aria-label={t('jars.split.intoJar', { jar: jar.name })}
                   value={texts[jar.id] ?? ''}
                   placeholder="0"
                   inputMode="numeric"
-                  rightSection={currencySign(data.currency)}
+                  rightSection={
+                    canTakeAll ? (
+                      <Button
+                        variant="quiet"
+                        className={classes.takeAll}
+                        aria-label={t(given > 0 ? 'jars.split.restInto' : 'jars.split.allInto', {
+                          jar: jar.name,
+                        })}
+                        onClick={(event) => {
+                          setTexts((now) => ({ ...now, [jar.id]: String(stays) }));
+                          // The button goes away: from the keyboard, the focus moves to the amount. Not after a
+                          // tap, which would open the phone's keyboard
+                          if (event.detail === 0) {
+                            document.getElementById(`${waysId}-${jar.id}`)?.focus();
+                          }
+                        }}
+                      >
+                        {t(given > 0 ? 'jars.split.rest' : 'jars.split.all')}
+                      </Button>
+                    ) : (
+                      currencySign(data.currency)
+                    )
+                  }
+                  rightSectionWidth={canTakeAll ? 60 : undefined}
                   onChange={(event) => {
                     const value = event.currentTarget.value;
                     setTexts((now) => ({ ...now, [jar.id]: value }));

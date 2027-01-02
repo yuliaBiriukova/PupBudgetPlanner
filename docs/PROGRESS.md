@@ -2,6 +2,35 @@
 
 Newest entries on top. Each entry: what was done, decisions, what's next.
 
+## 2027-01-02 (I-065)
+
+**Done**
+- [I-065](changes/improvements/I-065-all-saved-money-into-one-jar/I-065-all-saved-money-into-one-jar.md) (Medium): one tap puts all
+  the saved money into one jar. In the form *Put into jars* an empty amount has the word *All*, or *Rest* once another jar has an
+  amount. Selected and approved by the owner on the canvas `i065-all-into-one-jar` (rounds 1 and 2).
+- In one pull request with I-064's plan (owner).
+- Tests: lint, format, types, 964 server tests, 668 unit tests (2 skipped), the app and Storybook builds pass. The whole E2E run on the
+  dev server: 225 passed, 48 skipped, 1 failed: the phone's + menu on every page (`shell.spec.ts`), not touched here; it then passed
+  5 times in a row on the production build, as did the jar and PWA tests. The new tests passed 3 times in a row. Screenshots at
+  375 and 1440 px, light and dark, looked at. The Storybook stories' own tests were not run.
+- Found, not fixed: Storybook's build draws the form's two saved money cards as round pills (the order of the styles); the app is right.
+
+**Test data**
+- The E2E runs and a throwaway script made `e2e-…@example.com` people; the `cleanup` teardown removed them.
+
+**Next**
+- The owner picks I-064's option.
+
+## 2027-01-02 (plan: I-064)
+
+**Done**
+- [I-064](changes/improvements/I-064-finished-month-keeps-its-rate/I-064-finished-month-keeps-its-rate.md) (Medium, proposed) added to
+  the backlog, nothing built: a finished month's budget in another currency still counts at today's rate, so its left changes by
+  itself. The description has two options for the rate.
+
+**Next**
+- The owner picks the option, answers the questions and confirms the priority.
+
 ## 2027-01-02 (I-063, B-054, B-055, B-056)
 
 **Done**

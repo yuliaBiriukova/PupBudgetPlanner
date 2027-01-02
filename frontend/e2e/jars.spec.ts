@@ -262,9 +262,9 @@ test('jars are planned in the month within its total, and its saved money is spl
   await jars.getByRole('button', { name: 'Put into jars' }).click();
   dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
   await dialog.getByRole('button', { name: `Fill by ${monthName}’s plan` }).click();
-  await expect(dialog.getByLabel('Into Car')).toHaveValue('5000');
-  await expect(dialog.getByLabel('Into Laptop')).toHaveValue('4000');
-  await dialog.getByLabel('Into Laptop').fill('2000');
+  await expect(dialog.getByLabel('Into Car', { exact: true })).toHaveValue('5000');
+  await expect(dialog.getByLabel('Into Laptop', { exact: true })).toHaveValue('4000');
+  await dialog.getByLabel('Into Laptop', { exact: true }).fill('2000');
   await expect(dialog).toContainText(`Stays free ${money(21_000)}`);
   // Each jar's account once an amount is typed: the wallet, with what of it is free
   await expect(dialog.getByRole('button', { name: /^From: Wallet/ })).toHaveCount(2);
@@ -291,6 +291,35 @@ test('jars are planned in the month within its total, and its saved money is spl
   );
   await dialog.getByRole('button', { name: /^History/ }).click();
   await expect(dialog.getByText(`${monthName}’s saved money`)).toBeVisible();
+});
+
+test('all the saved money goes into one jar with one tap (I-065)', async ({ page }) => {
+  await personWithWallet(page.request, 'jars-all-into-one');
+  await newJar(page.request, 'Car', 400_000);
+  await newJar(page.request, 'Laptop', 40_000);
+  await send(page.request, 'put', '/api/budget/total', { month, amount: 20_000 });
+
+  await page.goto('/budget');
+  await expect(page.getByTestId('month-left')).toHaveText(money(20_000));
+  const saved = page.getByRole('region', { name: 'Saved money' });
+  await saved.getByRole('button', { name: 'Put into jars' }).click();
+  const dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
+
+  // What another jar's amount leaves, then all of it
+  const car = dialog.getByLabel('Into Car', { exact: true });
+  const laptop = dialog.getByLabel('Into Laptop', { exact: true });
+  await car.fill('5000');
+  await dialog.getByRole('button', { name: 'Rest into Laptop' }).click();
+  await expect(laptop).toHaveValue('15000');
+  await laptop.fill('');
+  await car.fill('');
+  await dialog.getByRole('button', { name: 'All into Car' }).click();
+  await expect(car).toHaveValue('20000');
+  await expect(dialog).toContainText(`Stays free ${money(0)}`);
+
+  await dialog.getByRole('button', { name: `Put ${money(20_000)} into jars` }).click();
+  await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(20_000)} into jars`);
+  await expect(page.getByTestId('month-left')).toHaveText(money(0));
 });
 
 test('money spent over a group’s budget or outside the plan isn’t saved (B-032)', async ({
@@ -428,7 +457,7 @@ test('earlier money put into a jar leaves the month’s budget and its saved mon
   const saved = page.getByRole('region', { name: 'Saved money' });
   await saved.getByRole('button', { name: 'Put into jars' }).click();
   dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
-  await dialog.getByLabel('Into Car').fill('5000');
+  await dialog.getByLabel('Into Car', { exact: true }).fill('5000');
   await dialog.getByRole('button', { name: `Put ${money(5_000)} into jars` }).click();
   await expect(left).toHaveText(money(15_000));
   await expect(page.getByTestId('month-into-jars')).toHaveText(`${money(5_000)} into jars`);
@@ -498,7 +527,7 @@ test('a jar in dollars is planned in dollars and gets the month’s saved money 
   await jars.getByRole('button', { name: 'Put into jars' }).click();
   dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
   await dialog.getByRole('button', { name: `Fill by ${monthName}’s plan` }).click();
-  await expect(dialog.getByLabel('Into Pillow')).toHaveValue(String(inHryvnias));
+  await expect(dialog.getByLabel('Into Pillow', { exact: true })).toHaveValue(String(inHryvnias));
   await expect(dialog).toContainText('≈ $100 into the jar');
   await expect(dialog.getByRole('button', { name: /^From: Wallet/ })).toBeVisible();
   await dialog.getByRole('button', { name: `Put ${money(inHryvnias)} into jars` }).click();
@@ -673,8 +702,8 @@ test('the Taxes jar is left out of the month’s jars, and the saved money’s f
 
   await page.getByRole('button', { name: 'Put into jars' }).click();
   dialog = page.getByRole('dialog', { name: `${monthName}’s saved money into jars` });
-  await expect(dialog.getByLabel('Into Car')).toBeVisible();
-  await expect(dialog.getByLabel('Into Taxes')).toHaveCount(0);
+  await expect(dialog.getByLabel('Into Car', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('Into Taxes', { exact: true })).toHaveCount(0);
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 });
     const tooWide = await dialog.evaluate(async (form) => {
@@ -705,7 +734,7 @@ test('a finished month’s saved money fills its own plan for a jar, not this mo
   await jars.getByRole('button', { name: 'Put into jars' }).click();
   const dialog = page.getByRole('dialog', { name: `${lastName}’s saved money into jars` });
   await dialog.getByRole('button', { name: `Fill by ${lastName}’s plan` }).click();
-  await expect(dialog.getByLabel('Into Car')).toHaveValue('3000');
+  await expect(dialog.getByLabel('Into Car', { exact: true })).toHaveValue('3000');
   await dialog.getByRole('button', { name: `Put ${money(3_000)} into jars` }).click();
   await expect(dialog).toBeHidden();
 
@@ -715,7 +744,7 @@ test('a finished month’s saved money fills its own plan for a jar, not this mo
   await jars.getByRole('button', { name: 'Put into jars' }).click();
   await dialog.getByRole('button', { name: `Fill by ${lastName}’s plan` }).click();
   await expect(dialog).toContainText('Plan done');
-  await expect(dialog.getByLabel('Into Car')).toHaveValue('');
+  await expect(dialog.getByLabel('Into Car', { exact: true })).toHaveValue('');
 
   // This month's plan is still to be set aside, on its page and in the jar's window
   await page.goto('/budget');
