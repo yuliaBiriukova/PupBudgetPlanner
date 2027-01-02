@@ -651,6 +651,12 @@
   border-bottom: 0;
 }
 
+/* "All" or "Rest" at the end of an empty amount, in the currency sign's place (I-065) */
+.takeAll {
+  width: 56px;
+  padding: 0;
+}
+
 .splitName {
   display: flex;
   flex-direction: column;

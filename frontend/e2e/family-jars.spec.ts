@@ -202,7 +202,7 @@ test('the family’s month counts the money put into its jars, and its saved mon
     await expect(saved).toContainText(`${money(3_000)} of it is in jars already.`);
     await saved.getByRole('button', { name: 'Put into jars' }).click();
     const dialog = page.getByRole('dialog', { name: /saved money into jars$/ });
-    await dialog.getByLabel('Into Sofa').fill('5000');
+    await dialog.getByLabel('Into Sofa', { exact: true }).fill('5000');
     await dialog.getByRole('button', { name: `Put ${money(5_000)} into jars` }).click();
     await expect(
       page.getByText(`${money(5_000)} put into jars, ${money(12_000)} stays free`),

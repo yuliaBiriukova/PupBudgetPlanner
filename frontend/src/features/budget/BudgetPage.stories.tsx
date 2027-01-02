@@ -558,6 +558,36 @@ export const SavedMoneySplit: Story = {
   },
 };
 
+/** I-065: the form as it opens: *All* in each empty amount puts all the saved money into that jar. */
+export const SavedMoneyAllIntoOneJar: Story = {
+  args: { jars: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Put into jars' }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: /saved money into jars$/,
+    });
+    await expect(within(dialog).getByRole('button', { name: 'All into Car' })).toBeVisible();
+  },
+};
+
+/** I-065: 5 000 ₴ typed for the car, then *Rest* puts what it leaves into the Carpathians with one tap. */
+export const SavedMoneyRestIntoOneJar: Story = {
+  args: { jars: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: 'Put into jars' }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: /saved money into jars$/,
+    });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Into Car' }), '5000');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Rest into Summer in the Carpathians' }),
+    );
+    await expect(dialog).toHaveTextContent('Stays free 0 ₴');
+  },
+};
+
 /** Someone who has never planned a month: only Start empty. */
 export const NeverPlanned: Story = { args: { data: 'new' } };
 

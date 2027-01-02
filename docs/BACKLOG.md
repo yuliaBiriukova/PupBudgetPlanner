@@ -191,6 +191,7 @@ owner asks for one.
 | [I-062](changes/improvements/I-062-swipe-the-days-row/I-062-swipe-the-days-row.md) | On the phone a swipe on the days of the transaction form changes the week (owner, 2026-12-25) | Medium | Done |
 | [I-063](changes/improvements/I-063-shorter-jar-history-line/I-063-shorter-jar-history-line.md) | A jar's history line doesn't say that its money isn't counted in the month's budget; the box under the opened line says it (owner, 2027-01-02) | Low | Done |
 | [I-064](changes/improvements/I-064-finished-month-keeps-its-rate/I-064-finished-month-keeps-its-rate.md) | A finished month's budget in another currency doesn't follow today's exchange rate: the rate of the month's last day, or of the days the income came in; the owner picks (owner, 2027-01-02) | Medium | Todo |
+| [I-065](changes/improvements/I-065-all-saved-money-into-one-jar/I-065-all-saved-money-into-one-jar.md) | 🎨 One tap puts all the saved money, or the rest of it, into one jar in the *Put into jars* form (owner, 2027-01-02) | Medium | Done |
 
 ## Bugfixes
 
